@@ -1015,11 +1015,11 @@ model HostHeartbeatInput {
 @doc("""
   A host patch raised the host's memoryOversubscriptionPercent. The tenant Durable Object appends
   CapacityAvailable when something waits for room, then offers the waiting turns and setup boxes
-  on the host, admitting against the raised percentage.
+  on the host, reading the host's current percentage right before it decides and reserves.
   """)
 model HostAdmissionRaisedInput {
   tenantId: EntityId;
-  host: HostRecord;
+  hostId: EntityId;
   now: int64;
 }
 

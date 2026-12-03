@@ -3554,7 +3554,7 @@
           "minimum": 0
         }
       },
-      "description": "What a host holds at one moment, sent on Hello and on every host Heartbeat. `loadAverage` is the one-minute load average of the host,\nand `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB. `diskBudgetMib` is the disk the\nhost gives box disks: the free disk under its dataDir and what its boxes already wrote, less the\nheadroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds. A host\nadmits a box only while its disk fits the budget beside the held ones. `memoryBudgetMib` is the memory the host gives boxes: MemTotal\nless the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib` of the boxes it\nholds. A host admits a box only while its memory fits the budget beside the held ones, whatever\ntheir count."
+      "description": "What a host holds at one moment, sent on Hello and on every host Heartbeat. `loadAverage` is the one-minute load average of the host,\nand `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB. `diskBudgetMib` is the disk the\nhost gives box disks: the free disk under its dataDir and what its boxes already wrote, less the\nheadroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds. A host\nadmits a box only while its disk fits the budget beside the held ones. `memoryBudgetMib` is the memory the host gives boxes: MemTotal\nless the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib` of the boxes it\nholds."
     },
     "HttpUrl": {
       "type": "string",
@@ -11171,22 +11171,22 @@
       "type": "object",
       "required": [
         "tenantId",
-        "host",
+        "hostId",
         "now"
       ],
       "properties": {
         "tenantId": {
           "$ref": "#/components/schemas/EntityId"
         },
-        "host": {
-          "$ref": "#/components/schemas/TenantApi.HostRecord"
+        "hostId": {
+          "$ref": "#/components/schemas/EntityId"
         },
         "now": {
           "type": "integer",
           "format": "int64"
         }
       },
-      "description": "A host patch raised the host's memoryOversubscriptionPercent. The tenant Durable Object appends\nCapacityAvailable when something waits for room, then offers the waiting turns and setup boxes\non the host, admitting against the raised percentage."
+      "description": "A host patch raised the host's memoryOversubscriptionPercent. The tenant Durable Object appends\nCapacityAvailable when something waits for room, then offers the waiting turns and setup boxes\non the host, reading the host's current percentage right before it decides and reserves."
     },
     "TenantApi.HostAdmissionRaisedRequest": {
       "type": "object",
@@ -11728,7 +11728,7 @@
           "format": "int32",
           "minimum": 0,
           "maximum": 100,
-          "description": "How far, in percent of memoryBudgetMib, the control plane admits boxes past the host's memory\nbudget, 25 by default. On a host whose channel speaks 43 or later, it admits a box while the held\nboxes and the new one fit floor(memoryBudgetMib * (100 + percent) / 100); on an older host,\nwhile they fit memoryBudgetMib. A person sets it; a change applies to later admissions only."
+          "description": "How far, in percent of memoryBudgetMib, the control plane admits boxes past the host's memory\nbudget, 25 by default. On a host whose latest Hello negotiated channel 43 or later, it admits a box while the held\nboxes and the new one fit floor(memoryBudgetMib * (100 + percent) / 100); on an older host,\nwhile they fit memoryBudgetMib. A person sets it; a change applies to later admissions only."
         },
         "createdAt": {
           "type": "integer",

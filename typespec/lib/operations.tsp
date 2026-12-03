@@ -482,7 +482,12 @@ model HostEnrol is Create<HostBase> {
   Changes the host fields it names and leaves every other field as it is. It names at least one
   field, never null, and no other key.
   """)
+@TypeSpec.OpenAPI.extension("minProperties", 1)
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model HostPatch is OptionalProperties<PickProperties<HostBase, "name" | "memoryOversubscriptionPercent">>;
+
+@doc("A host as enrolment returns it to the supervisor, without the admission policy the control plane keeps.")
+model EnrolledHost is OmitProperties<TenantApi.HostRecord, "memoryOversubscriptionPercent">;
 
 @doc("Replaces every label of a host.")
 model HostLabels {
@@ -1016,7 +1021,7 @@ namespace V1 {
     @route("/enrol")
     @useAuth(NoAuth)
     @post
-    enrol(@body body: HostEnrol): TenantApi.HostRecord | ProblemResponse;
+    enrol(@body body: HostEnrol): EnrolledHost | ProblemResponse;
 
     @doc("Lists the tenant's hosts with their state and their presence: Online, Degraded or Offline.")
     @get
