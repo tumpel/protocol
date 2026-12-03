@@ -478,6 +478,12 @@ model HostEnrol is Create<HostBase> {
   @minLength(1) enrolmentToken: Token;
 }
 
+@doc("""
+  Changes the host fields it names and leaves every other field as it is. It names at least one
+  field, never null, and no other key.
+  """)
+model HostPatch is OptionalProperties<PickProperties<HostBase, "name" | "memoryOversubscriptionPercent">>;
+
 @doc("Replaces every label of a host.")
 model HostLabels {
   @maxItems(64) labels: HostLabel[];
@@ -1025,6 +1031,11 @@ namespace V1 {
     @route("/{hostId}")
     @get
     get(...HostPath): Host | ProblemResponse;
+
+    @doc("Changes the name or the memory oversubscription percentage of a host and keeps every other field; refused HostRevoked for a revoked host and Conflict when the host changed during the patch.")
+    @route("/{hostId}")
+    @patch(#{ implicitOptionality: false })
+    patch(...HostPath, @body body: HostPatch): Host | ProblemResponse;
 
     @doc("Revokes a host: its channel closes and it cannot connect again.")
     @route("/{hostId}/revoke")
