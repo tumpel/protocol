@@ -1,9 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decode, InvitationCreateSchema } from "../build/schemas/schemas.ts";
+import { decode, HostPatchSchema, InvitationCreateSchema } from "../build/schemas/schemas.ts";
 
 test("the named schemas refuse an unknown enum value", () => {
   assert.equal(InvitationCreateSchema.safeParse({ email: "a@example.com", role: "Admin" }).success, false);
+});
+
+test("a host patch names at least one known field and keeps an explicit 0", () => {
+  const accepts = (body) => HostPatchSchema.safeParse(body).success;
+  assert.deepEqual(
+    [
+      accepts({}),
+      accepts({ name: "h1", extra: 1 }),
+      accepts({ memoryOversubscriptionPercent: null }),
+      accepts({ memoryOversubscriptionPercent: 0 }),
+    ],
+    [false, false, false, true],
+  );
+  assert.deepEqual(HostPatchSchema.parse({ memoryOversubscriptionPercent: 0 }), { memoryOversubscriptionPercent: 0 });
 });
 
 test("decode reads an unknown enum value as Unrecognised and names it", () => {

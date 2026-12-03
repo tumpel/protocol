@@ -62,7 +62,8 @@ scalar Sha256Digest extends string;
   the repository still keeps, to Version, the one in Hello and Welcome; the control plane closes a
   connection that speaks another with UnsupportedVersion. Version 39 lacks SnapshotChunkCheck,
   SnapshotChunkCheckHeld, SnapshotIndexAsk and SnapshotIndexUpload, versions 39 and 40 lack the
-  harness Gemini, and versions 39 to 41 lack SnapshotNotStored.
+  harness Gemini, versions 39 to 41 lack SnapshotNotStored, and versions 39 to 42 lack the turn
+  failure reason HostOutOfMemory.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -70,7 +71,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 42;
+const ChannelProtocolVersion = 43;
 
 @doc("""
   DigestsPerPart is the most chunks one SnapshotChunks, SnapshotPacks or RestoreChunks part names,
@@ -366,8 +367,7 @@ enum HostArchitecture {
   headroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds. A host
   admits a box only while its disk fits the budget beside the held ones. `memoryBudgetMib` is the memory the host gives boxes: MemTotal
   less the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib` of the boxes it
-  holds. A host admits a box only while its memory fits the budget beside the held ones, whatever
-  their count.
+  holds.
   """)
 model HostUsage {
   @minValue(0) loadAverage: float64;
@@ -474,6 +474,9 @@ enum TurnFailureReason {
 
   @doc("The box ran out of memory and the kernel killed the harness; the detail names the box memory and the process the kernel picked, so the persona can run lighter builds or ask for more boxMemoryMib.")
   HarnessOutOfMemory: "HarnessOutOfMemory",
+
+  @doc("The boxes of the host together touched more memory than its budget, and the kernel killed a process of this turn's box; the detail names the budget, what the boxes held and the box size. A supervisor creates the frame only on a channel that negotiated 43 or later; the control plane accepts a stored frame replayed unchanged on any channel version it speaks.")
+  HostOutOfMemory: "HostOutOfMemory",
 
   @doc("The harness failed while the box's disk was full; the detail names the disk's size, so the persona can ask for more boxDiskMib. A turn the harness completed on a full disk stays Completed and carries a warning instead.")
   BoxDiskFull: "BoxDiskFull",
@@ -813,6 +816,17 @@ model HostBase {
   @minLength(1) supervisorVersion: ShortText;
   @visibility(Lifecycle.Read) @maxItems(64) labels: HostLabel[];
 
+  @doc("""
+    How far, in percent of memoryBudgetMib, the control plane admits boxes past the host's memory
+    budget, 25 by default. On a host whose latest Hello negotiated channel 43 or later, it admits a box while the held
+    boxes and the new one fit floor(memoryBudgetMib * (100 + percent) / 100); on an older host,
+    while they fit memoryBudgetMib. A person sets it; a change applies to later admissions only.
+    """)
+  @visibility(Lifecycle.Read, Lifecycle.Update)
+  @minValue(0)
+  @maxValue(100)
+  memoryOversubscriptionPercent: int32;
+
   @doc("The latest supervisor update phase the host reported, kept by its tenant.")
   @visibility(Lifecycle.Read)
   supervisorUpdateStep: SupervisorUpdateLatestStep;
@@ -833,6 +847,17 @@ model HostBase {
   @visibility(Lifecycle.Read) updatedAt: int64;
 }
 
+@doc("What an Online or Degraded host speaks and holds, as its tenant projects it.")
+model HostProjection {
+  @doc("The channel protocol version the host's latest Hello negotiated.")
+  @visibility(Lifecycle.Read)
+  negotiatedChannelProtocol: int32;
+
+  @doc("What the host holds: each holding is the greater of what the host last reported and what its tenant accounts to it.")
+  @visibility(Lifecycle.Read)
+  usage: HostUsage;
+}
+
 @doc("A host that sent a Hello or Heartbeat within the last 90 seconds and is not revoked.")
 model OnlineHost {
   ...HostBase;
@@ -841,6 +866,8 @@ model OnlineHost {
   @doc("When the host last sent a Hello or Heartbeat.")
   @visibility(Lifecycle.Read)
   heardAt: offsetDateTime;
+
+  ...HostProjection;
 }
 
 @doc("A host that sent a Hello once, but nothing in the last 90 seconds.")
@@ -851,6 +878,8 @@ model DegradedHost {
   @doc("When the host last sent a Hello or Heartbeat.")
   @visibility(Lifecycle.Read)
   heardAt: offsetDateTime;
+
+  ...HostProjection;
 }
 
 @doc("A host that never sent a Hello, or is revoked.")

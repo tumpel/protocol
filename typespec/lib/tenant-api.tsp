@@ -21,7 +21,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 40;
+const TenantApiVersion = 41;
 
 namespace TenantApi {
 
@@ -1012,6 +1012,17 @@ model HostHeartbeatInput {
   @maxItems(1000) heldTurnIds: EntityId[];
 }
 
+@doc("""
+  A host patch raised the host's memoryOversubscriptionPercent. The tenant Durable Object appends
+  CapacityAvailable when something waits for room, then offers the waiting turns and setup boxes
+  on the host, reading the host's current percentage right before it decides and reserves.
+  """)
+model HostAdmissionRaisedInput {
+  tenantId: EntityId;
+  hostId: EntityId;
+  now: int64;
+}
+
 model ForgetHostUsageInput {
   hostId: EntityId;
 }
@@ -1690,6 +1701,12 @@ model HostHeartbeatRequest {
   input: HostHeartbeatInput;
 }
 
+model HostAdmissionRaisedRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "hostAdmissionRaised";
+  input: HostAdmissionRaisedInput;
+}
+
 model ForgetHostUsageRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "forgetHostUsage";
@@ -1862,6 +1879,7 @@ union TenantRequest {
   transcriptCursor: TranscriptCursorRequest,
   hostHello: HostHelloRequest,
   hostHeartbeat: HostHeartbeatRequest,
+  hostAdmissionRaised: HostAdmissionRaisedRequest,
   forgetHostUsage: ForgetHostUsageRequest,
   runningTurnsByHost: RunningTurnsByHostRequest,
   listHostUsage: ListHostUsageRequest,
@@ -3000,6 +3018,8 @@ model TranscriptCursorResult {
 model HostHelloResult {}
 
 model HostHeartbeatResult {}
+
+model HostAdmissionRaisedResult {}
 
 model ForgetHostUsageResult {}
 

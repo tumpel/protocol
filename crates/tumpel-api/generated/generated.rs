@@ -3123,7 +3123,8 @@ pub mod types {
     ///the repository still keeps, to Version, the one in Hello and Welcome; the control plane closes a
     ///connection that speaks another with UnsupportedVersion. Version 39 lacks SnapshotChunkCheck,
     ///SnapshotChunkCheckHeld, SnapshotIndexAsk and SnapshotIndexUpload, versions 39 and 40 lack the
-    ///harness Gemini, and versions 39 to 41 lack SnapshotNotStored.
+    ///harness Gemini, versions 39 to 41 lack SnapshotNotStored, and versions 39 to 42 lack the turn
+    ///failure reason HostOutOfMemory.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ChannelProtocol(pub i32);
@@ -7959,7 +7960,16 @@ pub mod types {
         pub labels: ::std::vec::Vec<HostLabel>,
         #[serde(rename = "memoryBytes")]
         pub memory_bytes: ::std::num::NonZeroU64,
+        ///How far, in percent of memoryBudgetMib, the control plane admits boxes past the host's memory
+        ///budget, 25 by default. On a host whose latest Hello negotiated channel 43 or later, it admits a box while the held
+        ///boxes and the new one fit floor(memoryBudgetMib * (100 + percent) / 100); on an older host,
+        ///while they fit memoryBudgetMib. A person sets it; a change applies to later admissions only.
+        #[serde(rename = "memoryOversubscriptionPercent")]
+        pub memory_oversubscription_percent: i32,
         pub name: DisplayName,
+        ///The channel protocol version the host's latest Hello negotiated.
+        #[serde(rename = "negotiatedChannelProtocol")]
+        pub negotiated_channel_protocol: i32,
         pub presence: DegradedHostPresence,
         #[serde(rename = "publicKey")]
         pub public_key: DegradedHostPublicKey,
@@ -7979,6 +7989,8 @@ pub mod types {
         pub tenant_id: EntityId,
         #[serde(rename = "updatedAt")]
         pub updated_at: i64,
+        ///What the host holds: each holding is the greater of what the host last reported and what its tenant accounts to it.
+        pub usage: HostUsage,
     }
     ///`DegradedHostPresence`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -8809,6 +8821,173 @@ pub mod types {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
+        }
+    }
+    ///A host as enrolment returns it to the supervisor, without the admission policy the control plane keeps.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct EnrolledHost {
+        pub architecture: HostArchitecture,
+        #[serde(rename = "cpuCount")]
+        pub cpu_count: ::std::num::NonZeroU32,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///The control plane's judgement of the host; it offers work to a Healthy host only.
+        pub health: HostHealth,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        pub labels: ::std::vec::Vec<HostLabel>,
+        #[serde(rename = "memoryBytes")]
+        pub memory_bytes: ::std::num::NonZeroU64,
+        pub name: DisplayName,
+        #[serde(rename = "publicKey")]
+        pub public_key: EnrolledHostPublicKey,
+        ///The health the host reported in its latest Heartbeat, Healthy for a host that reports none.
+        #[serde(rename = "reportedHealth")]
+        pub reported_health: HostReportedHealth,
+        pub state: HostState,
+        #[serde(rename = "supervisorVersion")]
+        pub supervisor_version: EnrolledHostSupervisorVersion,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///The host's Ed25519 public key, base64. The private key never leaves the host.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct EnrolledHostPublicKey(::std::string::String);
+    impl EnrolledHostPublicKey {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for EnrolledHostPublicKey {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for EnrolledHostPublicKey {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for EnrolledHostPublicKey {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for EnrolledHostPublicKey {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<EnrolledHostPublicKey> for ::std::string::String {
+        fn from(value: EnrolledHostPublicKey) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for EnrolledHostPublicKey {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 16384usize {
+                return Err("EnrolledHostPublicKey: longer than 16384 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("EnrolledHostPublicKey: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EnrolledHostPublicKey {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for EnrolledHostPublicKey {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for EnrolledHostPublicKey {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`EnrolledHostSupervisorVersion`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct EnrolledHostSupervisorVersion(::std::string::String);
+    impl EnrolledHostSupervisorVersion {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for EnrolledHostSupervisorVersion {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for EnrolledHostSupervisorVersion {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for EnrolledHostSupervisorVersion {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for EnrolledHostSupervisorVersion {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<EnrolledHostSupervisorVersion> for ::std::string::String {
+        fn from(value: EnrolledHostSupervisorVersion) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for EnrolledHostSupervisorVersion {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 256usize {
+                return Err("EnrolledHostSupervisorVersion: longer than 256 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("EnrolledHostSupervisorVersion: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EnrolledHostSupervisorVersion {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for EnrolledHostSupervisorVersion {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for EnrolledHostSupervisorVersion {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
     ///A one-time, tenant-scoped token that enrols one host before it expires.
@@ -12553,6 +12732,12 @@ pub mod types {
         pub labels: ::std::vec::Vec<HostLabel>,
         #[serde(rename = "memoryBytes")]
         pub memory_bytes: ::std::num::NonZeroU64,
+        ///How far, in percent of memoryBudgetMib, the control plane admits boxes past the host's memory
+        ///budget, 25 by default. On a host whose latest Hello negotiated channel 43 or later, it admits a box while the held
+        ///boxes and the new one fit floor(memoryBudgetMib * (100 + percent) / 100); on an older host,
+        ///while they fit memoryBudgetMib. A person sets it; a change applies to later admissions only.
+        #[serde(rename = "memoryOversubscriptionPercent")]
+        pub memory_oversubscription_percent: i32,
         pub name: DisplayName,
         #[serde(rename = "publicKey")]
         pub public_key: HostBasePublicKey,
@@ -13280,6 +13465,23 @@ pub mod types {
             value.parse()
         }
     }
+    ///Changes the host fields it names and leaves every other field as it is. It names at least one
+    ///field, never null, and no other key.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    #[serde(deny_unknown_fields)]
+    pub struct HostPatch {
+        ///How far, in percent of memoryBudgetMib, the control plane admits boxes past the host's memory
+        ///budget, 25 by default. On a host whose latest Hello negotiated channel 43 or later, it admits a box while the held
+        ///boxes and the new one fit floor(memoryBudgetMib * (100 + percent) / 100); on an older host,
+        ///while they fit memoryBudgetMib. A person sets it; a change applies to later admissions only.
+        #[serde(
+            rename = "memoryOversubscriptionPercent",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub memory_oversubscription_percent: ::std::option::Option<i32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<DisplayName>,
+    }
     ///Whether the control plane has heard from a host lately, derived when read from the time of the host's latest Hello or Heartbeat. Nothing is written when it changes.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum HostPresence {
@@ -13321,6 +13523,15 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///What an Online or Degraded host speaks and holds, as its tenant projects it.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct HostProjection {
+        ///The channel protocol version the host's latest Hello negotiated.
+        #[serde(rename = "negotiatedChannelProtocol")]
+        pub negotiated_channel_protocol: i32,
+        ///What the host holds: each holding is the greater of what the host last reported and what its tenant accounts to it.
+        pub usage: HostUsage,
     }
     ///The host has not announced this protocol range since it enrolled.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -13453,8 +13664,7 @@ pub mod types {
     ///headroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds. A host
     ///admits a box only while its disk fits the budget beside the held ones. `memoryBudgetMib` is the memory the host gives boxes: MemTotal
     ///less the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib` of the boxes it
-    ///holds. A host admits a box only while its memory fits the budget beside the held ones, whatever
-    ///their count.
+    ///holds.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct HostUsage {
         #[serde(rename = "diskBudgetMib")]
@@ -16235,6 +16445,12 @@ pub mod types {
         pub labels: ::std::vec::Vec<HostLabel>,
         #[serde(rename = "memoryBytes")]
         pub memory_bytes: ::std::num::NonZeroU64,
+        ///How far, in percent of memoryBudgetMib, the control plane admits boxes past the host's memory
+        ///budget, 25 by default. On a host whose latest Hello negotiated channel 43 or later, it admits a box while the held
+        ///boxes and the new one fit floor(memoryBudgetMib * (100 + percent) / 100); on an older host,
+        ///while they fit memoryBudgetMib. A person sets it; a change applies to later admissions only.
+        #[serde(rename = "memoryOversubscriptionPercent")]
+        pub memory_oversubscription_percent: i32,
         pub name: DisplayName,
         pub presence: OfflineHostPresence,
         #[serde(rename = "publicKey")]
@@ -16454,7 +16670,16 @@ pub mod types {
         pub labels: ::std::vec::Vec<HostLabel>,
         #[serde(rename = "memoryBytes")]
         pub memory_bytes: ::std::num::NonZeroU64,
+        ///How far, in percent of memoryBudgetMib, the control plane admits boxes past the host's memory
+        ///budget, 25 by default. On a host whose latest Hello negotiated channel 43 or later, it admits a box while the held
+        ///boxes and the new one fit floor(memoryBudgetMib * (100 + percent) / 100); on an older host,
+        ///while they fit memoryBudgetMib. A person sets it; a change applies to later admissions only.
+        #[serde(rename = "memoryOversubscriptionPercent")]
+        pub memory_oversubscription_percent: i32,
         pub name: DisplayName,
+        ///The channel protocol version the host's latest Hello negotiated.
+        #[serde(rename = "negotiatedChannelProtocol")]
+        pub negotiated_channel_protocol: i32,
         pub presence: OnlineHostPresence,
         #[serde(rename = "publicKey")]
         pub public_key: OnlineHostPublicKey,
@@ -16474,6 +16699,8 @@ pub mod types {
         pub tenant_id: EntityId,
         #[serde(rename = "updatedAt")]
         pub updated_at: i64,
+        ///What the host holds: each holding is the greater of what the host last reported and what its tenant accounts to it.
+        pub usage: HostUsage,
     }
     ///`OnlineHostPresence`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -32161,6 +32388,86 @@ pub mod types {
         #[serde(deserialize_with = "::std::option::Option::deserialize")]
         pub prebuild: ::std::option::Option<Prebuild>,
     }
+    ///A host patch raised the host's memoryOversubscriptionPercent. The tenant Durable Object appends
+    ///CapacityAvailable when something waits for room, then offers the waiting turns and setup boxes
+    ///on the host, reading the host's current percentage right before it decides and reserves.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiHostAdmissionRaisedInput {
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        pub now: i64,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`TenantApiHostAdmissionRaisedRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiHostAdmissionRaisedRequest {
+        pub input: TenantApiHostAdmissionRaisedInput,
+        pub operation: TenantApiHostAdmissionRaisedRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiHostAdmissionRaisedRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiHostAdmissionRaisedRequestOperation {
+        #[serde(rename = "hostAdmissionRaised")]
+        HostAdmissionRaised,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiHostAdmissionRaisedRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::HostAdmissionRaised => f.write_str("hostAdmissionRaised"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiHostAdmissionRaisedRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "hostAdmissionRaised" => Ok(Self::HostAdmissionRaised),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiHostAdmissionRaisedRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiHostAdmissionRaisedRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiHostAdmissionRaisedResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct TenantApiHostAdmissionRaisedResult(pub ::serde_json::Map<::std::string::String, ::serde_json::Value>);
+    impl ::std::ops::Deref for TenantApiHostAdmissionRaisedResult {
+        type Target = ::serde_json::Map<::std::string::String, ::serde_json::Value>;
+        fn deref(&self) -> &::serde_json::Map<::std::string::String, ::serde_json::Value> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<TenantApiHostAdmissionRaisedResult>
+        for ::serde_json::Map<::std::string::String, ::serde_json::Value>
+    {
+        fn from(value: TenantApiHostAdmissionRaisedResult) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::serde_json::Map<::std::string::String, ::serde_json::Value>>
+        for TenantApiHostAdmissionRaisedResult
+    {
+        fn from(value: ::serde_json::Map<::std::string::String, ::serde_json::Value>) -> Self {
+            Self(value)
+        }
+    }
     ///`TenantApiHostFrameRefused`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiHostFrameRefused {
@@ -32634,6 +32941,12 @@ pub mod types {
         pub labels: ::std::vec::Vec<HostLabel>,
         #[serde(rename = "memoryBytes")]
         pub memory_bytes: ::std::num::NonZeroU64,
+        ///How far, in percent of memoryBudgetMib, the control plane admits boxes past the host's memory
+        ///budget, 25 by default. On a host whose latest Hello negotiated channel 43 or later, it admits a box while the held
+        ///boxes and the new one fit floor(memoryBudgetMib * (100 + percent) / 100); on an older host,
+        ///while they fit memoryBudgetMib. A person sets it; a change applies to later admissions only.
+        #[serde(rename = "memoryOversubscriptionPercent")]
+        pub memory_oversubscription_percent: i32,
         pub name: DisplayName,
         #[serde(rename = "publicKey")]
         pub public_key: TenantApiHostRecordPublicKey,
@@ -40981,6 +41294,7 @@ pub mod types {
         TranscriptCursorRequest(TenantApiTranscriptCursorRequest),
         HostHelloRequest(TenantApiHostHelloRequest),
         HostHeartbeatRequest(TenantApiHostHeartbeatRequest),
+        HostAdmissionRaisedRequest(TenantApiHostAdmissionRaisedRequest),
         ForgetHostUsageRequest(TenantApiForgetHostUsageRequest),
         RunningTurnsByHostRequest(TenantApiRunningTurnsByHostRequest),
         ListHostUsageRequest(TenantApiListHostUsageRequest),
@@ -41507,6 +41821,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiHostHeartbeatRequest> for TenantApiTenantRequest {
         fn from(value: TenantApiHostHeartbeatRequest) -> Self {
             Self::HostHeartbeatRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiHostAdmissionRaisedRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiHostAdmissionRaisedRequest) -> Self {
+            Self::HostAdmissionRaisedRequest(value)
         }
     }
     impl ::std::convert::From<TenantApiForgetHostUsageRequest> for TenantApiTenantRequest {
@@ -45796,6 +46115,7 @@ pub mod types {
         SnapshotUnreadable,
         HarnessExited,
         HarnessOutOfMemory,
+        HostOutOfMemory,
         BoxDiskFull,
         HarnessExitedWithoutResult,
         TurnTimedOut,
@@ -45835,6 +46155,7 @@ pub mod types {
                 Self::SnapshotUnreadable => f.write_str("SnapshotUnreadable"),
                 Self::HarnessExited => f.write_str("HarnessExited"),
                 Self::HarnessOutOfMemory => f.write_str("HarnessOutOfMemory"),
+                Self::HostOutOfMemory => f.write_str("HostOutOfMemory"),
                 Self::BoxDiskFull => f.write_str("BoxDiskFull"),
                 Self::HarnessExitedWithoutResult => f.write_str("HarnessExitedWithoutResult"),
                 Self::TurnTimedOut => f.write_str("TurnTimedOut"),
@@ -45876,6 +46197,7 @@ pub mod types {
                 "SnapshotUnreadable" => Ok(Self::SnapshotUnreadable),
                 "HarnessExited" => Ok(Self::HarnessExited),
                 "HarnessOutOfMemory" => Ok(Self::HarnessOutOfMemory),
+                "HostOutOfMemory" => Ok(Self::HostOutOfMemory),
                 "BoxDiskFull" => Ok(Self::BoxDiskFull),
                 "HarnessExitedWithoutResult" => Ok(Self::HarnessExitedWithoutResult),
                 "TurnTimedOut" => Ok(Self::TurnTimedOut),
@@ -48590,6 +48912,10 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiHostHeartbeatRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("hostAdmissionRaised") => Self::HostAdmissionRaisedRequest(
+                    ::serde_json::from_value::<TenantApiHostAdmissionRaisedRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 Some("forgetHostUsage") => Self::ForgetHostUsageRequest(
                     ::serde_json::from_value::<TenantApiForgetHostUsageRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
@@ -49646,7 +49972,9 @@ pub mod types {
         host_id,
         labels,
         memory_bytes,
+        memory_oversubscription_percent,
         name,
+        negotiated_channel_protocol,
         presence,
         public_key,
         reported_health,
@@ -49655,7 +49983,8 @@ pub mod types {
         supervisor_update_step,
         supervisor_version,
         tenant_id,
-        updated_at
+        updated_at,
+        usage
     );
     unrecognised_union!(DegradedHostPresence, [], [Degraded]);
     fields_contain_unrecognised!(DegradedHostPublicKey, 0);
@@ -49716,6 +50045,25 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(EndedSubscriptionState, [], [Ended]);
+    fields_contain_unrecognised!(
+        EnrolledHost,
+        architecture,
+        cpu_count,
+        created_at,
+        health,
+        host_id,
+        labels,
+        memory_bytes,
+        name,
+        public_key,
+        reported_health,
+        state,
+        supervisor_version,
+        tenant_id,
+        updated_at
+    );
+    fields_contain_unrecognised!(EnrolledHostPublicKey, 0);
+    fields_contain_unrecognised!(EnrolledHostSupervisorVersion, 0);
     fields_contain_unrecognised!(
         EnrolmentToken,
         created_at,
@@ -50006,6 +50354,7 @@ pub mod types {
         host_id,
         labels,
         memory_bytes,
+        memory_oversubscription_percent,
         name,
         public_key,
         reported_health,
@@ -50055,7 +50404,9 @@ pub mod types {
     unrecognised_union!(HostOfflineEventEvent, [], [HostOffline]);
     fields_contain_unrecognised!(HostOnlineEvent, created_at, event, event_id, host_id, tenant_id);
     unrecognised_union!(HostOnlineEventEvent, [], [HostOnline]);
+    fields_contain_unrecognised!(HostPatch, memory_oversubscription_percent, name);
     unrecognised_union!(HostPresence, [], [Online, Degraded, Offline]);
+    fields_contain_unrecognised!(HostProjection, negotiated_channel_protocol, usage);
     fields_contain_unrecognised!(HostProtocolNotReported, state);
     unrecognised_union!(HostProtocolNotReportedState, [], [NotReported]);
     unrecognised_union!(HostReportedHealth, [], [Healthy, RateLimited]);
@@ -50297,6 +50648,7 @@ pub mod types {
         host_id,
         labels,
         memory_bytes,
+        memory_oversubscription_percent,
         name,
         presence,
         public_key,
@@ -50323,7 +50675,9 @@ pub mod types {
         host_id,
         labels,
         memory_bytes,
+        memory_oversubscription_percent,
         name,
+        negotiated_channel_protocol,
         presence,
         public_key,
         reported_health,
@@ -50332,7 +50686,8 @@ pub mod types {
         supervisor_update_step,
         supervisor_version,
         tenant_id,
-        updated_at
+        updated_at,
+        usage
     );
     unrecognised_union!(OnlineHostPresence, [], [Online]);
     fields_contain_unrecognised!(OnlineHostPublicKey, 0);
@@ -52041,6 +52396,15 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiHeldPrebuildRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiHeldPrebuildRequestOperation, [], [HeldPrebuild]);
     fields_contain_unrecognised!(TenantApiHeldPrebuildResult, prebuild);
+    fields_contain_unrecognised!(TenantApiHostAdmissionRaisedInput, host_id, now, tenant_id);
+    fields_contain_unrecognised!(
+        TenantApiHostAdmissionRaisedRequest,
+        input,
+        operation,
+        tenant_api_version
+    );
+    unrecognised_union!(TenantApiHostAdmissionRaisedRequestOperation, [], [HostAdmissionRaised]);
+    fields_contain_unrecognised!(TenantApiHostAdmissionRaisedResult, 0);
     fields_contain_unrecognised!(TenantApiHostFrameRefused, reason, type_);
     unrecognised_union!(TenantApiHostFrameRefusedType, [], [Refused]);
     fields_contain_unrecognised!(
@@ -52126,6 +52490,7 @@ pub mod types {
         host_id,
         labels,
         memory_bytes,
+        memory_oversubscription_percent,
         name,
         public_key,
         reported_health,
@@ -53233,6 +53598,7 @@ pub mod types {
             TranscriptCursorRequest,
             HostHelloRequest,
             HostHeartbeatRequest,
+            HostAdmissionRaisedRequest,
             ForgetHostUsageRequest,
             RunningTurnsByHostRequest,
             ListHostUsageRequest,
@@ -53689,6 +54055,7 @@ pub mod types {
             SnapshotUnreadable,
             HarnessExited,
             HarnessOutOfMemory,
+            HostOutOfMemory,
             BoxDiskFull,
             HarnessExitedWithoutResult,
             TurnTimedOut,
@@ -55863,7 +56230,7 @@ impl Client {
     pub async fn hosts_enrol<'a>(
         &'a self,
         body: &'a types::HostEnrol,
-    ) -> Result<ResponseValue<types::TenantApiHostRecord>, Error<types::Problem>> {
+    ) -> Result<ResponseValue<types::EnrolledHost>, Error<types::Problem>> {
         let url = format!("{}/v1/hosts/enrol", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -55974,6 +56341,54 @@ impl Client {
             .build()?;
         let info = OperationInfo {
             operation_id: "hosts_get",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Changes the name or the memory oversubscription percentage of a host and keeps every other field; refused HostRevoked for a revoked host and Conflict when the host changed during the patch.
+    ///
+    ///Sends a `PATCH` request to `/v1/hosts/{hostId}`
+    ///
+    pub async fn hosts_patch<'a>(
+        &'a self,
+        host_id: &'a types::EntityId,
+        body: &'a types::HostPatch,
+    ) -> Result<ResponseValue<types::Host>, Error<types::Problem>> {
+        let url = format!("{}/v1/hosts/{}", self.baseurl, encode_path(&host_id.to_string()),);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .patch(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "hosts_patch",
         };
         self.pre(&mut request, &info).await?;
         let result = self.exec(request, &info).await;
@@ -61151,7 +61566,7 @@ impl types::ChannelCloseCode {
 }
 impl types::ChannelProtocol {
     pub const OLDEST: u16 = 39;
-    pub const VERSION: u16 = 42;
+    pub const VERSION: u16 = 43;
 }
 impl types::ChunkExchange {
     pub const DIGESTS_PER_PART: u16 = 500;
@@ -61167,5 +61582,5 @@ impl types::PersonaFileLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 40;
+    pub const VERSION: u16 = 41;
 }
