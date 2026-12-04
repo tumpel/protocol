@@ -25320,8 +25320,8 @@ pub mod types {
         }
     }
     ///When a subscription ticks: at each time its cron expression matches on the wall clock of its time
-    ///zone. A wall-clock time that a daylight saving change skips does not tick, and one it repeats
-    ///ticks once.
+    ///zone. A fixed time of day, such as `30 2 * * *`, that a daylight saving change skips ticks right
+    ///after the gap, and one it repeats ticks once.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SubscriptionSchedule {
         pub cron: SubscriptionCron,
