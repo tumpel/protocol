@@ -62,8 +62,9 @@ scalar Sha256Digest extends string;
   the repository still keeps, to Version, the one in Hello and Welcome; the control plane closes a
   connection that speaks another with UnsupportedVersion. Version 39 lacks SnapshotChunkCheck,
   SnapshotChunkCheckHeld, SnapshotIndexAsk and SnapshotIndexUpload, versions 39 and 40 lack the
-  harness Gemini, versions 39 to 41 lack SnapshotNotStored, and versions 39 to 42 lack the turn
-  failure reason HostOutOfMemory.
+  harness Gemini, versions 39 to 41 lack SnapshotNotStored, versions 39 to 42 lack the turn
+  failure reason HostOutOfMemory, and versions 39 to 43 lack diskAvailableMib and diskFloorMib on
+  Hello and Heartbeat.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -71,7 +72,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 43;
+const ChannelProtocolVersion = 44;
 
 @doc("""
   DigestsPerPart is the most chunks one SnapshotChunks, SnapshotPacks or RestoreChunks part names,
@@ -355,6 +356,48 @@ union HostGuestProtocol {
   Reported: HostGuestProtocolReported,
 }
 
+@doc("""
+  The free disk of a host and the least it keeps free under new boxes, which a host sends on Hello
+  and Heartbeat from channel 44. `diskAvailableMib` is f_bavail of the filesystem under the host's
+  dataDir, in MiB. The host keeps a headroom of max(total / 10, 8192) MiB free for active work: a
+  running turn fails BoxDiskFull when the free disk falls below it, and a restore stages against
+  it. Each box the host holds takes a growth allowance of min(boxDiskMib, 8192) MiB.
+  `diskFloorMib` is max(16384, headroom + 8192). The host admits a new box only while its free
+  disk, less the allowances of the boxes it holds and the new one, stays at or above
+  `diskFloorMib`, on an empty host too, so a new box grows one allowance above the line where a
+  turn stops. Only the host knows its disk total, so it reports the floor.
+  """)
+model HostDiskRoom {
+  @minValue(0) diskAvailableMib: int64;
+  @minValue(1) diskFloorMib: int64;
+}
+
+@doc("The host's latest Hello negotiated a channel before 44, so it reports no free disk.")
+model HostDiskFreeNotReported {
+  state: "NotReported";
+}
+
+@doc("The free disk and floor of the host's latest Hello or Heartbeat on channel 44 or later.")
+model HostDiskFreeReported {
+  state: "Reported";
+  ...HostDiskRoom;
+}
+
+@doc("""
+  What the tenant keeps of the host's free disk. The control plane admits a box on a host that
+  negotiated channel 44 or later only while the reported `diskAvailableMib`, less the growth
+  allowances of the tenant's boxes on the host, every offer since the sample included, and of the
+  new box, stays at or above `diskFloorMib`. A host is under pressure while its latest report
+  shows memoryAvailableMib below 4096 MiB, on any channel version, or a reported
+  `diskAvailableMib` below `diskFloorMib`; placement passes it over until a report ends the
+  pressure.
+  """)
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
+union HostDiskFree {
+  NotReported: HostDiskFreeNotReported,
+  Reported: HostDiskFreeReported,
+}
+
 enum HostArchitecture {
   Amd64: "Amd64",
   Arm64: "Arm64",
@@ -365,7 +408,8 @@ enum HostArchitecture {
   and `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB. `diskBudgetMib` is the disk the
   host gives box disks: the free disk under its dataDir and what its boxes already wrote, less the
   headroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds. A host
-  admits a box only while its disk fits the budget beside the held ones. `memoryBudgetMib` is the memory the host gives boxes: MemTotal
+  admits a box only while its disk fits the budget beside the held ones and, from channel 44,
+  leaves its disk floor free. `memoryBudgetMib` is the memory the host gives boxes: MemTotal
   less the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib` of the boxes it
   holds.
   """)
@@ -393,6 +437,7 @@ model ReportedHostUsage {
   @minValue(1) @maxValue(256) boxCapacity: int32;
   @minValue(0) boxesRunning: int32;
   ...HostUsage;
+  @visibility(Lifecycle.Read) diskFree: HostDiskFree;
   @doc("The health the host reported in its latest Heartbeat; Healthy until its first Heartbeat.")
   @visibility(Lifecycle.Read)
   reportedHealth: HostReportedHealth;
@@ -478,7 +523,7 @@ enum TurnFailureReason {
   @doc("The boxes of the host together touched more memory than its budget, and the kernel killed a process of this turn's box; the detail names the budget, what the boxes held and the box size. A supervisor creates the frame only on a channel that negotiated 43 or later; the control plane accepts a stored frame replayed unchanged on any channel version it speaks.")
   HostOutOfMemory: "HostOutOfMemory",
 
-  @doc("The harness failed while the box's disk was full; the detail names the disk's size, so the persona can ask for more boxDiskMib. A turn the harness completed on a full disk stays Completed and carries a warning instead.")
+  @doc("The harness failed while the box's disk was full, or the host's free disk fell below its headroom during the turn or its restore. For a full box disk the detail names the box disk's size and free space, so the persona can ask for more boxDiskMib; for the host it names the host's free disk and its headroom. A turn the harness completed on a full box disk stays Completed and carries a warning instead.")
   BoxDiskFull: "BoxDiskFull",
 
   @doc("The harness exited without printing a successful result, so the turn did not finish its work; the detail carries the tail of the harness's standard error.")
@@ -826,6 +871,18 @@ model HostBase {
   @minValue(0)
   @maxValue(100)
   memoryOversubscriptionPercent: int32;
+
+  @doc("""
+    How far, in percent of diskBudgetMib, the control plane admits box disks past the host's disk
+    budget, 100 by default. On a host whose latest Hello negotiated channel 44 or later, it admits
+    a box while the held disks and the new one fit floor(diskBudgetMib * (100 + percent) / 100)
+    and the host's reported free disk keeps its floor; on an older host, while they fit
+    diskBudgetMib. A person sets it; a change applies to later admissions only.
+    """)
+  @visibility(Lifecycle.Read, Lifecycle.Update)
+  @minValue(0)
+  @maxValue(300)
+  diskOversubscriptionPercent: int32;
 
   @doc("The latest supervisor update phase the host reported, kept by its tenant.")
   @visibility(Lifecycle.Read)

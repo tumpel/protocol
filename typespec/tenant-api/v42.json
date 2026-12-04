@@ -887,14 +887,6 @@
           },
           "maxItems": 1000
         },
-        "secretSetId": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/EntityId"
-            }
-          ],
-          "description": "The secret set whose members built this credential. Absent on a prebuild offer."
-        },
         "arguments": {
           "type": "array",
           "items": {
@@ -3428,6 +3420,67 @@
         "Arm64"
       ]
     },
+    "HostDiskFree": {
+      "type": "object",
+      "oneOf": [
+        {
+          "$ref": "#/components/schemas/HostDiskFreeNotReported"
+        },
+        {
+          "$ref": "#/components/schemas/HostDiskFreeReported"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "state",
+        "mapping": {
+          "NotReported": "#/components/schemas/HostDiskFreeNotReported",
+          "Reported": "#/components/schemas/HostDiskFreeReported"
+        }
+      },
+      "description": "What the tenant keeps of the host's free disk. The control plane admits a box on a host that\nnegotiated channel 44 or later only while the reported `diskAvailableMib`, less the growth\nallowances of the tenant's boxes on the host, every offer since the sample included, and of the\nnew box, stays at or above `diskFloorMib`. A host is under pressure while its latest report\nshows memoryAvailableMib below 4096 MiB, on any channel version, or a reported\n`diskAvailableMib` below `diskFloorMib`; placement passes it over until a report ends the\npressure."
+    },
+    "HostDiskFreeNotReported": {
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "NotReported"
+          ]
+        }
+      },
+      "description": "The host's latest Hello negotiated a channel before 44, so it reports no free disk."
+    },
+    "HostDiskFreeReported": {
+      "type": "object",
+      "required": [
+        "state",
+        "diskAvailableMib",
+        "diskFloorMib"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "Reported"
+          ]
+        },
+        "diskAvailableMib": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0
+        },
+        "diskFloorMib": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1
+        }
+      },
+      "description": "The free disk and floor of the host's latest Hello or Heartbeat on channel 44 or later."
+    },
     "HostHealth": {
       "type": "string",
       "enum": [
@@ -3562,7 +3615,7 @@
           "minimum": 0
         }
       },
-      "description": "What a host holds at one moment, sent on Hello and on every host Heartbeat. `loadAverage` is the one-minute load average of the host,\nand `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB. `diskBudgetMib` is the disk the\nhost gives box disks: the free disk under its dataDir and what its boxes already wrote, less the\nheadroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds. A host\nadmits a box only while its disk fits the budget beside the held ones. `memoryBudgetMib` is the memory the host gives boxes: MemTotal\nless the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib` of the boxes it\nholds."
+      "description": "What a host holds at one moment, sent on Hello and on every host Heartbeat. `loadAverage` is the one-minute load average of the host,\nand `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB. `diskBudgetMib` is the disk the\nhost gives box disks: the free disk under its dataDir and what its boxes already wrote, less the\nheadroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds. A host\nadmits a box only while its disk fits the budget beside the held ones and, from channel 44,\nleaves its disk floor free. `memoryBudgetMib` is the memory the host gives boxes: MemTotal\nless the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib` of the boxes it\nholds."
     },
     "HttpUrl": {
       "type": "string",
@@ -4994,6 +5047,7 @@
         "diskHeldMib",
         "memoryBudgetMib",
         "memoryHeldMib",
+        "diskFree",
         "reportedHealth",
         "channelProtocol",
         "createdAt",
@@ -5056,6 +5110,14 @@
           "type": "integer",
           "format": "int64",
           "minimum": 0
+        },
+        "diskFree": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/HostDiskFree"
+            }
+          ],
+          "readOnly": true
         },
         "reportedHealth": {
           "allOf": [
@@ -11194,7 +11256,7 @@
           "format": "int64"
         }
       },
-      "description": "A host patch raised the host's memoryOversubscriptionPercent. The tenant Durable Object appends\nCapacityAvailable when something waits for room, then offers the waiting turns and setup boxes\non the host, reading the host's current percentage right before it decides and reserves."
+      "description": "A host patch raised the host's memoryOversubscriptionPercent or diskOversubscriptionPercent. The\ntenant Durable Object appends CapacityAvailable when something waits for room, then offers the\nwaiting turns and setup boxes on the host, reading the host's current percentages right before\nit decides and reserves."
     },
     "TenantApi.HostAdmissionRaisedRequest": {
       "type": "object",
@@ -11246,6 +11308,7 @@
         "hostId",
         "boxCapacity",
         "usage",
+        "diskFree",
         "reportedHealth",
         "now",
         "channelProtocol",
@@ -11266,6 +11329,9 @@
         },
         "usage": {
           "$ref": "#/components/schemas/HostUsage"
+        },
+        "diskFree": {
+          "$ref": "#/components/schemas/HostDiskFree"
         },
         "reportedHealth": {
           "$ref": "#/components/schemas/HostReportedHealth"
@@ -11334,6 +11400,7 @@
         "hostId",
         "boxCapacity",
         "usage",
+        "diskFree",
         "now",
         "channelProtocol",
         "heldTurnIds"
@@ -11351,6 +11418,9 @@
         },
         "usage": {
           "$ref": "#/components/schemas/HostUsage"
+        },
+        "diskFree": {
+          "$ref": "#/components/schemas/HostDiskFree"
         },
         "now": {
           "type": "integer",
@@ -11644,6 +11714,7 @@
         "supervisorVersion",
         "labels",
         "memoryOversubscriptionPercent",
+        "diskOversubscriptionPercent",
         "createdAt",
         "updatedAt"
       ],
@@ -11737,6 +11808,13 @@
           "minimum": 0,
           "maximum": 100,
           "description": "How far, in percent of memoryBudgetMib, the control plane admits boxes past the host's memory\nbudget, 25 by default. On a host whose latest Hello negotiated channel 43 or later, it admits a box while the held\nboxes and the new one fit floor(memoryBudgetMib * (100 + percent) / 100); on an older host,\nwhile they fit memoryBudgetMib. A person sets it; a change applies to later admissions only."
+        },
+        "diskOversubscriptionPercent": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0,
+          "maximum": 300,
+          "description": "How far, in percent of diskBudgetMib, the control plane admits box disks past the host's disk\nbudget, 100 by default. On a host whose latest Hello negotiated channel 44 or later, it admits\na box while the held disks and the new one fit floor(diskBudgetMib * (100 + percent) / 100)\nand the host's reported free disk keeps its floor; on an older host, while they fit\ndiskBudgetMib. A person sets it; a change applies to later admissions only."
         },
         "createdAt": {
           "type": "integer",
@@ -18979,6 +19057,9 @@
         },
         {
           "$ref": "#/components/schemas/TenantApi.UnplaceableNoConnectors"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.UnplaceableUnderPressure"
         }
       ],
       "discriminator": {
@@ -18991,7 +19072,8 @@
           "MemoryFull": "#/components/schemas/TenantApi.UnplaceableMemoryFull",
           "NoMemory": "#/components/schemas/TenantApi.UnplaceableNoMemory",
           "NoDisk": "#/components/schemas/TenantApi.UnplaceableNoDisk",
-          "NoConnectors": "#/components/schemas/TenantApi.UnplaceableNoConnectors"
+          "NoConnectors": "#/components/schemas/TenantApi.UnplaceableNoConnectors",
+          "UnderPressure": "#/components/schemas/TenantApi.UnplaceableUnderPressure"
         }
       },
       "description": "Why placement passed over a host."
@@ -19235,6 +19317,36 @@
           ]
         }
       }
+    },
+    "TenantApi.UnplaceableUnderPressure": {
+      "type": "object",
+      "required": [
+        "kind",
+        "host",
+        "reason",
+        "usage"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Unplaceable"
+          ]
+        },
+        "host": {
+          "$ref": "#/components/schemas/TenantApi.HostRecord"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "UnderPressure"
+          ]
+        },
+        "usage": {
+          "$ref": "#/components/schemas/ReportedHostUsage"
+        }
+      },
+      "description": "The host is under pressure, as HostDiskFree defines it. The start and send refusals answer\nPoolExhausted, and a send to a session whose box is warm on the host is refused before its turn\nexists. Pressure never fails a held turn, and running turns continue."
     },
     "TenantApi.UnsupportedCredentialRefusal": {
       "type": "object",

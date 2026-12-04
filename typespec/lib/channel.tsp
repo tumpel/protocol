@@ -78,6 +78,7 @@ model Hello {
   usage: HostUsage;
   guestProtocol?: GuestProtocolRange;
   @maxItems(1000) heldTurnIds: EntityId[];
+  ...HostDiskRoom;
 
   @doc("""
     The `seq` of the oldest frame the host holds unacked, or its next `seq` when it holds none. The
@@ -191,6 +192,7 @@ model HostHeartbeat {
   type: "Heartbeat";
   sentAt: offsetDateTime;
   usage: HostUsage;
+  ...HostDiskRoom;
   @maxItems(1000) heldSessionIds: EntityId[];
 
   @doc("""
@@ -247,9 +249,6 @@ model DispatchGrant {
   credentialHandoverId: EntityId;
   expiresAt: offsetDateTime;
   @maxItems(1000) variables: DispatchVariable[];
-
-  @doc("The secret set whose members built this credential. Absent on a prebuild offer.")
-  secretSetId?: EntityId;
 
   @doc("The harness arguments the catalog maps the credential to; they hold no secret. A grant without them gives the guest none.")
   @maxItems(64) arguments?: Summary[];

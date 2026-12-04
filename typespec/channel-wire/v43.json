@@ -652,14 +652,6 @@
           },
           "maxItems": 1000
         },
-        "secretSetId": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/EntityId"
-            }
-          ],
-          "description": "The secret set whose members built this credential. Absent on a prebuild offer."
-        },
         "arguments": {
           "type": "array",
           "items": {
