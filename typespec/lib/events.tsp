@@ -49,6 +49,9 @@ enum TenantEventType {
   @doc("A subscription entered Ended.")
   SubscriptionEnded: "SubscriptionEnded",
 
+  @doc("A subscription's schedule ticked.")
+  SubscriptionTicked: "SubscriptionTicked",
+
   @doc("A trigger matched a delivery and started no session, or for a targeted trigger sent no turn.")
   TriggerStartRefused: "TriggerStartRefused",
 
@@ -176,6 +179,19 @@ model SubscriptionEndedEvent {
   reason: SubscriptionEndReason;
 }
 
+@doc("A tick of a subscription's schedule. It reaches only that subscription's session, in a delivery turn.")
+model SubscriptionTickedEvent {
+  event: "SubscriptionTicked";
+  ...TenantEventEnvelope;
+  subscriptionId: EntityId;
+
+  @doc("The session the subscription sends its turns to.")
+  sessionId: EntityId;
+
+  @doc("The time the schedule matched, which a tick fired late still carries.")
+  tickAt: offsetDateTime;
+}
+
 model TriggerStartRefusedEvent {
   event: "TriggerStartRefused";
   ...TenantEventEnvelope;
@@ -281,6 +297,7 @@ union TenantEvent {
   PrebuildFailed: PrebuildFailedEvent,
   SubscriptionPaused: SubscriptionPausedEvent,
   SubscriptionEnded: SubscriptionEndedEvent,
+  SubscriptionTicked: SubscriptionTickedEvent,
   TriggerStartRefused: TriggerStartRefusedEvent,
   StartRefused: StartRefusedEvent,
   CapacityAvailable: CapacityAvailableEvent,

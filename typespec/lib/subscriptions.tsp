@@ -11,6 +11,33 @@ namespace Tumpel;
 @maxLength(500)
 scalar SubscriptionPauseMessage extends string;
 
+@doc("""
+  A cron expression of five fields separated by single spaces: minute, hour, day of month, month
+  and day of week, such as `0 9 * * 1-5` for 09:00 on weekdays. The minute is one number from 0
+  to 59, so a schedule ticks at most once an hour. Every other field is a number, `*`, a range
+  such as `1-5`, a step such as `*/2`, or a comma-separated list of those. Day of week runs from
+  0 to 7, where both 0 and 7 are Sunday. When day of month and day of week are both restricted, a
+  day that matches either ticks.
+  """)
+@pattern("^[0-5]?[0-9]( [0-9*,/-]+){4}$")
+@maxLength(100)
+scalar SubscriptionCron extends string;
+
+@doc("An IANA time zone name, such as Europe/Amsterdam or UTC.")
+@pattern("^[A-Za-z]+(/[A-Za-z0-9_+-]+)*$")
+@maxLength(64)
+scalar TimeZone extends string;
+
+@doc("""
+  When a subscription ticks: at each time its cron expression matches on the wall clock of its time
+  zone. A wall-clock time that a daylight saving change skips does not tick, and one it repeats
+  ticks once.
+  """)
+model SubscriptionSchedule {
+  cron: SubscriptionCron;
+  timeZone: TimeZone;
+}
+
 @doc("An event type a subscription reacts to: a crew session event, a refused start or send, or room becoming available.")
 enum SubscriptionEventType {
   TurnStarted: "TurnStarted",
@@ -107,10 +134,19 @@ model SubscriptionBase {
   @visibility(Lifecycle.Read, Lifecycle.Create)
   goal: Goal;
 
-  @doc("The event types that start a delivery turn.")
-  @minItems(1)
+  @doc("The event types that start a delivery turn. Empty when only the schedule starts them; a subscription has at least one event type or a schedule.")
   @visibility(Lifecycle.Read, Lifecycle.Create)
   @maxItems(100) events: SubscriptionEventType[];
+
+  @doc("""
+    The schedule whose ticks also start delivery turns. At each tick of an Active subscription
+    before expiresAt, the control plane appends SubscriptionTicked, which reaches the session in a
+    delivery turn like a listed event. A Paused or Ended subscription does not tick, and missed ticks
+    never fire later: a resume, or a tick fired late, ticks next at the first matching time after
+    it. Left out, only events start delivery turns.
+    """)
+  @visibility(Lifecycle.Read, Lifecycle.Create)
+  schedule?: SubscriptionSchedule;
 
   @doc("The tags a session must all carry to be part of the crew.")
   @maxItems(16)
@@ -165,6 +201,7 @@ model EndedSubscription {
   the plan and the events after the cursor, one JSON line each, and works toward the goal.
   StartRefused also reaches the calling session's subscription or one whose crew tags the refused
   session would carry. CapacityAvailable reaches a subscription with a pending room refusal.
+  SubscriptionTicked reaches only the subscription whose schedule ticked.
   """)
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
 union Subscription {
@@ -195,8 +232,11 @@ namespace V1 {
     @doc("""
       Creates an Active subscription whose cursor starts at the end of the event log. Only a person
       creates one: a call with a turn token is refused Forbidden. Refused InvalidRequest when the
-      session's harness takes no goal, when the plan and the goal leave no room for one event, or
-      when crewTags is not empty and the session's persona has tumpelMcp disabled. That problem's
+      session's harness takes no goal, when the plan and the goal leave no room for one event, when
+      crewTags is not empty and the session's persona has tumpelMcp disabled, when events is empty
+      and no schedule is given, when the schedule names a time zone the control plane does not
+      know or a cron value out of range, such as hour 24, or when the schedule never ticks before
+      expiresAt. That problem's
       detail names the persona and its fix says to enable tumpelMcp on it before trying again.
       Refused SessionArchived or SessionFailed when the session is.
       """)
@@ -223,8 +263,8 @@ namespace V1 {
     pause(...SubscriptionPath, @body body: SubscriptionPause): Subscription | ProblemResponse;
 
     @doc("""
-      Resumes a Paused subscription: it sets crewFailuresInARow to 0 and delivers the events after
-      its cursor. Resuming an Active subscription answers it as it is. Only a person resumes one: a
+      Resumes a Paused subscription: it sets crewFailuresInARow to 0, delivers the events after
+      its cursor and arms the next tick of its schedule. Resuming an Active subscription answers it as it is. Only a person resumes one: a
       call with a turn token is refused Forbidden. Refused SubscriptionEnded when it is Ended, and
       SubscriptionCursorExpired when its cursor is older than the event log keeps.
       Refused InvalidRequest before activating a Paused subscription when crewTags is not empty
