@@ -22,7 +22,7 @@ pub mod types {
         ///Delivery turns that failed since one last completed; at 3 the subscription pauses DeliveryFailed.
         #[serde(rename = "deliveryFailuresInARow")]
         pub delivery_failures_in_a_row: i32,
-        ///The event types that start a delivery turn.
+        ///The event types that start a delivery turn. Empty when only the schedule starts them; a subscription has at least one event type or a schedule.
         pub events: ::std::vec::Vec<SubscriptionEventType>,
         ///When the subscription ends Expired.
         #[serde(rename = "expiresAt")]
@@ -31,6 +31,13 @@ pub mod types {
         pub goal: Goal,
         ///The plan, sent at the top of every delivery turn. Creation and delivery share a 100,000-character message limit. The plan, goal and delivery instructions must leave room for one event or its reference.
         pub prompt: Prompt,
+        ///The schedule whose ticks also start delivery turns. At each tick of an Active subscription
+        ///before expiresAt, the control plane appends SubscriptionTicked, which reaches the session in a
+        ///delivery turn like a listed event. A Paused or Ended subscription does not tick, and missed ticks
+        ///never fire later: a resume, or a tick fired late, ticks next at the first matching time after
+        ///it. Left out, only events start delivery turns.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub schedule: ::std::option::Option<SubscriptionSchedule>,
         ///The session that receives the delivery turns. Its harness must take a goal.
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
@@ -8766,7 +8773,7 @@ pub mod types {
         pub delivery_failures_in_a_row: i32,
         #[serde(rename = "endedAt")]
         pub ended_at: ::chrono::DateTime<::chrono::FixedOffset>,
-        ///The event types that start a delivery turn.
+        ///The event types that start a delivery turn. Empty when only the schedule starts them; a subscription has at least one event type or a schedule.
         pub events: ::std::vec::Vec<SubscriptionEventType>,
         ///When the subscription ends Expired.
         #[serde(rename = "expiresAt")]
@@ -8776,6 +8783,13 @@ pub mod types {
         ///The plan, sent at the top of every delivery turn. Creation and delivery share a 100,000-character message limit. The plan, goal and delivery instructions must leave room for one event or its reference.
         pub prompt: Prompt,
         pub reason: SubscriptionEndReason,
+        ///The schedule whose ticks also start delivery turns. At each tick of an Active subscription
+        ///before expiresAt, the control plane appends SubscriptionTicked, which reaches the session in a
+        ///delivery turn like a listed event. A Paused or Ended subscription does not tick, and missed ticks
+        ///never fire later: a resume, or a tick fired late, ticks next at the first matching time after
+        ///it. Left out, only events start delivery turns.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub schedule: ::std::option::Option<SubscriptionSchedule>,
         ///The session that receives the delivery turns. Its harness must take a goal.
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
@@ -17519,7 +17533,7 @@ pub mod types {
         ///Delivery turns that failed since one last completed; at 3 the subscription pauses DeliveryFailed.
         #[serde(rename = "deliveryFailuresInARow")]
         pub delivery_failures_in_a_row: i32,
-        ///The event types that start a delivery turn.
+        ///The event types that start a delivery turn. Empty when only the schedule starts them; a subscription has at least one event type or a schedule.
         pub events: ::std::vec::Vec<SubscriptionEventType>,
         ///When the subscription ends Expired.
         #[serde(rename = "expiresAt")]
@@ -17531,6 +17545,13 @@ pub mod types {
         ///The plan, sent at the top of every delivery turn. Creation and delivery share a 100,000-character message limit. The plan, goal and delivery instructions must leave room for one event or its reference.
         pub prompt: Prompt,
         pub reason: SubscriptionPauseReason,
+        ///The schedule whose ticks also start delivery turns. At each tick of an Active subscription
+        ///before expiresAt, the control plane appends SubscriptionTicked, which reaches the session in a
+        ///delivery turn like a listed event. A Paused or Ended subscription does not tick, and missed ticks
+        ///never fire later: a resume, or a tick fired late, ticks next at the first matching time after
+        ///it. Left out, only events start delivery turns.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub schedule: ::std::option::Option<SubscriptionSchedule>,
         ///The session that receives the delivery turns. Its harness must take a goal.
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
@@ -24592,6 +24613,7 @@ pub mod types {
     ///the plan and the events after the cursor, one JSON line each, and works toward the goal.
     ///StartRefused also reaches the calling session's subscription or one whose crew tags the refused
     ///session would carry. CapacityAvailable reaches a subscription with a pending room refusal.
+    ///SubscriptionTicked reaches only the subscription whose schedule ticked.
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum Subscription {
@@ -24632,7 +24654,7 @@ pub mod types {
         ///Delivery turns that failed since one last completed; at 3 the subscription pauses DeliveryFailed.
         #[serde(rename = "deliveryFailuresInARow")]
         pub delivery_failures_in_a_row: i32,
-        ///The event types that start a delivery turn.
+        ///The event types that start a delivery turn. Empty when only the schedule starts them; a subscription has at least one event type or a schedule.
         pub events: ::std::vec::Vec<SubscriptionEventType>,
         ///When the subscription ends Expired.
         #[serde(rename = "expiresAt")]
@@ -24641,6 +24663,13 @@ pub mod types {
         pub goal: Goal,
         ///The plan, sent at the top of every delivery turn. Creation and delivery share a 100,000-character message limit. The plan, goal and delivery instructions must leave room for one event or its reference.
         pub prompt: Prompt,
+        ///The schedule whose ticks also start delivery turns. At each tick of an Active subscription
+        ///before expiresAt, the control plane appends SubscriptionTicked, which reaches the session in a
+        ///delivery turn like a listed event. A Paused or Ended subscription does not tick, and missed ticks
+        ///never fire later: a resume, or a tick fired late, ticks next at the first matching time after
+        ///it. Left out, only events start delivery turns.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub schedule: ::std::option::Option<SubscriptionSchedule>,
         ///The session that receives the delivery turns. Its harness must take a goal.
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
@@ -24657,7 +24686,7 @@ pub mod types {
         ///The tags a session must all carry to be part of the crew.
         #[serde(rename = "crewTags")]
         pub crew_tags: ::std::vec::Vec<SessionTag>,
-        ///The event types that start a delivery turn.
+        ///The event types that start a delivery turn. Empty when only the schedule starts them; a subscription has at least one event type or a schedule.
         pub events: ::std::vec::Vec<SubscriptionEventType>,
         ///When the subscription ends Expired.
         #[serde(rename = "expiresAt")]
@@ -24666,9 +24695,92 @@ pub mod types {
         pub goal: Goal,
         ///The plan, sent at the top of every delivery turn. Creation and delivery share a 100,000-character message limit. The plan, goal and delivery instructions must leave room for one event or its reference.
         pub prompt: Prompt,
+        ///The schedule whose ticks also start delivery turns. At each tick of an Active subscription
+        ///before expiresAt, the control plane appends SubscriptionTicked, which reaches the session in a
+        ///delivery turn like a listed event. A Paused or Ended subscription does not tick, and missed ticks
+        ///never fire later: a resume, or a tick fired late, ticks next at the first matching time after
+        ///it. Left out, only events start delivery turns.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub schedule: ::std::option::Option<SubscriptionSchedule>,
         ///The session that receives the delivery turns. Its harness must take a goal.
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
+    }
+    ///A cron expression of five fields separated by single spaces: minute, hour, day of month, month
+    ///and day of week, such as `0 9 * * 1-5` for 09:00 on weekdays. The minute is one number from 0
+    ///to 59, so a schedule ticks at most once an hour. Every other field is a number, `*`, a range
+    ///such as `1-5`, a step such as `*/2`, or a comma-separated list of those. Day of week runs from
+    ///0 to 7, where both 0 and 7 are Sunday. When day of month and day of week are both restricted, a
+    ///day that matches either ticks.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct SubscriptionCron(::std::string::String);
+    impl SubscriptionCron {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for SubscriptionCron {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for SubscriptionCron {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for SubscriptionCron {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for SubscriptionCron {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<SubscriptionCron> for ::std::string::String {
+        fn from(value: SubscriptionCron) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for SubscriptionCron {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 100usize {
+                return Err("SubscriptionCron: longer than 100 characters".into());
+            }
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
+                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[0-5]?[0-9]( [0-9*,/-]+){4}$").unwrap());
+            if PATTERN.find(value).is_none() {
+                return Err("SubscriptionCron: doesn't match pattern \"^[0-5]?[0-9]( [0-9*,/-]+){4}$\"".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for SubscriptionCron {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for SubscriptionCron {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for SubscriptionCron {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
     }
     ///Why a subscription is Ended.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -25207,6 +25319,15 @@ pub mod types {
             value.parse()
         }
     }
+    ///When a subscription ticks: at each time its cron expression matches on the wall clock of its time
+    ///zone. A fixed time of day, such as `30 2 * * *`, that a daylight saving change skips ticks right
+    ///after the gap, and one it repeats ticks once.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SubscriptionSchedule {
+        pub cron: SubscriptionCron,
+        #[serde(rename = "timeZone")]
+        pub time_zone: TimeZone,
+    }
     ///`SubscriptionState`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum SubscriptionState {
@@ -25244,6 +25365,61 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for SubscriptionState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///A tick of a subscription's schedule. It reaches only that subscription's session, in a delivery turn.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SubscriptionTickedEvent {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub event: SubscriptionTickedEventEvent,
+        #[serde(rename = "eventId")]
+        pub event_id: Sequence,
+        ///The session the subscription sends its turns to.
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        #[serde(rename = "subscriptionId")]
+        pub subscription_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        ///The time the schedule matched, which a tick fired late still carries.
+        #[serde(rename = "tickAt")]
+        pub tick_at: ::chrono::DateTime<::chrono::FixedOffset>,
+    }
+    ///`SubscriptionTickedEventEvent`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum SubscriptionTickedEventEvent {
+        SubscriptionTicked,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for SubscriptionTickedEventEvent {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SubscriptionTicked => f.write_str("SubscriptionTicked"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for SubscriptionTickedEventEvent {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SubscriptionTicked" => Ok(Self::SubscriptionTicked),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for SubscriptionTickedEventEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for SubscriptionTickedEventEvent {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -41280,6 +41456,7 @@ pub mod types {
         ResumeSubscriptionRequest(TenantApiResumeSubscriptionRequest),
         DeleteSubscriptionRequest(TenantApiDeleteSubscriptionRequest),
         CompleteSubscriptionRequest(TenantApiCompleteSubscriptionRequest),
+        TickSubscriptionRequest(TenantApiTickSubscriptionRequest),
         CreateTriggerRequest(TenantApiCreateTriggerRequest),
         ListTriggersRequest(TenantApiListTriggersRequest),
         GetTriggerRequest(TenantApiGetTriggerRequest),
@@ -41753,6 +41930,11 @@ pub mod types {
             Self::CompleteSubscriptionRequest(value)
         }
     }
+    impl ::std::convert::From<TenantApiTickSubscriptionRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiTickSubscriptionRequest) -> Self {
+            Self::TickSubscriptionRequest(value)
+        }
+    }
     impl ::std::convert::From<TenantApiCreateTriggerRequest> for TenantApiTenantRequest {
         fn from(value: TenantApiCreateTriggerRequest) -> Self {
             Self::CreateTriggerRequest(value)
@@ -41925,6 +42107,72 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///The clock of a scheduled subscription reached tickAt. When the subscription's armed tick is
+    ///tickAt, the tenant Durable Object appends SubscriptionTicked, delivers it like an event and arms
+    ///the next tick after tickAt and now that falls before expiresAt. Any other tickAt changes nothing,
+    ///so a repeated alarm ticks once.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiTickSubscriptionInput {
+        pub now: i64,
+        #[serde(rename = "subscriptionId")]
+        pub subscription_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "tickAt")]
+        pub tick_at: ::chrono::DateTime<::chrono::FixedOffset>,
+    }
+    ///`TenantApiTickSubscriptionRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiTickSubscriptionRequest {
+        pub input: TenantApiTickSubscriptionInput,
+        pub operation: TenantApiTickSubscriptionRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiTickSubscriptionRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiTickSubscriptionRequestOperation {
+        #[serde(rename = "tickSubscription")]
+        TickSubscription,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiTickSubscriptionRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::TickSubscription => f.write_str("tickSubscription"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiTickSubscriptionRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "tickSubscription" => Ok(Self::TickSubscription),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiTickSubscriptionRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiTickSubscriptionRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiTickSubscriptionResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiTickSubscriptionResult {
+        ///The tick the subscription's clock arms next, or null when it arms none: the subscription is Paused, Ended or gone, or its schedule has no tick left before expiresAt.
+        #[serde(rename = "nextTickAt", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_tick_at: ::std::option::Option<::chrono::DateTime<::chrono::FixedOffset>>,
     }
     ///`TenantApiTranscriptChunk`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -44796,6 +45044,7 @@ pub mod types {
         PrebuildFailedEvent(PrebuildFailedEvent),
         SubscriptionPausedEvent(SubscriptionPausedEvent),
         SubscriptionEndedEvent(SubscriptionEndedEvent),
+        SubscriptionTickedEvent(SubscriptionTickedEvent),
         TriggerStartRefusedEvent(TriggerStartRefusedEvent),
         StartRefusedEvent(StartRefusedEvent),
         CapacityAvailableEvent(CapacityAvailableEvent),
@@ -44868,6 +45117,11 @@ pub mod types {
             Self::SubscriptionEndedEvent(value)
         }
     }
+    impl ::std::convert::From<SubscriptionTickedEvent> for TenantEvent {
+        fn from(value: SubscriptionTickedEvent) -> Self {
+            Self::SubscriptionTickedEvent(value)
+        }
+    }
     impl ::std::convert::From<TriggerStartRefusedEvent> for TenantEvent {
         fn from(value: TriggerStartRefusedEvent) -> Self {
             Self::TriggerStartRefusedEvent(value)
@@ -44920,6 +45174,7 @@ pub mod types {
         PrebuildFailed,
         SubscriptionPaused,
         SubscriptionEnded,
+        SubscriptionTicked,
         TriggerStartRefused,
         StartRefused,
         CapacityAvailable,
@@ -44944,6 +45199,7 @@ pub mod types {
                 Self::PrebuildFailed => f.write_str("PrebuildFailed"),
                 Self::SubscriptionPaused => f.write_str("SubscriptionPaused"),
                 Self::SubscriptionEnded => f.write_str("SubscriptionEnded"),
+                Self::SubscriptionTicked => f.write_str("SubscriptionTicked"),
                 Self::TriggerStartRefused => f.write_str("TriggerStartRefused"),
                 Self::StartRefused => f.write_str("StartRefused"),
                 Self::CapacityAvailable => f.write_str("CapacityAvailable"),
@@ -44970,6 +45226,7 @@ pub mod types {
                 "PrebuildFailed" => Ok(Self::PrebuildFailed),
                 "SubscriptionPaused" => Ok(Self::SubscriptionPaused),
                 "SubscriptionEnded" => Ok(Self::SubscriptionEnded),
+                "SubscriptionTicked" => Ok(Self::SubscriptionTicked),
                 "TriggerStartRefused" => Ok(Self::TriggerStartRefused),
                 "StartRefused" => Ok(Self::StartRefused),
                 "CapacityAvailable" => Ok(Self::CapacityAvailable),
@@ -45232,6 +45489,77 @@ pub mod types {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
+        }
+    }
+    ///An IANA time zone name, such as Europe/Amsterdam or UTC.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct TimeZone(::std::string::String);
+    impl TimeZone {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for TimeZone {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for TimeZone {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for TimeZone {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for TimeZone {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<TimeZone> for ::std::string::String {
+        fn from(value: TimeZone) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for TimeZone {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 64usize {
+                return Err("TimeZone: longer than 64 characters".into());
+            }
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
+                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[A-Za-z]+(/[A-Za-z0-9_+-]+)*$").unwrap());
+            if PATTERN.find(value).is_none() {
+                return Err("TimeZone: doesn't match pattern \"^[A-Za-z]+(/[A-Za-z0-9_+-]+)*$\"".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TimeZone {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TimeZone {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TimeZone {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
     ///A token, a key, a code, a nonce or a signature, as its issuer encodes it.
@@ -48856,6 +49184,10 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiCompleteSubscriptionRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("tickSubscription") => Self::TickSubscriptionRequest(
+                    ::serde_json::from_value::<TenantApiTickSubscriptionRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 Some("createTrigger") => Self::CreateTriggerRequest(
                     ::serde_json::from_value::<TenantApiCreateTriggerRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
@@ -49060,6 +49392,10 @@ pub mod types {
                     ::serde_json::from_value::<SubscriptionEndedEvent>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("SubscriptionTicked") => Self::SubscriptionTickedEvent(
+                    ::serde_json::from_value::<SubscriptionTickedEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 Some("TriggerStartRefused") => Self::TriggerStartRefusedEvent(
                     ::serde_json::from_value::<TriggerStartRefusedEvent>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
@@ -49190,6 +49526,7 @@ pub mod types {
         expires_at,
         goal,
         prompt,
+        schedule,
         session_id,
         state,
         subscription_id,
@@ -50038,6 +50375,7 @@ pub mod types {
         goal,
         prompt,
         reason,
+        schedule,
         session_id,
         state,
         subscription_id,
@@ -50770,6 +51108,7 @@ pub mod types {
         paused_at,
         prompt,
         reason,
+        schedule,
         session_id,
         state,
         subscription_id,
@@ -51649,6 +51988,7 @@ pub mod types {
         expires_at,
         goal,
         prompt,
+        schedule,
         session_id,
         subscription_id,
         tenant_id,
@@ -51661,8 +52001,10 @@ pub mod types {
         expires_at,
         goal,
         prompt,
+        schedule,
         session_id
     );
+    fields_contain_unrecognised!(SubscriptionCron, 0);
     unrecognised_union!(
         SubscriptionEndReason,
         [],
@@ -51724,7 +52066,19 @@ pub mod types {
     unrecognised_union!(SubscriptionPausedEventEvent, [], [SubscriptionPaused]);
     fields_contain_unrecognised!(SubscriptionPausedStartsRefused, kind);
     unrecognised_union!(SubscriptionPausedStartsRefusedKind, [], [StartsRefused]);
+    fields_contain_unrecognised!(SubscriptionSchedule, cron, time_zone);
     unrecognised_union!(SubscriptionState, [], [Active, Paused, Ended]);
+    fields_contain_unrecognised!(
+        SubscriptionTickedEvent,
+        created_at,
+        event,
+        event_id,
+        session_id,
+        subscription_id,
+        tenant_id,
+        tick_at
+    );
+    unrecognised_union!(SubscriptionTickedEventEvent, [], [SubscriptionTicked]);
     fields_contain_unrecognised!(SubscriptionTokenKey, expires_at, kind, name, provider, updated_at);
     unrecognised_union!(SubscriptionTokenKeyKind, [], [SubscriptionToken]);
     fields_contain_unrecognised!(SubscriptionTokenMember, expires_at, kind, name, provider);
@@ -53584,6 +53938,7 @@ pub mod types {
             ResumeSubscriptionRequest,
             DeleteSubscriptionRequest,
             CompleteSubscriptionRequest,
+            TickSubscriptionRequest,
             CreateTriggerRequest,
             ListTriggersRequest,
             GetTriggerRequest,
@@ -53615,6 +53970,10 @@ pub mod types {
     );
     fields_contain_unrecognised!(TenantApiTenantRequestInvalid, issues, operation, refusal);
     unrecognised_union!(TenantApiTenantRequestInvalidRefusal, [], [TenantRequestInvalid]);
+    fields_contain_unrecognised!(TenantApiTickSubscriptionInput, now, subscription_id, tenant_id, tick_at);
+    fields_contain_unrecognised!(TenantApiTickSubscriptionRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiTickSubscriptionRequestOperation, [], [TickSubscription]);
+    fields_contain_unrecognised!(TenantApiTickSubscriptionResult, next_tick_at);
     fields_contain_unrecognised!(
         TenantApiTranscriptChunk,
         harness,
@@ -53901,6 +54260,7 @@ pub mod types {
             PrebuildFailedEvent,
             SubscriptionPausedEvent,
             SubscriptionEndedEvent,
+            SubscriptionTickedEvent,
             TriggerStartRefusedEvent,
             StartRefusedEvent,
             CapacityAvailableEvent,
@@ -53927,6 +54287,7 @@ pub mod types {
             PrebuildFailed,
             SubscriptionPaused,
             SubscriptionEnded,
+            SubscriptionTicked,
             TriggerStartRefused,
             StartRefused,
             CapacityAvailable,
@@ -53946,6 +54307,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantUsageCounter, limit, measure, resets_at, used, window);
     unrecognised_union!(TenantUsageMeasure, [], [Requests, Writes, RowsWritten, RowsRead]);
     unrecognised_union!(TenantUsageWindow, [], [Minute, Hour, Day]);
+    fields_contain_unrecognised!(TimeZone, 0);
     fields_contain_unrecognised!(Token, 0);
     unrecognised_union!(TokenKind, [], [Input, Output, CacheRead, CacheWrite]);
     unrecognised_union!(Toolchain, [], [Node, Rust, Python]);
@@ -60102,8 +60464,11 @@ impl Client {
     }
     ///Creates an Active subscription whose cursor starts at the end of the event log. Only a person
     ///creates one: a call with a turn token is refused Forbidden. Refused InvalidRequest when the
-    ///session's harness takes no goal, when the plan and the goal leave no room for one event, or
-    ///when crewTags is not empty and the session's persona has tumpelMcp disabled. That problem's
+    ///session's harness takes no goal, when the plan and the goal leave no room for one event, when
+    ///crewTags is not empty and the session's persona has tumpelMcp disabled, when events is empty
+    ///and no schedule is given, when the schedule names a time zone the control plane does not
+    ///know or a cron value out of range, such as hour 24, or when the schedule never ticks before
+    ///expiresAt. That problem's
     ///detail names the persona and its fix says to enable tumpelMcp on it before trying again.
     ///Refused SessionArchived or SessionFailed when the session is.
     ///
@@ -60358,8 +60723,8 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Resumes a Paused subscription: it sets crewFailuresInARow to 0 and delivers the events after
-    ///its cursor. Resuming an Active subscription answers it as it is. Only a person resumes one: a
+    ///Resumes a Paused subscription: it sets crewFailuresInARow to 0, delivers the events after
+    ///its cursor and arms the next tick of its schedule. Resuming an Active subscription answers it as it is. Only a person resumes one: a
     ///call with a turn token is refused Forbidden. Refused SubscriptionEnded when it is Ended, and
     ///SubscriptionCursorExpired when its cursor is older than the event log keeps.
     ///Refused InvalidRequest before activating a Paused subscription when crewTags is not empty
@@ -61582,5 +61947,5 @@ impl types::PersonaFileLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 41;
+    pub const VERSION: u16 = 42;
 }

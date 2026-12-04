@@ -21,7 +21,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 41;
+const TenantApiVersion = 42;
 
 namespace TenantApi {
 
@@ -886,6 +886,19 @@ model CompleteSubscriptionInput {
   now: int64;
 }
 
+@doc("""
+  The clock of a scheduled subscription reached tickAt. When the subscription's armed tick is
+  tickAt, the tenant Durable Object appends SubscriptionTicked, delivers it like an event and arms
+  the next tick after tickAt and now that falls before expiresAt. Any other tickAt changes nothing,
+  so a repeated alarm ticks once.
+  """)
+model TickSubscriptionInput {
+  tenantId: EntityId;
+  subscriptionId: EntityId;
+  tickAt: offsetDateTime;
+  now: int64;
+}
+
 model CreateTriggerInput {
   tenantId: EntityId;
   trigger: TriggerCreate;
@@ -1617,6 +1630,12 @@ model CompleteSubscriptionRequest {
   input: CompleteSubscriptionInput;
 }
 
+model TickSubscriptionRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "tickSubscription";
+  input: TickSubscriptionInput;
+}
+
 model CreateTriggerRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "createTrigger";
@@ -1865,6 +1884,7 @@ union TenantRequest {
   resumeSubscription: ResumeSubscriptionRequest,
   deleteSubscription: DeleteSubscriptionRequest,
   completeSubscription: CompleteSubscriptionRequest,
+  tickSubscription: TickSubscriptionRequest,
   createTrigger: CreateTriggerRequest,
   listTriggers: ListTriggersRequest,
   getTrigger: GetTriggerRequest,
@@ -2860,6 +2880,11 @@ model DeleteSubscriptionResult {
 
 model CompleteSubscriptionResult {
   completed: SubscriptionChangedOk | SubscriptionNotFound | SubscriptionEndedState;
+}
+
+model TickSubscriptionResult {
+  @doc("The tick the subscription's clock arms next, or null when it arms none: the subscription is Paused, Ended or gone, or its schedule has no tick left before expiresAt.")
+  nextTickAt: offsetDateTime | null;
 }
 
 model TriggerCreatedOk {
