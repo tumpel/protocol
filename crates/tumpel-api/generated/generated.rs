@@ -1883,6 +1883,9 @@ pub mod types {
         pub credential_handover_id: EntityId,
         #[serde(rename = "expiresAt")]
         pub expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The secret set whose members built this credential. Absent on a prebuild offer.
+        #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub secret_set_id: ::std::option::Option<EntityId>,
         pub variables: ::std::vec::Vec<ChannelDispatchVariable>,
     }
     ///A CredentialFile credential: the guest writes `value` to `path` under the harness home, mode 0600, before the harness starts, and deletes it at the end of the turn.
@@ -49752,6 +49755,7 @@ pub mod types {
         credential_file,
         credential_handover_id,
         expires_at,
+        secret_set_id,
         variables
     );
     fields_contain_unrecognised!(ChannelDispatchGrantCredentialFile, path, value);
@@ -61954,5 +61958,5 @@ impl types::PersonaFileLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 42;
+    pub const VERSION: u16 = 43;
 }
