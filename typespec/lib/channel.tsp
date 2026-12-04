@@ -78,6 +78,7 @@ model Hello {
   usage: HostUsage;
   guestProtocol?: GuestProtocolRange;
   @maxItems(1000) heldTurnIds: EntityId[];
+  ...HostDiskRoom;
 
   @doc("""
     The `seq` of the oldest frame the host holds unacked, or its next `seq` when it holds none. The
@@ -191,6 +192,7 @@ model HostHeartbeat {
   type: "Heartbeat";
   sentAt: offsetDateTime;
   usage: HostUsage;
+  ...HostDiskRoom;
   @maxItems(1000) heldSessionIds: EntityId[];
 
   @doc("""

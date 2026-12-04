@@ -2564,6 +2564,10 @@ pub mod types {
             skip_serializing_if = "::std::option::Option::is_none"
         )]
         pub channel_protocol_oldest: ::std::option::Option<::std::num::NonZeroU32>,
+        #[serde(rename = "diskAvailableMib")]
+        pub disk_available_mib: i64,
+        #[serde(rename = "diskFloorMib")]
+        pub disk_floor_mib: ::std::num::NonZeroU64,
         #[serde(rename = "guestProtocol", skip_serializing_if = "::std::option::Option::is_none")]
         pub guest_protocol: ::std::option::Option<GuestProtocolRange>,
         #[serde(rename = "heldTurnIds")]
@@ -2840,6 +2844,10 @@ pub mod types {
         ///The highest control plane `seq` the host has received with no gap before it, as a frame's
         ///`ack`; the control plane drops its unacked frames up to it.
         pub ack: Sequence,
+        #[serde(rename = "diskAvailableMib")]
+        pub disk_available_mib: i64,
+        #[serde(rename = "diskFloorMib")]
+        pub disk_floor_mib: ::std::num::NonZeroU64,
         ///The health the supervisor reports of itself; a supervisor that leaves it out reports Healthy.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub health: ::std::option::Option<HostReportedHealth>,
@@ -3123,8 +3131,9 @@ pub mod types {
     ///the repository still keeps, to Version, the one in Hello and Welcome; the control plane closes a
     ///connection that speaks another with UnsupportedVersion. Version 39 lacks SnapshotChunkCheck,
     ///SnapshotChunkCheckHeld, SnapshotIndexAsk and SnapshotIndexUpload, versions 39 and 40 lack the
-    ///harness Gemini, versions 39 to 41 lack SnapshotNotStored, and versions 39 to 42 lack the turn
-    ///failure reason HostOutOfMemory.
+    ///harness Gemini, versions 39 to 41 lack SnapshotNotStored, versions 39 to 42 lack the turn
+    ///failure reason HostOutOfMemory, and versions 39 to 43 lack diskAvailableMib and diskFloorMib on
+    ///Hello and Heartbeat.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ChannelProtocol(pub i32);
@@ -7947,6 +7956,13 @@ pub mod types {
         pub cpu_count: ::std::num::NonZeroU32,
         #[serde(rename = "createdAt")]
         pub created_at: i64,
+        ///How far, in percent of diskBudgetMib, the control plane admits box disks past the host's disk
+        ///budget, 100 by default. On a host whose latest Hello negotiated channel 44 or later, it admits
+        ///a box while the held disks and the new one fit floor(diskBudgetMib * (100 + percent) / 100)
+        ///and the host's reported free disk keeps its floor; on an older host, while they fit
+        ///diskBudgetMib. A person sets it; a change applies to later admissions only.
+        #[serde(rename = "diskOversubscriptionPercent")]
+        pub disk_oversubscription_percent: i32,
         ///The guest protocol range the host announced at its latest Hello.
         #[serde(rename = "guestProtocol")]
         pub guest_protocol: HostGuestProtocol,
@@ -12722,6 +12738,13 @@ pub mod types {
         pub cpu_count: ::std::num::NonZeroU32,
         #[serde(rename = "createdAt")]
         pub created_at: i64,
+        ///How far, in percent of diskBudgetMib, the control plane admits box disks past the host's disk
+        ///budget, 100 by default. On a host whose latest Hello negotiated channel 44 or later, it admits
+        ///a box while the held disks and the new one fit floor(diskBudgetMib * (100 + percent) / 100)
+        ///and the host's reported free disk keeps its floor; on an older host, while they fit
+        ///diskBudgetMib. A person sets it; a change applies to later admissions only.
+        #[serde(rename = "diskOversubscriptionPercent")]
+        pub disk_oversubscription_percent: i32,
         ///The guest protocol range the host announced at its latest Hello.
         #[serde(rename = "guestProtocol")]
         pub guest_protocol: HostGuestProtocol,
@@ -12958,6 +12981,132 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///What the tenant keeps of the host's free disk. The control plane admits a box on a host that
+    ///negotiated channel 44 or later only while the reported `diskAvailableMib`, less the growth
+    ///allowances of the tenant's boxes on the host, every offer since the sample included, and of the
+    ///new box, stays at or above `diskFloorMib`. A host is under pressure while its latest report
+    ///shows memoryAvailableMib below 4096 MiB, on any channel version, or a reported
+    ///`diskAvailableMib` below `diskFloorMib`; placement passes it over until a report ends the
+    ///pressure.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum HostDiskFree {
+        NotReported(HostDiskFreeNotReported),
+        Reported(HostDiskFreeReported),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<HostDiskFreeNotReported> for HostDiskFree {
+        fn from(value: HostDiskFreeNotReported) -> Self {
+            Self::NotReported(value)
+        }
+    }
+    impl ::std::convert::From<HostDiskFreeReported> for HostDiskFree {
+        fn from(value: HostDiskFreeReported) -> Self {
+            Self::Reported(value)
+        }
+    }
+    ///The host's latest Hello negotiated a channel before 44, so it reports no free disk.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct HostDiskFreeNotReported {
+        pub state: HostDiskFreeNotReportedState,
+    }
+    ///`HostDiskFreeNotReportedState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum HostDiskFreeNotReportedState {
+        NotReported,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for HostDiskFreeNotReportedState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NotReported => f.write_str("NotReported"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for HostDiskFreeNotReportedState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NotReported" => Ok(Self::NotReported),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for HostDiskFreeNotReportedState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for HostDiskFreeNotReportedState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The free disk and floor of the host's latest Hello or Heartbeat on channel 44 or later.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct HostDiskFreeReported {
+        #[serde(rename = "diskAvailableMib")]
+        pub disk_available_mib: i64,
+        #[serde(rename = "diskFloorMib")]
+        pub disk_floor_mib: ::std::num::NonZeroU64,
+        pub state: HostDiskFreeReportedState,
+    }
+    ///`HostDiskFreeReportedState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum HostDiskFreeReportedState {
+        Reported,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for HostDiskFreeReportedState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Reported => f.write_str("Reported"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for HostDiskFreeReportedState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Reported" => Ok(Self::Reported),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for HostDiskFreeReportedState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for HostDiskFreeReportedState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The free disk of a host and the least it keeps free under new boxes, which a host sends on Hello
+    ///and Heartbeat from channel 44. `diskAvailableMib` is f_bavail of the filesystem under the host's
+    ///dataDir, in MiB. The host keeps a headroom of max(total / 10, 8192) MiB free for active work: a
+    ///running turn fails BoxDiskFull when the free disk falls below it, and a restore stages against
+    ///it. Each box the host holds takes a growth allowance of min(boxDiskMib, 8192) MiB.
+    ///`diskFloorMib` is max(16384, headroom + 8192). The host admits a new box only while its free
+    ///disk, less the allowances of the boxes it holds and the new one, stays at or above
+    ///`diskFloorMib`, on an empty host too, so a new box grows one allowance above the line where a
+    ///turn stops. Only the host knows its disk total, so it reports the floor.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct HostDiskRoom {
+        #[serde(rename = "diskAvailableMib")]
+        pub disk_available_mib: i64,
+        #[serde(rename = "diskFloorMib")]
+        pub disk_floor_mib: ::std::num::NonZeroU64,
     }
     ///The fields every host carries, whatever its presence.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -13470,6 +13619,16 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
     #[serde(deny_unknown_fields)]
     pub struct HostPatch {
+        ///How far, in percent of diskBudgetMib, the control plane admits box disks past the host's disk
+        ///budget, 100 by default. On a host whose latest Hello negotiated channel 44 or later, it admits
+        ///a box while the held disks and the new one fit floor(diskBudgetMib * (100 + percent) / 100)
+        ///and the host's reported free disk keeps its floor; on an older host, while they fit
+        ///diskBudgetMib. A person sets it; a change applies to later admissions only.
+        #[serde(
+            rename = "diskOversubscriptionPercent",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub disk_oversubscription_percent: ::std::option::Option<i32>,
         ///How far, in percent of memoryBudgetMib, the control plane admits boxes past the host's memory
         ///budget, 25 by default. On a host whose latest Hello negotiated channel 43 or later, it admits a box while the held
         ///boxes and the new one fit floor(memoryBudgetMib * (100 + percent) / 100); on an older host,
@@ -13662,7 +13821,8 @@ pub mod types {
     ///and `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB. `diskBudgetMib` is the disk the
     ///host gives box disks: the free disk under its dataDir and what its boxes already wrote, less the
     ///headroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds. A host
-    ///admits a box only while its disk fits the budget beside the held ones. `memoryBudgetMib` is the memory the host gives boxes: MemTotal
+    ///admits a box only while its disk fits the budget beside the held ones and, from channel 44,
+    ///leaves its disk floor free. `memoryBudgetMib` is the memory the host gives boxes: MemTotal
     ///less the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib` of the boxes it
     ///holds.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -16435,6 +16595,13 @@ pub mod types {
         pub cpu_count: ::std::num::NonZeroU32,
         #[serde(rename = "createdAt")]
         pub created_at: i64,
+        ///How far, in percent of diskBudgetMib, the control plane admits box disks past the host's disk
+        ///budget, 100 by default. On a host whose latest Hello negotiated channel 44 or later, it admits
+        ///a box while the held disks and the new one fit floor(diskBudgetMib * (100 + percent) / 100)
+        ///and the host's reported free disk keeps its floor; on an older host, while they fit
+        ///diskBudgetMib. A person sets it; a change applies to later admissions only.
+        #[serde(rename = "diskOversubscriptionPercent")]
+        pub disk_oversubscription_percent: i32,
         ///The guest protocol range the host announced at its latest Hello.
         #[serde(rename = "guestProtocol")]
         pub guest_protocol: HostGuestProtocol,
@@ -16657,6 +16824,13 @@ pub mod types {
         pub cpu_count: ::std::num::NonZeroU32,
         #[serde(rename = "createdAt")]
         pub created_at: i64,
+        ///How far, in percent of diskBudgetMib, the control plane admits box disks past the host's disk
+        ///budget, 100 by default. On a host whose latest Hello negotiated channel 44 or later, it admits
+        ///a box while the held disks and the new one fit floor(diskBudgetMib * (100 + percent) / 100)
+        ///and the host's reported free disk keeps its floor; on an older host, while they fit
+        ///diskBudgetMib. A person sets it; a change applies to later admissions only.
+        #[serde(rename = "diskOversubscriptionPercent")]
+        pub disk_oversubscription_percent: i32,
         ///The guest protocol range the host announced at its latest Hello.
         #[serde(rename = "guestProtocol")]
         pub guest_protocol: HostGuestProtocol,
@@ -20942,6 +21116,8 @@ pub mod types {
         pub created_at: i64,
         #[serde(rename = "diskBudgetMib")]
         pub disk_budget_mib: i64,
+        #[serde(rename = "diskFree")]
+        pub disk_free: HostDiskFree,
         #[serde(rename = "diskHeldMib")]
         pub disk_held_mib: i64,
         #[serde(rename = "hostId")]
@@ -32388,9 +32564,10 @@ pub mod types {
         #[serde(deserialize_with = "::std::option::Option::deserialize")]
         pub prebuild: ::std::option::Option<Prebuild>,
     }
-    ///A host patch raised the host's memoryOversubscriptionPercent. The tenant Durable Object appends
-    ///CapacityAvailable when something waits for room, then offers the waiting turns and setup boxes
-    ///on the host, reading the host's current percentage right before it decides and reserves.
+    ///A host patch raised the host's memoryOversubscriptionPercent or diskOversubscriptionPercent. The
+    ///tenant Durable Object appends CapacityAvailable when something waits for room, then offers the
+    ///waiting turns and setup boxes on the host, reading the host's current percentages right before
+    ///it decides and reserves.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiHostAdmissionRaisedInput {
         #[serde(rename = "hostId")]
@@ -32518,6 +32695,8 @@ pub mod types {
         pub box_capacity: i32,
         #[serde(rename = "channelProtocol")]
         pub channel_protocol: i32,
+        #[serde(rename = "diskFree")]
+        pub disk_free: HostDiskFree,
         #[serde(rename = "heldClaudeSetupIds")]
         pub held_claude_setup_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "heldSessionIds")]
@@ -32609,6 +32788,8 @@ pub mod types {
         pub box_capacity: i32,
         #[serde(rename = "channelProtocol")]
         pub channel_protocol: i32,
+        #[serde(rename = "diskFree")]
+        pub disk_free: HostDiskFree,
         #[serde(rename = "heldTurnIds")]
         pub held_turn_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "hostId")]
@@ -32934,6 +33115,13 @@ pub mod types {
         pub cpu_count: ::std::num::NonZeroU32,
         #[serde(rename = "createdAt")]
         pub created_at: i64,
+        ///How far, in percent of diskBudgetMib, the control plane admits box disks past the host's disk
+        ///budget, 100 by default. On a host whose latest Hello negotiated channel 44 or later, it admits
+        ///a box while the held disks and the new one fit floor(diskBudgetMib * (100 + percent) / 100)
+        ///and the host's reported free disk keeps its floor; on an older host, while they fit
+        ///diskBudgetMib. A person sets it; a change applies to later admissions only.
+        #[serde(rename = "diskOversubscriptionPercent")]
+        pub disk_oversubscription_percent: i32,
         ///The control plane's judgement of the host; it offers work to a Healthy host only.
         pub health: HostHealth,
         #[serde(rename = "hostId")]
@@ -43528,6 +43716,7 @@ pub mod types {
         NoMemory(TenantApiUnplaceableNoMemory),
         NoDisk(TenantApiUnplaceableNoDisk),
         NoConnectors(TenantApiUnplaceableNoConnectors),
+        UnderPressure(TenantApiUnplaceableUnderPressure),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiUnplaceableNotOnline> for TenantApiUnplaceable {
@@ -43568,6 +43757,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiUnplaceableNoConnectors> for TenantApiUnplaceable {
         fn from(value: TenantApiUnplaceableNoConnectors) -> Self {
             Self::NoConnectors(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiUnplaceableUnderPressure> for TenantApiUnplaceable {
+        fn from(value: TenantApiUnplaceableUnderPressure) -> Self {
+            Self::UnderPressure(value)
         }
     }
     ///`TenantApiUnplaceableFull`
@@ -44209,6 +44403,88 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TenantApiUnplaceableNotOnlineReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The host is under pressure, as HostDiskFree defines it. The start and send refusals answer
+    ///PoolExhausted, and a send to a session whose box is warm on the host is refused before its turn
+    ///exists. Pressure never fails a held turn, and running turns continue.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiUnplaceableUnderPressure {
+        pub host: TenantApiHostRecord,
+        pub kind: TenantApiUnplaceableUnderPressureKind,
+        pub reason: TenantApiUnplaceableUnderPressureReason,
+        pub usage: ReportedHostUsage,
+    }
+    ///`TenantApiUnplaceableUnderPressureKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiUnplaceableUnderPressureKind {
+        Unplaceable,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiUnplaceableUnderPressureKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Unplaceable => f.write_str("Unplaceable"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiUnplaceableUnderPressureKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Unplaceable" => Ok(Self::Unplaceable),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiUnplaceableUnderPressureKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiUnplaceableUnderPressureKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiUnplaceableUnderPressureReason`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiUnplaceableUnderPressureReason {
+        UnderPressure,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiUnplaceableUnderPressureReason {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::UnderPressure => f.write_str("UnderPressure"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiUnplaceableUnderPressureReason {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "UnderPressure" => Ok(Self::UnderPressure),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiUnplaceableUnderPressureReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiUnplaceableUnderPressureReason {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -47778,6 +48054,25 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for HostDiskFree {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("state").and_then(::serde_json::Value::as_str) {
+                Some("NotReported") => Self::NotReported(
+                    ::serde_json::from_value::<HostDiskFreeNotReported>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Reported") => Self::Reported(
+                    ::serde_json::from_value::<HostDiskFreeReported>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for HostGuestProtocol {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -49003,6 +49298,10 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiUnplaceableNoConnectors>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("UnderPressure") => Self::UnderPressure(
+                    ::serde_json::from_value::<TenantApiUnplaceableUnderPressure>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 _ => Self::Unrecognised(value),
             })
         }
@@ -49449,6 +49748,8 @@ pub mod types {
         ChannelHello,
         box_capacity,
         channel_protocol_oldest,
+        disk_available_mib,
+        disk_floor_mib,
         guest_protocol,
         held_turn_ids,
         host_id,
@@ -49468,6 +49769,8 @@ pub mod types {
     fields_contain_unrecognised!(
         ChannelHostHeartbeat,
         ack,
+        disk_available_mib,
+        disk_floor_mib,
         health,
         held_claude_setup_ids,
         held_session_ids,
@@ -49966,6 +50269,7 @@ pub mod types {
         channel_protocol,
         cpu_count,
         created_at,
+        disk_oversubscription_percent,
         guest_protocol,
         health,
         heard_at,
@@ -50349,6 +50653,7 @@ pub mod types {
         channel_protocol,
         cpu_count,
         created_at,
+        disk_oversubscription_percent,
         guest_protocol,
         health,
         host_id,
@@ -50375,6 +50680,12 @@ pub mod types {
         state
     );
     unrecognised_union!(HostChannelProtocolReportedState, [], [Reported]);
+    unrecognised_union!(HostDiskFree, [NotReported, Reported], []);
+    fields_contain_unrecognised!(HostDiskFreeNotReported, state);
+    unrecognised_union!(HostDiskFreeNotReportedState, [], [NotReported]);
+    fields_contain_unrecognised!(HostDiskFreeReported, disk_available_mib, disk_floor_mib, state);
+    unrecognised_union!(HostDiskFreeReportedState, [], [Reported]);
+    fields_contain_unrecognised!(HostDiskRoom, disk_available_mib, disk_floor_mib);
     fields_contain_unrecognised!(
         HostEnrol,
         architecture,
@@ -50404,7 +50715,12 @@ pub mod types {
     unrecognised_union!(HostOfflineEventEvent, [], [HostOffline]);
     fields_contain_unrecognised!(HostOnlineEvent, created_at, event, event_id, host_id, tenant_id);
     unrecognised_union!(HostOnlineEventEvent, [], [HostOnline]);
-    fields_contain_unrecognised!(HostPatch, memory_oversubscription_percent, name);
+    fields_contain_unrecognised!(
+        HostPatch,
+        disk_oversubscription_percent,
+        memory_oversubscription_percent,
+        name
+    );
     unrecognised_union!(HostPresence, [], [Online, Degraded, Offline]);
     fields_contain_unrecognised!(HostProjection, negotiated_channel_protocol, usage);
     fields_contain_unrecognised!(HostProtocolNotReported, state);
@@ -50643,6 +50959,7 @@ pub mod types {
         channel_protocol,
         cpu_count,
         created_at,
+        disk_oversubscription_percent,
         guest_protocol,
         health,
         host_id,
@@ -50669,6 +50986,7 @@ pub mod types {
         channel_protocol,
         cpu_count,
         created_at,
+        disk_oversubscription_percent,
         guest_protocol,
         health,
         heard_at,
@@ -51180,6 +51498,7 @@ pub mod types {
         channel_protocol,
         created_at,
         disk_budget_mib,
+        disk_free,
         disk_held_mib,
         host_id,
         load_average,
@@ -52411,6 +52730,7 @@ pub mod types {
         TenantApiHostHeartbeatInput,
         box_capacity,
         channel_protocol,
+        disk_free,
         held_claude_setup_ids,
         held_session_ids,
         held_turn_ids,
@@ -52427,6 +52747,7 @@ pub mod types {
         TenantApiHostHelloInput,
         box_capacity,
         channel_protocol,
+        disk_free,
         held_turn_ids,
         host_id,
         now,
@@ -52486,6 +52807,7 @@ pub mod types {
         architecture,
         cpu_count,
         created_at,
+        disk_oversubscription_percent,
         health,
         host_id,
         labels,
@@ -53757,7 +54079,8 @@ pub mod types {
             MemoryFull,
             NoMemory,
             NoDisk,
-            NoConnectors
+            NoConnectors,
+            UnderPressure
         ],
         []
     );
@@ -53792,6 +54115,9 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiUnplaceableNotOnline, host, kind, reason);
     unrecognised_union!(TenantApiUnplaceableNotOnlineKind, [], [Unplaceable]);
     unrecognised_union!(TenantApiUnplaceableNotOnlineReason, [], [NotOnline]);
+    fields_contain_unrecognised!(TenantApiUnplaceableUnderPressure, host, kind, reason, usage);
+    unrecognised_union!(TenantApiUnplaceableUnderPressureKind, [], [Unplaceable]);
+    unrecognised_union!(TenantApiUnplaceableUnderPressureReason, [], [UnderPressure]);
     fields_contain_unrecognised!(
         TenantApiUnsupportedCredentialRefusal,
         credential_kind,
@@ -56361,7 +56687,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Changes the name or the memory oversubscription percentage of a host and keeps every other field; refused HostRevoked for a revoked host and Conflict when the host changed during the patch.
+    ///Changes the name, the memory oversubscription percentage or the disk oversubscription percentage of a host and keeps every other field; refused HostRevoked for a revoked host and Conflict when the host changed during the patch.
     ///
     ///Sends a `PATCH` request to `/v1/hosts/{hostId}`
     ///
@@ -61566,7 +61892,7 @@ impl types::ChannelCloseCode {
 }
 impl types::ChannelProtocol {
     pub const OLDEST: u16 = 39;
-    pub const VERSION: u16 = 43;
+    pub const VERSION: u16 = 44;
 }
 impl types::ChunkExchange {
     pub const DIGESTS_PER_PART: u16 = 500;
@@ -61582,5 +61908,5 @@ impl types::PersonaFileLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 41;
+    pub const VERSION: u16 = 42;
 }
