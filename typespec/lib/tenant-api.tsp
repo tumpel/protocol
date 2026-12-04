@@ -21,7 +21,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 41;
+const TenantApiVersion = 42;
 
 namespace TenantApi {
 
@@ -993,6 +993,7 @@ model HostHelloInput {
   hostId: EntityId;
   boxCapacity: int32;
   usage: HostUsage;
+  diskFree: HostDiskFree;
   now: int64;
   channelProtocol: int32;
   @maxItems(1000) heldTurnIds: EntityId[];
@@ -1004,6 +1005,7 @@ model HostHeartbeatInput {
   hostId: EntityId;
   boxCapacity: int32;
   usage: HostUsage;
+  diskFree: HostDiskFree;
   reportedHealth: HostReportedHealth;
   now: int64;
   channelProtocol: int32;
@@ -1013,9 +1015,10 @@ model HostHeartbeatInput {
 }
 
 @doc("""
-  A host patch raised the host's memoryOversubscriptionPercent. The tenant Durable Object appends
-  CapacityAvailable when something waits for room, then offers the waiting turns and setup boxes
-  on the host, reading the host's current percentage right before it decides and reserves.
+  A host patch raised the host's memoryOversubscriptionPercent or diskOversubscriptionPercent. The
+  tenant Durable Object appends CapacityAvailable when something waits for room, then offers the
+  waiting turns and setup boxes on the host, reading the host's current percentages right before
+  it decides and reserves.
   """)
 model HostAdmissionRaisedInput {
   tenantId: EntityId;
@@ -2372,6 +2375,18 @@ model UnplaceableNoConnectors {
   usage: ReportedHostUsage;
 }
 
+@doc("""
+  The host is under pressure, as HostDiskFree defines it. The start and send refusals answer
+  PoolExhausted, and a send to a session whose box is warm on the host is refused before its turn
+  exists. Pressure never fails a held turn, and running turns continue.
+  """)
+model UnplaceableUnderPressure {
+  kind: "Unplaceable";
+  host: HostRecord;
+  reason: "UnderPressure";
+  usage: ReportedHostUsage;
+}
+
 @doc("Why placement passed over a host.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "reason" })
 union Unplaceable {
@@ -2383,6 +2398,7 @@ union Unplaceable {
   NoMemory: UnplaceableNoMemory,
   NoDisk: UnplaceableNoDisk,
   NoConnectors: UnplaceableNoConnectors,
+  UnderPressure: UnplaceableUnderPressure,
 }
 
 model ClaudeSetupStartedOk {

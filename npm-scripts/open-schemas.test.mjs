@@ -14,10 +14,13 @@ test("a host patch names at least one known field and keeps an explicit 0", () =
       accepts({ name: "h1", extra: 1 }),
       accepts({ memoryOversubscriptionPercent: null }),
       accepts({ memoryOversubscriptionPercent: 0 }),
+      accepts({ diskOversubscriptionPercent: 300 }),
+      accepts({ diskOversubscriptionPercent: 301 }),
     ],
-    [false, false, false, true],
+    [false, false, false, true, true, false],
   );
   assert.deepEqual(HostPatchSchema.parse({ memoryOversubscriptionPercent: 0 }), { memoryOversubscriptionPercent: 0 });
+  assert.deepEqual(HostPatchSchema.parse({ diskOversubscriptionPercent: 0 }), { diskOversubscriptionPercent: 0 });
 });
 
 test("decode reads an unknown enum value as Unrecognised and names it", () => {
