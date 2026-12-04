@@ -250,6 +250,9 @@ model DispatchGrant {
   expiresAt: offsetDateTime;
   @maxItems(1000) variables: DispatchVariable[];
 
+  @doc("The secret set whose members built this credential. Absent on a prebuild offer.")
+  secretSetId?: EntityId;
+
   @doc("The harness arguments the catalog maps the credential to; they hold no secret. A grant without them gives the guest none.")
   @maxItems(64) arguments?: Summary[];
 

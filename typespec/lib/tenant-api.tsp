@@ -21,7 +21,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 42;
+const TenantApiVersion = 43;
 
 namespace TenantApi {
 

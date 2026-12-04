@@ -1883,6 +1883,9 @@ pub mod types {
         pub credential_handover_id: EntityId,
         #[serde(rename = "expiresAt")]
         pub expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The secret set whose members built this credential. Absent on a prebuild offer.
+        #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub secret_set_id: ::std::option::Option<EntityId>,
         pub variables: ::std::vec::Vec<ChannelDispatchVariable>,
     }
     ///A CredentialFile credential: the guest writes `value` to `path` under the harness home, mode 0600, before the harness starts, and deletes it at the end of the turn.
@@ -11905,8 +11908,11 @@ pub mod types {
         #[serde(rename = "lastLineSeq")]
         pub last_line_seq: Sequence,
         ///What the harness reported the turn used, read from its lines: turn.tokens per TokenKind and,
-        ///when the harness reported a cost the provider charges, turn.cost. Empty when the harness
-        ///reported no usage; a guest older than guest protocol 11 sends none.
+        ///when the harness reported a cost the provider charges, turn.cost. A claude.quota.used point
+        ///(unit %, kind Turn) reports how much of the Claude plan window the turn's credential had used
+        ///at its last reading, from 0 to 100. Its dimensions are window (QuotaWindow) and resetsAt
+        ///(when that window resets, as an ISO 8601 time with an explicit offset). Empty when the harness
+        ///reported no usage or quota readings. A guest older than guest protocol 11 sends no metrics.
         #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub metrics: ::std::vec::Vec<GuestMetric>,
         pub reason: GuestTurnEndReason,
@@ -12076,7 +12082,10 @@ pub mod types {
             value.parse()
         }
     }
-    ///Set on a Completed end when the box's disk has less than a hundredth of it free: its size and the boxDiskMib that raises it. A guest older than guest protocol 13 never sends it.
+    ///A warning can appear on any end and carries a bounded diagnostic when the guest cannot read a
+    ///Claude rate limit event. On a Completed end with less than one percent of the box's disk free,
+    ///it also carries the disk size and the boxDiskMib that raises it. A guest older than guest
+    ///protocol 13 sends no warning.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
     pub struct GuestTurnEndWarning(::std::string::String);
@@ -20518,6 +20527,45 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for PutPersonaFilePatchKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The Claude plan limit window a claude.quota.used point reports, as its window dimension.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum QuotaWindow {
+        FiveHour,
+        SevenDay,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for QuotaWindow {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::FiveHour => f.write_str("FiveHour"),
+                Self::SevenDay => f.write_str("SevenDay"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for QuotaWindow {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "FiveHour" => Ok(Self::FiveHour),
+                "SevenDay" => Ok(Self::SevenDay),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for QuotaWindow {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for QuotaWindow {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -49707,6 +49755,7 @@ pub mod types {
         credential_file,
         credential_handover_id,
         expires_at,
+        secret_set_id,
         variables
     );
     fields_contain_unrecognised!(ChannelDispatchGrantCredentialFile, path, value);
@@ -51430,6 +51479,7 @@ pub mod types {
     fields_contain_unrecognised!(PushSubscriptionKeysP256dh, 0);
     fields_contain_unrecognised!(PutPersonaFilePatch, file, kind);
     unrecognised_union!(PutPersonaFilePatchKind, [], [Put]);
+    unrecognised_union!(QuotaWindow, [], [FiveHour, SevenDay]);
     fields_contain_unrecognised!(RawTranscriptPage, cursor, finished, form, lines, session_state);
     unrecognised_union!(RawTranscriptPageForm, [], [Raw]);
     fields_contain_unrecognised!(
@@ -61908,5 +61958,5 @@ impl types::PersonaFileLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 42;
+    pub const VERSION: u16 = 43;
 }

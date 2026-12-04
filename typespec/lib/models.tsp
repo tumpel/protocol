@@ -1543,6 +1543,12 @@ enum TokenKind {
   CacheWrite: "CacheWrite",
 }
 
+@doc("The Claude plan limit window a claude.quota.used point reports, as its window dimension.")
+enum QuotaWindow {
+  FiveHour: "FiveHour",
+  SevenDay: "SevenDay",
+}
+
 @doc("""
   A credential a harness accepts, and what a turn gets from it: the credential under `variable`,
   the `fixed` variables beside it, and the `arguments` the guest adds to the harness command, such
