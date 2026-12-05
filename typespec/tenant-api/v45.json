@@ -1585,12 +1585,15 @@
           },
           "maxItems": 500
         },
+        "rootUploadUrl": {
+          "$ref": "#/components/schemas/HttpUrl"
+        },
         "uploadExpiresAt": {
           "type": "string",
           "format": "date-time"
         }
       },
-      "description": "The answer to SnapshotPacks part `part`: a presigned PUT for each pack of that part the tenant\nholds no object for, valid until `uploadExpiresAt`. Each URL signs the pack's SHA-256 as the\nx-amz-checksum-sha256 header, so the host sends that header and object storage refuses bytes that\ndo not hash to the key. A pack left out is stored already."
+      "description": "The answer to SnapshotPacks part `part`: a presigned PUT for each pack of that part the tenant\nholds no object for, valid until `uploadExpiresAt`. Each URL signs the pack's SHA-256 as the\nx-amz-checksum-sha256 header, so the host sends that header and object storage refuses bytes that\ndo not hash to the key. A pack left out is stored already. `rootUploadUrl` is a fresh presigned\nPUT of `storageKey`, set only on an answer to SnapshotUploadsRenew."
     },
     "Channel.SupervisorUpdateFailed": {
       "type": "object",

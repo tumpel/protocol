@@ -388,3 +388,22 @@ test("a snapshot not stored frame names the snapshot and why", () => {
   });
   assert.equal(notStored(undefined).success, false);
 });
+
+test("an upload renewal names part 1 or later and at most 500 packs", () => {
+  const renew = (part, count) =>
+    HostFrameSchema.safeParse({
+      type: "Frame",
+      seq: 1,
+      ack: 0,
+      message: {
+        type: "SnapshotUploadsRenew",
+        snapshotId: "snp_01",
+        part,
+        packs: Array.from({ length: count }, (_, i) => ({
+          packDigest: i.toString(16).padStart(64, "0"),
+          sizeBytes: 1,
+        })),
+      },
+    }).success;
+  assert.deepEqual([renew(1, 500), renew(1, 501), renew(0, 1)], [true, false, false]);
+});
