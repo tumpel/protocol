@@ -35379,6 +35379,88 @@ pub mod types {
     pub struct TenantApiOpenRouterSecretSetsResult {
         pub names: ::std::vec::Vec<ShortText>,
     }
+    ///A persona file patch, which the tenant Durable Object commits in one transaction only while the stored files still equal expectedFiles, so it writes no other persona field and never loses a concurrent file change.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPatchPersonaFilesInput {
+        ///The stored files the patch was prepared against.
+        #[serde(rename = "expectedFiles")]
+        pub expected_files: ::std::vec::Vec<TenantApiStoredFile>,
+        ///The persona's whole file set after the patch.
+        pub files: ::std::vec::Vec<TenantApiStoredFile>,
+        pub now: i64,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`TenantApiPatchPersonaFilesRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPatchPersonaFilesRequest {
+        pub input: TenantApiPatchPersonaFilesInput,
+        pub operation: TenantApiPatchPersonaFilesRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiPatchPersonaFilesRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPatchPersonaFilesRequestOperation {
+        #[serde(rename = "patchPersonaFiles")]
+        PatchPersonaFiles,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPatchPersonaFilesRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::PatchPersonaFiles => f.write_str("patchPersonaFiles"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPatchPersonaFilesRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "patchPersonaFiles" => Ok(Self::PatchPersonaFiles),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPatchPersonaFilesRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPatchPersonaFilesRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiPatchPersonaFilesResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPatchPersonaFilesResult {
+        pub written: TenantApiPatchPersonaFilesResultWritten,
+    }
+    ///`TenantApiPatchPersonaFilesResultWritten`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiPatchPersonaFilesResultWritten {
+        Updated(TenantApiPersonaUpdated),
+        FilesChanged(TenantApiPersonaFilesChanged),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiPersonaUpdated> for TenantApiPatchPersonaFilesResultWritten {
+        fn from(value: TenantApiPersonaUpdated) -> Self {
+            Self::Updated(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPersonaFilesChanged> for TenantApiPatchPersonaFilesResultWritten {
+        fn from(value: TenantApiPersonaFilesChanged) -> Self {
+            Self::FilesChanged(value)
+        }
+    }
     ///A persona patch, which the tenant Durable Object reads, merges and writes in one transaction, so a concurrent write never loses a field neither names.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiPatchPersonaInput {
@@ -35777,6 +35859,48 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TenantApiPersonaDeletedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The stored files no longer equal expectedFiles: another write changed them after the patch read them.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPersonaFilesChanged {
+        pub ok: bool,
+        pub reason: TenantApiPersonaFilesChangedReason,
+    }
+    ///`TenantApiPersonaFilesChangedReason`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPersonaFilesChangedReason {
+        FilesChanged,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPersonaFilesChangedReason {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::FilesChanged => f.write_str("FilesChanged"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPersonaFilesChangedReason {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "FilesChanged" => Ok(Self::FilesChanged),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPersonaFilesChangedReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPersonaFilesChangedReason {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -41509,6 +41633,7 @@ pub mod types {
         CreatePersonaRequest(TenantApiCreatePersonaRequest),
         UpdatePersonaRequest(TenantApiUpdatePersonaRequest),
         PatchPersonaRequest(TenantApiPatchPersonaRequest),
+        PatchPersonaFilesRequest(TenantApiPatchPersonaFilesRequest),
         DeletePersonaRequest(TenantApiDeletePersonaRequest),
         OpenRequest(TenantApiOpenRequest),
         SupervisorUpdateRequest(TenantApiSupervisorUpdateRequest),
@@ -41645,6 +41770,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiPatchPersonaRequest> for TenantApiTenantRequest {
         fn from(value: TenantApiPatchPersonaRequest) -> Self {
             Self::PatchPersonaRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPatchPersonaFilesRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiPatchPersonaFilesRequest) -> Self {
+            Self::PatchPersonaFilesRequest(value)
         }
     }
     impl ::std::convert::From<TenantApiDeletePersonaRequest> for TenantApiTenantRequest {
@@ -48946,6 +49076,10 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiPatchPersonaRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("patchPersonaFiles") => Self::PatchPersonaFilesRequest(
+                    ::serde_json::from_value::<TenantApiPatchPersonaFilesRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 Some("deletePersona") => Self::DeletePersonaRequest(
                     ::serde_json::from_value::<TenantApiDeletePersonaRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
@@ -53192,6 +53326,18 @@ pub mod types {
         [OpenRouterSecretSets]
     );
     fields_contain_unrecognised!(TenantApiOpenRouterSecretSetsResult, names);
+    fields_contain_unrecognised!(
+        TenantApiPatchPersonaFilesInput,
+        expected_files,
+        files,
+        now,
+        persona_id,
+        tenant_id
+    );
+    fields_contain_unrecognised!(TenantApiPatchPersonaFilesRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiPatchPersonaFilesRequestOperation, [], [PatchPersonaFiles]);
+    fields_contain_unrecognised!(TenantApiPatchPersonaFilesResult, written);
+    unrecognised_union!(TenantApiPatchPersonaFilesResultWritten, [Updated, FilesChanged], []);
     fields_contain_unrecognised!(TenantApiPatchPersonaInput, now, patch, persona_id, tenant_id);
     fields_contain_unrecognised!(TenantApiPatchPersonaRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiPatchPersonaRequestOperation, [], [PatchPersona]);
@@ -53250,6 +53396,8 @@ pub mod types {
     );
     fields_contain_unrecognised!(TenantApiPersonaDeleted, kind);
     unrecognised_union!(TenantApiPersonaDeletedKind, [], [Deleted]);
+    fields_contain_unrecognised!(TenantApiPersonaFilesChanged, ok, reason);
+    unrecognised_union!(TenantApiPersonaFilesChangedReason, [], [FilesChanged]);
     fields_contain_unrecognised!(TenantApiPersonaInUse, kind, sessions);
     unrecognised_union!(TenantApiPersonaInUseKind, [], [InUse]);
     fields_contain_unrecognised!(TenantApiPersonaNotFound, kind);
@@ -53964,6 +54112,7 @@ pub mod types {
             CreatePersonaRequest,
             UpdatePersonaRequest,
             PatchPersonaRequest,
+            PatchPersonaFilesRequest,
             DeletePersonaRequest,
             OpenRequest,
             SupervisorUpdateRequest,
@@ -62051,5 +62200,5 @@ impl types::PersonaFileLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 45;
+    pub const VERSION: u16 = 46;
 }

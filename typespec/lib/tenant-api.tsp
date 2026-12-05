@@ -21,7 +21,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 45;
+const TenantApiVersion = 46;
 
 namespace TenantApi {
 
@@ -104,6 +104,21 @@ model PatchPersonaInput {
   tenantId: EntityId;
   personaId: EntityId;
   patch: PersonaPatchChange;
+  now: int64;
+}
+
+@doc("A persona file patch, which the tenant Durable Object commits in one transaction only while the stored files still equal expectedFiles, so it writes no other persona field and never loses a concurrent file change.")
+model PatchPersonaFilesInput {
+  tenantId: EntityId;
+  personaId: EntityId;
+  @doc("The stored files the patch was prepared against.")
+  @maxItems(100)
+  expectedFiles: StoredFile[];
+
+  @doc("The persona's whole file set after the patch.")
+  @maxItems(100)
+  files: StoredFile[];
+
   now: int64;
 }
 
@@ -1135,6 +1150,12 @@ model PatchPersonaRequest {
   input: PatchPersonaInput;
 }
 
+model PatchPersonaFilesRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "patchPersonaFiles";
+  input: PatchPersonaFilesInput;
+}
+
 model DeletePersonaRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "deletePersona";
@@ -1797,6 +1818,7 @@ union TenantRequest {
   createPersona: CreatePersonaRequest,
   updatePersona: UpdatePersonaRequest,
   patchPersona: PatchPersonaRequest,
+  patchPersonaFiles: PatchPersonaFilesRequest,
   deletePersona: DeletePersonaRequest,
   open: OpenRequest,
   supervisorUpdate: SupervisorUpdateRequest,
@@ -1981,6 +2003,16 @@ model UpdatePersonaResult {
 
 model PatchPersonaResult {
   written: PersonaUpdated | WriteConflict;
+}
+
+@doc("The stored files no longer equal expectedFiles: another write changed them after the patch read them.")
+model PersonaFilesChanged {
+  ok: false;
+  reason: "FilesChanged";
+}
+
+model PatchPersonaFilesResult {
+  written: PersonaUpdated | PersonaFilesChanged;
 }
 
 model PersonaDeleted {
