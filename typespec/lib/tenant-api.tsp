@@ -21,7 +21,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 43;
+const TenantApiVersion = 44;
 
 namespace TenantApi {
 
@@ -1026,6 +1026,13 @@ model HostAdmissionRaisedInput {
   now: int64;
 }
 
+@doc("The host channel heard nothing from the host for heartbeatDeadlineSeconds after its last Hello or Heartbeat. The tenant Durable Object marks the host absent and keeps heardAt as its last report.")
+model HostGoneInput {
+  tenantId: EntityId;
+  hostId: EntityId;
+  heardAt: offsetDateTime;
+}
+
 model ForgetHostUsageInput {
   hostId: EntityId;
 }
@@ -1710,6 +1717,12 @@ model HostAdmissionRaisedRequest {
   input: HostAdmissionRaisedInput;
 }
 
+model HostGoneRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "hostGone";
+  input: HostGoneInput;
+}
+
 model ForgetHostUsageRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "forgetHostUsage";
@@ -1883,6 +1896,7 @@ union TenantRequest {
   hostHello: HostHelloRequest,
   hostHeartbeat: HostHeartbeatRequest,
   hostAdmissionRaised: HostAdmissionRaisedRequest,
+  hostGone: HostGoneRequest,
   forgetHostUsage: ForgetHostUsageRequest,
   runningTurnsByHost: RunningTurnsByHostRequest,
   listHostUsage: ListHostUsageRequest,
@@ -3036,6 +3050,8 @@ model HostHelloResult {}
 model HostHeartbeatResult {}
 
 model HostAdmissionRaisedResult {}
+
+model HostGoneResult {}
 
 model ForgetHostUsageResult {}
 

@@ -32736,6 +32736,81 @@ pub mod types {
             value.parse()
         }
     }
+    ///The host channel heard nothing from the host for heartbeatDeadlineSeconds after its last Hello or Heartbeat. The tenant Durable Object marks the host absent and keeps heardAt as its last report.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiHostGoneInput {
+        #[serde(rename = "heardAt")]
+        pub heard_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`TenantApiHostGoneRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiHostGoneRequest {
+        pub input: TenantApiHostGoneInput,
+        pub operation: TenantApiHostGoneRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiHostGoneRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiHostGoneRequestOperation {
+        #[serde(rename = "hostGone")]
+        HostGone,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiHostGoneRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::HostGone => f.write_str("hostGone"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiHostGoneRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "hostGone" => Ok(Self::HostGone),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiHostGoneRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiHostGoneRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiHostGoneResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct TenantApiHostGoneResult(pub ::serde_json::Map<::std::string::String, ::serde_json::Value>);
+    impl ::std::ops::Deref for TenantApiHostGoneResult {
+        type Target = ::serde_json::Map<::std::string::String, ::serde_json::Value>;
+        fn deref(&self) -> &::serde_json::Map<::std::string::String, ::serde_json::Value> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<TenantApiHostGoneResult> for ::serde_json::Map<::std::string::String, ::serde_json::Value> {
+        fn from(value: TenantApiHostGoneResult) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::serde_json::Map<::std::string::String, ::serde_json::Value>> for TenantApiHostGoneResult {
+        fn from(value: ::serde_json::Map<::std::string::String, ::serde_json::Value>) -> Self {
+            Self(value)
+        }
+    }
     ///One host Heartbeat: the tenant stores the report and reconciles the turns, sessions and Claude setups of the host against the held lists in one write.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiHostHeartbeatInput {
@@ -41531,6 +41606,7 @@ pub mod types {
         HostHelloRequest(TenantApiHostHelloRequest),
         HostHeartbeatRequest(TenantApiHostHeartbeatRequest),
         HostAdmissionRaisedRequest(TenantApiHostAdmissionRaisedRequest),
+        HostGoneRequest(TenantApiHostGoneRequest),
         ForgetHostUsageRequest(TenantApiForgetHostUsageRequest),
         RunningTurnsByHostRequest(TenantApiRunningTurnsByHostRequest),
         ListHostUsageRequest(TenantApiListHostUsageRequest),
@@ -42062,6 +42138,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiHostAdmissionRaisedRequest> for TenantApiTenantRequest {
         fn from(value: TenantApiHostAdmissionRaisedRequest) -> Self {
             Self::HostAdmissionRaisedRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiHostGoneRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiHostGoneRequest) -> Self {
+            Self::HostGoneRequest(value)
         }
     }
     impl ::std::convert::From<TenantApiForgetHostUsageRequest> for TenantApiTenantRequest {
@@ -49259,6 +49340,10 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiHostAdmissionRaisedRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("hostGone") => Self::HostGoneRequest(
+                    ::serde_json::from_value::<TenantApiHostGoneRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 Some("forgetHostUsage") => Self::ForgetHostUsageRequest(
                     ::serde_json::from_value::<TenantApiForgetHostUsageRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
@@ -52776,6 +52861,10 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiHostAdmissionRaisedResult, 0);
     fields_contain_unrecognised!(TenantApiHostFrameRefused, reason, type_);
     unrecognised_union!(TenantApiHostFrameRefusedType, [], [Refused]);
+    fields_contain_unrecognised!(TenantApiHostGoneInput, heard_at, host_id, tenant_id);
+    fields_contain_unrecognised!(TenantApiHostGoneRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiHostGoneRequestOperation, [], [HostGone]);
+    fields_contain_unrecognised!(TenantApiHostGoneResult, 0);
     fields_contain_unrecognised!(
         TenantApiHostHeartbeatInput,
         box_capacity,
@@ -53971,6 +54060,7 @@ pub mod types {
             HostHelloRequest,
             HostHeartbeatRequest,
             HostAdmissionRaisedRequest,
+            HostGoneRequest,
             ForgetHostUsageRequest,
             RunningTurnsByHostRequest,
             ListHostUsageRequest,
@@ -61958,5 +62048,5 @@ impl types::PersonaFileLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 43;
+    pub const VERSION: u16 = 44;
 }
