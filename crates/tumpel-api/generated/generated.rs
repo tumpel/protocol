@@ -21178,6 +21178,8 @@ pub mod types {
         pub memory_budget_mib: i64,
         #[serde(rename = "memoryHeldMib")]
         pub memory_held_mib: i64,
+        ///True from a Hello or forwarded Heartbeat until hostGone.
+        pub present: bool,
         ///The health the host reported in its latest Heartbeat; Healthy until its first Heartbeat.
         #[serde(rename = "reportedHealth")]
         pub reported_health: HostReportedHealth,
@@ -51640,6 +51642,7 @@ pub mod types {
         memory_available_mib,
         memory_budget_mib,
         memory_held_mib,
+        present,
         reported_health,
         tenant_id,
         updated_at
@@ -62048,5 +62051,5 @@ impl types::PersonaFileLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 44;
+    pub const VERSION: u16 = 45;
 }

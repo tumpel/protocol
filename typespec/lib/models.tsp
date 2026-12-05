@@ -443,6 +443,7 @@ model ReportedHostUsage {
   reportedHealth: HostReportedHealth;
 
   @visibility(Lifecycle.Read) channelProtocol: int32;
+  @doc("True from a Hello or forwarded Heartbeat until hostGone.") @visibility(Lifecycle.Read) present: boolean;
   @visibility(Lifecycle.Read) createdAt: int64;
   @visibility(Lifecycle.Read) updatedAt: int64;
 }
