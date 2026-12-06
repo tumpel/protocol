@@ -23040,14 +23040,6 @@ pub mod types {
             Self::IssueOrigin(value)
         }
     }
-    ///The host and box of a session that a host took.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct SessionPlacement {
-        #[serde(rename = "boxId")]
-        pub box_id: EntityId,
-        #[serde(rename = "hostId")]
-        pub host_id: EntityId,
-    }
     ///`SessionPrebuildLayer`
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
@@ -33812,11 +33804,14 @@ pub mod types {
         }
     }
     ///What the tenant answers a host Heartbeat.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
     pub struct TenantApiHostHeartbeatResult {
+        ///The least free disk, in MiB, at which a turn or start that waits for room would fit on the
+        ///host. The host forwards the first Heartbeat that reports at least that much free disk. Absent
+        ///when there is no threshold.
         #[serde(
             rename = "wakeDiskAvailableMib",
-            deserialize_with = "::std::option::Option::deserialize"
+            skip_serializing_if = "::std::option::Option::is_none"
         )]
         pub wake_disk_available_mib: ::std::option::Option<i64>,
     }
@@ -33884,11 +33879,14 @@ pub mod types {
         }
     }
     ///What the tenant answers a host Hello.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
     pub struct TenantApiHostHelloResult {
+        ///The least free disk, in MiB, at which a turn or start that waits for room would fit on the
+        ///host. The host forwards the first Heartbeat that reports at least that much free disk. Absent
+        ///when there is no threshold.
         #[serde(
             rename = "wakeDiskAvailableMib",
-            deserialize_with = "::std::option::Option::deserialize"
+            skip_serializing_if = "::std::option::Option::is_none"
         )]
         pub wake_disk_available_mib: ::std::option::Option<i64>,
     }
@@ -34314,17 +34312,6 @@ pub mod types {
                 .parse()
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
-    }
-    ///`wakeDiskAvailableMib` is the least free disk, in MiB, at which a turn or start that waits for
-    ///room would fit on the host, or null when none would. The host forwards the first Heartbeat that
-    ///reports at least that much free disk.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiHostWakeDisk {
-        #[serde(
-            rename = "wakeDiskAvailableMib",
-            deserialize_with = "::std::option::Option::deserialize"
-        )]
-        pub wake_disk_available_mib: ::std::option::Option<i64>,
     }
     ///`TenantApiImageAvailability`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -45621,9 +45608,10 @@ pub mod types {
             value.parse()
         }
     }
-    ///The host is under pressure, as HostDiskFree defines it. The start and send refusals answer
-    ///PoolExhausted, and a send to a session whose box is warm on the host is refused before its turn
-    ///exists. Pressure never fails a held turn, and running turns continue.
+    ///The host is under pressure, as HostDiskFree defines it. A send refusal answers PoolExhausted, and
+    ///a send to a session whose box is warm on the host is refused before its turn exists. A start that
+    ///some host can take once the pressure ends stays Queued. Pressure never fails a held turn, and
+    ///running turns continue.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiUnplaceableUnderPressure {
         pub host: TenantApiHostRecord,
@@ -53331,7 +53319,6 @@ pub mod types {
     unrecognised_union!(SessionIssueOriginKind, [], [Issue]);
     fields_contain_unrecognised!(SessionName, 0);
     unrecognised_union!(SessionOrigin, [PromptOrigin, IssueOrigin], []);
-    fields_contain_unrecognised!(SessionPlacement, box_id, host_id);
     unrecognised_union!(SessionPrebuildLayer, [Stored, Absent], []);
     fields_contain_unrecognised!(SessionPrebuildLayerAbsent, detail, layer, reason);
     unrecognised_union!(SessionPrebuildLayerAbsentLayer, [], [None]);
@@ -54529,7 +54516,6 @@ pub mod types {
     );
     fields_contain_unrecognised!(TenantApiHostRecordPublicKey, 0);
     fields_contain_unrecognised!(TenantApiHostRecordSupervisorVersion, 0);
-    fields_contain_unrecognised!(TenantApiHostWakeDisk, wake_disk_available_mib);
     fields_contain_unrecognised!(TenantApiImageAvailability, architectures, harness, harness_version);
     fields_contain_unrecognised!(TenantApiIssueOfSession, branch, html_url, issue_number, title);
     fields_contain_unrecognised!(TenantApiListClaudeSetupsInput, now, secret_set_id, tenant_id);
@@ -61290,7 +61276,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Auto box that waits idle frees its slot for placement. When no host has a free slot, the start evicts the least recently used Auto box on one host until the new box fits there. When nothing frees room, the start answers a Queued session whose first turn waits as Offered, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable. The session runs its persona's harness at the pinned version, with the persona's files and secret set. Answers before the harness writes anything. A covered refusal appends StartRefused.
+    ///Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Auto box that waits idle frees its slot for placement. When no host has a free slot, the start evicts the least recently used Auto box on one host until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable. The session runs its persona's harness at the pinned version, with the persona's files and secret set. Answers before the harness writes anything. A covered refusal appends StartRefused.
     ///
     ///Sends a `POST` request to `/v1/sessions`
     ///
@@ -61388,7 +61374,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Reads one session; its state is Starting, Idle, Running, Stopping, Stopped, Failed or Archived.
+    ///Reads one session.
     ///
     ///Sends a `GET` request to `/v1/sessions/{sessionId}`
     ///

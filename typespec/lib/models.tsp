@@ -1042,11 +1042,10 @@ model SessionBase {
   @visibility(Lifecycle.Read) updatedAt: int64;
 }
 
-@doc("The host and box of a session that a host took.")
-model SessionPlacement {
+alias SessionPlacement = {
   @visibility(Lifecycle.Read) hostId: EntityId;
   @visibility(Lifecycle.Read) boxId: EntityId;
-}
+};
 
 @doc("A started session that waits for room on a host. It has no host or box yet.")
 model QueuedSession {

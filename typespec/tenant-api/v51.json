@@ -11982,15 +11982,12 @@
     },
     "TenantApi.HostHeartbeatResult": {
       "type": "object",
-      "required": [
-        "wakeDiskAvailableMib"
-      ],
       "properties": {
         "wakeDiskAvailableMib": {
           "type": "integer",
           "format": "int64",
-          "nullable": true,
-          "minimum": 0
+          "minimum": 0,
+          "description": "The least free disk, in MiB, at which a turn or start that waits for room would fit on the\nhost. The host forwards the first Heartbeat that reports at least that much free disk. Absent\nwhen there is no threshold."
         }
       },
       "description": "What the tenant answers a host Heartbeat."
@@ -12065,15 +12062,12 @@
     },
     "TenantApi.HostHelloResult": {
       "type": "object",
-      "required": [
-        "wakeDiskAvailableMib"
-      ],
       "properties": {
         "wakeDiskAvailableMib": {
           "type": "integer",
           "format": "int64",
-          "nullable": true,
-          "minimum": 0
+          "minimum": 0,
+          "description": "The least free disk, in MiB, at which a turn or start that waits for room would fit on the\nhost. The host forwards the first Heartbeat that reports at least that much free disk. Absent\nwhen there is no threshold."
         }
       },
       "description": "What the tenant answers a host Hello."
@@ -12442,21 +12436,6 @@
         }
       },
       "description": "A host as the control plane stores it, without its supervisor update reports and protocol ranges."
-    },
-    "TenantApi.HostWakeDisk": {
-      "type": "object",
-      "required": [
-        "wakeDiskAvailableMib"
-      ],
-      "properties": {
-        "wakeDiskAvailableMib": {
-          "type": "integer",
-          "format": "int64",
-          "nullable": true,
-          "minimum": 0
-        }
-      },
-      "description": "`wakeDiskAvailableMib` is the least free disk, in MiB, at which a turn or start that waits for\nroom would fit on the host, or null when none would. The host forwards the first Heartbeat that\nreports at least that much free disk."
     },
     "TenantApi.ImageAvailability": {
       "type": "object",
@@ -20121,7 +20100,7 @@
           "$ref": "#/components/schemas/ReportedHostUsage"
         }
       },
-      "description": "The host is under pressure, as HostDiskFree defines it. The start and send refusals answer\nPoolExhausted, and a send to a session whose box is warm on the host is refused before its turn\nexists. Pressure never fails a held turn, and running turns continue."
+      "description": "The host is under pressure, as HostDiskFree defines it. A send refusal answers PoolExhausted, and\na send to a session whose box is warm on the host is refused before its turn exists. A start that\nsome host can take once the pressure ends stays Queued. Pressure never fails a held turn, and\nrunning turns continue."
     },
     "TenantApi.UnsupportedCredentialRefusal": {
       "type": "object",
