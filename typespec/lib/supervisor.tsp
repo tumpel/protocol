@@ -519,7 +519,10 @@ model GuestTurnEnd {
     What the harness reported the turn used, read from its lines: turn.tokens per TokenKind and,
     when the harness reported a cost the provider charges, turn.cost. A claude.quota.used point
     (unit %, kind Turn) reports how much of the Claude plan window the turn's credential had used
-    at its last reading, from 0 to 100. Its dimensions are window (QuotaWindow) and resetsAt
+    at its last reading, from 0 to 100. The guest reads Claude Code's `rate_limit_info.unifiedWindows`,
+    the top-level `rate_limit_info.rateLimitType` with its utilization and reset time, and
+    `api_error_params.rate_limit_info` on `usage_limit_reached` assistant lines, which report the
+    refused window at 100 percent. Its dimensions are window (QuotaWindow) and resetsAt
     (when that window resets, as an ISO 8601 time with an explicit offset). Empty when the harness
     reported no usage or quota readings. A guest older than guest protocol 11 sends no metrics.
     """)

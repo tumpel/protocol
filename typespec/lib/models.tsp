@@ -1557,10 +1557,18 @@ enum TokenKind {
   CacheWrite: "CacheWrite",
 }
 
-@doc("The Claude plan limit window a claude.quota.used point reports, as its window dimension.")
+@doc("""
+  The Claude plan limit window a claude.quota.used point reports, as its window dimension.
+  Claude Code's `seven_day_opus` maps to `SevenDayOpus`, `seven_day_sonnet` to `SevenDaySonnet`,
+  `seven_day_overage_included` to `SevenDayOverageIncluded`, and `overage` to `Overage`.
+  """)
 enum QuotaWindow {
   FiveHour: "FiveHour",
   SevenDay: "SevenDay",
+  SevenDayOpus: "SevenDayOpus",
+  SevenDaySonnet: "SevenDaySonnet",
+  SevenDayOverageIncluded: "SevenDayOverageIncluded",
+  Overage: "Overage",
 }
 
 @doc("""
