@@ -735,7 +735,7 @@ model PersonaCreate is Create<Persona> {
   @maxItems(100) files?: PersonaFileWrite[];
 
   @doc("The tools in PATH order. Left out, the persona has no tools.")
-  toolIds?: PersonaToolIds;
+  @maxItems(ToolsPerPersona) toolIds?: EntityId[];
 
   @doc("What happens to the box after each turn; left out, the persona's sessions get Auto.")
   boxRetention?: BoxRetention;
@@ -749,7 +749,7 @@ model PersonaUpdate is Update<Persona> {
   @maxItems(100) files: PersonaFileWrite[];
 
   @doc("Replaces the tools in PATH order. Left out, the list stays as it is.")
-  toolIds?: PersonaToolIds;
+  @maxItems(ToolsPerPersona) toolIds?: EntityId[];
 
   @doc("What happens to the box after each turn; left out, the persona's sessions get Auto.")
   boxRetention?: BoxRetention;
@@ -761,7 +761,7 @@ model PersonaUpdate is Update<Persona> {
 @doc("Changes the persona fields it names and leaves every other field, and every file, as it is. The harness is fixed at create, and files change through a file patch.")
 model PersonaPatch is OptionalProperties<Update<Persona>> {
   @doc("Replaces the tools in PATH order. Left out, the list stays as it is.")
-  toolIds?: PersonaToolIds;
+  @maxItems(ToolsPerPersona) toolIds?: EntityId[];
 
   @doc("What happens to the box after each turn; left out, it stays as it is.")
   boxRetention?: BoxRetention;
@@ -1345,7 +1345,11 @@ namespace V1 {
 
   @route("/personas")
   interface Personas {
-    @doc("Creates a persona: its harness, the secret set its sessions run on and the harness's config files, each inline or stored by digest.")
+    @doc("""
+      Creates a persona with its harness, the secret set its sessions run on and the harness's
+      config files, each inline or stored by digest. Only an Owner, including one calling with a
+      turn token, can attach tools. Refused OwnerRequired (403) when a Member attaches tools.
+      """)
     @post
     create(@body body: PersonaCreate): Persona | ProblemResponse;
 
@@ -1363,12 +1367,21 @@ namespace V1 {
     @get
     get(...PersonaPath): Persona | ProblemResponse;
 
-    @doc("Replaces a persona's name, secret set, connectors and whole file set; its harness is fixed at create. Sessions already started keep the connectors they copied.")
+    @doc("""
+      Replaces a persona's name, secret set, connectors and whole file set. Its harness is fixed
+      at create. Existing sessions keep the connectors they copied. Only an Owner, including
+      one calling with a turn token, can change the tool list. Refused OwnerRequired (403) when
+      a Member changes it.
+      """)
     @route("/{personaId}")
     @put
     update(...PersonaPath, @body body: PersonaUpdate): Persona | ProblemResponse;
 
-    @doc("Changes the persona fields the patch names and leaves every other field and every file as it is; the harness is fixed at create.")
+    @doc("""
+      Changes the persona fields the patch names and leaves every other field and every file as
+      it is. Its harness is fixed at create. Only an Owner, including one calling with a turn
+      token, can change the tool list. Refused OwnerRequired (403) when a Member changes it.
+      """)
     @route("/{personaId}")
     @patch(#{ implicitOptionality: false })
     patch(...PersonaPath, @body body: PersonaPatch): Persona | ProblemResponse;

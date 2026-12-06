@@ -1675,8 +1675,8 @@ model Persona {
   @doc("The connectors every session of the persona reaches, each once; a repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts; a later edit changes later sessions only.")
   @maxItems(100) connectorIds: EntityId[];
 
-  @doc("The tools in PATH order. An Owner can set the list, including with a turn token. A repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts.")
-  @visibility(Lifecycle.Read) toolIds: PersonaToolIds;
+  @doc("The tools in PATH order. A repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts.")
+  @visibility(Lifecycle.Read) @maxItems(ToolsPerPersona) toolIds: EntityId[];
 
   @doc("""
     The memory in MiB of each box the persona's sessions boot, from BoxMemoryLimit.MinMib up to
