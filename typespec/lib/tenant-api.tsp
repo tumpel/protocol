@@ -14,7 +14,8 @@ namespace Tumpel;
   The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always
   sends Version. Within a version only a new operation lands; every other change to an operation's
   input or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.
-  The Durable Object refuses persona and secret set writes from versions that lack a caller.
+  At the previous version, createPersona, updatePersona, patchPersona, createSecretSet,
+  setSecretMember and removeSecretMember return TenantApiVersionUnsupported.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -125,7 +126,6 @@ model PatchPersonaInput {
 @doc("A persona file patch, which the tenant Durable Object commits in one transaction only while the stored files still equal expectedFiles, so it writes no other persona field and never loses a concurrent file change.")
 model PatchPersonaFilesInput {
   tenantId: EntityId;
-  caller: RequestCaller;
   personaId: EntityId;
   @doc("The stored files the patch was prepared against.")
   @maxItems(100)
@@ -140,7 +140,6 @@ model PatchPersonaFilesInput {
 
 model DeletePersonaInput {
   tenantId: EntityId;
-  caller: RequestCaller;
   personaId: EntityId;
 }
 
@@ -183,7 +182,6 @@ model CreateSecretSetInput {
 
 model UpdateSecretSetInput {
   tenantId: EntityId;
-  caller: RequestCaller;
   secretSetId: EntityId;
   change: SecretSetUpdate;
   githubUser: GitHubUser | null;
@@ -193,7 +191,6 @@ model UpdateSecretSetInput {
 @doc("A secret set patch, which the tenant Durable Object reads, merges and writes in one transaction, so a concurrent write never loses a member neither names.")
 model PatchSecretSetInput {
   tenantId: EntityId;
-  caller: RequestCaller;
   secretSetId: EntityId;
   patch: SecretSetPatch;
   githubUser: GitHubUser | null;
@@ -218,7 +215,6 @@ model RemoveSecretMemberInput {
 }
 
 model DeleteSecretSetInput {
-  caller: RequestCaller;
   secretSetId: EntityId;
 }
 
@@ -304,7 +300,6 @@ union ConfigWrite {
 
 model ApplyConfigInput {
   tenantId: EntityId;
-  caller: RequestCaller;
   @maxItems(5000) writes: ConfigWrite[];
   now: int64;
 }
@@ -2033,16 +2028,37 @@ model GetPersonaResult {
   persona: StoredPersona | null;
 }
 
+union PersonaWriteRefusal {
+  Forbidden: "Forbidden",
+  Overlap: "SecretSetOverlap",
+  OverLimit: "UnionMembersOverLimit",
+  SecretSetIdsRequired: "SecretSetIdsRequired",
+}
+
+@doc("""
+  The caller answers Forbidden (403) for a refused set attachment and Conflict (409) for the other
+  reasons. Forbidden names the set and the session that owns it, or says a person owns it. An
+  overlap names the member, or the provider and both members, and both sets by name. A limit
+  refusal names the count, the limit and the persona's sets. SecretSetIdsRequired lists the
+  persona's sets and the caller's fix says to send secretSetIds. A duplicate persona name uses
+  WriteConflict.
+  """)
+model PersonaWriteRefused {
+  ok: false;
+  reason: PersonaWriteRefusal;
+  detail: Detail;
+}
+
 model CreatePersonaResult {
-  written: PersonaWritten | WriteConflict;
+  written: PersonaWritten | WriteConflict | PersonaWriteRefused;
 }
 
 model UpdatePersonaResult {
-  written: PersonaUpdated | WriteConflict;
+  written: PersonaUpdated | WriteConflict | PersonaWriteRefused;
 }
 
 model PatchPersonaResult {
-  written: PersonaUpdated | WriteConflict;
+  written: PersonaUpdated | WriteConflict | PersonaWriteRefused;
 }
 
 @doc("The stored files no longer equal expectedFiles: another write changed them after the patch read them.")
@@ -2164,8 +2180,14 @@ model DeletePersonaResult {
     secretSet: SecretSet;
   }
 
+  @doc("The caller answers Forbidden (403). The detail names the set and the session that owns it, or says a person owns it.")
+  model SecretSetForbidden {
+    kind: "Forbidden";
+    detail: Detail;
+  }
+
   model SetSecretMemberResult {
-    set: SecretMemberWritten | SecretSetMissing | SecretSetConflict | SecretSetUnreadable;
+    set: SecretMemberWritten | SecretSetMissing | SecretSetConflict | SecretSetUnreadable | SecretSetForbidden;
   }
 
   model SecretMemberRemoved {
@@ -2178,7 +2200,7 @@ model DeletePersonaResult {
   }
 
   model RemoveSecretMemberResult {
-    removed: SecretMemberRemoved | SecretSetMissing | SecretMemberNotFound | SecretSetUnreadable;
+    removed: SecretMemberRemoved | SecretSetMissing | SecretMemberNotFound | SecretSetUnreadable | SecretSetForbidden;
   }
 
   model SecretSetDeleted {
@@ -2208,8 +2230,15 @@ model DeletePersonaResult {
     resource: UrlText;
   }
 
+  @doc("A persona refused the config apply. The caller answers Conflict (409) with the detail, which names the persona.")
+  model ConfigPersonaRefused {
+    kind: "PersonaRefused";
+    reason: SecretSetUnionRefusal | "SecretSetIdsRequired";
+    detail: Detail;
+  }
+
   model ApplyConfigResult {
-    applied: ConfigApplied | ConfigConflict | ConfigResourceDeleted;
+    applied: ConfigApplied | ConfigConflict | ConfigResourceDeleted | ConfigPersonaRefused;
   }
 
   model ListPinsResult {
@@ -2629,8 +2658,25 @@ model SessionStartedOk {
   started: StartedSession;
 }
 
+union SecretSetUnionRefusal {
+  Overlap: "SecretSetOverlap",
+  OverLimit: "UnionMembersOverLimit",
+}
+
+@doc("""
+  The union of the persona's sets repeats a member name or credential provider, or exceeds
+  PersonaSecretLimit.UnionMembers. The caller answers Conflict (409) with the detail. An overlap
+  names the member, or the provider and both members, and both sets by name. A limit refusal
+  names the count, the limit and the persona's sets.
+  """)
+model SecretSetUnionRefused {
+  kind: "SecretSetUnionRefused";
+  reason: SecretSetUnionRefusal;
+  detail: Detail;
+}
+
 model StartSessionResult {
-  started: SessionStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit;
+  started: SessionStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused;
 }
 
 model SessionFromIssueStartedOk {
@@ -2639,7 +2685,7 @@ model SessionFromIssueStartedOk {
 }
 
 model StartSessionFromIssueResult {
-  started: SessionFromIssueStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit;
+  started: SessionFromIssueStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused;
 }
 
 model TurnSentOk {
@@ -2712,30 +2758,8 @@ model TurnCredentialRefused {
   refusal: NoCredentialRefusal | NoModelCredentialRefusal | UnsupportedCredentialRefusal | ModelUnsupportedCredentialRefusal | ExpiredCredentialRefusal;
 }
 
-@doc("Two sets hold the same member name or a credential for the same provider. The caller answers Conflict with the detail, which names the member and both sets.")
-model SecretSetOverlap {
-  kind: "SecretSetOverlap";
-  detail: Detail;
-}
-
-@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
-union SendTurnOutcome {
-  Sent: TurnSentOk,
-  Draining: StartDraining,
-  Stranded: TurnStranded,
-  Unplaced: StartUnplaced,
-  ConnectorDisconnected: StartConnectorDisconnected,
-  ReleaseUnreadable: ClaudeSetupReleaseUnreadable,
-  NotFound: SessionNotFound,
-  Stopping: SessionStopping,
-  Archived: SessionArchivedState,
-  Failed: SessionFailedState,
-  CredentialRefused: TurnCredentialRefused,
-  SecretSetOverlap: SecretSetOverlap,
-}
-
 model SendTurnResult {
-  sent: SendTurnOutcome;
+  sent: TurnSentOk | StartDraining | TurnStranded | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionNotFound | SessionStopping | SessionArchivedState | SessionFailedState | TurnCredentialRefused | SecretSetUnionRefused;
 }
 
 model SessionStoppingWith {
@@ -3092,7 +3116,7 @@ model TriggerDeliveryRepeated {
   sessionId: EntityId;
 }
 
-@doc("The start or send was refused and TriggerStartRefused appended with the refusal. The trigger stays, and so does its route.")
+@doc("The start or send was refused and TriggerStartRefused appended with the refusal. Secret set overlap and union limit refusals carry Conflict and the refusal detail. The trigger stays, and so does its route.")
 model TriggerStartRefusedOk {
   kind: "Refused";
   refusal: TriggerStartRefusal;
