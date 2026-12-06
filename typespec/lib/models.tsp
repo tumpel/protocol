@@ -63,8 +63,9 @@ scalar Sha256Digest extends string;
   connection that speaks another with UnsupportedVersion. Version 39 lacks SnapshotChunkCheck,
   SnapshotChunkCheckHeld, SnapshotIndexAsk and SnapshotIndexUpload, versions 39 and 40 lack the
   harness Gemini, versions 39 to 41 lack SnapshotNotStored, versions 39 to 42 lack the turn
-  failure reason HostOutOfMemory, and versions 39 to 43 lack diskAvailableMib and diskFloorMib on
-  Hello and Heartbeat.
+  failure reason HostOutOfMemory, versions 39 to 43 lack diskAvailableMib and diskFloorMib on
+  Hello and Heartbeat, and versions 39 to 44 lack Welcome's holds and run the HostDropped check at
+  Hello instead of the first Heartbeat after Welcome.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -72,7 +73,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 44;
+const ChannelProtocolVersion = 45;
 
 @doc("""
   DigestsPerPart is the most chunks one SnapshotChunks, SnapshotPacks or RestoreChunks part names,

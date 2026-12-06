@@ -64,8 +64,10 @@ model Challenge {
   channel protocol version the host speaks, and `protocolVersion` its newest; a host that leaves
   it out speaks only `protocolVersion`. `guestProtocol` is the guest protocol range the host
   accepts from a box. The control plane records both ranges and shows them on the host.
-  `heldTurnIds` names the turns the host holds as it connects, as Heartbeat does; the control plane
-  fails each Running turn on the host that it does not name with HostDropped.
+  `heldTurnIds` names the turns the host holds as it connects, as Heartbeat does. Below channel 45
+  the control plane fails each Running turn on the host that it does not name with HostDropped. From
+  channel 45 it fails none at Hello: the first Heartbeat after Welcome runs that check, so a
+  supervisor that adopts its boxes after Welcome names the turns it took over.
   """)
 model Hello {
   type: "Hello";
@@ -97,6 +99,53 @@ model Welcome {
   type: "Welcome";
   hostId: EntityId;
   @minValue(1) protocolVersion: int32;
+
+  @doc("""
+    Every box the control plane holds the host runs, as it stands when the control plane sends
+    Welcome, empty when it holds none. The control plane sends it on channel 45 and later, and
+    leaves it out below. It predates the frames the host resends after Welcome, so a turn whose
+    TurnComplete or TurnFailed the host has not had acked still shows as running. A host that reads
+    it adopts each box it runs that a hold names, stops each box no hold names, and answers a hold
+    whose box it does not run with an unsolicited BoxGone.
+    """)
+  @maxItems(1000)
+  holds?: BoxHold[];
+}
+
+@doc("A box the control plane holds a host runs, as Welcome names it.")
+model BoxHold {
+  sessionId: EntityId;
+  boxId: EntityId;
+
+  @doc("What the box does after each turn, from the offer that booted it, as BoxRetention defines.")
+  boxRetention: BoxRetention;
+
+  @doc("The offer's idleSeconds; an adopted Auto box restarts its idle time from it.")
+  @minValue(1)
+  idleSeconds: int32;
+
+  @doc("""
+    Whether the session's latest stored snapshot holds its last completed turn. False means the box
+    holds a completed turn no snapshot holds, so BoxTeardown would fail BoxDirty.
+    """)
+  snapshotCurrent: boolean;
+
+  @doc("The turn the box runs, left out when the box is paused.")
+  turn?: BoxHoldTurn;
+}
+
+@doc("The running turn of a BoxHold.")
+model BoxHoldTurn {
+  turnId: EntityId;
+
+  @doc("When the turn's budget ends; a host that adopts the turn fails it TurnTimedOut then.")
+  deadline: offsetDateTime;
+
+  @doc("""
+    Whether the control plane sent a TurnCancel for the turn that the host has not answered with
+    TurnFailed; the control plane sends it again after Welcome.
+    """)
+  cancelPending: boolean;
 }
 
 @doc("""
@@ -186,7 +235,8 @@ model StoredHostFrame {
   warm or still boots, and is empty when it holds none. The host sends every frame queued before it
   read the list ahead of the Heartbeat, so the first Heartbeat after Welcome follows the resent
   frames. On that Heartbeat the control plane fails each Running turn on the host whose session the
-  list does not name with BoxLost.
+  list does not name with BoxLost. From channel 45 it is also the first HostDropped check of the
+  connection, which Hello runs below channel 45.
   """)
 model HostHeartbeat {
   type: "Heartbeat";
@@ -841,7 +891,13 @@ model BoxDiscard {
   boxId: EntityId;
 }
 
-@doc("The host runs no box of the session any more and returned its TAP device to the pool. It answers BoxTeardown or BoxDiscard, or comes unsolicited after the host tore down an Auto box idle for the offer's idleSeconds.")
+@doc("""
+  The host runs no box of the session any more and returned its TAP device to the pool. It answers
+  BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for the
+  offer's idleSeconds, and from channel 45 for any box the host stopped or does not run, such as a
+  Welcome hold whose box it does not run or a box it could not adopt. An unsolicited BoxGone is
+  valid: the control plane releases the box, and fails the box's Running turn with a reason.
+  """)
 model BoxGone {
   type: "BoxGone";
   sessionId: EntityId;

@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ControlFrameSchema, HostFrameSchema } from "../build/schemas/schemas.ts";
+import { ControlEnvelopeSchema, ControlFrameSchema, HostFrameSchema } from "../build/schemas/schemas.ts";
 import { channelWindowPaths, raiseOldest, raiseVersion } from "../typespec/npm-scripts/channel-window.mjs";
 import { baselineLockTexts, LOCK_DIR_PATH } from "../typespec/npm-scripts/channel-wire-baseline.mjs";
 import {
@@ -387,4 +387,28 @@ test("a snapshot not stored frame names the snapshot and why", () => {
     reason: "PackMissing",
   });
   assert.equal(notStored(undefined).success, false);
+});
+
+test("a welcome decodes with and without holds", () => {
+  const welcome = { type: "Welcome", hostId: "hst_01", protocolVersion: 45 };
+  const warm = {
+    sessionId: "ses_01",
+    boxId: "box_01",
+    boxRetention: "Auto",
+    idleSeconds: 900,
+    snapshotCurrent: false,
+  };
+  const running = {
+    sessionId: "ses_02",
+    boxId: "box_02",
+    boxRetention: "Warm",
+    idleSeconds: 900,
+    snapshotCurrent: true,
+    turn: { turnId: "trn_02", deadline: "2026-12-05T12:00:00Z", cancelPending: true },
+  };
+  assert.deepEqual(ControlEnvelopeSchema.parse(welcome), welcome);
+  assert.deepEqual(ControlEnvelopeSchema.parse({ ...welcome, holds: [warm, running] }), {
+    ...welcome,
+    holds: [warm, running],
+  });
 });
