@@ -14092,9 +14092,13 @@
         },
         "tumpelMcp": {
           "type": "boolean"
+        },
+        "files": {
+          "$ref": "#/components/schemas/TenantApi.StoredFileSet",
+          "description": "The persona's whole file set: an empty list deletes every file, and left out, every file stays."
         }
       },
-      "description": "What a persona patch writes: each field it names replaces the stored one, and every field it leaves out, and every file, stays as it is."
+      "description": "What a persona patch writes: each field it names replaces the stored one, files as the persona's whole file set, and every field it leaves out stays as it is."
     },
     "TenantApi.PersonaUpdated": {
       "type": "object",
@@ -17242,6 +17246,14 @@
         }
       },
       "description": "A stored persona file with its timestamps, as a persona read carries it."
+    },
+    "TenantApi.StoredFileSet": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/TenantApi.StoredFile"
+      },
+      "maxItems": 100,
+      "description": "A persona's whole file set, named so a patch tells an empty set from a left-out one."
     },
     "TenantApi.StoredPersona": {
       "type": "object",
