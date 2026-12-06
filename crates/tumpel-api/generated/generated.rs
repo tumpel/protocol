@@ -1290,8 +1290,16 @@ pub mod types {
     ///ClaudeSetupBoxDiscard, and deletes its drive.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelClaudeSetupBoxOffer {
+        ///The disk in MiB the box boots with, from channel 45. A supervisor given an offer without it boots
+        ///the box with overlayMib of its runtime config.
+        #[serde(rename = "boxDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub box_disk_mib: ::std::option::Option<i32>,
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
+        ///The memory in MiB the box boots with, from channel 45. A supervisor given an offer without it
+        ///boots the box with memoryMib of its runtime config.
+        #[serde(rename = "boxMemoryMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub box_memory_mib: ::std::option::Option<i32>,
         #[serde(rename = "claudeSetupId")]
         pub claude_setup_id: EntityId,
         ///How long the person may take from the sign-in URL to submitting the code before the host fails the setup SetupTimedOut.
@@ -3135,8 +3143,9 @@ pub mod types {
     ///connection that speaks another with UnsupportedVersion. Version 39 lacks SnapshotChunkCheck,
     ///SnapshotChunkCheckHeld, SnapshotIndexAsk and SnapshotIndexUpload, versions 39 and 40 lack the
     ///harness Gemini, versions 39 to 41 lack SnapshotNotStored, versions 39 to 42 lack the turn
-    ///failure reason HostOutOfMemory, and versions 39 to 43 lack diskAvailableMib and diskFloorMib on
-    ///Hello and Heartbeat.
+    ///failure reason HostOutOfMemory, versions 39 to 43 lack diskAvailableMib and diskFloorMib on
+    ///Hello and Heartbeat, and versions 39 to 44 lack boxMemoryMib and boxDiskMib on
+    ///ClaudeSetupBoxOffer.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ChannelProtocol(pub i32);
@@ -49903,7 +49912,9 @@ pub mod types {
     unrecognised_union!(ChannelClaudeSetupBoxFailedType, [], [ClaudeSetupBoxFailed]);
     fields_contain_unrecognised!(
         ChannelClaudeSetupBoxOffer,
+        box_disk_mib,
         box_id,
+        box_memory_mib,
         claude_setup_id,
         code_seconds,
         expires_at,
@@ -62184,7 +62195,7 @@ impl types::ChannelCloseCode {
 }
 impl types::ChannelProtocol {
     pub const OLDEST: u16 = 39;
-    pub const VERSION: u16 = 44;
+    pub const VERSION: u16 = 45;
 }
 impl types::ChunkExchange {
     pub const DIGESTS_PER_PART: u16 = 500;

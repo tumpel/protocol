@@ -388,3 +388,34 @@ test("a snapshot not stored frame names the snapshot and why", () => {
   });
   assert.equal(notStored(undefined).success, false);
 });
+
+test("a setup box offer decodes with and without the box size", () => {
+  const digest = "0".repeat(64);
+  const offer = {
+    type: "ClaudeSetupBoxOffer",
+    claudeSetupId: "cst_01",
+    tenantId: "tnt_01",
+    boxId: "box_01",
+    harnessVersion: "2.1.0",
+    image: {
+      kind: "Full",
+      imageDigest: digest,
+      kernelDigest: digest,
+      manifestDigest: digest,
+      imageUrl: "https://images.example/image",
+      kernelUrl: "https://images.example/kernel",
+      manifestUrl: "https://images.example/manifest",
+      downloadExpiresAt: "2026-12-05T12:00:00Z",
+      fetchSeconds: 600,
+    },
+    tokenUrl: "https://api.example/token",
+    tokenCredential: "t".repeat(43),
+    expiresAt: "2026-12-05T12:30:00Z",
+    urlSeconds: 120,
+    codeSeconds: 900,
+  };
+  const decode = (message) => ControlFrameSchema.safeParse({ type: "Frame", seq: 1, ack: 0, message }).data?.message;
+  assert.deepEqual(decode(offer), offer);
+  const sized = { ...offer, boxMemoryMib: 2048, boxDiskMib: 32768 };
+  assert.deepEqual(decode(sized), sized);
+});

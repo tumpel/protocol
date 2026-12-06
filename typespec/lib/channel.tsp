@@ -896,6 +896,22 @@ model ClaudeSetupBoxOffer {
   @minValue(1)
   @maxValue(3600)
   codeSeconds: int32;
+
+  @doc("""
+    The memory in MiB the box boots with, from channel 45. A supervisor given an offer without it
+    boots the box with memoryMib of its runtime config.
+    """)
+  @minValue(128)
+  @maxValue(65536)
+  boxMemoryMib?: int32;
+
+  @doc("""
+    The disk in MiB the box boots with, from channel 45. A supervisor given an offer without it boots
+    the box with overlayMib of its runtime config.
+    """)
+  @minValue(64)
+  @maxValue(262144)
+  boxDiskMib?: int32;
 }
 
 @doc("""
