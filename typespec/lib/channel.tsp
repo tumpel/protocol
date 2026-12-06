@@ -35,6 +35,20 @@ enum CloseCode {
   each frame's effect, and only then answers Ack with its `seq`. The host acks control frames in
   every Heartbeat as well as in its frames. The `ack` of a control frame is the connection's
   cursor, the last host `seq` whose effect is stored, never the highest `seq` received.
+
+  A host's ack means received, not done. Hello's `received` acks control frames up to it. After a
+  Welcome that carries holds, the control plane replays each order that still has an unacked frame
+  at that frame's `seq`. It then sends again, under a new `seq` after its replayed frames, each
+  SnapshotRequest, TurnCancel and BoxTeardown it holds unanswered, only when none of that order's
+  frames is still unacked. So the host can receive one order twice. The host carries out each
+  `snapshotId`, cancelled `turnId` and torn-down `boxId` once, and runs each snapshot once. A
+  repeated SnapshotRequest whose `sessionId` slot runs a live box with its `boxId` and has no
+  snapshot pending, for a `snapshotId` whose SnapshotDone or SnapshotFailed the host holds unacked,
+  restores that snapshot as the box's pending one: the host neither runs nor answers it, because
+  the resent unacked frame is the answer, and that frame's Ack settles the box as a first answer
+  would. The host drops every other repeat of a SnapshotRequest it has queued, is running, holds
+  in its snapshot chain, or has answered in an unacked frame. A repeated TurnCancel or BoxTeardown
+  gets the same answer as the first.
   """)
 model Sequenced {
   seq: Sequence;
@@ -88,6 +102,14 @@ model Hello {
     """)
   @minValue(1)
   resendFrom: Sequence;
+
+  @doc("""
+    The `seq` of the last control frame the host saved as received, 0 before the first one. The
+    control plane takes it as an ack of every control frame up to it, as Sequenced describes. From
+    channel 47 the host always sends it, and the control plane closes a Hello without it, or with
+    one above its sent counter or below the host's last ack, with ProtocolError.
+    """)
+  received?: Sequence;
 }
 
 @doc("""
@@ -145,7 +167,7 @@ model BoxHoldTurn {
 
   @doc("""
     Whether the control plane sent a TurnCancel for the turn that the host has not answered with
-    TurnFailed; the control plane sends it again after Welcome.
+    TurnFailed; after Welcome the control plane delivers it again by the redelivery rule in Sequenced.
     """)
   cancelPending: boolean;
 }
