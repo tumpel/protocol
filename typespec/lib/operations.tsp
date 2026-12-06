@@ -1047,7 +1047,7 @@ namespace V1 {
     @post
     revoke(...HostPath): Host | ProblemResponse;
 
-    @doc("Removes a host: revokes it as revoke does when it is not revoked yet, then deletes it with its labels and usage, so it leaves the host list.")
+    @doc("Removes a host: completes the revocation revoke does, closing the host channel, before it deletes the host with its labels and usage, so it leaves the host list. A host that reads Revoked, also after an interrupted revoke, is revoked again before it is deleted.")
     @route("/{hostId}")
     @delete
     remove(...HostPath): NoContentResponse | ProblemResponse;
