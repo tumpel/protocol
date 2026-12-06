@@ -1,5 +1,6 @@
 use tumpel_api::types::{
-    ChannelControlEnvelope, ConfigPlan, SessionState, SubscriptionPauseReason, TenantEvent, TurnFailureReason,
+    ChannelControlEnvelope, ConfigPlan, SessionState, SubscriptionPauseReason, TenantApiSendTurnOutcome,
+    TenantApiSendTurnResult, TenantEvent, TurnFailureReason,
 };
 use tumpel_api::ContainsUnrecognised;
 
@@ -36,6 +37,17 @@ fn a_known_discriminator_with_a_malformed_payload_is_an_error() {
         let error = serde_json::from_value::<SubscriptionPauseReason>(value).unwrap_err();
         assert!(error.to_string().contains(message), "{error}");
     }
+}
+
+#[test]
+fn send_preserves_the_secret_set_overlap_detail() {
+    let wire = serde_json::json!({
+        "sent": {"kind": "SecretSetOverlap", "detail": "Both personal and shared contain BUILD_TOKEN."}
+    });
+    let result: TenantApiSendTurnResult = serde_json::from_value(wire.clone()).unwrap();
+    assert!(matches!(result.sent, TenantApiSendTurnOutcome::SecretSetOverlap(_)));
+    assert_eq!(serde_json::to_value(result).unwrap(), wire);
+    assert!(serde_json::from_str::<TenantApiSendTurnResult>(r#"{"sent":{"kind":"SecretSetOverlap"}}"#).is_err());
 }
 
 #[test]
