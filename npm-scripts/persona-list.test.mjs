@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PersonaMetadataListSchema } from "../build/schemas/schemas.ts";
+import { PersonaMetadataListSchema, PersonaUpdateSchema } from "../build/schemas/schemas.ts";
 
 const persona = {
   personaId: "persona-test",
@@ -9,6 +9,7 @@ const persona = {
   harness: "ClaudeCode",
   secretSetId: "secret-set-test",
   connectorIds: [],
+  toolIds: ["tool-b", "tool-a"],
   boxRetention: "Auto",
   tumpelMcp: true,
   files: [
@@ -23,6 +24,14 @@ const persona = {
   createdAt: 1000,
   updatedAt: 2000,
 };
+
+test("a persona update distinguishes omitted tools from clearing them", () => {
+  const update = { name: "reviewer", secretSetId: "secret-set-test", connectorIds: [], files: [] };
+  assert.deepEqual(PersonaUpdateSchema.parse(update), update);
+  assert.deepEqual(PersonaUpdateSchema.parse({ ...update, toolIds: [] }), { ...update, toolIds: [] });
+  assert.equal(PersonaUpdateSchema.safeParse({ ...update, toolIds: ["a", "b", "c", "d"] }).success, true);
+  assert.equal(PersonaUpdateSchema.safeParse({ ...update, toolIds: ["a", "b", "c", "d", "e"] }).success, false);
+});
 
 test("metadata lists omit file content, download URLs and unknown fields", () => {
   const previous = {

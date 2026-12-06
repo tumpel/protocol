@@ -32,6 +32,10 @@ enum ProblemCode {
   HarnessNotInCatalog: "HarnessNotInCatalog",
   NoCredential: "NoCredential",
   CredentialExpired: "CredentialExpired",
+
+  @doc("The harness environment is missing a variable a tool requires. The detail names the tool and the variable.")
+  CredentialRefused: "CredentialRefused",
+
   CredentialKindUnsupported: "CredentialKindUnsupported",
 
   @doc("The harness does not run the named model with the credential the turn would use; the detail lists the models it runs.")
@@ -174,6 +178,9 @@ enum ProblemCode {
 
   @doc("The trigger would target a session that already has 10 targeted triggers, or a tenant that has 50; detail names which. Status 409.")
   TriggerLimitReached: "TriggerLimitReached",
+
+  @doc("The tenant reached its tool limit or the tool reached its version limit.")
+  LimitReached: "LimitReached",
 
   @doc("A Free tenant asked for the Configured preset or a limit above the Free preset; only a deployment operator raises a tenant above Free, through the deployment config. Status 403.")
   AboveFreeTier: "AboveFreeTier",
@@ -727,6 +734,9 @@ model PersonaCreate is Create<Persona> {
   @doc("The persona's files; none when left out.")
   @maxItems(100) files?: PersonaFileWrite[];
 
+  @doc("The tools in PATH order. Left out, the persona has no tools.")
+  toolIds?: PersonaToolIds;
+
   @doc("What happens to the box after each turn; left out, the persona's sessions get Auto.")
   boxRetention?: BoxRetention;
 
@@ -737,6 +747,10 @@ model PersonaCreate is Create<Persona> {
 @doc("Replaces the persona's name, secret set, connectors, box memory, box retention, Tumpel MCP and whole file set: a file the update leaves out is deleted, a box memory it leaves out goes back to BoxMemoryLimit.DefaultMib, a box retention it leaves out goes back to Auto, and a tumpelMcp it leaves out goes back to false. The harness is fixed at create.")
 model PersonaUpdate is Update<Persona> {
   @maxItems(100) files: PersonaFileWrite[];
+
+  @doc("Replaces the tools in PATH order. Left out, the list stays as it is.")
+  toolIds?: PersonaToolIds;
+
   @doc("What happens to the box after each turn; left out, the persona's sessions get Auto.")
   boxRetention?: BoxRetention;
 
@@ -746,6 +760,9 @@ model PersonaUpdate is Update<Persona> {
 
 @doc("Changes the persona fields it names and leaves every other field, and every file, as it is. The harness is fixed at create, and files change through a file patch.")
 model PersonaPatch is OptionalProperties<Update<Persona>> {
+  @doc("Replaces the tools in PATH order. Left out, the list stays as it is.")
+  toolIds?: PersonaToolIds;
+
   @doc("What happens to the box after each turn; left out, it stays as it is.")
   boxRetention?: BoxRetention;
 
