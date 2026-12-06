@@ -511,6 +511,7 @@ enum TurnFailureReason {
 
   NoFirstOutput: "NoFirstOutput",
   HostOffline: "HostOffline",
+  @doc("The harness credential was refused, or the turn's first offer found a required tool variable missing. For a missing variable, the detail names the tool and the variable.")
   CredentialRefused: "CredentialRefused",
 
   @doc("The dispatch credential of the offer expired before the turn reached a box.")
@@ -1668,7 +1669,7 @@ model Persona {
   @maxItems(100) connectorIds: EntityId[];
 
   @doc("The tools in PATH order. A repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts.")
-  @visibility(Lifecycle.Read) @maxItems(ToolsPerPersona) toolIds: EntityId[];
+  @visibility(Lifecycle.Read) @maxItems(4) toolIds: EntityId[];
 
   @doc("""
     The memory in MiB of each box the persona's sessions boot, from BoxMemoryLimit.MinMib up to
