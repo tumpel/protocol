@@ -21,7 +21,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 50;
+const TenantApiVersion = 51;
 
 namespace TenantApi {
 
@@ -1046,7 +1046,7 @@ model HostHeartbeatInput {
 
 @doc("""
   A host patch raised the host's memoryOversubscriptionPercent or diskOversubscriptionPercent. The
-  tenant Durable Object appends CapacityAvailable when something waits for room, then offers the
+  tenant Durable Object appends CapacityAvailable when a refused send waits for room, then offers the
   waiting turns and setup boxes on the host, reading the host's current percentages right before
   it decides and reserves.
   """)
@@ -3131,9 +3131,24 @@ model TranscriptCursorResult {
   cursor: TranscriptChunk | TranscriptLines | null;
 }
 
-model HostHelloResult {}
+@doc("What the tenant answers a host Hello.")
+model HostHelloResult {
+  ...HostWakeDisk;
+}
 
-model HostHeartbeatResult {}
+@doc("What the tenant answers a host Heartbeat.")
+model HostHeartbeatResult {
+  ...HostWakeDisk;
+}
+
+@doc("""
+  `wakeDiskAvailableMib` is the least free disk, in MiB, at which a turn or start that waits for
+  room would fit on the host, or null when none would. The host forwards the first Heartbeat that
+  reports at least that much free disk.
+  """)
+model HostWakeDisk {
+  @minValue(0) wakeDiskAvailableMib: int64 | null;
+}
 
 model HostAdmissionRaisedResult {}
 
