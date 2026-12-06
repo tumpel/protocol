@@ -73,16 +73,34 @@ model ConfigPersonaFile {
   from: LocalFilePath;
 }
 
-@doc("A persona of the file. It names its harness, its secret set by the set's name in the same file, its connectors by the names the tenant gave them, and its files.")
-@extension("additionalProperties", false)
-model ConfigPersona {
-  ...OmitProperties<PersonaCreate, "secretSetId" | "connectorIds" | "files">;
-  secretSetName: DisplayName;
+alias ConfigPersonaFields = {
+  ...OmitProperties<PersonaCreate, "secretSetId" | "secretSetIds" | "connectorIds" | "files">;
 
   @doc("The connectors of the persona, by name. The tenant creates and connects them; config apply never writes a connector or its credential, and fails the plan on a name the tenant has no connector for.")
   @maxItems(100) connectorNames: DisplayName[];
   @maxItems(100) files: ConfigPersonaFile[];
+};
+
+@extension("additionalProperties", false)
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
+model ConfigPersonaWithSecretSetName {
+  ...ConfigPersonaFields;
+  secretSetName: DisplayName;
 }
+
+@extension("additionalProperties", false)
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
+model ConfigPersonaWithSecretSetNames {
+  ...ConfigPersonaFields;
+  @minItems(1) @maxItems(100) secretSetNames: DisplayName[];
+}
+
+@doc("A persona of the file. It names its harness, its secret sets by name in the same file, its connectors by the names the tenant gave them, and its files. Export writes secretSetNames. A legacy secretSetName fails the plan for a persona listing several sets.")
+union ConfigPersona {
+  ConfigPersonaWithSecretSetName,
+  ConfigPersonaWithSecretSetNames,
+}
+
 @doc("A trigger of the file. It names its persona by the persona's name in the same file.")
 @extension("additionalProperties", false)
 model ConfigTrigger {
@@ -106,7 +124,7 @@ model ConfigHost {
   A tenant's whole configuration, kept in one JSON file under version control. `tumpel config
   plan` and `apply` make the tenant match it: a persona, secret set or pin the file leaves out is
   deleted, and an enrolled host the file leaves out loses its labels. Personas and secret sets are
-  matched by name, pins by harness and hosts by hostId; a persona names its secret set by name.
+  matched by name, pins by harness and hosts by hostId; a persona names its secret sets by name.
   """)
 @jsonSchema
 @extension("additionalProperties", false)

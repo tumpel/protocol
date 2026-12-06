@@ -14,6 +14,7 @@ namespace Tumpel;
   The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always
   sends Version. Within a version only a new operation lands; every other change to an operation's
   input or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.
+  The Durable Object refuses persona and secret set writes from versions that lack a caller.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -21,7 +22,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 53;
+const TenantApiVersion = 54;
 
 namespace TenantApi {
 
@@ -45,7 +46,9 @@ model StoredPersona {
   tenantId: EntityId;
   name: DisplayName;
   harness: Harness;
+  @doc("The first of the persona's secret sets by name.")
   secretSetId: EntityId;
+  @minItems(1) @maxItems(100) secretSetIds: EntityId[];
   @maxItems(100) connectorIds: EntityId[];
   @minValue(512) @maxValue(65536) boxMemoryMib?: int32;
   @minValue(32768) @maxValue(262144) boxDiskMib?: int32;
@@ -59,7 +62,8 @@ model StoredPersona {
 @doc("What a persona edit writes. The harness is fixed at create.")
 model PersonaChange {
   name: DisplayName;
-  secretSetId: EntityId;
+  secretSetId?: EntityId;
+  @minItems(1) @maxItems(100) secretSetIds?: EntityId[];
   @maxItems(100) connectorIds: EntityId[];
   @minValue(512) @maxValue(65536) boxMemoryMib: int32;
   @minValue(32768) @maxValue(262144) boxDiskMib: int32;
@@ -70,7 +74,8 @@ model PersonaChange {
 
 @doc("What a persona create writes.")
 model PersonaWrite {
-  ...PersonaChange;
+  ...OmitProperties<PersonaChange, "secretSetId">;
+  secretSetId: EntityId;
   harness: Harness;
 }
 
@@ -85,12 +90,14 @@ model GetPersonaInput {
 
 model CreatePersonaInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   persona: PersonaWrite;
   now: int64;
 }
 
 model UpdatePersonaInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   personaId: EntityId;
   persona: PersonaChange;
   now: int64;
@@ -109,6 +116,7 @@ model StoredFileSet is StoredFile[];
 @doc("A persona patch, which the tenant Durable Object reads, merges and writes in one transaction, so a concurrent write never loses a field neither names.")
 model PatchPersonaInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   personaId: EntityId;
   patch: PersonaPatchChange;
   now: int64;
@@ -117,6 +125,7 @@ model PatchPersonaInput {
 @doc("A persona file patch, which the tenant Durable Object commits in one transaction only while the stored files still equal expectedFiles, so it writes no other persona field and never loses a concurrent file change.")
 model PatchPersonaFilesInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   personaId: EntityId;
   @doc("The stored files the patch was prepared against.")
   @maxItems(100)
@@ -131,6 +140,7 @@ model PatchPersonaFilesInput {
 
 model DeletePersonaInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   personaId: EntityId;
 }
 
@@ -165,6 +175,7 @@ model GitHubUser {
 
 model CreateSecretSetInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   secretSet: SecretSetCreate;
   githubUser: GitHubUser | null;
   now: int64;
@@ -172,6 +183,7 @@ model CreateSecretSetInput {
 
 model UpdateSecretSetInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   secretSetId: EntityId;
   change: SecretSetUpdate;
   githubUser: GitHubUser | null;
@@ -181,6 +193,7 @@ model UpdateSecretSetInput {
 @doc("A secret set patch, which the tenant Durable Object reads, merges and writes in one transaction, so a concurrent write never loses a member neither names.")
 model PatchSecretSetInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   secretSetId: EntityId;
   patch: SecretSetPatch;
   githubUser: GitHubUser | null;
@@ -189,6 +202,7 @@ model PatchSecretSetInput {
 
 model SetSecretMemberInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   secretSetId: EntityId;
   member: SecretValue;
   githubUser: GitHubUser | null;
@@ -197,12 +211,14 @@ model SetSecretMemberInput {
 
 model RemoveSecretMemberInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   secretSetId: EntityId;
   name: ShortText;
   now: int64;
 }
 
 model DeleteSecretSetInput {
+  caller: RequestCaller;
   secretSetId: EntityId;
 }
 
@@ -288,6 +304,7 @@ union ConfigWrite {
 
 model ApplyConfigInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   @maxItems(5000) writes: ConfigWrite[];
   now: int64;
 }
@@ -2695,8 +2712,30 @@ model TurnCredentialRefused {
   refusal: NoCredentialRefusal | NoModelCredentialRefusal | UnsupportedCredentialRefusal | ModelUnsupportedCredentialRefusal | ExpiredCredentialRefusal;
 }
 
+@doc("Two sets hold the same member name or a credential for the same provider. The caller answers Conflict with the detail, which names the member and both sets.")
+model SecretSetOverlap {
+  kind: "SecretSetOverlap";
+  detail: Detail;
+}
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union SendTurnOutcome {
+  Sent: TurnSentOk,
+  Draining: StartDraining,
+  Stranded: TurnStranded,
+  Unplaced: StartUnplaced,
+  ConnectorDisconnected: StartConnectorDisconnected,
+  ReleaseUnreadable: ClaudeSetupReleaseUnreadable,
+  NotFound: SessionNotFound,
+  Stopping: SessionStopping,
+  Archived: SessionArchivedState,
+  Failed: SessionFailedState,
+  CredentialRefused: TurnCredentialRefused,
+  SecretSetOverlap: SecretSetOverlap,
+}
+
 model SendTurnResult {
-  sent: TurnSentOk | StartDraining | TurnStranded | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionNotFound | SessionStopping | SessionArchivedState | SessionFailedState | TurnCredentialRefused;
+  sent: SendTurnOutcome;
 }
 
 model SessionStoppingWith {
