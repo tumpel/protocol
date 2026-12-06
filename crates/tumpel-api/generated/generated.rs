@@ -36217,7 +36217,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///What a persona patch writes: each field it names replaces the stored one, and every field it leaves out, and every file, stays as it is.
+    ///What a persona patch writes: each field it names replaces the stored one, files as the persona's whole file set, and every field it leaves out stays as it is.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
     pub struct TenantApiPersonaPatchChange {
         #[serde(rename = "boxDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
@@ -36228,6 +36228,8 @@ pub mod types {
         pub box_retention: ::std::option::Option<BoxRetention>,
         #[serde(rename = "connectorIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub connector_ids: ::std::vec::Vec<EntityId>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub files: ::std::option::Option<TenantApiStoredFileSet>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub name: ::std::option::Option<DisplayName>,
         #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
@@ -40854,6 +40856,26 @@ pub mod types {
         pub size_bytes: PersonaFileSize,
         #[serde(rename = "updatedAt")]
         pub updated_at: i64,
+    }
+    ///A persona's whole file set, named so a patch tells an empty set from a left-out one.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct TenantApiStoredFileSet(pub ::std::vec::Vec<TenantApiStoredFile>);
+    impl ::std::ops::Deref for TenantApiStoredFileSet {
+        type Target = ::std::vec::Vec<TenantApiStoredFile>;
+        fn deref(&self) -> &::std::vec::Vec<TenantApiStoredFile> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<TenantApiStoredFileSet> for ::std::vec::Vec<TenantApiStoredFile> {
+        fn from(value: TenantApiStoredFileSet) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::vec::Vec<TenantApiStoredFile>> for TenantApiStoredFileSet {
+        fn from(value: ::std::vec::Vec<TenantApiStoredFile>) -> Self {
+            Self(value)
+        }
     }
     ///A persona as the tenant Durable Object stores it, its files named by digest.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -53668,6 +53690,7 @@ pub mod types {
         box_memory_mib,
         box_retention,
         connector_ids,
+        files,
         name,
         secret_set_id,
         tumpel_mcp
@@ -54228,6 +54251,7 @@ pub mod types {
         size_bytes,
         updated_at
     );
+    fields_contain_unrecognised!(TenantApiStoredFileSet, 0);
     fields_contain_unrecognised!(
         TenantApiStoredPersona,
         box_disk_mib,
@@ -62578,5 +62602,5 @@ impl types::PersonaFileLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 46;
+    pub const VERSION: u16 = 47;
 }
