@@ -21,7 +21,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 49;
+const TenantApiVersion = 50;
 
 namespace TenantApi {
 
@@ -808,6 +808,14 @@ model ListEventsInput {
   triggerId: EntityId | null;
 }
 
+@doc("The event subscription to check before accepting a WebSocket upgrade.")
+model FollowEventsInput {
+  ...ListEventsInput;
+
+  @doc("Whether the socket opts in to transcript follows and event cursor frames.")
+  transcripts: boolean;
+}
+
 model ListWebhookEndpointsInput {
   tenantId: EntityId;
 }
@@ -1554,6 +1562,12 @@ model ListEventsRequest {
   input: ListEventsInput;
 }
 
+model FollowEventsRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "followEvents";
+  input: FollowEventsInput;
+}
+
 model ListWebhookEndpointsRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "listWebhookEndpoints";
@@ -1892,6 +1906,7 @@ union TenantRequest {
   listSteers: ListSteersRequest,
   takeSteers: TakeSteersRequest,
   listEvents: ListEventsRequest,
+  followEvents: FollowEventsRequest,
   recordStartRefusal: RecordStartRefusalRequest,
   recordSendRefusal: RecordSendRefusalRequest,
   listWebhookEndpoints: ListWebhookEndpointsRequest,
@@ -2828,6 +2843,27 @@ model ListEventsResult {
   listed: EventsRead | EventCursorExpired;
 }
 
+model EventsFollowed {
+  kind: "Followed";
+
+  @doc("The cursor from which to replay events, or the end of the log when no cursor was supplied.")
+  lastEventId: Sequence;
+}
+
+model FollowCursorExpired {
+  ...EventCursorExpired;
+
+  @doc("The current end of the log, used to reset an opted-in follower.")
+  lastEventId: Sequence;
+}
+
+@doc("The starting cursor for the WebSocket, or the log bounds when its cursor expired.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union FollowEventsResult {
+  Followed: EventsFollowed,
+  CursorExpired: FollowCursorExpired,
+}
+
 @doc("Where and how a push subscription receives its notifications.")
 model PushDeliveryTarget {
   endpoint: PushEndpointUrl;
@@ -3072,6 +3108,8 @@ model TranscriptChunk {
   kind: "Chunk";
   sessionState: SessionState;
   harness: Harness;
+  @doc("The starting cursor for the read. A turnId read starts at the larger of after and the turn baseline. A session read starts at after.")
+  start: Sequence;
   lastLineSeq: int64;
   inFlight: boolean;
   storageKey: StorageKey;
@@ -3083,6 +3121,8 @@ model TranscriptLines {
   kind: "Lines";
   sessionState: SessionState;
   harness: Harness;
+  @doc("The starting cursor for the read. A turnId read starts at the larger of after and the turn baseline. A session read starts at after.")
+  start: Sequence;
   lastLineSeq: int64;
   inFlight: boolean;
 }
