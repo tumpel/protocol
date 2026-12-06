@@ -191,7 +191,15 @@ model ProblemResponse {
 }
 
 model SessionPath {
-  @path sessionId: EntityId;
+  @doc("""
+    The session's sessionId or its name, within the caller's tenant. A sessionId reads the session as
+    it always has. A name, two words of letters joined by one space, matches the tenant's session with
+    that name without regard to case. A reference that is neither a UUID nor such a name is refused
+    InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
+    NotFound (404).
+    """)
+  @path
+  sessionId: EntityId;
 }
 
 model TurnPath {

@@ -15,6 +15,12 @@ scalar EntityId extends string;
 @maxLength(100)
 scalar DisplayName extends string;
 
+@doc("A session's friendly name: two lower-case words joined by one space, such as wise owl. The space keeps it from ever matching a UUID, and it fits the 64 characters a session path takes.")
+@pattern("^[a-z]+ [a-z]+$")
+@minLength(3)
+@maxLength(64)
+scalar SessionName extends string;
+
 @minLength(3)
 @maxLength(320)
 scalar EmailAddress extends string;
@@ -973,7 +979,7 @@ model SessionBase {
 
   @doc("The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.")
   @visibility(Lifecycle.Read)
-  name?: DisplayName;
+  name?: SessionName;
 
   @visibility(Lifecycle.Read) tenantId: EntityId;
   @visibility(Lifecycle.Read) principalId: EntityId;
