@@ -56960,10 +56960,12 @@ impl Client {
     ///
     ///Arguments:
     ///- `after_event_id`: The id after which this page starts. Leave it out to start at the current end of the log. An
-    ///id older than the log keeps, 7 days, is refused EventCursorExpired.
+    ///id older than the log keeps, 7 days, is refused EventCursorExpired unless `transcripts` is set
+    ///on a WebSocket follow.
     ///- `event`: Keep events of this type; repeat it for several types. Leave it out to keep every type.
     ///- `session_id`: Keep events of this session.
-    ///- `transcripts`: Opt in to live transcript frames. Honoured only on WebSocket follows.
+    ///- `transcripts`: Opt in to `EventFrame`, including `EventsReady` after replay, `EventsReset` instead of
+    ///`EventCursorExpired`, and transcript frames. Honoured only on WebSocket follows.
     ///- `trigger_id`: Keep events of this trigger.
     pub async fn events_list<'a>(
         &'a self,

@@ -357,7 +357,8 @@ model EventProblemResponse {
 model EventQuery {
   @doc("""
     The id after which this page starts. Leave it out to start at the current end of the log. An
-    id older than the log keeps, 7 days, is refused EventCursorExpired.
+    id older than the log keeps, 7 days, is refused EventCursorExpired unless `transcripts` is set
+    on a WebSocket follow.
     """)
   @query
   afterEventId?: Sequence;
@@ -374,7 +375,10 @@ model EventQuery {
   @query
   triggerId?: EntityId;
 
-  @doc("Opt in to live transcript frames. Honoured only on WebSocket follows.")
+  @doc("""
+    Opt in to `EventFrame`, including `EventsReady` after replay, `EventsReset` instead of
+    `EventCursorExpired`, and transcript frames. Honoured only on WebSocket follows.
+    """)
   @query
   transcripts?: boolean;
 }

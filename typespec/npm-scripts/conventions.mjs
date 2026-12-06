@@ -63,8 +63,16 @@ navigateProgram(program, {
   },
 });
 
+const unions = program.getGlobalNamespaceType().namespaces.get("Tumpel").unions;
+const tenantEvent = unions.get("TenantEvent");
+const eventFrame = unions.get("EventFrame");
+for (const [name, variant] of tenantEvent.variants) {
+  if (eventFrame?.variants.get(name)?.type !== variant.type)
+    failures.add(`EventFrame must include TenantEvent variant ${String(name)} with the same model`);
+}
+
 if (failures.size > 0) {
-  console.error(`TypeSpec conventions failed (AGENTS.md: keys, dates, enums):\n  ${[...failures].join("\n  ")}`);
+  console.error(`TypeSpec conventions failed\n  ${[...failures].join("\n  ")}`);
   process.exit(1);
 }
-console.log("conventions: TypeSpec keys, business dates and enums follow AGENTS.md");
+console.log("conventions: TypeSpec checks passed");
