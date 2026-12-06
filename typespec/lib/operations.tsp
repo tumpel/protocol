@@ -136,6 +136,9 @@ enum ProblemCode {
   @doc("The connector changed after the caller read it: the request's updatedAt is not the stored one. Read the connector again and send the write with its updatedAt.")
   ConnectorChanged: "ConnectorChanged",
 
+  @doc("This connector belongs to another Recall account. Add a new connector. Status 409.")
+  RecallAccountConflict: "RecallAccountConflict",
+
   @doc("The connector's protected-resource or authorization-server metadata could not be read within 10 seconds, or named a non-HTTPS, private or loopback address, or no S256 support; the detail names the server.")
   ConnectorDiscoveryFailed: "ConnectorDiscoveryFailed",
 
@@ -520,7 +523,7 @@ model SessionStart is Create<SessionBase> {
   @maxItems(16)
   tags?: SessionTag[];
 
-  @doc("The HTTPS URI of the tracker item this session works on. The guest sets RECALL_SPINE_ITEM to this value in the harness environment for each turn.")
+  @doc("The HTTPS URI of the tracker item this session works on. For each turn, the guest sets RECALL_SPINE_ITEM to this value and RECALL_PROVIDER_SESSION_ID to the Tumpel session ID in the harness environment.")
   @pattern("^https://[A-Za-z0-9.:\\[\\]-]+([/?#][!-~]*)?$")
   @maxLength(2048)
   spineItem?: string;

@@ -7263,6 +7263,7 @@ pub mod types {
         AuthorizationExpired,
         TokenExchangeFailed,
         RefreshRefused,
+        RecallAccountConflict,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -7273,6 +7274,7 @@ pub mod types {
                 Self::AuthorizationExpired => f.write_str("AuthorizationExpired"),
                 Self::TokenExchangeFailed => f.write_str("TokenExchangeFailed"),
                 Self::RefreshRefused => f.write_str("RefreshRefused"),
+                Self::RecallAccountConflict => f.write_str("RecallAccountConflict"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -7285,6 +7287,7 @@ pub mod types {
                 "AuthorizationExpired" => Ok(Self::AuthorizationExpired),
                 "TokenExchangeFailed" => Ok(Self::TokenExchangeFailed),
                 "RefreshRefused" => Ok(Self::RefreshRefused),
+                "RecallAccountConflict" => Ok(Self::RecallAccountConflict),
                 _ => Err("invalid value".into()),
             }
         }
@@ -19929,6 +19932,7 @@ pub mod types {
         GitHubRefused,
         ConnectorInUse,
         ConnectorChanged,
+        RecallAccountConflict,
         ConnectorDiscoveryFailed,
         ConnectorRegistrationUnsupported,
         ConnectorDisconnected,
@@ -20005,6 +20009,7 @@ pub mod types {
                 Self::GitHubRefused => f.write_str("GitHubRefused"),
                 Self::ConnectorInUse => f.write_str("ConnectorInUse"),
                 Self::ConnectorChanged => f.write_str("ConnectorChanged"),
+                Self::RecallAccountConflict => f.write_str("RecallAccountConflict"),
                 Self::ConnectorDiscoveryFailed => f.write_str("ConnectorDiscoveryFailed"),
                 Self::ConnectorRegistrationUnsupported => f.write_str("ConnectorRegistrationUnsupported"),
                 Self::ConnectorDisconnected => f.write_str("ConnectorDisconnected"),
@@ -20083,6 +20088,7 @@ pub mod types {
                 "GitHubRefused" => Ok(Self::GitHubRefused),
                 "ConnectorInUse" => Ok(Self::ConnectorInUse),
                 "ConnectorChanged" => Ok(Self::ConnectorChanged),
+                "RecallAccountConflict" => Ok(Self::RecallAccountConflict),
                 "ConnectorDiscoveryFailed" => Ok(Self::ConnectorDiscoveryFailed),
                 "ConnectorRegistrationUnsupported" => Ok(Self::ConnectorRegistrationUnsupported),
                 "ConnectorDisconnected" => Ok(Self::ConnectorDisconnected),
@@ -20751,6 +20757,67 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for RawTranscriptPageForm {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Why a turn send for a Recall event was refused.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct RecallWakeRefusal {
+        pub code: ProblemCode,
+        pub detail: Detail,
+    }
+    ///`RecallWakeRefusedEvent`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct RecallWakeRefusedEvent {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub event: RecallWakeRefusedEventEvent,
+        #[serde(rename = "eventId")]
+        pub event_id: Sequence,
+        pub refusal: RecallWakeRefusal,
+        ///The sequence of the Recall event.
+        pub seq: Sequence,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        ///The type of the Recall event.
+        #[serde(rename = "type")]
+        pub type_: ShortText,
+    }
+    ///`RecallWakeRefusedEventEvent`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum RecallWakeRefusedEventEvent {
+        RecallWakeRefused,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for RecallWakeRefusedEventEvent {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::RecallWakeRefused => f.write_str("RecallWakeRefused"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for RecallWakeRefusedEventEvent {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "RecallWakeRefused" => Ok(Self::RecallWakeRefused),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for RecallWakeRefusedEventEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for RecallWakeRefusedEventEvent {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -22803,7 +22870,7 @@ pub mod types {
         pub prompt: Prompt,
         ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
         pub repository: RepositoryUrl,
-        ///The HTTPS URI of the tracker item this session works on. The guest sets RECALL_SPINE_ITEM to this value in the harness environment for each turn.
+        ///The HTTPS URI of the tracker item this session works on. For each turn, the guest sets RECALL_SPINE_ITEM to this value and RECALL_PROVIDER_SESSION_ID to the Tumpel session ID in the harness environment.
         #[serde(rename = "spineItem", skip_serializing_if = "::std::option::Option::is_none")]
         pub spine_item: ::std::option::Option<SessionStartSpineItem>,
         ///The session's tags, each once; none when left out.
@@ -22827,7 +22894,7 @@ pub mod types {
         #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub tags: ::std::vec::Vec<SessionTag>,
     }
-    ///The HTTPS URI of the tracker item this session works on. The guest sets RECALL_SPINE_ITEM to this value in the harness environment for each turn.
+    ///The HTTPS URI of the tracker item this session works on. For each turn, the guest sets RECALL_SPINE_ITEM to this value and RECALL_PROVIDER_SESSION_ID to the Tumpel session ID in the harness environment.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
     pub struct SessionStartSpineItem(::std::string::String);
@@ -29545,6 +29612,47 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TenantApiConnectorNotFoundKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiConnectorRecallAccountConflict`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiConnectorRecallAccountConflict {
+        pub kind: TenantApiConnectorRecallAccountConflictKind,
+    }
+    ///`TenantApiConnectorRecallAccountConflictKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiConnectorRecallAccountConflictKind {
+        RecallAccountConflict,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiConnectorRecallAccountConflictKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::RecallAccountConflict => f.write_str("RecallAccountConflict"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiConnectorRecallAccountConflictKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "RecallAccountConflict" => Ok(Self::RecallAccountConflict),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiConnectorRecallAccountConflictKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiConnectorRecallAccountConflictKind {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -39621,6 +39729,7 @@ pub mod types {
         NotFound(TenantApiConnectorNotFound),
         NameTaken(TenantApiConnectorNameTaken),
         Changed(TenantApiConnectorChanged),
+        RecallAccountConflict(TenantApiConnectorRecallAccountConflict),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiConnectorWrittenOk> for TenantApiSetStaticTokenResultWritten {
@@ -39641,6 +39750,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiConnectorChanged> for TenantApiSetStaticTokenResultWritten {
         fn from(value: TenantApiConnectorChanged) -> Self {
             Self::Changed(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiConnectorRecallAccountConflict> for TenantApiSetStaticTokenResultWritten {
+        fn from(value: TenantApiConnectorRecallAccountConflict) -> Self {
+            Self::RecallAccountConflict(value)
         }
     }
     ///`TenantApiSetWebhookEndpointStatusInput`
@@ -45664,6 +45778,7 @@ pub mod types {
         SubscriptionPausedEvent(SubscriptionPausedEvent),
         SubscriptionEndedEvent(SubscriptionEndedEvent),
         TriggerStartRefusedEvent(TriggerStartRefusedEvent),
+        RecallWakeRefusedEvent(RecallWakeRefusedEvent),
         StartRefusedEvent(StartRefusedEvent),
         CapacityAvailableEvent(CapacityAvailableEvent),
         UsageNearLimitEvent(UsageNearLimitEvent),
@@ -45740,6 +45855,11 @@ pub mod types {
             Self::TriggerStartRefusedEvent(value)
         }
     }
+    impl ::std::convert::From<RecallWakeRefusedEvent> for TenantEvent {
+        fn from(value: RecallWakeRefusedEvent) -> Self {
+            Self::RecallWakeRefusedEvent(value)
+        }
+    }
     impl ::std::convert::From<StartRefusedEvent> for TenantEvent {
         fn from(value: StartRefusedEvent) -> Self {
             Self::StartRefusedEvent(value)
@@ -45788,6 +45908,7 @@ pub mod types {
         SubscriptionPaused,
         SubscriptionEnded,
         TriggerStartRefused,
+        RecallWakeRefused,
         StartRefused,
         CapacityAvailable,
         UsageNearLimit,
@@ -45812,6 +45933,7 @@ pub mod types {
                 Self::SubscriptionPaused => f.write_str("SubscriptionPaused"),
                 Self::SubscriptionEnded => f.write_str("SubscriptionEnded"),
                 Self::TriggerStartRefused => f.write_str("TriggerStartRefused"),
+                Self::RecallWakeRefused => f.write_str("RecallWakeRefused"),
                 Self::StartRefused => f.write_str("StartRefused"),
                 Self::CapacityAvailable => f.write_str("CapacityAvailable"),
                 Self::UsageNearLimit => f.write_str("UsageNearLimit"),
@@ -45838,6 +45960,7 @@ pub mod types {
                 "SubscriptionPaused" => Ok(Self::SubscriptionPaused),
                 "SubscriptionEnded" => Ok(Self::SubscriptionEnded),
                 "TriggerStartRefused" => Ok(Self::TriggerStartRefused),
+                "RecallWakeRefused" => Ok(Self::RecallWakeRefused),
                 "StartRefused" => Ok(Self::StartRefused),
                 "CapacityAvailable" => Ok(Self::CapacityAvailable),
                 "UsageNearLimit" => Ok(Self::UsageNearLimit),
@@ -49969,6 +50092,10 @@ pub mod types {
                     ::serde_json::from_value::<TriggerStartRefusedEvent>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("RecallWakeRefused") => Self::RecallWakeRefusedEvent(
+                    ::serde_json::from_value::<RecallWakeRefusedEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 Some("StartRefused") => Self::StartRefusedEvent(
                     ::serde_json::from_value::<StartRefusedEvent>(value.clone()).map_err(::serde::de::Error::custom)?,
                 ),
@@ -50797,7 +50924,8 @@ pub mod types {
             AuthorizationDenied,
             AuthorizationExpired,
             TokenExchangeFailed,
-            RefreshRefused
+            RefreshRefused,
+            RecallAccountConflict
         ]
     );
     fields_contain_unrecognised!(ConnectorConnected, connected_at, state);
@@ -52011,6 +52139,7 @@ pub mod types {
             GitHubRefused,
             ConnectorInUse,
             ConnectorChanged,
+            RecallAccountConflict,
             ConnectorDiscoveryFailed,
             ConnectorRegistrationUnsupported,
             ConnectorDisconnected,
@@ -52059,6 +52188,19 @@ pub mod types {
     unrecognised_union!(QuotaWindow, [], [FiveHour, SevenDay]);
     fields_contain_unrecognised!(RawTranscriptPage, cursor, finished, form, lines, session_state);
     unrecognised_union!(RawTranscriptPageForm, [], [Raw]);
+    fields_contain_unrecognised!(RecallWakeRefusal, code, detail);
+    fields_contain_unrecognised!(
+        RecallWakeRefusedEvent,
+        created_at,
+        event,
+        event_id,
+        refusal,
+        seq,
+        session_id,
+        tenant_id,
+        type_
+    );
+    unrecognised_union!(RecallWakeRefusedEventEvent, [], [RecallWakeRefused]);
     fields_contain_unrecognised!(
         ReleaseBaseImage,
         architecture,
@@ -53043,6 +53185,8 @@ pub mod types {
     unrecognised_union!(TenantApiConnectorNoCredentialKind, [], [NoCredential]);
     fields_contain_unrecognised!(TenantApiConnectorNotFound, kind);
     unrecognised_union!(TenantApiConnectorNotFoundKind, [], [NotFound]);
+    fields_contain_unrecognised!(TenantApiConnectorRecallAccountConflict, kind);
+    unrecognised_union!(TenantApiConnectorRecallAccountConflictKind, [], [RecallAccountConflict]);
     fields_contain_unrecognised!(TenantApiConnectorRefreshFailed, detail, kind);
     unrecognised_union!(TenantApiConnectorRefreshFailedKind, [], [RefreshFailed]);
     fields_contain_unrecognised!(TenantApiConnectorRegistrationUnsupported, detail, kind);
@@ -54129,7 +54273,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiSetStaticTokenResult, written);
     unrecognised_union!(
         TenantApiSetStaticTokenResultWritten,
-        [WrittenOk, NotFound, NameTaken, Changed],
+        [WrittenOk, NotFound, NameTaken, Changed, RecallAccountConflict],
         []
     );
     fields_contain_unrecognised!(
@@ -54894,6 +55038,7 @@ pub mod types {
             SubscriptionPausedEvent,
             SubscriptionEndedEvent,
             TriggerStartRefusedEvent,
+            RecallWakeRefusedEvent,
             StartRefusedEvent,
             CapacityAvailableEvent,
             UsageNearLimitEvent,
@@ -54920,6 +55065,7 @@ pub mod types {
             SubscriptionPaused,
             SubscriptionEnded,
             TriggerStartRefused,
+            RecallWakeRefused,
             StartRefused,
             CapacityAvailable,
             UsageNearLimit,
@@ -61107,7 +61253,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Stores the connector's token sealed, replacing any earlier one, and connects it; running turns get the new token at their next fetch. Over MCP the value is never taken: use the CLI's --stdin.
+    ///Stores the connector's token sealed, replacing any earlier one, and connects it; running turns get the new token at their next fetch. Refused RecallAccountConflict (409) when the connector belongs to another Recall account. Over MCP the value is never taken: use the CLI's --stdin.
     ///
     ///Sends a `PUT` request to `/v1/static-connectors/{connectorId}/token`
     ///
@@ -62692,5 +62838,5 @@ impl types::PersonaFileLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 48;
+    pub const VERSION: u16 = 49;
 }
