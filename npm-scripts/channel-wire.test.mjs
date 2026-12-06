@@ -4,7 +4,12 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ControlEnvelopeSchema, ControlFrameSchema, HostFrameSchema } from "../build/schemas/schemas.ts";
+import {
+  ControlEnvelopeSchema,
+  ControlFrameSchema,
+  HostFrameSchema,
+  HostMessageInputSchema,
+} from "../build/schemas/schemas.ts";
 import { channelWindowPaths, raiseOldest, raiseVersion } from "../typespec/npm-scripts/channel-window.mjs";
 import { baselineLockTexts, LOCK_DIR_PATH } from "../typespec/npm-scripts/channel-wire-baseline.mjs";
 import {
@@ -438,6 +443,22 @@ test("an upload renewal names part 1 or later and at most 500 packs", () => {
   assert.equal(HostFrameSchema.safeParse(tooMany).success, false);
   const partZero = { ...frame, message: { ...frame.message, part: 0 } };
   assert.equal(HostFrameSchema.safeParse(partZero).success, false);
+});
+
+test("the tenant API takes an upload renewal from the host channel", () => {
+  const input = {
+    tenantId: "tnt_01",
+    hostId: "hst_01",
+    message: {
+      type: "SnapshotUploadsRenew",
+      snapshotId: "snp_01",
+      part: 2,
+      packs: [{ packDigest: "a".repeat(64), sizeBytes: 1 }],
+    },
+  };
+  assert.deepEqual(HostMessageInputSchema.parse(input), input);
+  const partZero = { ...input, message: { ...input.message, part: 0 } };
+  assert.equal(HostMessageInputSchema.safeParse(partZero).success, false);
 });
 
 test("a welcome decodes without holds on channel 46 and with an empty or filled list on 47", () => {
