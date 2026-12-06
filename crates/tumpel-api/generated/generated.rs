@@ -906,7 +906,7 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBoxHoldTurn {
         ///Whether the control plane sent a TurnCancel for the turn that the host has not answered with
-        ///TurnFailed; the control plane sends it again after Welcome, as Sequenced describes.
+        ///TurnFailed; after Welcome the control plane delivers it again by the redelivery rule in Sequenced.
         #[serde(rename = "cancelPending")]
         pub cancel_pending: bool,
         ///When the turn's budget ends; a host that adopts the turn fails it TurnTimedOut then.
@@ -3490,12 +3490,18 @@ pub mod types {
     ///cursor, the last host `seq` whose effect is stored, never the highest `seq` received.
     ///
     ///A host's ack means received, not done. Hello's `received` acks control frames up to it. After a
-    ///Welcome that carries holds, the control plane sends again, under a new `seq` after its replayed
-    ///frames, each SnapshotRequest, TurnCancel and BoxTeardown it holds unanswered, only when none of
-    ///that order's frames is still unacked. So the host can receive one order twice. The host carries
-    ///out each `snapshotId`, cancelled `turnId` and torn-down `boxId` once: it drops a repeat of a
-    ///SnapshotRequest it has queued, is running, holds in its snapshot chain, or has answered in an
-    ///unacked frame. A repeated TurnCancel or BoxTeardown gets the same answer as the first.
+    ///Welcome that carries holds, the control plane replays each order that still has an unacked frame
+    ///at that frame's `seq`. It then sends again, under a new `seq` after its replayed frames, each
+    ///SnapshotRequest, TurnCancel and BoxTeardown it holds unanswered, only when none of that order's
+    ///frames is still unacked. So the host can receive one order twice. The host carries out each
+    ///`snapshotId`, cancelled `turnId` and torn-down `boxId` once, and runs each snapshot once. A
+    ///repeated SnapshotRequest whose `sessionId` slot runs a live box with its `boxId` and has no
+    ///snapshot pending, for a `snapshotId` whose SnapshotDone or SnapshotFailed the host holds unacked,
+    ///restores that snapshot as the box's pending one: the host neither runs nor answers it, because
+    ///the resent unacked frame is the answer, and that frame's Ack settles the box as a first answer
+    ///would. The host drops every other repeat of a SnapshotRequest it has queued, is running, holds
+    ///in its snapshot chain, or has answered in an unacked frame. A repeated TurnCancel or BoxTeardown
+    ///gets the same answer as the first.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelSequenced {
         pub ack: Sequence,
