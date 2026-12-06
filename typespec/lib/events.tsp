@@ -1,5 +1,6 @@
 import "@typespec/http";
 import "./models.tsp";
+import "./operations.tsp";
 import "./prebuild.tsp";
 import "./subscriptions.tsp";
 import "./triggers.tsp";
@@ -300,6 +301,49 @@ model EventsReset {
   lastEventId: Sequence;
 }
 
+@doc("One session and transcript form to follow. Set compact to true for compact pages or false for raw pages.")
+model TranscriptFollowPair {
+  sessionId: EntityId;
+  compact: boolean;
+}
+
+@doc("The session and transcript form pairs a WebSocket can follow, up to 100.")
+@maxItems(100)
+model TranscriptFollowSet is TranscriptFollowPair[];
+
+@doc("Replaces the follow set on an opted-in WebSocket. Send an empty set to stop following transcripts.")
+model TranscriptFollow {
+  type: "TranscriptFollow";
+  sessions: TranscriptFollowSet;
+}
+
+@doc("Acknowledges a follow change by echoing exactly the session and transcript form pairs installed on the socket.")
+model TranscriptFollowing {
+  event: "TranscriptFollowing";
+  sessions: TranscriptFollowSet;
+}
+
+@doc("Carries the transcript page for a whole stored batch. The page cursor includes lines dropped by the compact projection.")
+model TranscriptAppended {
+  event: "TranscriptAppended";
+  sessionId: EntityId;
+  turnId: EntityId;
+
+  @doc("The line cursor immediately before the batch. Read from your saved cursor if it is behind this value.")
+  after: Sequence;
+  page: TranscriptPage;
+}
+
+@doc("Reports a stored batch with a line the compact projection cannot read as JSON. Read the transcript from your saved cursor to receive the read error.")
+model TranscriptStored {
+  event: "TranscriptStored";
+  sessionId: EntityId;
+  turnId: EntityId;
+
+  @doc("The last line cursor in the stored batch.")
+  cursor: Sequence;
+}
+
 @doc("A frame sent to an opted-in WebSocket follower.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "event" })
 union EventFrame {
@@ -323,6 +367,9 @@ union EventFrame {
   UsageLimitReached: UsageLimitReachedEvent,
   EventsReady: EventsReady,
   EventsReset: EventsReset,
+  TranscriptAppended: TranscriptAppended,
+  TranscriptStored: TranscriptStored,
+  TranscriptFollowing: TranscriptFollowing,
 }
 
 @doc("""
@@ -377,7 +424,8 @@ model EventQuery {
 
   @doc("""
     Opt in to `EventFrame`, including `EventsReady` after replay, `EventsReset` instead of
-    `EventCursorExpired`, and transcript frames. Honoured only on WebSocket follows.
+    `EventCursorExpired`, and the ability to send `TranscriptFollow` to receive transcript frames.
+    Honoured only on WebSocket follows.
     """)
   @query
   transcripts?: boolean;

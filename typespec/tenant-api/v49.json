@@ -10383,6 +10383,29 @@
       },
       "description": "The afterEventId is older than the oldest event the log keeps."
     },
+    "TenantApi.EventsFollowed": {
+      "type": "object",
+      "required": [
+        "kind",
+        "lastEventId"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Followed"
+          ]
+        },
+        "lastEventId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Sequence"
+            }
+          ],
+          "description": "The cursor from which to replay events, or the end of the log when no cursor was supplied."
+        }
+      }
+    },
     "TenantApi.EventsRead": {
       "type": "object",
       "required": [
@@ -10422,6 +10445,133 @@
           "$ref": "#/components/schemas/ShortText"
         }
       }
+    },
+    "TenantApi.FollowCursorExpired": {
+      "type": "object",
+      "required": [
+        "kind",
+        "oldestEventId",
+        "lastEventId"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "CursorExpired"
+          ]
+        },
+        "oldestEventId": {
+          "$ref": "#/components/schemas/Sequence"
+        },
+        "lastEventId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Sequence"
+            }
+          ],
+          "description": "The current end of the log, used to reset an opted-in follower."
+        }
+      }
+    },
+    "TenantApi.FollowEventsInput": {
+      "type": "object",
+      "required": [
+        "tenantId",
+        "afterEventId",
+        "events",
+        "sessionId",
+        "triggerId",
+        "transcripts"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "afterEventId": {
+          "type": "integer",
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Sequence"
+            }
+          ],
+          "nullable": true,
+          "description": "The id after which the page starts; null starts at the current end of the log."
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/TenantEventType"
+          },
+          "maxItems": 100,
+          "description": "The event types to keep; an empty list keeps every type."
+        },
+        "sessionId": {
+          "type": "string",
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "nullable": true,
+          "description": "The session whose events to keep; null keeps every session's."
+        },
+        "triggerId": {
+          "type": "string",
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "nullable": true,
+          "description": "The trigger whose events to keep; null keeps every trigger's."
+        },
+        "transcripts": {
+          "type": "boolean",
+          "description": "Whether the socket opts in to transcript follows and event cursor frames."
+        }
+      },
+      "description": "The event subscription to check before accepting a WebSocket upgrade."
+    },
+    "TenantApi.FollowEventsRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "followEvents"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.FollowEventsInput"
+        }
+      }
+    },
+    "TenantApi.FollowEventsResult": {
+      "type": "object",
+      "oneOf": [
+        {
+          "$ref": "#/components/schemas/TenantApi.EventsFollowed"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.FollowCursorExpired"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "kind",
+        "mapping": {
+          "Followed": "#/components/schemas/TenantApi.EventsFollowed",
+          "CursorExpired": "#/components/schemas/TenantApi.FollowCursorExpired"
+        }
+      },
+      "description": "The starting cursor for the WebSocket, or the log bounds when its cursor expired."
     },
     "TenantApi.ForgetHostUsageInput": {
       "type": "object",
@@ -18126,6 +18276,9 @@
           "$ref": "#/components/schemas/TenantApi.ListEventsRequest"
         },
         {
+          "$ref": "#/components/schemas/TenantApi.FollowEventsRequest"
+        },
+        {
           "$ref": "#/components/schemas/TenantApi.RecordStartRefusalRequest"
         },
         {
@@ -18338,6 +18491,7 @@
           "listSteers": "#/components/schemas/TenantApi.ListSteersRequest",
           "takeSteers": "#/components/schemas/TenantApi.TakeSteersRequest",
           "listEvents": "#/components/schemas/TenantApi.ListEventsRequest",
+          "followEvents": "#/components/schemas/TenantApi.FollowEventsRequest",
           "recordStartRefusal": "#/components/schemas/TenantApi.RecordStartRefusalRequest",
           "recordSendRefusal": "#/components/schemas/TenantApi.RecordSendRefusalRequest",
           "listWebhookEndpoints": "#/components/schemas/TenantApi.ListWebhookEndpointsRequest",

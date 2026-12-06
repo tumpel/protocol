@@ -9414,6 +9414,9 @@ pub mod types {
         UsageLimitReachedEvent(UsageLimitReachedEvent),
         EventsReady(EventsReady),
         EventsReset(EventsReset),
+        TranscriptAppended(TranscriptAppended),
+        TranscriptStored(TranscriptStored),
+        TranscriptFollowing(TranscriptFollowing),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TurnStartedEvent> for EventFrame {
@@ -9514,6 +9517,21 @@ pub mod types {
     impl ::std::convert::From<EventsReset> for EventFrame {
         fn from(value: EventsReset) -> Self {
             Self::EventsReset(value)
+        }
+    }
+    impl ::std::convert::From<TranscriptAppended> for EventFrame {
+        fn from(value: TranscriptAppended) -> Self {
+            Self::TranscriptAppended(value)
+        }
+    }
+    impl ::std::convert::From<TranscriptStored> for EventFrame {
+        fn from(value: TranscriptStored) -> Self {
+            Self::TranscriptStored(value)
+        }
+    }
+    impl ::std::convert::From<TranscriptFollowing> for EventFrame {
+        fn from(value: TranscriptFollowing) -> Self {
+            Self::TranscriptFollowing(value)
         }
     }
     ///A page of the tenant's events, oldest first, at most 100. `lastEventId` is the id the read
@@ -31956,6 +31974,50 @@ pub mod types {
             value.parse()
         }
     }
+    ///`TenantApiEventsFollowed`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiEventsFollowed {
+        pub kind: TenantApiEventsFollowedKind,
+        ///The cursor from which to replay events, or the end of the log when no cursor was supplied.
+        #[serde(rename = "lastEventId")]
+        pub last_event_id: Sequence,
+    }
+    ///`TenantApiEventsFollowedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiEventsFollowedKind {
+        Followed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiEventsFollowedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Followed => f.write_str("Followed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiEventsFollowedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Followed" => Ok(Self::Followed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiEventsFollowedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiEventsFollowedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`TenantApiEventsRead`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiEventsRead {
@@ -32040,6 +32102,134 @@ pub mod types {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
+        }
+    }
+    ///`TenantApiFollowCursorExpired`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiFollowCursorExpired {
+        pub kind: TenantApiFollowCursorExpiredKind,
+        ///The current end of the log, used to reset an opted-in follower.
+        #[serde(rename = "lastEventId")]
+        pub last_event_id: Sequence,
+        #[serde(rename = "oldestEventId")]
+        pub oldest_event_id: Sequence,
+    }
+    ///`TenantApiFollowCursorExpiredKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiFollowCursorExpiredKind {
+        CursorExpired,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiFollowCursorExpiredKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::CursorExpired => f.write_str("CursorExpired"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiFollowCursorExpiredKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "CursorExpired" => Ok(Self::CursorExpired),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiFollowCursorExpiredKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiFollowCursorExpiredKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The event subscription to check before accepting a WebSocket upgrade.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiFollowEventsInput {
+        ///The id after which the page starts; null starts at the current end of the log.
+        #[serde(rename = "afterEventId", deserialize_with = "::std::option::Option::deserialize")]
+        pub after_event_id: ::std::option::Option<Sequence>,
+        ///The event types to keep; an empty list keeps every type.
+        pub events: ::std::vec::Vec<TenantEventType>,
+        ///The session whose events to keep; null keeps every session's.
+        #[serde(rename = "sessionId", deserialize_with = "::std::option::Option::deserialize")]
+        pub session_id: ::std::option::Option<EntityId>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        ///Whether the socket opts in to transcript follows and event cursor frames.
+        pub transcripts: bool,
+        ///The trigger whose events to keep; null keeps every trigger's.
+        #[serde(rename = "triggerId", deserialize_with = "::std::option::Option::deserialize")]
+        pub trigger_id: ::std::option::Option<EntityId>,
+    }
+    ///`TenantApiFollowEventsRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiFollowEventsRequest {
+        pub input: TenantApiFollowEventsInput,
+        pub operation: TenantApiFollowEventsRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiFollowEventsRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiFollowEventsRequestOperation {
+        #[serde(rename = "followEvents")]
+        FollowEvents,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiFollowEventsRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::FollowEvents => f.write_str("followEvents"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiFollowEventsRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "followEvents" => Ok(Self::FollowEvents),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiFollowEventsRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiFollowEventsRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The starting cursor for the WebSocket, or the log bounds when its cursor expired.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiFollowEventsResult {
+        EventsFollowed(TenantApiEventsFollowed),
+        FollowCursorExpired(TenantApiFollowCursorExpired),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiEventsFollowed> for TenantApiFollowEventsResult {
+        fn from(value: TenantApiEventsFollowed) -> Self {
+            Self::EventsFollowed(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiFollowCursorExpired> for TenantApiFollowEventsResult {
+        fn from(value: TenantApiFollowCursorExpired) -> Self {
+            Self::FollowCursorExpired(value)
         }
     }
     ///`TenantApiForgetHostUsageInput`
@@ -42241,6 +42431,7 @@ pub mod types {
         ListSteersRequest(TenantApiListSteersRequest),
         TakeSteersRequest(TenantApiTakeSteersRequest),
         ListEventsRequest(TenantApiListEventsRequest),
+        FollowEventsRequest(TenantApiFollowEventsRequest),
         RecordStartRefusalRequest(TenantApiRecordStartRefusalRequest),
         RecordSendRefusalRequest(TenantApiRecordSendRefusalRequest),
         ListWebhookEndpointsRequest(TenantApiListWebhookEndpointsRequest),
@@ -42642,6 +42833,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiListEventsRequest> for TenantApiTenantRequest {
         fn from(value: TenantApiListEventsRequest) -> Self {
             Self::ListEventsRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiFollowEventsRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiFollowEventsRequest) -> Self {
+            Self::FollowEventsRequest(value)
         }
     }
     impl ::std::convert::From<TenantApiRecordStartRefusalRequest> for TenantApiTenantRequest {
@@ -46470,6 +46666,166 @@ pub mod types {
             value.parse()
         }
     }
+    ///Carries the transcript page for a whole stored batch. The page cursor includes lines dropped by the compact projection.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TranscriptAppended {
+        ///The line cursor immediately before the batch. Read from your saved cursor if it is behind this value.
+        pub after: Sequence,
+        pub event: TranscriptAppendedEvent,
+        pub page: TranscriptPage,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        #[serde(rename = "turnId")]
+        pub turn_id: EntityId,
+    }
+    ///`TranscriptAppendedEvent`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TranscriptAppendedEvent {
+        TranscriptAppended,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TranscriptAppendedEvent {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::TranscriptAppended => f.write_str("TranscriptAppended"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TranscriptAppendedEvent {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "TranscriptAppended" => Ok(Self::TranscriptAppended),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TranscriptAppendedEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TranscriptAppendedEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Replaces the follow set on an opted-in WebSocket. Send an empty set to stop following transcripts.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TranscriptFollow {
+        pub sessions: TranscriptFollowSet,
+        #[serde(rename = "type")]
+        pub type_: TranscriptFollowType,
+    }
+    ///One session and transcript form to follow. Set compact to true for compact pages or false for raw pages.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TranscriptFollowPair {
+        pub compact: bool,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+    }
+    ///The session and transcript form pairs a WebSocket can follow, up to 100.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct TranscriptFollowSet(pub ::std::vec::Vec<TranscriptFollowPair>);
+    impl ::std::ops::Deref for TranscriptFollowSet {
+        type Target = ::std::vec::Vec<TranscriptFollowPair>;
+        fn deref(&self) -> &::std::vec::Vec<TranscriptFollowPair> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<TranscriptFollowSet> for ::std::vec::Vec<TranscriptFollowPair> {
+        fn from(value: TranscriptFollowSet) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::vec::Vec<TranscriptFollowPair>> for TranscriptFollowSet {
+        fn from(value: ::std::vec::Vec<TranscriptFollowPair>) -> Self {
+            Self(value)
+        }
+    }
+    ///`TranscriptFollowType`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TranscriptFollowType {
+        TranscriptFollow,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TranscriptFollowType {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::TranscriptFollow => f.write_str("TranscriptFollow"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TranscriptFollowType {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "TranscriptFollow" => Ok(Self::TranscriptFollow),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TranscriptFollowType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TranscriptFollowType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Acknowledges a follow change by echoing exactly the session and transcript form pairs installed on the socket.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TranscriptFollowing {
+        pub event: TranscriptFollowingEvent,
+        pub sessions: TranscriptFollowSet,
+    }
+    ///`TranscriptFollowingEvent`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TranscriptFollowingEvent {
+        TranscriptFollowing,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TranscriptFollowingEvent {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::TranscriptFollowing => f.write_str("TranscriptFollowing"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TranscriptFollowingEvent {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "TranscriptFollowing" => Ok(Self::TranscriptFollowing),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TranscriptFollowingEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TranscriptFollowingEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///One harness-native JSONL line of a turn. `lineSeq` numbers the lines of a session from 1 and
     ///never restarts, so a cursor stays valid across snapshots, cold boots and host moves.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -46505,6 +46861,53 @@ pub mod types {
     impl ::std::convert::From<CompactTranscriptPage> for TranscriptPage {
         fn from(value: CompactTranscriptPage) -> Self {
             Self::CompactTranscriptPage(value)
+        }
+    }
+    ///Reports a stored batch with a line the compact projection cannot read as JSON. Read the transcript from your saved cursor to receive the read error.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TranscriptStored {
+        ///The last line cursor in the stored batch.
+        pub cursor: Sequence,
+        pub event: TranscriptStoredEvent,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        #[serde(rename = "turnId")]
+        pub turn_id: EntityId,
+    }
+    ///`TranscriptStoredEvent`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TranscriptStoredEvent {
+        TranscriptStored,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TranscriptStoredEvent {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::TranscriptStored => f.write_str("TranscriptStored"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TranscriptStoredEvent {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "TranscriptStored" => Ok(Self::TranscriptStored),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TranscriptStoredEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TranscriptStoredEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
         }
     }
     ///Starts a fresh session whenever an event of its source and type arrives on which every condition
@@ -48825,6 +49228,17 @@ pub mod types {
                 Some("EventsReset") => Self::EventsReset(
                     ::serde_json::from_value::<EventsReset>(value.clone()).map_err(::serde::de::Error::custom)?,
                 ),
+                Some("TranscriptAppended") => Self::TranscriptAppended(
+                    ::serde_json::from_value::<TranscriptAppended>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TranscriptStored") => Self::TranscriptStored(
+                    ::serde_json::from_value::<TranscriptStored>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TranscriptFollowing") => Self::TranscriptFollowing(
+                    ::serde_json::from_value::<TranscriptFollowing>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 _ => Self::Unrecognised(value),
             })
         }
@@ -49619,6 +50033,25 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiFollowEventsResult {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Followed") => Self::EventsFollowed(
+                    ::serde_json::from_value::<TenantApiEventsFollowed>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("CursorExpired") => Self::FollowCursorExpired(
+                    ::serde_json::from_value::<TenantApiFollowCursorExpired>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for TenantApiRecordSendRefusalResult {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -49973,6 +50406,10 @@ pub mod types {
                 ),
                 Some("listEvents") => Self::ListEventsRequest(
                     ::serde_json::from_value::<TenantApiListEventsRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("followEvents") => Self::FollowEventsRequest(
+                    ::serde_json::from_value::<TenantApiFollowEventsRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 Some("recordStartRefusal") => Self::RecordStartRefusalRequest(
@@ -51328,7 +51765,10 @@ pub mod types {
             UsageNearLimitEvent,
             UsageLimitReachedEvent,
             EventsReady,
-            EventsReset
+            EventsReset,
+            TranscriptAppended,
+            TranscriptStored,
+            TranscriptFollowing
         ],
         []
     );
@@ -53585,10 +54025,26 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiDeleteWebhookEndpointResult, deleted);
     fields_contain_unrecognised!(TenantApiEventCursorExpired, kind, oldest_event_id);
     unrecognised_union!(TenantApiEventCursorExpiredKind, [], [CursorExpired]);
+    fields_contain_unrecognised!(TenantApiEventsFollowed, kind, last_event_id);
+    unrecognised_union!(TenantApiEventsFollowedKind, [], [Followed]);
     fields_contain_unrecognised!(TenantApiEventsRead, kind, page);
     unrecognised_union!(TenantApiEventsReadKind, [], [Read]);
     fields_contain_unrecognised!(TenantApiExpiredCredentialRefusal, expires_at, kind, name);
     unrecognised_union!(TenantApiExpiredCredentialRefusalKind, [], [Expired]);
+    fields_contain_unrecognised!(TenantApiFollowCursorExpired, kind, last_event_id, oldest_event_id);
+    unrecognised_union!(TenantApiFollowCursorExpiredKind, [], [CursorExpired]);
+    fields_contain_unrecognised!(
+        TenantApiFollowEventsInput,
+        after_event_id,
+        events,
+        session_id,
+        tenant_id,
+        transcripts,
+        trigger_id
+    );
+    fields_contain_unrecognised!(TenantApiFollowEventsRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiFollowEventsRequestOperation, [], [FollowEvents]);
+    unrecognised_union!(TenantApiFollowEventsResult, [EventsFollowed, FollowCursorExpired], []);
     fields_contain_unrecognised!(TenantApiForgetHostUsageInput, host_id, host_name);
     fields_contain_unrecognised!(TenantApiForgetHostUsageRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiForgetHostUsageRequestOperation, [], [ForgetHostUsage]);
@@ -54880,6 +55336,7 @@ pub mod types {
             ListSteersRequest,
             TakeSteersRequest,
             ListEventsRequest,
+            FollowEventsRequest,
             RecordStartRefusalRequest,
             RecordSendRefusalRequest,
             ListWebhookEndpointsRequest,
@@ -55271,6 +55728,14 @@ pub mod types {
     fields_contain_unrecognised!(Token, 0);
     unrecognised_union!(TokenKind, [], [Input, Output, CacheRead, CacheWrite]);
     unrecognised_union!(Toolchain, [], [Node, Rust, Python]);
+    fields_contain_unrecognised!(TranscriptAppended, after, event, page, session_id, turn_id);
+    unrecognised_union!(TranscriptAppendedEvent, [], [TranscriptAppended]);
+    fields_contain_unrecognised!(TranscriptFollow, sessions, type_);
+    fields_contain_unrecognised!(TranscriptFollowPair, compact, session_id);
+    fields_contain_unrecognised!(TranscriptFollowSet, 0);
+    unrecognised_union!(TranscriptFollowType, [], [TranscriptFollow]);
+    fields_contain_unrecognised!(TranscriptFollowing, event, sessions);
+    unrecognised_union!(TranscriptFollowingEvent, [], [TranscriptFollowing]);
     fields_contain_unrecognised!(
         TranscriptLine,
         created_at,
@@ -55281,6 +55746,8 @@ pub mod types {
         turn_id
     );
     unrecognised_union!(TranscriptPage, [RawTranscriptPage, CompactTranscriptPage], []);
+    fields_contain_unrecognised!(TranscriptStored, cursor, event, session_id, turn_id);
+    unrecognised_union!(TranscriptStoredEvent, [], [TranscriptStored]);
     fields_contain_unrecognised!(
         Trigger,
         created_at,
@@ -56965,7 +57432,8 @@ impl Client {
     ///- `event`: Keep events of this type; repeat it for several types. Leave it out to keep every type.
     ///- `session_id`: Keep events of this session.
     ///- `transcripts`: Opt in to `EventFrame`, including `EventsReady` after replay, `EventsReset` instead of
-    ///`EventCursorExpired`, and transcript frames. Honoured only on WebSocket follows.
+    ///`EventCursorExpired`, and the ability to send `TranscriptFollow` to receive transcript frames.
+    ///Honoured only on WebSocket follows.
     ///- `trigger_id`: Keep events of this trigger.
     pub async fn events_list<'a>(
         &'a self,
