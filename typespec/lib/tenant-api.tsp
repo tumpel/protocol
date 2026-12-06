@@ -74,8 +74,8 @@ model PersonaChange {
 
 @doc("What a persona create writes.")
 model PersonaWrite {
-  ...OmitProperties<PersonaChange, "secretSetId">;
-  secretSetId: EntityId;
+  ...OmitProperties<PersonaChange, "secretSetId" | "secretSetIds">;
+  @minItems(1) @maxItems(100) secretSetIds: EntityId[];
   harness: Harness;
 }
 

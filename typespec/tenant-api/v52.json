@@ -14639,20 +14639,12 @@
         "boxRetention",
         "tumpelMcp",
         "files",
-        "secretSetId",
+        "secretSetIds",
         "harness"
       ],
       "properties": {
         "name": {
           "$ref": "#/components/schemas/DisplayName"
-        },
-        "secretSetIds": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/EntityId"
-          },
-          "minItems": 1,
-          "maxItems": 100
         },
         "connectorIds": {
           "type": "array",
@@ -14686,8 +14678,13 @@
           },
           "maxItems": 100
         },
-        "secretSetId": {
-          "$ref": "#/components/schemas/EntityId"
+        "secretSetIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "minItems": 1,
+          "maxItems": 100
         },
         "harness": {
           "$ref": "#/components/schemas/Harness"

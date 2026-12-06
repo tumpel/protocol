@@ -37104,9 +37104,7 @@ pub mod types {
         pub files: ::std::vec::Vec<TenantApiStoredFile>,
         pub harness: Harness,
         pub name: DisplayName,
-        #[serde(rename = "secretSetId")]
-        pub secret_set_id: EntityId,
-        #[serde(rename = "secretSetIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        #[serde(rename = "secretSetIds")]
         pub secret_set_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tumpelMcp")]
         pub tumpel_mcp: bool,
@@ -55174,7 +55172,6 @@ pub mod types {
         files,
         harness,
         name,
-        secret_set_id,
         secret_set_ids,
         tumpel_mcp
     );
