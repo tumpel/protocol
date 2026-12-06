@@ -2502,7 +2502,8 @@
         "AuthorizationDenied",
         "AuthorizationExpired",
         "TokenExchangeFailed",
-        "RefreshRefused"
+        "RefreshRefused",
+        "RecallAccountConflict"
       ],
       "description": "Why an OAuth connector's authorization or refresh failed after authorize answered. Each reason names the phase it stopped in."
     },
@@ -4918,6 +4919,7 @@
         "GitHubRefused",
         "ConnectorInUse",
         "ConnectorChanged",
+        "RecallAccountConflict",
         "ConnectorDiscoveryFailed",
         "ConnectorRegistrationUnsupported",
         "ConnectorDisconnected",
@@ -5051,6 +5053,75 @@
         }
       },
       "description": "The keys a browser's push subscription carries, in base64url, as the Push API reports them."
+    },
+    "RecallWakeRefusal": {
+      "type": "object",
+      "required": [
+        "code",
+        "detail"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "#/components/schemas/ProblemCode"
+        },
+        "detail": {
+          "$ref": "#/components/schemas/Detail"
+        }
+      },
+      "description": "Why a turn send for a Recall event was refused."
+    },
+    "RecallWakeRefusedEvent": {
+      "type": "object",
+      "required": [
+        "event",
+        "eventId",
+        "tenantId",
+        "createdAt",
+        "sessionId",
+        "seq",
+        "type",
+        "refusal"
+      ],
+      "properties": {
+        "event": {
+          "type": "string",
+          "enum": [
+            "RecallWakeRefused"
+          ]
+        },
+        "eventId": {
+          "$ref": "#/components/schemas/Sequence"
+        },
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "sessionId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "seq": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Sequence"
+            }
+          ],
+          "description": "The sequence of the Recall event."
+        },
+        "type": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "description": "The type of the Recall event."
+        },
+        "refusal": {
+          "$ref": "#/components/schemas/RecallWakeRefusal"
+        }
+      }
     },
     "ReleaseHarnessLayer": {
       "type": "object",
@@ -6193,7 +6264,7 @@
           "type": "string",
           "maxLength": 2048,
           "pattern": "^https://[A-Za-z0-9.:\\[\\]-]+([/?#][!-~]*)?$",
-          "description": "The HTTPS URI of the tracker item this session works on. The guest sets RECALL_SPINE_ITEM to this value in the harness environment for each turn."
+          "description": "The HTTPS URI of the tracker item this session works on. For each turn, the guest sets RECALL_SPINE_ITEM to this value and RECALL_PROVIDER_SESSION_ID to the Tumpel session ID in the harness environment."
         }
       },
       "description": "The fields every session carries, whatever its state."
@@ -9052,6 +9123,20 @@
         }
       }
     },
+    "TenantApi.ConnectorRecallAccountConflict": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "RecallAccountConflict"
+          ]
+        }
+      }
+    },
     "TenantApi.ConnectorRefreshFailed": {
       "type": "object",
       "required": [
@@ -10383,29 +10468,6 @@
       },
       "description": "The afterEventId is older than the oldest event the log keeps."
     },
-    "TenantApi.EventsFollowed": {
-      "type": "object",
-      "required": [
-        "kind",
-        "lastEventId"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "Followed"
-          ]
-        },
-        "lastEventId": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/Sequence"
-            }
-          ],
-          "description": "The cursor from which to replay events, or the end of the log when no cursor was supplied."
-        }
-      }
-    },
     "TenantApi.EventsRead": {
       "type": "object",
       "required": [
@@ -10445,133 +10507,6 @@
           "$ref": "#/components/schemas/ShortText"
         }
       }
-    },
-    "TenantApi.FollowCursorExpired": {
-      "type": "object",
-      "required": [
-        "kind",
-        "oldestEventId",
-        "lastEventId"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "CursorExpired"
-          ]
-        },
-        "oldestEventId": {
-          "$ref": "#/components/schemas/Sequence"
-        },
-        "lastEventId": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/Sequence"
-            }
-          ],
-          "description": "The current end of the log, used to reset an opted-in follower."
-        }
-      }
-    },
-    "TenantApi.FollowEventsInput": {
-      "type": "object",
-      "required": [
-        "tenantId",
-        "afterEventId",
-        "events",
-        "sessionId",
-        "triggerId",
-        "transcripts"
-      ],
-      "properties": {
-        "tenantId": {
-          "$ref": "#/components/schemas/EntityId"
-        },
-        "afterEventId": {
-          "type": "integer",
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/Sequence"
-            }
-          ],
-          "nullable": true,
-          "description": "The id after which the page starts; null starts at the current end of the log."
-        },
-        "events": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/TenantEventType"
-          },
-          "maxItems": 100,
-          "description": "The event types to keep; an empty list keeps every type."
-        },
-        "sessionId": {
-          "type": "string",
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/EntityId"
-            }
-          ],
-          "nullable": true,
-          "description": "The session whose events to keep; null keeps every session's."
-        },
-        "triggerId": {
-          "type": "string",
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/EntityId"
-            }
-          ],
-          "nullable": true,
-          "description": "The trigger whose events to keep; null keeps every trigger's."
-        },
-        "transcripts": {
-          "type": "boolean",
-          "description": "Whether the socket opts in to transcript follows and event cursor frames."
-        }
-      },
-      "description": "The event subscription to check before accepting a WebSocket upgrade."
-    },
-    "TenantApi.FollowEventsRequest": {
-      "type": "object",
-      "required": [
-        "tenantApiVersion",
-        "operation",
-        "input"
-      ],
-      "properties": {
-        "tenantApiVersion": {
-          "$ref": "#/components/schemas/TenantApiProtocol"
-        },
-        "operation": {
-          "type": "string",
-          "enum": [
-            "followEvents"
-          ]
-        },
-        "input": {
-          "$ref": "#/components/schemas/TenantApi.FollowEventsInput"
-        }
-      }
-    },
-    "TenantApi.FollowEventsResult": {
-      "type": "object",
-      "oneOf": [
-        {
-          "$ref": "#/components/schemas/TenantApi.EventsFollowed"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.FollowCursorExpired"
-        }
-      ],
-      "discriminator": {
-        "propertyName": "kind",
-        "mapping": {
-          "Followed": "#/components/schemas/TenantApi.EventsFollowed",
-          "CursorExpired": "#/components/schemas/TenantApi.FollowCursorExpired"
-        }
-      },
-      "description": "The starting cursor for the WebSocket, or the log bounds when its cursor expired."
     },
     "TenantApi.ForgetHostUsageInput": {
       "type": "object",
@@ -16528,6 +16463,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.ConnectorChanged"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.ConnectorRecallAccountConflict"
             }
           ]
         }
@@ -18276,9 +18214,6 @@
           "$ref": "#/components/schemas/TenantApi.ListEventsRequest"
         },
         {
-          "$ref": "#/components/schemas/TenantApi.FollowEventsRequest"
-        },
-        {
           "$ref": "#/components/schemas/TenantApi.RecordStartRefusalRequest"
         },
         {
@@ -18491,7 +18426,6 @@
           "listSteers": "#/components/schemas/TenantApi.ListSteersRequest",
           "takeSteers": "#/components/schemas/TenantApi.TakeSteersRequest",
           "listEvents": "#/components/schemas/TenantApi.ListEventsRequest",
-          "followEvents": "#/components/schemas/TenantApi.FollowEventsRequest",
           "recordStartRefusal": "#/components/schemas/TenantApi.RecordStartRefusalRequest",
           "recordSendRefusal": "#/components/schemas/TenantApi.RecordSendRefusalRequest",
           "listWebhookEndpoints": "#/components/schemas/TenantApi.ListWebhookEndpointsRequest",
@@ -18575,7 +18509,6 @@
         "kind",
         "sessionState",
         "harness",
-        "start",
         "lastLineSeq",
         "inFlight",
         "storageKey",
@@ -18593,14 +18526,6 @@
         },
         "harness": {
           "$ref": "#/components/schemas/Harness"
-        },
-        "start": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/Sequence"
-            }
-          ],
-          "description": "The starting cursor for the read. A turnId read starts at the larger of after and the turn baseline. A session read starts at after."
         },
         "lastLineSeq": {
           "type": "integer",
@@ -18705,7 +18630,6 @@
         "kind",
         "sessionState",
         "harness",
-        "start",
         "lastLineSeq",
         "inFlight"
       ],
@@ -18721,14 +18645,6 @@
         },
         "harness": {
           "$ref": "#/components/schemas/Harness"
-        },
-        "start": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/Sequence"
-            }
-          ],
-          "description": "The starting cursor for the read. A turnId read starts at the larger of after and the turn baseline. A session read starts at after."
         },
         "lastLineSeq": {
           "type": "integer",
@@ -20262,6 +20178,9 @@
           "$ref": "#/components/schemas/TriggerStartRefusedEvent"
         },
         {
+          "$ref": "#/components/schemas/RecallWakeRefusedEvent"
+        },
+        {
           "$ref": "#/components/schemas/StartRefusedEvent"
         },
         {
@@ -20291,6 +20210,7 @@
           "SubscriptionPaused": "#/components/schemas/SubscriptionPausedEvent",
           "SubscriptionEnded": "#/components/schemas/SubscriptionEndedEvent",
           "TriggerStartRefused": "#/components/schemas/TriggerStartRefusedEvent",
+          "RecallWakeRefused": "#/components/schemas/RecallWakeRefusedEvent",
           "StartRefused": "#/components/schemas/StartRefusedEvent",
           "CapacityAvailable": "#/components/schemas/CapacityAvailableEvent",
           "UsageNearLimit": "#/components/schemas/UsageNearLimitEvent",
@@ -20316,6 +20236,7 @@
         "SubscriptionPaused",
         "SubscriptionEnded",
         "TriggerStartRefused",
+        "RecallWakeRefused",
         "StartRefused",
         "CapacityAvailable",
         "UsageNearLimit",

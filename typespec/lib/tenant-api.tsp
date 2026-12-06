@@ -21,7 +21,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 49;
+const TenantApiVersion = 50;
 
 namespace TenantApi {
 
@@ -2232,8 +2232,10 @@ model ConnectorChanged {
   kind: "Changed";
 }
 
+alias ConnectorWritten = ConnectorWrittenOk | ConnectorNotFound | ConnectorNameTaken | ConnectorChanged;
+
 model ConnectorWrittenResult {
-  written: ConnectorWrittenOk | ConnectorNotFound | ConnectorNameTaken | ConnectorChanged;
+  written: ConnectorWritten;
 }
 
 model ConnectorDeletedOk {
@@ -2321,8 +2323,12 @@ model RenameConnectorResult {
   ...ConnectorWrittenResult;
 }
 
+model ConnectorRecallAccountConflict {
+  kind: "RecallAccountConflict";
+}
+
 model SetStaticTokenResult {
-  ...ConnectorWrittenResult;
+  written: ConnectorWritten | ConnectorRecallAccountConflict;
 }
 
 model ClearConnectorCredentialResult {
