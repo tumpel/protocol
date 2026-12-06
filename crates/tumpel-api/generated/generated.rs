@@ -9390,6 +9390,132 @@ pub mod types {
             value.parse()
         }
     }
+    ///A frame sent to an opted-in WebSocket follower.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum EventFrame {
+        TurnStartedEvent(TurnStartedEvent),
+        TurnCompletedEvent(TurnCompletedEvent),
+        TurnFailedEvent(TurnFailedEvent),
+        SessionIdleEvent(SessionIdleEvent),
+        SessionStoppedEvent(SessionStoppedEvent),
+        SessionFailedEvent(SessionFailedEvent),
+        SessionArchivedEvent(SessionArchivedEvent),
+        HostOnlineEvent(HostOnlineEvent),
+        HostOfflineEvent(HostOfflineEvent),
+        PrebuildDoneEvent(PrebuildDoneEvent),
+        PrebuildFailedEvent(PrebuildFailedEvent),
+        SubscriptionPausedEvent(SubscriptionPausedEvent),
+        SubscriptionEndedEvent(SubscriptionEndedEvent),
+        TriggerStartRefusedEvent(TriggerStartRefusedEvent),
+        StartRefusedEvent(StartRefusedEvent),
+        CapacityAvailableEvent(CapacityAvailableEvent),
+        UsageNearLimitEvent(UsageNearLimitEvent),
+        UsageLimitReachedEvent(UsageLimitReachedEvent),
+        EventsReady(EventsReady),
+        EventsReset(EventsReset),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TurnStartedEvent> for EventFrame {
+        fn from(value: TurnStartedEvent) -> Self {
+            Self::TurnStartedEvent(value)
+        }
+    }
+    impl ::std::convert::From<TurnCompletedEvent> for EventFrame {
+        fn from(value: TurnCompletedEvent) -> Self {
+            Self::TurnCompletedEvent(value)
+        }
+    }
+    impl ::std::convert::From<TurnFailedEvent> for EventFrame {
+        fn from(value: TurnFailedEvent) -> Self {
+            Self::TurnFailedEvent(value)
+        }
+    }
+    impl ::std::convert::From<SessionIdleEvent> for EventFrame {
+        fn from(value: SessionIdleEvent) -> Self {
+            Self::SessionIdleEvent(value)
+        }
+    }
+    impl ::std::convert::From<SessionStoppedEvent> for EventFrame {
+        fn from(value: SessionStoppedEvent) -> Self {
+            Self::SessionStoppedEvent(value)
+        }
+    }
+    impl ::std::convert::From<SessionFailedEvent> for EventFrame {
+        fn from(value: SessionFailedEvent) -> Self {
+            Self::SessionFailedEvent(value)
+        }
+    }
+    impl ::std::convert::From<SessionArchivedEvent> for EventFrame {
+        fn from(value: SessionArchivedEvent) -> Self {
+            Self::SessionArchivedEvent(value)
+        }
+    }
+    impl ::std::convert::From<HostOnlineEvent> for EventFrame {
+        fn from(value: HostOnlineEvent) -> Self {
+            Self::HostOnlineEvent(value)
+        }
+    }
+    impl ::std::convert::From<HostOfflineEvent> for EventFrame {
+        fn from(value: HostOfflineEvent) -> Self {
+            Self::HostOfflineEvent(value)
+        }
+    }
+    impl ::std::convert::From<PrebuildDoneEvent> for EventFrame {
+        fn from(value: PrebuildDoneEvent) -> Self {
+            Self::PrebuildDoneEvent(value)
+        }
+    }
+    impl ::std::convert::From<PrebuildFailedEvent> for EventFrame {
+        fn from(value: PrebuildFailedEvent) -> Self {
+            Self::PrebuildFailedEvent(value)
+        }
+    }
+    impl ::std::convert::From<SubscriptionPausedEvent> for EventFrame {
+        fn from(value: SubscriptionPausedEvent) -> Self {
+            Self::SubscriptionPausedEvent(value)
+        }
+    }
+    impl ::std::convert::From<SubscriptionEndedEvent> for EventFrame {
+        fn from(value: SubscriptionEndedEvent) -> Self {
+            Self::SubscriptionEndedEvent(value)
+        }
+    }
+    impl ::std::convert::From<TriggerStartRefusedEvent> for EventFrame {
+        fn from(value: TriggerStartRefusedEvent) -> Self {
+            Self::TriggerStartRefusedEvent(value)
+        }
+    }
+    impl ::std::convert::From<StartRefusedEvent> for EventFrame {
+        fn from(value: StartRefusedEvent) -> Self {
+            Self::StartRefusedEvent(value)
+        }
+    }
+    impl ::std::convert::From<CapacityAvailableEvent> for EventFrame {
+        fn from(value: CapacityAvailableEvent) -> Self {
+            Self::CapacityAvailableEvent(value)
+        }
+    }
+    impl ::std::convert::From<UsageNearLimitEvent> for EventFrame {
+        fn from(value: UsageNearLimitEvent) -> Self {
+            Self::UsageNearLimitEvent(value)
+        }
+    }
+    impl ::std::convert::From<UsageLimitReachedEvent> for EventFrame {
+        fn from(value: UsageLimitReachedEvent) -> Self {
+            Self::UsageLimitReachedEvent(value)
+        }
+    }
+    impl ::std::convert::From<EventsReady> for EventFrame {
+        fn from(value: EventsReady) -> Self {
+            Self::EventsReady(value)
+        }
+    }
+    impl ::std::convert::From<EventsReset> for EventFrame {
+        fn from(value: EventsReset) -> Self {
+            Self::EventsReset(value)
+        }
+    }
     ///A page of the tenant's events, oldest first, at most 100. `lastEventId` is the id the read
     ///reached; pass it as `afterEventId` to read on.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -9414,6 +9540,92 @@ pub mod types {
     impl ::std::convert::From<Problem> for EventProblem {
         fn from(value: Problem) -> Self {
             Self::Problem(value)
+        }
+    }
+    ///Sent after any replay to report the cursor where the WebSocket follow starts.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct EventsReady {
+        pub event: EventsReadyEvent,
+        #[serde(rename = "lastEventId")]
+        pub last_event_id: Sequence,
+    }
+    ///`EventsReadyEvent`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum EventsReadyEvent {
+        EventsReady,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for EventsReadyEvent {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::EventsReady => f.write_str("EventsReady"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for EventsReadyEvent {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "EventsReady" => Ok(Self::EventsReady),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EventsReadyEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for EventsReadyEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Sent with the current cursor when afterEventId is older than the log keeps. Read the current state again.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct EventsReset {
+        pub event: EventsResetEvent,
+        #[serde(rename = "lastEventId")]
+        pub last_event_id: Sequence,
+    }
+    ///`EventsResetEvent`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum EventsResetEvent {
+        EventsReset,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for EventsResetEvent {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::EventsReset => f.write_str("EventsReset"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for EventsResetEvent {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "EventsReset" => Ok(Self::EventsReset),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EventsResetEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for EventsResetEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
         }
     }
     ///`FailedSession`
@@ -48531,6 +48743,88 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for EventFrame {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("event").and_then(::serde_json::Value::as_str) {
+                Some("TurnStarted") => Self::TurnStartedEvent(
+                    ::serde_json::from_value::<TurnStartedEvent>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TurnCompleted") => Self::TurnCompletedEvent(
+                    ::serde_json::from_value::<TurnCompletedEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TurnFailed") => Self::TurnFailedEvent(
+                    ::serde_json::from_value::<TurnFailedEvent>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SessionIdle") => Self::SessionIdleEvent(
+                    ::serde_json::from_value::<SessionIdleEvent>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SessionStopped") => Self::SessionStoppedEvent(
+                    ::serde_json::from_value::<SessionStoppedEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SessionFailed") => Self::SessionFailedEvent(
+                    ::serde_json::from_value::<SessionFailedEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SessionArchived") => Self::SessionArchivedEvent(
+                    ::serde_json::from_value::<SessionArchivedEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("HostOnline") => Self::HostOnlineEvent(
+                    ::serde_json::from_value::<HostOnlineEvent>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("HostOffline") => Self::HostOfflineEvent(
+                    ::serde_json::from_value::<HostOfflineEvent>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("PrebuildDone") => Self::PrebuildDoneEvent(
+                    ::serde_json::from_value::<PrebuildDoneEvent>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("PrebuildFailed") => Self::PrebuildFailedEvent(
+                    ::serde_json::from_value::<PrebuildFailedEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SubscriptionPaused") => Self::SubscriptionPausedEvent(
+                    ::serde_json::from_value::<SubscriptionPausedEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SubscriptionEnded") => Self::SubscriptionEndedEvent(
+                    ::serde_json::from_value::<SubscriptionEndedEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TriggerStartRefused") => Self::TriggerStartRefusedEvent(
+                    ::serde_json::from_value::<TriggerStartRefusedEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("StartRefused") => Self::StartRefusedEvent(
+                    ::serde_json::from_value::<StartRefusedEvent>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("CapacityAvailable") => Self::CapacityAvailableEvent(
+                    ::serde_json::from_value::<CapacityAvailableEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("UsageNearLimit") => Self::UsageNearLimitEvent(
+                    ::serde_json::from_value::<UsageNearLimitEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("UsageLimitReached") => Self::UsageLimitReachedEvent(
+                    ::serde_json::from_value::<UsageLimitReachedEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("EventsReady") => Self::EventsReady(
+                    ::serde_json::from_value::<EventsReady>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("EventsReset") => Self::EventsReset(
+                    ::serde_json::from_value::<EventsReset>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for GitHubAppState {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -51008,8 +51302,38 @@ pub mod types {
     fields_contain_unrecognised!(EnvironmentVariableName, 0);
     fields_contain_unrecognised!(EventCursorExpiredProblem, code, detail, fix, oldest_event_id, title);
     unrecognised_union!(EventCursorExpiredProblemCode, [], [EventCursorExpired]);
+    unrecognised_union!(
+        EventFrame,
+        [
+            TurnStartedEvent,
+            TurnCompletedEvent,
+            TurnFailedEvent,
+            SessionIdleEvent,
+            SessionStoppedEvent,
+            SessionFailedEvent,
+            SessionArchivedEvent,
+            HostOnlineEvent,
+            HostOfflineEvent,
+            PrebuildDoneEvent,
+            PrebuildFailedEvent,
+            SubscriptionPausedEvent,
+            SubscriptionEndedEvent,
+            TriggerStartRefusedEvent,
+            StartRefusedEvent,
+            CapacityAvailableEvent,
+            UsageNearLimitEvent,
+            UsageLimitReachedEvent,
+            EventsReady,
+            EventsReset
+        ],
+        []
+    );
     fields_contain_unrecognised!(EventPage, events, last_event_id);
     unrecognised_union!(EventProblem, [EventCursorExpiredProblem, Problem], []);
+    fields_contain_unrecognised!(EventsReady, event, last_event_id);
+    unrecognised_union!(EventsReadyEvent, [], [EventsReady]);
+    fields_contain_unrecognised!(EventsReset, event, last_event_id);
+    unrecognised_union!(EventsResetEvent, [], [EventsReset]);
     fields_contain_unrecognised!(
         FailedSession,
         box_id,
@@ -56633,12 +56957,14 @@ impl Client {
     ///id older than the log keeps, 7 days, is refused EventCursorExpired.
     ///- `event`: Keep events of this type; repeat it for several types. Leave it out to keep every type.
     ///- `session_id`: Keep events of this session.
+    ///- `transcripts`: Opt in to live transcript frames. Honoured only on WebSocket follows.
     ///- `trigger_id`: Keep events of this trigger.
     pub async fn events_list<'a>(
         &'a self,
         after_event_id: Option<&'a types::Sequence>,
         event: Option<&'a ::std::vec::Vec<types::TenantEventType>>,
         session_id: Option<&'a types::EntityId>,
+        transcripts: Option<bool>,
         trigger_id: Option<&'a types::EntityId>,
     ) -> Result<ResponseValue<types::EventPage>, Error<types::EventProblem>> {
         let url = format!("{}/v1/events", self.baseurl,);
@@ -56658,6 +56984,7 @@ impl Client {
             .query(&progenitor_client::QueryParam::new("afterEventId", &after_event_id))
             .query(&progenitor_client::QueryParam::new("event", &event))
             .query(&progenitor_client::QueryParam::new("sessionId", &session_id))
+            .query(&progenitor_client::QueryParam::new("transcripts", &transcripts))
             .query(&progenitor_client::QueryParam::new("triggerId", &trigger_id))
             .headers(header_map)
             .build()?;

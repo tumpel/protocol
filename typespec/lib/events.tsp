@@ -288,6 +288,43 @@ union TenantEvent {
   UsageLimitReached: UsageLimitReachedEvent,
 }
 
+@doc("Sent after any replay to report the cursor where the WebSocket follow starts.")
+model EventsReady {
+  event: "EventsReady";
+  lastEventId: Sequence;
+}
+
+@doc("Sent with the current cursor when afterEventId is older than the log keeps. Read the current state again.")
+model EventsReset {
+  event: "EventsReset";
+  lastEventId: Sequence;
+}
+
+@doc("A frame sent to an opted-in WebSocket follower.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "event" })
+union EventFrame {
+  TurnStarted: TurnStartedEvent,
+  TurnCompleted: TurnCompletedEvent,
+  TurnFailed: TurnFailedEvent,
+  SessionIdle: SessionIdleEvent,
+  SessionStopped: SessionStoppedEvent,
+  SessionFailed: SessionFailedEvent,
+  SessionArchived: SessionArchivedEvent,
+  HostOnline: HostOnlineEvent,
+  HostOffline: HostOfflineEvent,
+  PrebuildDone: PrebuildDoneEvent,
+  PrebuildFailed: PrebuildFailedEvent,
+  SubscriptionPaused: SubscriptionPausedEvent,
+  SubscriptionEnded: SubscriptionEndedEvent,
+  TriggerStartRefused: TriggerStartRefusedEvent,
+  StartRefused: StartRefusedEvent,
+  CapacityAvailable: CapacityAvailableEvent,
+  UsageNearLimit: UsageNearLimitEvent,
+  UsageLimitReached: UsageLimitReachedEvent,
+  EventsReady: EventsReady,
+  EventsReset: EventsReset,
+}
+
 @doc("""
   A page of the tenant's events, oldest first, at most 100. `lastEventId` is the id the read
   reached; pass it as `afterEventId` to read on.
@@ -336,6 +373,10 @@ model EventQuery {
   @doc("Keep events of this trigger.")
   @query
   triggerId?: EntityId;
+
+  @doc("Opt in to live transcript frames. Honoured only on WebSocket follows.")
+  @query
+  transcripts?: boolean;
 }
 
 namespace V1 {
