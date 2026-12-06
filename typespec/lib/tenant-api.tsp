@@ -97,7 +97,14 @@ model UpdatePersonaInput {
 }
 
 @doc("What a persona patch writes: each field it names replaces the stored one, files as the persona's whole file set, and every field it leaves out stays as it is.")
-model PersonaPatchChange is OptionalProperties<PersonaChange>;
+model PersonaPatchChange is OptionalProperties<OmitProperties<PersonaChange, "files">> {
+  @doc("The persona's whole file set: an empty list deletes every file, and left out, every file stays.")
+  files?: StoredFileSet;
+}
+
+@doc("A persona's whole file set, named so a patch tells an empty set from a left-out one.")
+@maxItems(100)
+model StoredFileSet is StoredFile[];
 
 @doc("A persona patch, which the tenant Durable Object reads, merges and writes in one transaction, so a concurrent write never loses a field neither names.")
 model PatchPersonaInput {
