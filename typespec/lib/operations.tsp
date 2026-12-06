@@ -511,16 +511,6 @@ model HostLabelsPatch {
   @maxItems(64) remove?: HostLabel[];
 }
 
-const UriHexGroup = "[0-9A-Fa-f]{1,4}";
-const UriIpv4Octet = "(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])";
-const UriIpv6Tail = "(?:${UriHexGroup}:${UriHexGroup}|${UriIpv4Octet}(?:\\.${UriIpv4Octet}){3})";
-const UriIpv6 = """
-  (?:${UriHexGroup}:){6}${UriIpv6Tail}|::(?:${UriHexGroup}:){5}${UriIpv6Tail}|(?:${UriHexGroup})?::(?:${UriHexGroup}:){4}${UriIpv6Tail}|(?:${UriHexGroup}(?::${UriHexGroup}){0,1})?::(?:${UriHexGroup}:){3}${UriIpv6Tail}|(?:${UriHexGroup}(?::${UriHexGroup}){0,2})?::(?:${UriHexGroup}:){2}${UriIpv6Tail}|(?:${UriHexGroup}(?::${UriHexGroup}){0,3})?::${UriHexGroup}:${UriIpv6Tail}|(?:${UriHexGroup}(?::${UriHexGroup}){0,4})?::${UriIpv6Tail}|(?:${UriHexGroup}(?::${UriHexGroup}){0,5})?::${UriHexGroup}|(?:${UriHexGroup}(?::${UriHexGroup}){0,6})?::
-  """;
-const UriHost = "(?:(?:[A-Za-z0-9._~!$&'()*+,;=-]|%[0-9A-Fa-f]{2})+|\\[(?:${UriIpv6}|[Vv][0-9A-Fa-f]+\\.[A-Za-z0-9._~!$&'()*+,;=:-]+)\\])";
-const UriPathCharacter = "(?:[A-Za-z0-9._~!$&'()*+,;=:@/-]|%[0-9A-Fa-f]{2})";
-const UriQueryCharacter = "(?:[A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[0-9A-Fa-f]{2})";
-
 model SessionStart is Create<SessionBase> {
   prompt: Prompt;
   @doc("What happens to the box after each turn; left out, the session takes its persona's boxRetention.")
@@ -531,7 +521,7 @@ model SessionStart is Create<SessionBase> {
   tags?: SessionTag[];
 
   @doc("The HTTPS URI of the tracker item this session works on. The guest sets RECALL_SPINE_ITEM to this value in the harness environment for each turn.")
-  @pattern("^[Hh][Tt][Tt][Pp][Ss]://(?:(?:[A-Za-z0-9._~!$&'()*+,;=:-]|%[0-9A-Fa-f]{2})*@)?${UriHost}(?::[0-9]*)?(?:/${UriPathCharacter}*)?(?:[?]${UriQueryCharacter}*)?(?:#${UriQueryCharacter}*)?$")
+  @pattern("^https://[A-Za-z0-9.:\\[\\]-]+([/?#][!-~]*)?$")
   @maxLength(2048)
   spineItem?: string;
 }
