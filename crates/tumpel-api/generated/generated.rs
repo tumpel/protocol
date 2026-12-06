@@ -33143,6 +33143,7 @@ pub mod types {
         SnapshotChunkCheck(ChannelSnapshotChunkCheck),
         SnapshotIndexAsk(ChannelSnapshotIndexAsk),
         SnapshotPacks(ChannelSnapshotPacks),
+        SnapshotUploadsRenew(ChannelSnapshotUploadsRenew),
         RestoreChunks(ChannelRestoreChunks),
         SnapshotDone(ChannelSnapshotDone),
         SnapshotFailed(ChannelSnapshotFailed),
@@ -33205,6 +33206,11 @@ pub mod types {
     impl ::std::convert::From<ChannelSnapshotPacks> for TenantApiHostMessageInputMessage {
         fn from(value: ChannelSnapshotPacks) -> Self {
             Self::SnapshotPacks(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSnapshotUploadsRenew> for TenantApiHostMessageInputMessage {
+        fn from(value: ChannelSnapshotUploadsRenew) -> Self {
+            Self::SnapshotUploadsRenew(value)
         }
     }
     impl ::std::convert::From<ChannelRestoreChunks> for TenantApiHostMessageInputMessage {
@@ -53198,6 +53204,7 @@ pub mod types {
             SnapshotChunkCheck,
             SnapshotIndexAsk,
             SnapshotPacks,
+            SnapshotUploadsRenew,
             RestoreChunks,
             SnapshotDone,
             SnapshotFailed,
@@ -62396,5 +62403,5 @@ impl types::PersonaFileLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 46;
+    pub const VERSION: u16 = 47;
 }
