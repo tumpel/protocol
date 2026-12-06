@@ -37790,7 +37790,7 @@ pub mod types {
         ///Whether the connector's registration verified the signature.
         pub accepted: bool,
     }
-    ///The Standard Webhooks headers as received, with empty strings for missing headers.
+    ///The Standard Webhooks headers as received.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiRecallDeliveryHeaders {
         pub signature: TenantApiRecallDeliveryHeadersSignature,
@@ -37836,8 +37836,11 @@ pub mod types {
     impl ::std::str::FromStr for TenantApiRecallDeliveryHeadersSignature {
         type Err = self::error::ConversionError;
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 131072usize {
-                return Err("TenantApiRecallDeliveryHeadersSignature: longer than 131072 characters".into());
+            if value.chars().count() > 16384usize {
+                return Err("TenantApiRecallDeliveryHeadersSignature: longer than 16384 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("TenantApiRecallDeliveryHeadersSignature: shorter than 1 characters".into());
             }
             Ok(Self(value.to_string()))
         }
@@ -37902,8 +37905,11 @@ pub mod types {
     impl ::std::str::FromStr for TenantApiRecallDeliveryHeadersTimestamp {
         type Err = self::error::ConversionError;
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 131072usize {
-                return Err("TenantApiRecallDeliveryHeadersTimestamp: longer than 131072 characters".into());
+            if value.chars().count() > 256usize {
+                return Err("TenantApiRecallDeliveryHeadersTimestamp: longer than 256 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("TenantApiRecallDeliveryHeadersTimestamp: shorter than 1 characters".into());
             }
             Ok(Self(value.to_string()))
         }
@@ -37968,8 +37974,11 @@ pub mod types {
     impl ::std::str::FromStr for TenantApiRecallDeliveryHeadersWebhookId {
         type Err = self::error::ConversionError;
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 131072usize {
-                return Err("TenantApiRecallDeliveryHeadersWebhookId: longer than 131072 characters".into());
+            if value.chars().count() > 256usize {
+                return Err("TenantApiRecallDeliveryHeadersWebhookId: longer than 256 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("TenantApiRecallDeliveryHeadersWebhookId: shorter than 1 characters".into());
             }
             Ok(Self(value.to_string()))
         }

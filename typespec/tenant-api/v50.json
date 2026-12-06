@@ -15080,19 +15080,31 @@
       ],
       "properties": {
         "webhookId": {
-          "type": "string",
-          "maxLength": 131072
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "minLength": 1
         },
         "timestamp": {
-          "type": "string",
-          "maxLength": 131072
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "minLength": 1
         },
         "signature": {
-          "type": "string",
-          "maxLength": 131072
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Token"
+            }
+          ],
+          "minLength": 1
         }
       },
-      "description": "The Standard Webhooks headers as received, with empty strings for missing headers."
+      "description": "The Standard Webhooks headers as received."
     },
     "TenantApi.RecordPrebuildBuildingInput": {
       "type": "object",

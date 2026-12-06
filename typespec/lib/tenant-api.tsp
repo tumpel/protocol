@@ -986,16 +986,16 @@ model TriggerFiredInput {
   now: int64;
 }
 
-@doc("The Standard Webhooks headers as received, with empty strings for missing headers.")
+@doc("The Standard Webhooks headers as received.")
 model RecallDeliveryHeaders {
-  @maxLength(131072)
-  webhookId: string;
+  @minLength(1)
+  webhookId: ShortText;
 
-  @maxLength(131072)
-  timestamp: string;
+  @minLength(1)
+  timestamp: ShortText;
 
-  @maxLength(131072)
-  signature: string;
+  @minLength(1)
+  signature: Token;
 }
 
 @doc("Verify a recall webhook against its registration, then catch up the connector's work events.")
