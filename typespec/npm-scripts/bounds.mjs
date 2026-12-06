@@ -28,6 +28,14 @@ const scalarChain = (scalar) => {
 const isArray = (type) => type.kind === "Model" && type.name === "Array" && type.indexer !== undefined;
 const isRecord = (type) => type.kind === "Model" && type.indexer?.key.name === "string" && type.name !== "Array";
 
+const listsUnboundedOnPurposeWithReason = new Map([
+  ["GuestImageManifest.components", "the image build writes this manifest from the base image, so it grows with it"],
+]);
+
+const listOnPurpose = (property) =>
+  property?.model?.name !== undefined &&
+  listsUnboundedOnPurposeWithReason.has(`${property.model.name}.${property.name}`);
+
 const unbounded = (type, property) => {
   if (type.kind === "Scalar") {
     const chain = scalarChain(type);
@@ -38,7 +46,7 @@ const unbounded = (type, property) => {
     return bounded ? [] : ["a string without @maxLength"];
   }
   if (isArray(type)) {
-    const own = property !== undefined && getMaxItems(program, property) !== undefined;
+    const own = (property !== undefined && getMaxItems(program, property) !== undefined) || listOnPurpose(property);
     return [...(own ? [] : ["a list without @maxItems"]), ...unbounded(type.indexer.value)];
   }
   if (isRecord(type)) {
