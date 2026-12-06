@@ -633,6 +633,9 @@ model TurnFailed {
   detail: Detail;
   failedAt: offsetDateTime;
 
+  @doc("When the harness's plan usage window resets. A supervisor sets this only for PlanLimitReached.")
+  resetsAt?: offsetDateTime;
+
   @doc("The turn's credential file as the harness rewrote it; the control plane stores it in place of the secret set's CredentialFile member.")
   @minLength(1)
   credentialFile?: CredentialText;

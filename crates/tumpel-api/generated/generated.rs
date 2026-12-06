@@ -3209,7 +3209,8 @@ pub mod types {
     ///failure reason HostOutOfMemory, versions 39 to 43 lack diskAvailableMib and diskFloorMib on
     ///Hello and Heartbeat, versions 39 to 44 lack boxMemoryMib and boxDiskMib on
     ///ClaudeSetupBoxOffer, and versions 39 to 46 lack Welcome's holds and run the HostDropped check at
-    ///Hello instead of the first Heartbeat after Welcome.
+    ///Hello instead of the first Heartbeat after Welcome. Versions 39 to 47 lack PlanLimitReached and
+    ///resetsAt on TurnFailed.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ChannelProtocol(pub i32);
@@ -4851,6 +4852,9 @@ pub mod types {
         #[serde(rename = "failedAt")]
         pub failed_at: ::chrono::DateTime<::chrono::FixedOffset>,
         pub reason: TurnFailureReason,
+        ///When the harness's plan usage window resets. A supervisor sets this only for PlanLimitReached.
+        #[serde(rename = "resetsAt", skip_serializing_if = "::std::option::Option::is_none")]
+        pub resets_at: ::std::option::Option<::chrono::DateTime<::chrono::FixedOffset>>,
         #[serde(rename = "turnId")]
         pub turn_id: EntityId,
         #[serde(rename = "type")]
@@ -47828,6 +47832,9 @@ pub mod types {
         #[serde(rename = "failedAt")]
         pub failed_at: ::chrono::DateTime<::chrono::FixedOffset>,
         pub reason: TurnFailureReason,
+        ///When Tumpel sends the turn again. Absent when no resend is pending.
+        #[serde(rename = "resendAt", skip_serializing_if = "::std::option::Option::is_none")]
+        pub resend_at: ::std::option::Option<::chrono::DateTime<::chrono::FixedOffset>>,
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
         #[serde(rename = "tenantId")]
@@ -47859,6 +47866,7 @@ pub mod types {
         PersonaFileUnreadable,
         RepositoryCloneFailed,
         HarnessReportedError,
+        PlanLimitReached,
         CreditExhausted,
         RepositoryTokenRefused,
         ImageNotReleased,
@@ -47899,6 +47907,7 @@ pub mod types {
                 Self::PersonaFileUnreadable => f.write_str("PersonaFileUnreadable"),
                 Self::RepositoryCloneFailed => f.write_str("RepositoryCloneFailed"),
                 Self::HarnessReportedError => f.write_str("HarnessReportedError"),
+                Self::PlanLimitReached => f.write_str("PlanLimitReached"),
                 Self::CreditExhausted => f.write_str("CreditExhausted"),
                 Self::RepositoryTokenRefused => f.write_str("RepositoryTokenRefused"),
                 Self::ImageNotReleased => f.write_str("ImageNotReleased"),
@@ -47941,6 +47950,7 @@ pub mod types {
                 "PersonaFileUnreadable" => Ok(Self::PersonaFileUnreadable),
                 "RepositoryCloneFailed" => Ok(Self::RepositoryCloneFailed),
                 "HarnessReportedError" => Ok(Self::HarnessReportedError),
+                "PlanLimitReached" => Ok(Self::PlanLimitReached),
                 "CreditExhausted" => Ok(Self::CreditExhausted),
                 "RepositoryTokenRefused" => Ok(Self::RepositoryTokenRefused),
                 "ImageNotReleased" => Ok(Self::ImageNotReleased),
@@ -51588,6 +51598,7 @@ pub mod types {
         detail,
         failed_at,
         reason,
+        resets_at,
         turn_id,
         type_
     );
@@ -56142,6 +56153,7 @@ pub mod types {
         detail,
         failed_at,
         reason,
+        resend_at,
         session_id,
         tenant_id,
         turn_id
@@ -56171,6 +56183,7 @@ pub mod types {
             PersonaFileUnreadable,
             RepositoryCloneFailed,
             HarnessReportedError,
+            PlanLimitReached,
             CreditExhausted,
             RepositoryTokenRefused,
             ImageNotReleased,
@@ -63798,7 +63811,7 @@ impl types::ChannelCloseCode {
 }
 impl types::ChannelProtocol {
     pub const OLDEST: u16 = 39;
-    pub const VERSION: u16 = 47;
+    pub const VERSION: u16 = 48;
 }
 impl types::ChunkExchange {
     pub const DIGESTS_PER_PART: u16 = 500;
@@ -63814,5 +63827,5 @@ impl types::PersonaFileLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 51;
+    pub const VERSION: u16 = 53;
 }
