@@ -235,12 +235,14 @@ model StoredHostFrame {
   the Online host with the most free box slots, then the most memory available.
   `heldSessionIds` names every session the host holds a box for, whether the box runs a turn, waits
   warm or still boots, and is empty when it holds none. The host sends every frame queued before it
-  read the list ahead of the Heartbeat, so the first Heartbeat after Welcome follows the resent
-  frames, and from channel 47 the host's adoption of the boxes Welcome's holds name. On that
-  Heartbeat the control plane fails each Running turn on the host whose session the list does not
-  name with BoxLost. From channel 47 it is also the first HostDropped check of the connection, which
-  Hello runs below channel 47. A Running turn that both `heldSessionIds` and `heldTurnIds` leave out
-  fails once, with BoxLost; HostDropped is for a turn whose session the list names.
+  read the lists ahead of the Heartbeat, so the first Heartbeat after Welcome follows the resent
+  frames, and from channel 47 the host's adoption of the boxes Welcome's holds name.
+
+  On each Heartbeat the control plane fails each Running turn on the host once: with BoxLost when
+  `heldSessionIds` does not name its session, and otherwise with HostDropped when `heldTurnIds`
+  does not name the turn. BoxLost wins, so a Running turn both lists leave out fails BoxLost. From
+  channel 47 Hello fails no Running turn, and the first Heartbeat after Welcome runs these checks
+  first; below channel 47 Hello runs the HostDropped check first.
   """)
 model HostHeartbeat {
   type: "Heartbeat";
@@ -251,9 +253,9 @@ model HostHeartbeat {
 
   @doc("""
     The turnId of every turn the host holds: each offer it took and has not ended, queued or
-    running, and each turn named by a frame the control plane has not acked yet. On each Heartbeat
-    the control plane fails with HostDropped every Running turn on the host the list does not name,
-    and every Offered turn whose offer it sent before the previous Heartbeat that this list and the
+    running, and each turn named by a frame the control plane has not acked yet. The Heartbeat
+    states the rule for Running turns. On each Heartbeat the control plane fails with HostDropped
+    every Offered turn whose offer it sent before the previous Heartbeat that this list and the
     previous one both leave out.
     """)
   @maxItems(1000)
@@ -919,10 +921,11 @@ model BoxDiscard {
   BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for the
   offer's idleSeconds, and from channel 47 for any box the host stopped or does not run, such as a
   Welcome hold whose box it does not run or a box it could not adopt. An unsolicited BoxGone is
-  valid. It acts only on the session's current box: when the sending host runs the session's box and
-  `boxId` is that box, the control plane releases the box and fails its Running turn with a reason.
-  Otherwise, such as a report resent after the session moved to a replacement box, the control
-  plane acks it and changes nothing, so the replacement box and its turn carry on.
+  valid. It acts only on the session's current assignment in the control plane: when that
+  assignment names the sending host and `boxId`, the control plane releases the box and fails its
+  Running turn with a reason, whether the host stopped the box or found it missing. Otherwise, such
+  as a report resent after the session moved to a replacement box, the control plane acks it and
+  changes nothing, so the replacement box and its turn carry on.
   """)
 model BoxGone {
   type: "BoxGone";
