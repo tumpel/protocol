@@ -906,7 +906,7 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBoxHoldTurn {
         ///Whether the control plane sent a TurnCancel for the turn that the host has not answered with
-        ///TurnFailed; the control plane sends it again after Welcome.
+        ///TurnFailed; the control plane sends it again after Welcome, as Sequenced describes.
         #[serde(rename = "cancelPending")]
         pub cancel_pending: bool,
         ///When the turn's budget ends; a host that adopts the turn fails it TurnTimedOut then.
@@ -2633,6 +2633,12 @@ pub mod types {
         pub host_id: EntityId,
         #[serde(rename = "protocolVersion")]
         pub protocol_version: ::std::num::NonZeroU32,
+        ///The `seq` of the last control frame the host saved as received, 0 before the first one. The
+        ///control plane takes it as an ack of every control frame up to it, as Sequenced describes. From
+        ///channel 47 the host always sends it, and the control plane closes a Hello without it, or with
+        ///one above its sent counter or below the host's last ack, with ProtocolError.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub received: ::std::option::Option<Sequence>,
         #[serde(rename = "resendFrom")]
         pub resend_from: ::std::num::NonZeroU64,
         pub signature: ChannelHelloSignature,
@@ -3482,6 +3488,14 @@ pub mod types {
     ///each frame's effect, and only then answers Ack with its `seq`. The host acks control frames in
     ///every Heartbeat as well as in its frames. The `ack` of a control frame is the connection's
     ///cursor, the last host `seq` whose effect is stored, never the highest `seq` received.
+    ///
+    ///A host's ack means received, not done. Hello's `received` acks control frames up to it. After a
+    ///Welcome that carries holds, the control plane sends again, under a new `seq` after its replayed
+    ///frames, each SnapshotRequest, TurnCancel and BoxTeardown it holds unanswered, only when none of
+    ///that order's frames is still unacked. So the host can receive one order twice. The host carries
+    ///out each `snapshotId`, cancelled `turnId` and torn-down `boxId` once: it drops a repeat of a
+    ///SnapshotRequest it has queued, is running, holds in its snapshot chain, or has answered in an
+    ///unacked frame. A repeated TurnCancel or BoxTeardown gets the same answer as the first.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelSequenced {
         pub ack: Sequence,
@@ -51246,6 +51260,7 @@ pub mod types {
         held_turn_ids,
         host_id,
         protocol_version,
+        received,
         resend_from,
         signature,
         supervisor_version,
