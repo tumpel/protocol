@@ -126,7 +126,7 @@ model BaseImageManifest {
   baseRootfsUrl: HttpUrl;
   baseRootfsDigest: Sha256Digest;
   @minValue(1) baseLayoutVersion: int32;
-  @maxItems(100) components: GuestImageComponent[];
+  components: GuestImageComponent[];
 }
 
 @doc("""

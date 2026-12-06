@@ -30,6 +30,7 @@ const isRecord = (type) => type.kind === "Model" && type.indexer?.key.name === "
 
 const listsUnboundedOnPurposeWithReason = new Map([
   ["GuestImageManifest.components", "the image build writes this manifest from the base image, so it grows with it"],
+  ["BaseImageManifest.components", "the base image build writes this manifest from the dev tools, so it grows too"],
 ]);
 
 const listOnPurpose = (property) =>
