@@ -64,9 +64,9 @@ model Challenge {
   channel protocol version the host speaks, and `protocolVersion` its newest; a host that leaves
   it out speaks only `protocolVersion`. `guestProtocol` is the guest protocol range the host
   accepts from a box. The control plane records both ranges and shows them on the host.
-  `heldTurnIds` names the turns the host holds as it connects, as Heartbeat does. Below channel 45
+  `heldTurnIds` names the turns the host holds as it connects, as Heartbeat does. Below channel 46
   the control plane fails each Running turn on the host that it does not name with HostDropped. From
-  channel 45 it fails none at Hello: the first Heartbeat after Welcome runs that check, so a
+  channel 46 it fails none at Hello: the first Heartbeat after Welcome runs that check, so a
   supervisor that adopts its boxes after Welcome names the turns it took over.
   """)
 model Hello {
@@ -102,7 +102,7 @@ model Welcome {
 
   @doc("""
     Every box the control plane holds the host runs, as it stands when the control plane sends
-    Welcome, empty when it holds none. The control plane sends it on channel 45 and later, and
+    Welcome, empty when it holds none. The control plane sends it on channel 46 and later, and
     leaves it out below. It predates the frames the host resends after Welcome, so a turn whose
     TurnComplete or TurnFailed the host has not had acked still shows as running. A host that reads
     it adopts each box it runs that a hold names, stops each box no hold names, and answers a hold
@@ -235,8 +235,8 @@ model StoredHostFrame {
   warm or still boots, and is empty when it holds none. The host sends every frame queued before it
   read the list ahead of the Heartbeat, so the first Heartbeat after Welcome follows the resent
   frames. On that Heartbeat the control plane fails each Running turn on the host whose session the
-  list does not name with BoxLost. From channel 45 it is also the first HostDropped check of the
-  connection, which Hello runs below channel 45.
+  list does not name with BoxLost. From channel 46 it is also the first HostDropped check of the
+  connection, which Hello runs below channel 46.
   """)
 model HostHeartbeat {
   type: "Heartbeat";
@@ -894,7 +894,7 @@ model BoxDiscard {
 @doc("""
   The host runs no box of the session any more and returned its TAP device to the pool. It answers
   BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for the
-  offer's idleSeconds, and from channel 45 for any box the host stopped or does not run, such as a
+  offer's idleSeconds, and from channel 46 for any box the host stopped or does not run, such as a
   Welcome hold whose box it does not run or a box it could not adopt. An unsolicited BoxGone is
   valid: the control plane releases the box, and fails the box's Running turn with a reason.
   """)
@@ -952,6 +952,22 @@ model ClaudeSetupBoxOffer {
   @minValue(1)
   @maxValue(3600)
   codeSeconds: int32;
+
+  @doc("""
+    The memory in MiB the box boots with, from channel 45. A supervisor given an offer without it
+    boots the box with memoryMib of its runtime config.
+    """)
+  @minValue(128)
+  @maxValue(65536)
+  boxMemoryMib?: int32;
+
+  @doc("""
+    The disk in MiB the box boots with, from channel 45. A supervisor given an offer without it boots
+    the box with overlayMib of its runtime config.
+    """)
+  @minValue(64)
+  @maxValue(262144)
+  boxDiskMib?: int32;
 }
 
 @doc("""
