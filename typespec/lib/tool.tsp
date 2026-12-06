@@ -7,6 +7,14 @@ using TypeSpec.Http;
 namespace Tumpel;
 
 @doc("The tenant's tool, version, zip and persona limits.")
+@TypeSpec.OpenAPI.extension("enum", #[
+  ToolLimit.VersionBytes,
+  ToolLimit.ToolsPerPersona,
+  ToolLimit.UnpackedBytes,
+  ToolLimit.EntriesPerVersion,
+  ToolLimit.ToolsPerTenant,
+  ToolLimit.VersionsPerTool,
+])
 enum ToolLimit {
   VersionBytes: 262144,
   ToolsPerPersona: 4,
@@ -16,31 +24,28 @@ enum ToolLimit {
   VersionsPerTool: 100,
 }
 
-const ToolVersionBytes = 262144;
 const ToolsPerPersona = 4;
-const ToolsPerTenant = 100;
-const VersionsPerTool = 100;
 
 @doc("A tool's name, unique in the tenant.")
 @pattern("^[a-z0-9]+(-[a-z0-9]+)*$")
 @maxLength(32)
 scalar ToolName extends string;
 
+@maxLength(200)
+scalar ToolSummary extends string;
+
 @minValue(1)
 scalar ToolVersionNumber extends int32;
 
+@doc("The zip size in bytes, at most ToolLimit.VersionBytes.")
 @minValue(1)
-@maxValue(ToolVersionBytes)
+@maxValue(262144)
 scalar ToolVersionSize extends int64;
-
-@doc("The tools in PATH order. Only an Owner can set the list, including with a turn token.")
-@maxItems(ToolsPerPersona)
-model PersonaToolIds is EntityId[];
 
 model ToolFields {
   @key @visibility(Lifecycle.Read) toolId: EntityId;
   @visibility(Lifecycle.Read, Lifecycle.Create) name: ToolName;
-  @maxLength(200) summary: string;
+  summary: ToolSummary;
   @maxItems(20) labels: HostLabel[];
   @maxItems(20) tags: SessionTag[];
 
@@ -67,7 +72,8 @@ union Tool {
   ActiveVersion: ToolActiveVersion,
 }
 
-@maxItems(ToolsPerTenant)
+@doc("The tenant's tools, up to ToolLimit.ToolsPerTenant.")
+@maxItems(100)
 model ToolList is Tool[];
 
 model ToolVersionPending {
@@ -106,7 +112,8 @@ union ToolVersion {
   Expired: ToolVersionExpired,
 }
 
-@maxItems(VersionsPerTool)
+@doc("A tool's versions, up to ToolLimit.VersionsPerTool.")
+@maxItems(100)
 model ToolVersionList is ToolVersion[];
 
 model ToolVersionCreate is PickProperties<ToolVersionReady, "digest" | "sizeBytes">;
@@ -156,7 +163,7 @@ namespace V1 {
     @get
     list(...ToolListQuery): ToolList | ProblemResponse;
 
-    @doc("Reads one tool and its active version, when it has one.")
+    @doc("Reads one tool.")
     @route("/{toolId}")
     @get
     get(...ToolPath): Tool | ProblemResponse;

@@ -18244,8 +18244,9 @@ pub mod types {
         pub secret_set_id: EntityId,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
+        ///The tools in PATH order. A repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts.
         #[serde(rename = "toolIds")]
-        pub tool_ids: PersonaToolIds,
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         ///Whether every session of the persona reaches the Tumpel MCP server as the built-in connector `tumpel`, calling it with a token of its turn.
         #[serde(rename = "tumpelMcp")]
         pub tumpel_mcp: bool,
@@ -18280,8 +18281,9 @@ pub mod types {
         ///The secret set every session of the persona runs on; its members are all a turn's box receives.
         #[serde(rename = "secretSetId")]
         pub secret_set_id: EntityId,
-        #[serde(rename = "toolIds", skip_serializing_if = "::std::option::Option::is_none")]
-        pub tool_ids: ::std::option::Option<PersonaToolIds>,
+        ///The tools in PATH order. Left out, the persona has no tools.
+        #[serde(rename = "toolIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         ///Whether the persona's sessions reach the Tumpel MCP server; left out, false.
         #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
         pub tumpel_mcp: ::std::option::Option<bool>,
@@ -18711,8 +18713,9 @@ pub mod types {
         pub secret_set_id: EntityId,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
+        ///The tools in PATH order. A repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts.
         #[serde(rename = "toolIds")]
-        pub tool_ids: PersonaToolIds,
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         ///Whether every session of the persona reaches the Tumpel MCP server as the built-in connector `tumpel`, calling it with a token of its turn.
         #[serde(rename = "tumpelMcp")]
         pub tumpel_mcp: bool,
@@ -18763,31 +18766,12 @@ pub mod types {
         ///The secret set every session of the persona runs on; its members are all a turn's box receives.
         #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
         pub secret_set_id: ::std::option::Option<EntityId>,
-        #[serde(rename = "toolIds", skip_serializing_if = "::std::option::Option::is_none")]
-        pub tool_ids: ::std::option::Option<PersonaToolIds>,
+        ///Replaces the tools in PATH order. Left out, the list stays as it is.
+        #[serde(rename = "toolIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         ///Whether the persona's sessions reach the Tumpel MCP server; left out, it stays as it is.
         #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
         pub tumpel_mcp: ::std::option::Option<bool>,
-    }
-    ///The tools in PATH order. Only an Owner can set the list, including with a turn token.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    #[serde(transparent)]
-    pub struct PersonaToolIds(pub ::std::vec::Vec<EntityId>);
-    impl ::std::ops::Deref for PersonaToolIds {
-        type Target = ::std::vec::Vec<EntityId>;
-        fn deref(&self) -> &::std::vec::Vec<EntityId> {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<PersonaToolIds> for ::std::vec::Vec<EntityId> {
-        fn from(value: PersonaToolIds) -> Self {
-            value.0
-        }
-    }
-    impl ::std::convert::From<::std::vec::Vec<EntityId>> for PersonaToolIds {
-        fn from(value: ::std::vec::Vec<EntityId>) -> Self {
-            Self(value)
-        }
     }
     ///Replaces the persona's name, secret set, connectors, box memory, box retention, Tumpel MCP and whole file set: a file the update leaves out is deleted, a box memory it leaves out goes back to BoxMemoryLimit.DefaultMib, a box retention it leaves out goes back to Auto, and a tumpelMcp it leaves out goes back to false. The harness is fixed at create.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -18813,8 +18797,9 @@ pub mod types {
         ///The secret set every session of the persona runs on; its members are all a turn's box receives.
         #[serde(rename = "secretSetId")]
         pub secret_set_id: EntityId,
-        #[serde(rename = "toolIds", skip_serializing_if = "::std::option::Option::is_none")]
-        pub tool_ids: ::std::option::Option<PersonaToolIds>,
+        ///Replaces the tools in PATH order. Left out, the list stays as it is.
+        #[serde(rename = "toolIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         ///Whether the persona's sessions reach the Tumpel MCP server; left out, false.
         #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
         pub tumpel_mcp: ::std::option::Option<bool>,
@@ -30850,7 +30835,7 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiCreatePersonaWrite {
         pub kind: TenantApiCreatePersonaWriteKind,
-        pub persona: TenantApiCreatePersonaWritePersona,
+        pub persona: TenantApiPersonaWrite,
     }
     ///`TenantApiCreatePersonaWriteKind`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -30887,25 +30872,6 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
-    }
-    ///The template for omitting properties.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiCreatePersonaWritePersona {
-        #[serde(rename = "boxDiskMib")]
-        pub box_disk_mib: i32,
-        #[serde(rename = "boxMemoryMib")]
-        pub box_memory_mib: i32,
-        #[serde(rename = "boxRetention")]
-        pub box_retention: BoxRetention,
-        #[serde(rename = "connectorIds")]
-        pub connector_ids: ::std::vec::Vec<EntityId>,
-        pub files: ::std::vec::Vec<TenantApiStoredFile>,
-        pub harness: Harness,
-        pub name: DisplayName,
-        #[serde(rename = "secretSetId")]
-        pub secret_set_id: EntityId,
-        #[serde(rename = "tumpelMcp")]
-        pub tumpel_mcp: bool,
     }
     ///`TenantApiCreatePushSubscriptionInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -36819,8 +36785,8 @@ pub mod types {
         pub name: DisplayName,
         #[serde(rename = "secretSetId")]
         pub secret_set_id: EntityId,
-        #[serde(rename = "toolIds", skip_serializing_if = "::std::option::Option::is_none")]
-        pub tool_ids: ::std::option::Option<PersonaToolIds>,
+        #[serde(rename = "toolIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tumpelMcp")]
         pub tumpel_mcp: bool,
     }
@@ -37007,8 +36973,8 @@ pub mod types {
         pub name: ::std::option::Option<DisplayName>,
         #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
         pub secret_set_id: ::std::option::Option<EntityId>,
-        #[serde(rename = "toolIds", skip_serializing_if = "::std::option::Option::is_none")]
-        pub tool_ids: ::std::option::Option<PersonaToolIds>,
+        #[serde(rename = "toolIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
         pub tumpel_mcp: ::std::option::Option<bool>,
     }
@@ -37036,8 +37002,8 @@ pub mod types {
         pub name: DisplayName,
         #[serde(rename = "secretSetId")]
         pub secret_set_id: EntityId,
-        #[serde(rename = "toolIds", skip_serializing_if = "::std::option::Option::is_none")]
-        pub tool_ids: ::std::option::Option<PersonaToolIds>,
+        #[serde(rename = "toolIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tumpelMcp")]
         pub tumpel_mcp: bool,
     }
@@ -41695,7 +41661,7 @@ pub mod types {
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
         #[serde(rename = "toolIds")]
-        pub tool_ids: PersonaToolIds,
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tumpelMcp")]
         pub tumpel_mcp: bool,
         #[serde(rename = "updatedAt")]
@@ -46073,7 +46039,7 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiUpdatePersonaWrite {
         pub kind: TenantApiUpdatePersonaWriteKind,
-        pub persona: TenantApiUpdatePersonaWritePersona,
+        pub persona: TenantApiPersonaChange,
         #[serde(rename = "personaId")]
         pub persona_id: EntityId,
     }
@@ -46112,24 +46078,6 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
-    }
-    ///The template for omitting properties.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiUpdatePersonaWritePersona {
-        #[serde(rename = "boxDiskMib")]
-        pub box_disk_mib: i32,
-        #[serde(rename = "boxMemoryMib")]
-        pub box_memory_mib: i32,
-        #[serde(rename = "boxRetention")]
-        pub box_retention: BoxRetention,
-        #[serde(rename = "connectorIds")]
-        pub connector_ids: ::std::vec::Vec<EntityId>,
-        pub files: ::std::vec::Vec<TenantApiStoredFile>,
-        pub name: DisplayName,
-        #[serde(rename = "secretSetId")]
-        pub secret_set_id: EntityId,
-        #[serde(rename = "tumpelMcp")]
-        pub tumpel_mcp: bool,
     }
     ///`TenantApiUpdateSecretSetInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -47128,7 +47076,7 @@ pub mod types {
         pub kind: ToolActiveVersionKind,
         pub labels: ::std::vec::Vec<HostLabel>,
         pub name: ToolName,
-        pub summary: ToolActiveVersionSummary,
+        pub summary: ToolSummary,
         pub tags: ::std::vec::Vec<SessionTag>,
         #[serde(rename = "toolId")]
         pub tool_id: EntityId,
@@ -47176,72 +47124,6 @@ pub mod types {
             value.parse()
         }
     }
-    ///`ToolActiveVersionSummary`
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct ToolActiveVersionSummary(::std::string::String);
-    impl ToolActiveVersionSummary {
-        pub fn as_str(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::convert::AsRef<str> for ToolActiveVersionSummary {
-        fn as_ref(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::fmt::Display for ToolActiveVersionSummary {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            f.write_str(&self.0)
-        }
-    }
-    impl ::std::convert::AsRef<::std::ffi::OsStr> for ToolActiveVersionSummary {
-        fn as_ref(&self) -> &::std::ffi::OsStr {
-            self.0.as_ref()
-        }
-    }
-    impl ::std::ops::Deref for ToolActiveVersionSummary {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<ToolActiveVersionSummary> for ::std::string::String {
-        fn from(value: ToolActiveVersionSummary) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for ToolActiveVersionSummary {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 200usize {
-                return Err("ToolActiveVersionSummary: longer than 200 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ToolActiveVersionSummary {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for ToolActiveVersionSummary {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for ToolActiveVersionSummary {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::string::String::deserialize(deserializer)?
-                .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
-        }
-    }
     ///`ToolCreate`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ToolCreate {
@@ -47250,84 +47132,18 @@ pub mod types {
         pub name: ToolName,
         #[serde(rename = "sizeBytes")]
         pub size_bytes: ToolVersionSize,
-        pub summary: ToolCreateSummary,
+        pub summary: ToolSummary,
         pub tags: ::std::vec::Vec<SessionTag>,
         ///Names the variables the tool requires. The tool inherits the harness environment.
         #[serde(rename = "variableNames")]
         pub variable_names: ::std::vec::Vec<SecretName>,
-    }
-    ///`ToolCreateSummary`
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct ToolCreateSummary(::std::string::String);
-    impl ToolCreateSummary {
-        pub fn as_str(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::convert::AsRef<str> for ToolCreateSummary {
-        fn as_ref(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::fmt::Display for ToolCreateSummary {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            f.write_str(&self.0)
-        }
-    }
-    impl ::std::convert::AsRef<::std::ffi::OsStr> for ToolCreateSummary {
-        fn as_ref(&self) -> &::std::ffi::OsStr {
-            self.0.as_ref()
-        }
-    }
-    impl ::std::ops::Deref for ToolCreateSummary {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<ToolCreateSummary> for ::std::string::String {
-        fn from(value: ToolCreateSummary) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for ToolCreateSummary {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 200usize {
-                return Err("ToolCreateSummary: longer than 200 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ToolCreateSummary {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for ToolCreateSummary {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for ToolCreateSummary {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::string::String::deserialize(deserializer)?
-                .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
-        }
     }
     ///`ToolFields`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ToolFields {
         pub labels: ::std::vec::Vec<HostLabel>,
         pub name: ToolName,
-        pub summary: ToolFieldsSummary,
+        pub summary: ToolSummary,
         pub tags: ::std::vec::Vec<SessionTag>,
         #[serde(rename = "toolId")]
         pub tool_id: EntityId,
@@ -47336,72 +47152,6 @@ pub mod types {
         ///Names the variables the tool requires. The tool inherits the harness environment.
         #[serde(rename = "variableNames")]
         pub variable_names: ::std::vec::Vec<SecretName>,
-    }
-    ///`ToolFieldsSummary`
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct ToolFieldsSummary(::std::string::String);
-    impl ToolFieldsSummary {
-        pub fn as_str(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::convert::AsRef<str> for ToolFieldsSummary {
-        fn as_ref(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::fmt::Display for ToolFieldsSummary {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            f.write_str(&self.0)
-        }
-    }
-    impl ::std::convert::AsRef<::std::ffi::OsStr> for ToolFieldsSummary {
-        fn as_ref(&self) -> &::std::ffi::OsStr {
-            self.0.as_ref()
-        }
-    }
-    impl ::std::ops::Deref for ToolFieldsSummary {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<ToolFieldsSummary> for ::std::string::String {
-        fn from(value: ToolFieldsSummary) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for ToolFieldsSummary {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 200usize {
-                return Err("ToolFieldsSummary: longer than 200 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ToolFieldsSummary {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for ToolFieldsSummary {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for ToolFieldsSummary {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::string::String::deserialize(deserializer)?
-                .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
-        }
     }
     ///The tenant's tool, version, zip and persona limits.
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
@@ -47437,7 +47187,7 @@ pub mod types {
                 .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
-    ///`ToolList`
+    ///The tenant's tools, up to ToolLimit.ToolsPerTenant.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ToolList(pub ::std::vec::Vec<Tool>);
@@ -47534,7 +47284,7 @@ pub mod types {
         pub kind: ToolNoActiveVersionKind,
         pub labels: ::std::vec::Vec<HostLabel>,
         pub name: ToolName,
-        pub summary: ToolNoActiveVersionSummary,
+        pub summary: ToolSummary,
         pub tags: ::std::vec::Vec<SessionTag>,
         #[serde(rename = "toolId")]
         pub tool_id: EntityId,
@@ -47580,79 +47330,13 @@ pub mod types {
             value.parse()
         }
     }
-    ///`ToolNoActiveVersionSummary`
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct ToolNoActiveVersionSummary(::std::string::String);
-    impl ToolNoActiveVersionSummary {
-        pub fn as_str(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::convert::AsRef<str> for ToolNoActiveVersionSummary {
-        fn as_ref(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::fmt::Display for ToolNoActiveVersionSummary {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            f.write_str(&self.0)
-        }
-    }
-    impl ::std::convert::AsRef<::std::ffi::OsStr> for ToolNoActiveVersionSummary {
-        fn as_ref(&self) -> &::std::ffi::OsStr {
-            self.0.as_ref()
-        }
-    }
-    impl ::std::ops::Deref for ToolNoActiveVersionSummary {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<ToolNoActiveVersionSummary> for ::std::string::String {
-        fn from(value: ToolNoActiveVersionSummary) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for ToolNoActiveVersionSummary {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 200usize {
-                return Err("ToolNoActiveVersionSummary: longer than 200 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ToolNoActiveVersionSummary {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for ToolNoActiveVersionSummary {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for ToolNoActiveVersionSummary {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::string::String::deserialize(deserializer)?
-                .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
-        }
-    }
     ///The template for adding optional properties.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
     pub struct ToolPatch {
         #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub labels: ::std::vec::Vec<HostLabel>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-        pub summary: ::std::option::Option<ToolPatchSummary>,
+        pub summary: ::std::option::Option<ToolSummary>,
         #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub tags: ::std::vec::Vec<SessionTag>,
         #[serde(rename = "toolVersion", skip_serializing_if = "::std::option::Option::is_none")]
@@ -47661,63 +47345,63 @@ pub mod types {
         #[serde(rename = "variableNames", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub variable_names: ::std::vec::Vec<SecretName>,
     }
-    ///`ToolPatchSummary`
+    ///`ToolSummary`
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
-    pub struct ToolPatchSummary(::std::string::String);
-    impl ToolPatchSummary {
+    pub struct ToolSummary(::std::string::String);
+    impl ToolSummary {
         pub fn as_str(&self) -> &str {
             &self.0
         }
     }
-    impl ::std::convert::AsRef<str> for ToolPatchSummary {
+    impl ::std::convert::AsRef<str> for ToolSummary {
         fn as_ref(&self) -> &str {
             &self.0
         }
     }
-    impl ::std::fmt::Display for ToolPatchSummary {
+    impl ::std::fmt::Display for ToolSummary {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             f.write_str(&self.0)
         }
     }
-    impl ::std::convert::AsRef<::std::ffi::OsStr> for ToolPatchSummary {
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for ToolSummary {
         fn as_ref(&self) -> &::std::ffi::OsStr {
             self.0.as_ref()
         }
     }
-    impl ::std::ops::Deref for ToolPatchSummary {
+    impl ::std::ops::Deref for ToolSummary {
         type Target = ::std::string::String;
         fn deref(&self) -> &::std::string::String {
             &self.0
         }
     }
-    impl ::std::convert::From<ToolPatchSummary> for ::std::string::String {
-        fn from(value: ToolPatchSummary) -> Self {
+    impl ::std::convert::From<ToolSummary> for ::std::string::String {
+        fn from(value: ToolSummary) -> Self {
             value.0
         }
     }
-    impl ::std::str::FromStr for ToolPatchSummary {
+    impl ::std::str::FromStr for ToolSummary {
         type Err = self::error::ConversionError;
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 200usize {
-                return Err("ToolPatchSummary: longer than 200 characters".into());
+                return Err("ToolSummary: longer than 200 characters".into());
             }
             Ok(Self(value.to_string()))
         }
     }
-    impl ::std::convert::TryFrom<&str> for ToolPatchSummary {
+    impl ::std::convert::TryFrom<&str> for ToolSummary {
         type Error = self::error::ConversionError;
         fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ToolPatchSummary {
+    impl ::std::convert::TryFrom<::std::string::String> for ToolSummary {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl<'de> ::serde::Deserialize<'de> for ToolPatchSummary {
+    impl<'de> ::serde::Deserialize<'de> for ToolSummary {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
             D: ::serde::Deserializer<'de>,
@@ -47807,7 +47491,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///`ToolVersionList`
+    ///A tool's versions, up to ToolLimit.VersionsPerTool.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ToolVersionList(pub ::std::vec::Vec<ToolVersion>);
@@ -48010,7 +47694,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///`ToolVersionSize`
+    ///The zip size in bytes, at most ToolLimit.VersionBytes.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ToolVersionSize(pub ::std::num::NonZeroU64);
@@ -54107,7 +53791,6 @@ pub mod types {
         tool_ids,
         tumpel_mcp
     );
-    fields_contain_unrecognised!(PersonaToolIds, 0);
     fields_contain_unrecognised!(
         PersonaUpdate,
         box_disk_mib,
@@ -55463,18 +55146,6 @@ pub mod types {
     unrecognised_union!(TenantApiCreatePersonaResultWritten, [PersonaWritten, WriteConflict], []);
     fields_contain_unrecognised!(TenantApiCreatePersonaWrite, kind, persona);
     unrecognised_union!(TenantApiCreatePersonaWriteKind, [], [CreatePersona]);
-    fields_contain_unrecognised!(
-        TenantApiCreatePersonaWritePersona,
-        box_disk_mib,
-        box_memory_mib,
-        box_retention,
-        connector_ids,
-        files,
-        harness,
-        name,
-        secret_set_id,
-        tumpel_mcp
-    );
     fields_contain_unrecognised!(
         TenantApiCreatePushSubscriptionInput,
         now,
@@ -57222,17 +56893,6 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiUpdatePersonaWrite, kind, persona, persona_id);
     unrecognised_union!(TenantApiUpdatePersonaWriteKind, [], [UpdatePersona]);
     fields_contain_unrecognised!(
-        TenantApiUpdatePersonaWritePersona,
-        box_disk_mib,
-        box_memory_mib,
-        box_retention,
-        connector_ids,
-        files,
-        name,
-        secret_set_id,
-        tumpel_mcp
-    );
-    fields_contain_unrecognised!(
         TenantApiUpdateSecretSetInput,
         change,
         github_user,
@@ -57389,7 +57049,6 @@ pub mod types {
         variable_names
     );
     unrecognised_union!(ToolActiveVersionKind, [], [ActiveVersion]);
-    fields_contain_unrecognised!(ToolActiveVersionSummary, 0);
     fields_contain_unrecognised!(
         ToolCreate,
         digest,
@@ -57400,7 +57059,6 @@ pub mod types {
         tags,
         variable_names
     );
-    fields_contain_unrecognised!(ToolCreateSummary, 0);
     fields_contain_unrecognised!(
         ToolFields,
         labels,
@@ -57411,7 +57069,6 @@ pub mod types {
         updated_at,
         variable_names
     );
-    fields_contain_unrecognised!(ToolFieldsSummary, 0);
     fields_contain_unrecognised!(ToolLimit, 0);
     fields_contain_unrecognised!(ToolList, 0);
     fields_contain_unrecognised!(ToolName, 0);
@@ -57427,9 +57084,8 @@ pub mod types {
         variable_names
     );
     unrecognised_union!(ToolNoActiveVersionKind, [], [NoActiveVersion]);
-    fields_contain_unrecognised!(ToolNoActiveVersionSummary, 0);
     fields_contain_unrecognised!(ToolPatch, labels, summary, tags, tool_version, variable_names);
-    fields_contain_unrecognised!(ToolPatchSummary, 0);
+    fields_contain_unrecognised!(ToolSummary, 0);
     unrecognised_union!(ToolVersion, [Pending, Ready, Refused, Expired], []);
     fields_contain_unrecognised!(ToolVersionCreate, digest, size_bytes);
     fields_contain_unrecognised!(ToolVersionExpired, kind, tool_version);
@@ -61037,7 +60693,9 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Creates a persona: its harness, the secret set its sessions run on and the harness's config files, each inline or stored by digest.
+    ///Creates a persona with its harness, the secret set its sessions run on and the harness's
+    ///config files, each inline or stored by digest. Only an Owner, including one calling with a
+    ///turn token, can attach tools. Refused OwnerRequired (403) when a Member attaches tools.
     ///
     ///Sends a `POST` request to `/v1/personas`
     ///
@@ -61177,7 +60835,10 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Replaces a persona's name, secret set, connectors and whole file set; its harness is fixed at create. Sessions already started keep the connectors they copied.
+    ///Replaces a persona's name, secret set, connectors and whole file set. Its harness is fixed
+    ///at create. Existing sessions keep the connectors they copied. Only an Owner, including
+    ///one calling with a turn token, can change the tool list. Refused OwnerRequired (403) when
+    ///a Member changes it.
     ///
     ///Sends a `PUT` request to `/v1/personas/{personaId}`
     ///
@@ -61271,7 +60932,9 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Changes the persona fields the patch names and leaves every other field and every file as it is; the harness is fixed at create.
+    ///Changes the persona fields the patch names and leaves every other field and every file as
+    ///it is. Its harness is fixed at create. Only an Owner, including one calling with a turn
+    ///token, can change the tool list. Refused OwnerRequired (403) when a Member changes it.
     ///
     ///Sends a `PATCH` request to `/v1/personas/{personaId}`
     ///
@@ -64318,7 +63981,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Reads one tool and its active version, when it has one.
+    ///Reads one tool.
     ///
     ///Sends a `GET` request to `/v1/tools/{toolId}`
     ///

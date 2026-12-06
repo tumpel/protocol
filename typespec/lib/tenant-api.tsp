@@ -48,7 +48,7 @@ model StoredPersona {
   harness: Harness;
   secretSetId: EntityId;
   @maxItems(100) connectorIds: EntityId[];
-  toolIds: PersonaToolIds;
+  @maxItems(ToolsPerPersona) toolIds: EntityId[];
   @minValue(512) @maxValue(65536) boxMemoryMib?: int32;
   @minValue(32768) @maxValue(262144) boxDiskMib?: int32;
   boxRetention: BoxRetention;
@@ -63,7 +63,7 @@ model PersonaChange {
   name: DisplayName;
   secretSetId: EntityId;
   @maxItems(100) connectorIds: EntityId[];
-  toolIds?: PersonaToolIds;
+  @maxItems(ToolsPerPersona) toolIds?: EntityId[];
   @minValue(512) @maxValue(65536) boxMemoryMib: int32;
   @minValue(32768) @maxValue(262144) boxDiskMib: int32;
   boxRetention: BoxRetention;
@@ -230,13 +230,13 @@ model DeleteSecretSetWrite {
 
 model CreatePersonaWrite {
   kind: "CreatePersona";
-  persona: OmitProperties<PersonaWrite, "toolIds">;
+  persona: PersonaWrite;
 }
 
 model UpdatePersonaWrite {
   kind: "UpdatePersona";
   personaId: EntityId;
-  persona: OmitProperties<PersonaChange, "toolIds">;
+  persona: PersonaChange;
 }
 
 model DeletePersonaWrite {

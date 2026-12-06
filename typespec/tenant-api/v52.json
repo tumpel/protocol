@@ -4459,14 +4459,6 @@
       "maximum": 262144,
       "description": "The size of a persona file in bytes, at most PersonaFileLimit.PersonaBytes."
     },
-    "PersonaToolIds": {
-      "type": "array",
-      "items": {
-        "$ref": "#/components/schemas/EntityId"
-      },
-      "maxItems": 4,
-      "description": "The tools in PATH order. Only an Owner can set the list, including with a turn token."
-    },
     "PersonOrigin": {
       "type": "object",
       "required": [
@@ -9668,62 +9660,7 @@
           ]
         },
         "persona": {
-          "type": "object",
-          "required": [
-            "name",
-            "secretSetId",
-            "connectorIds",
-            "boxMemoryMib",
-            "boxDiskMib",
-            "boxRetention",
-            "tumpelMcp",
-            "files",
-            "harness"
-          ],
-          "properties": {
-            "name": {
-              "$ref": "#/components/schemas/DisplayName"
-            },
-            "secretSetId": {
-              "$ref": "#/components/schemas/EntityId"
-            },
-            "connectorIds": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/EntityId"
-              },
-              "maxItems": 100
-            },
-            "boxMemoryMib": {
-              "type": "integer",
-              "format": "int32",
-              "minimum": 512,
-              "maximum": 65536
-            },
-            "boxDiskMib": {
-              "type": "integer",
-              "format": "int32",
-              "minimum": 32768,
-              "maximum": 262144
-            },
-            "boxRetention": {
-              "$ref": "#/components/schemas/BoxRetention"
-            },
-            "tumpelMcp": {
-              "type": "boolean"
-            },
-            "files": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/TenantApi.StoredFile"
-              },
-              "maxItems": 100
-            },
-            "harness": {
-              "$ref": "#/components/schemas/Harness"
-            }
-          },
-          "description": "The template for omitting properties."
+          "$ref": "#/components/schemas/TenantApi.PersonaWrite"
         }
       }
     },
@@ -14482,7 +14419,11 @@
           "maxItems": 100
         },
         "toolIds": {
-          "$ref": "#/components/schemas/PersonaToolIds"
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "maxItems": 4
         },
         "boxMemoryMib": {
           "type": "integer",
@@ -14601,7 +14542,11 @@
           "maxItems": 100
         },
         "toolIds": {
-          "$ref": "#/components/schemas/PersonaToolIds"
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "maxItems": 4
         },
         "boxMemoryMib": {
           "type": "integer",
@@ -14681,7 +14626,11 @@
           "maxItems": 100
         },
         "toolIds": {
-          "$ref": "#/components/schemas/PersonaToolIds"
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "maxItems": 4
         },
         "boxMemoryMib": {
           "type": "integer",
@@ -17835,7 +17784,11 @@
           "maxItems": 100
         },
         "toolIds": {
-          "$ref": "#/components/schemas/PersonaToolIds"
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "maxItems": 4
         },
         "boxMemoryMib": {
           "type": "integer",
@@ -20356,58 +20309,7 @@
           "$ref": "#/components/schemas/EntityId"
         },
         "persona": {
-          "type": "object",
-          "required": [
-            "name",
-            "secretSetId",
-            "connectorIds",
-            "boxMemoryMib",
-            "boxDiskMib",
-            "boxRetention",
-            "tumpelMcp",
-            "files"
-          ],
-          "properties": {
-            "name": {
-              "$ref": "#/components/schemas/DisplayName"
-            },
-            "secretSetId": {
-              "$ref": "#/components/schemas/EntityId"
-            },
-            "connectorIds": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/EntityId"
-              },
-              "maxItems": 100
-            },
-            "boxMemoryMib": {
-              "type": "integer",
-              "format": "int32",
-              "minimum": 512,
-              "maximum": 65536
-            },
-            "boxDiskMib": {
-              "type": "integer",
-              "format": "int32",
-              "minimum": 32768,
-              "maximum": 262144
-            },
-            "boxRetention": {
-              "$ref": "#/components/schemas/BoxRetention"
-            },
-            "tumpelMcp": {
-              "type": "boolean"
-            },
-            "files": {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/TenantApi.StoredFile"
-              },
-              "maxItems": 100
-            }
-          },
-          "description": "The template for omitting properties."
+          "$ref": "#/components/schemas/TenantApi.PersonaChange"
         }
       }
     },
