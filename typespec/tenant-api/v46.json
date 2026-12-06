@@ -248,6 +248,15 @@
           ],
           "readOnly": true
         },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
         "tenantId": {
           "allOf": [
             {
@@ -2974,6 +2983,15 @@
           ],
           "readOnly": true
         },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
         "tenantId": {
           "allOf": [
             {
@@ -3680,6 +3698,15 @@
               "$ref": "#/components/schemas/EntityId"
             }
           ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
           "readOnly": true
         },
         "tenantId": {
@@ -5254,6 +5281,15 @@
           ],
           "readOnly": true
         },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
         "tenantId": {
           "allOf": [
             {
@@ -6002,6 +6038,13 @@
       },
       "description": "The session started from a GitHub issue with Sessions_startFromIssue, with the branch its first prompt asks for."
     },
+    "SessionName": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 64,
+      "pattern": "^[a-z]+ [a-z]+$",
+      "description": "A session's friendly name: two lower-case words joined by one space, such as wise owl. The space keeps it from ever matching a UUID, and it fits the 64 characters a session path takes."
+    },
     "SessionOrigin": {
       "type": "object",
       "oneOf": [
@@ -6445,6 +6488,15 @@
               "$ref": "#/components/schemas/EntityId"
             }
           ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
           "readOnly": true
         },
         "tenantId": {
@@ -6923,6 +6975,15 @@
           ],
           "readOnly": true
         },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
         "tenantId": {
           "allOf": [
             {
@@ -7122,6 +7183,15 @@
               "$ref": "#/components/schemas/EntityId"
             }
           ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
           "readOnly": true
         },
         "tenantId": {
@@ -20959,6 +21029,15 @@
               "$ref": "#/components/schemas/EntityId"
             }
           ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
           "readOnly": true
         },
         "tenantId": {

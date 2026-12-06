@@ -334,6 +334,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -9443,6 +9446,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -14075,6 +14081,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -21541,6 +21550,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -22350,6 +22362,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -22534,6 +22549,80 @@ pub mod types {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
+        }
+    }
+    ///A session's friendly name: two lower-case words joined by one space, such as wise owl. The space keeps it from ever matching a UUID, and it fits the 64 characters a session path takes.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct SessionName(::std::string::String);
+    impl SessionName {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for SessionName {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for SessionName {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for SessionName {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for SessionName {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<SessionName> for ::std::string::String {
+        fn from(value: SessionName) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for SessionName {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 64usize {
+                return Err("SessionName: longer than 64 characters".into());
+            }
+            if value.chars().count() < 3usize {
+                return Err("SessionName: shorter than 3 characters".into());
+            }
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
+                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[a-z]+ [a-z]+$").unwrap());
+            if PATTERN.find(value).is_none() {
+                return Err("SessionName: doesn't match pattern \"^[a-z]+ [a-z]+$\"".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for SessionName {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for SessionName {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for SessionName {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
     ///`SessionOrigin`
@@ -24245,6 +24334,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -24520,6 +24612,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -24613,6 +24708,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -47204,6 +47302,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -49923,6 +50024,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,
@@ -50820,6 +50922,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,
@@ -51171,6 +51274,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,
@@ -51955,6 +52059,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,
@@ -52056,6 +52161,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,
@@ -52082,6 +52188,7 @@ pub mod types {
     fields_contain_unrecognised!(SessionIssue, branch, html_url, issue_number, session_id, title);
     fields_contain_unrecognised!(SessionIssueOrigin, branch, html_url, issue_number, kind, title);
     unrecognised_union!(SessionIssueOriginKind, [], [Issue]);
+    fields_contain_unrecognised!(SessionName, 0);
     unrecognised_union!(SessionOrigin, [PromptOrigin, IssueOrigin], []);
     unrecognised_union!(SessionPrebuildLayer, [Stored, Absent], []);
     fields_contain_unrecognised!(SessionPrebuildLayerAbsent, detail, layer, reason);
@@ -52259,6 +52366,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,
@@ -52314,6 +52422,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,
@@ -52341,6 +52450,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,
@@ -54881,6 +54991,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,
@@ -60087,6 +60198,12 @@ impl Client {
     ///
     ///Sends a `GET` request to `/v1/sessions/{sessionId}`
     ///
+    ///Arguments:
+    ///- `session_id`: The session's sessionId or its name, within the caller's tenant. A sessionId reads the session as
+    ///it always has. A name, two words of letters joined by one space, matches the tenant's session with
+    ///that name without regard to case. A reference that is neither a UUID nor such a name is refused
+    ///InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
+    ///NotFound (404).
     pub async fn sessions_get<'a>(
         &'a self,
         session_id: &'a types::EntityId,
@@ -60135,6 +60252,12 @@ impl Client {
     ///
     ///Sends a `DELETE` request to `/v1/sessions/{sessionId}`
     ///
+    ///Arguments:
+    ///- `session_id`: The session's sessionId or its name, within the caller's tenant. A sessionId reads the session as
+    ///it always has. A name, two words of letters joined by one space, matches the tenant's session with
+    ///that name without regard to case. A reference that is neither a UUID nor such a name is refused
+    ///InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
+    ///NotFound (404).
     pub async fn sessions_delete<'a>(
         &'a self,
         session_id: &'a types::EntityId,
@@ -60184,6 +60307,12 @@ impl Client {
     ///
     ///Sends a `POST` request to `/v1/sessions/{sessionId}/archive`
     ///
+    ///Arguments:
+    ///- `session_id`: The session's sessionId or its name, within the caller's tenant. A sessionId reads the session as
+    ///it always has. A name, two words of letters joined by one space, matches the tenant's session with
+    ///that name without regard to case. A reference that is neither a UUID nor such a name is refused
+    ///InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
+    ///NotFound (404).
     pub async fn sessions_archive<'a>(
         &'a self,
         session_id: &'a types::EntityId,
@@ -60234,6 +60363,12 @@ impl Client {
     ///
     ///Sends a `GET` request to `/v1/sessions/{sessionId}/credential-handovers`
     ///
+    ///Arguments:
+    ///- `session_id`: The session's sessionId or its name, within the caller's tenant. A sessionId reads the session as
+    ///it always has. A name, two words of letters joined by one space, matches the tenant's session with
+    ///that name without regard to case. A reference that is neither a UUID nor such a name is refused
+    ///InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
+    ///NotFound (404).
     pub async fn sessions_list_credential_handovers<'a>(
         &'a self,
         session_id: &'a types::EntityId,
@@ -60284,6 +60419,12 @@ impl Client {
     ///
     ///Sends a `GET` request to `/v1/sessions/{sessionId}/snapshots`
     ///
+    ///Arguments:
+    ///- `session_id`: The session's sessionId or its name, within the caller's tenant. A sessionId reads the session as
+    ///it always has. A name, two words of letters joined by one space, matches the tenant's session with
+    ///that name without regard to case. A reference that is neither a UUID nor such a name is refused
+    ///InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
+    ///NotFound (404).
     pub async fn snapshots_list<'a>(
         &'a self,
         session_id: &'a types::EntityId,
@@ -60338,7 +60479,11 @@ impl Client {
     ///Sends a `POST` request to `/v1/sessions/{sessionId}/stop`
     ///
     ///Arguments:
-    ///- `session_id`
+    ///- `session_id`: The session's sessionId or its name, within the caller's tenant. A sessionId reads the session as
+    ///it always has. A name, two words of letters joined by one space, matches the tenant's session with
+    ///that name without regard to case. A reference that is neither a UUID nor such a name is refused
+    ///InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
+    ///NotFound (404).
     ///- `cancel_turn`: Also cancel the session's turns: the running turn ends at once, it and every queued turn fail
     ///Cancelled, the host stops its harness, then snapshots and frees the box as a plain stop does. Left
     ///out, a stop is refused while any turn runs or waits.
@@ -60394,6 +60539,12 @@ impl Client {
     ///
     ///Sends a `GET` request to `/v1/sessions/{sessionId}/stop-failures`
     ///
+    ///Arguments:
+    ///- `session_id`: The session's sessionId or its name, within the caller's tenant. A sessionId reads the session as
+    ///it always has. A name, two words of letters joined by one space, matches the tenant's session with
+    ///that name without regard to case. A reference that is neither a UUID nor such a name is refused
+    ///InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
+    ///NotFound (404).
     pub async fn sessions_list_stop_failures<'a>(
         &'a self,
         session_id: &'a types::EntityId,
@@ -60444,6 +60595,13 @@ impl Client {
     ///
     ///Sends a `PUT` request to `/v1/sessions/{sessionId}/tags`
     ///
+    ///Arguments:
+    ///- `session_id`: The session's sessionId or its name, within the caller's tenant. A sessionId reads the session as
+    ///it always has. A name, two words of letters joined by one space, matches the tenant's session with
+    ///that name without regard to case. A reference that is neither a UUID nor such a name is refused
+    ///InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
+    ///NotFound (404).
+    ///- `body`
     pub async fn sessions_set_tags<'a>(
         &'a self,
         session_id: &'a types::EntityId,
@@ -60496,6 +60654,13 @@ impl Client {
     ///
     ///Sends a `PATCH` request to `/v1/sessions/{sessionId}/tags`
     ///
+    ///Arguments:
+    ///- `session_id`: The session's sessionId or its name, within the caller's tenant. A sessionId reads the session as
+    ///it always has. A name, two words of letters joined by one space, matches the tenant's session with
+    ///that name without regard to case. A reference that is neither a UUID nor such a name is refused
+    ///InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
+    ///NotFound (404).
+    ///- `body`
     pub async fn sessions_patch_tags<'a>(
         &'a self,
         session_id: &'a types::EntityId,
@@ -60550,7 +60715,11 @@ impl Client {
     ///Sends a `GET` request to `/v1/sessions/{sessionId}/transcript`
     ///
     ///Arguments:
-    ///- `session_id`
+    ///- `session_id`: The session's sessionId or its name, within the caller's tenant. A sessionId reads the session as
+    ///it always has. A name, two words of letters joined by one space, matches the tenant's session with
+    ///that name without regard to case. A reference that is neither a UUID nor such a name is refused
+    ///InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
+    ///NotFound (404).
     ///- `after`: The cursor of an earlier page: the lineSeq after which this page starts. Leave it out to read from the first line.
     ///- `compact`: Keep the text the assistant wrote, shorten each tool call to one line naming the tool and its first argument, keep one line per token, cost or error report Codex, OpenCode and PiDev write, and drop tool results and every other line. Only a session whose harness has compactTranscript in the harness catalog accepts it, and a line that is not JSON refuses the read with TranscriptLineUnreadable. Dropped lines still advance the cursor, and a compact page reads on past them, up to 8 reads of transcriptChunkLines lines each, until it holds `limit` lines, reaches `maxBytes` or reaches the last line; a page that reaches 8 reads answers with the lines it holds, none when every line it read was dropped, and moves the cursor on.
     ///- `limit`: The most lines the page holds, counting kept lines on a compact page. Left out, a raw page holds up to the transcript chunk size and a compact page has no line cap. A page reads on across stored chunks until it holds `limit` lines, reaches `maxBytes` or reaches the last line.
@@ -60616,6 +60785,12 @@ impl Client {
     ///
     ///Sends a `GET` request to `/v1/sessions/{sessionId}/turns`
     ///
+    ///Arguments:
+    ///- `session_id`: The session's sessionId or its name, within the caller's tenant. A sessionId reads the session as
+    ///it always has. A name, two words of letters joined by one space, matches the tenant's session with
+    ///that name without regard to case. A reference that is neither a UUID nor such a name is refused
+    ///InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
+    ///NotFound (404).
     pub async fn turns_list<'a>(
         &'a self,
         session_id: &'a types::EntityId,
@@ -60666,6 +60841,13 @@ impl Client {
     ///
     ///Sends a `POST` request to `/v1/sessions/{sessionId}/turns`
     ///
+    ///Arguments:
+    ///- `session_id`: The session's sessionId or its name, within the caller's tenant. A sessionId reads the session as
+    ///it always has. A name, two words of letters joined by one space, matches the tenant's session with
+    ///that name without regard to case. A reference that is neither a UUID nor such a name is refused
+    ///InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
+    ///NotFound (404).
+    ///- `body`
     pub async fn turns_send<'a>(
         &'a self,
         session_id: &'a types::EntityId,
