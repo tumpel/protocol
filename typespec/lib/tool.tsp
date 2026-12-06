@@ -24,8 +24,6 @@ enum ToolLimit {
   VersionsPerTool: 100,
 }
 
-const ToolsPerPersona = 4;
-
 @doc("A tool's name, unique in the tenant.")
 @pattern("^[a-z0-9]+(-[a-z0-9]+)*$")
 @maxLength(32)
@@ -155,11 +153,11 @@ model ToolListQuery {
 namespace V1 {
   @route("/tools")
   interface Tools {
-    @doc("Creates a tool and presigns the PUT of its first version. Refused Conflict when the tenant already has the name and LimitReached when it has reached ToolLimit.ToolsPerTenant.")
+    @doc("Creates a tool and presigns the PUT of its first version. Owner only. Refused OwnerRequired (403), Conflict (409) for a taken name, or ToolLimitReached (409) at ToolLimit.ToolsPerTenant.")
     @post
     create(@body body: ToolCreate): ToolVersionUpload | ProblemResponse;
 
-    @doc("Lists the tenant's tools, filtered by label and tag.")
+    @doc("Lists the tenant's tools, filtered by label and tag. Members can read tools.")
     @get
     list(...ToolListQuery): ToolList | ProblemResponse;
 
@@ -169,21 +167,20 @@ namespace V1 {
     get(...ToolPath): Tool | ProblemResponse;
 
     @doc("""
-      Changes only the fields the patch names. Refused Conflict (409) when updatedAt differs from
-      the stored value. Only a tenant Owner, including one calling with a turn token, can activate
-      a version. Refused OwnerRequired (403) for a Member, NotFound (404) when the tool lacks that
-      version and Conflict (409) when the version is Pending, Refused or Expired.
+      Changes only the fields the patch names. Owner only, turn tokens included. Refused
+      OwnerRequired (403), Conflict (409) on a stale updatedAt or a version that is still Pending,
+      Refused or Expired, or NotFound (404) when the tool lacks that version.
       """)
     @route("/{toolId}")
     @patch(#{ implicitOptionality: false })
     patch(...ToolWritePath, @body body: ToolPatch): Tool | ProblemResponse;
 
-    @doc("Presigns the PUT of the next version. The first Ready version becomes active. Later Ready versions are activated through a tool patch. Refused LimitReached at ToolLimit.VersionsPerTool.")
+    @doc("Presigns the PUT of the next version. Owner only. The first Ready version of a tool with no active version becomes active. Refused OwnerRequired (403), or ToolLimitReached (409) at ToolLimit.VersionsPerTool.")
     @route("/{toolId}/versions")
     @post
     createVersion(...ToolPath, @body body: ToolVersionCreate): ToolVersionUpload | ProblemResponse;
 
-    @doc("Lists one tool's versions, newest first.")
+    @doc("Lists one tool's versions, newest first. Members can read versions.")
     @route("/{toolId}/versions")
     @get
     listVersions(...ToolPath): ToolVersionList | ProblemResponse;

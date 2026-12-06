@@ -48,7 +48,7 @@ model StoredPersona {
   harness: Harness;
   secretSetId: EntityId;
   @maxItems(100) connectorIds: EntityId[];
-  @maxItems(ToolsPerPersona) toolIds: EntityId[];
+  @maxItems(4) toolIds: EntityId[];
   @minValue(512) @maxValue(65536) boxMemoryMib?: int32;
   @minValue(32768) @maxValue(262144) boxDiskMib?: int32;
   boxRetention: BoxRetention;
@@ -63,7 +63,7 @@ model PersonaChange {
   name: DisplayName;
   secretSetId: EntityId;
   @maxItems(100) connectorIds: EntityId[];
-  @maxItems(ToolsPerPersona) toolIds?: EntityId[];
+  @maxItems(4) toolIds?: EntityId[];
   @minValue(512) @maxValue(65536) boxMemoryMib: int32;
   @minValue(32768) @maxValue(262144) boxDiskMib: int32;
   boxRetention: BoxRetention;
@@ -96,6 +96,7 @@ model UpdatePersonaInput {
   tenantId: EntityId;
   personaId: EntityId;
   persona: PersonaChange;
+  role: PrincipalRole;
   now: int64;
 }
 
@@ -114,6 +115,7 @@ model PatchPersonaInput {
   tenantId: EntityId;
   personaId: EntityId;
   patch: PersonaPatchChange;
+  role: PrincipalRole;
   now: int64;
 }
 
@@ -135,6 +137,73 @@ model PatchPersonaFilesInput {
 model DeletePersonaInput {
   tenantId: EntityId;
   personaId: EntityId;
+}
+
+model StoredTool {
+  toolId: EntityId;
+  name: ToolName;
+  summary: ToolSummary;
+  @maxItems(20) labels: HostLabel[];
+  @maxItems(20) tags: SessionTag[];
+  @maxItems(20) variableNames: SecretName[];
+  toolVersion: ToolVersionNumber | null;
+  updatedAt: int64;
+}
+
+model StoredToolVersion {
+  toolVersion: ToolVersionNumber;
+  state: "Pending" | "Ready" | "Refused";
+  digest: Sha256Digest;
+  sizeBytes: ToolVersionSize;
+  uploadExpiresAt: int64;
+  detail?: Detail;
+}
+
+model CreateToolInput {
+  tenantId: EntityId;
+  tool: ToolCreate;
+  uploadExpiresAt: int64;
+  now: int64;
+}
+
+model ListToolsInput {
+  tenantId: EntityId;
+  @maxItems(20) labels: HostLabel[];
+  @maxItems(20) tags: SessionTag[];
+}
+
+model GetToolInput {
+  tenantId: EntityId;
+  toolId: EntityId;
+}
+
+model PatchToolInput {
+  tenantId: EntityId;
+  toolId: EntityId;
+  updatedAt: int64;
+  patch: ToolPatch;
+  now: int64;
+}
+
+model CreateToolVersionInput {
+  tenantId: EntityId;
+  toolId: EntityId;
+  version: ToolVersionCreate;
+  uploadExpiresAt: int64;
+  now: int64;
+}
+
+model ListToolVersionsInput {
+  tenantId: EntityId;
+  toolId: EntityId;
+}
+
+@doc("One bucket event. The tenant reads the object, verifies it and writes the terminal state.")
+model LandToolVersionInput {
+  tenantId: EntityId;
+  toolId: EntityId;
+  toolVersion: ToolVersionNumber;
+  digest: Sha256Digest;
 }
 
 model OpenInput {
@@ -1181,6 +1250,48 @@ model DeletePersonaRequest {
   input: DeletePersonaInput;
 }
 
+model CreateToolRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "createTool";
+  input: CreateToolInput;
+}
+
+model ListToolsRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "listTools";
+  input: ListToolsInput;
+}
+
+model GetToolRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "getTool";
+  input: GetToolInput;
+}
+
+model PatchToolRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "patchTool";
+  input: PatchToolInput;
+}
+
+model CreateToolVersionRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "createToolVersion";
+  input: CreateToolVersionInput;
+}
+
+model ListToolVersionsRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "listToolVersions";
+  input: ListToolVersionsInput;
+}
+
+model LandToolVersionRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "landToolVersion";
+  input: LandToolVersionInput;
+}
+
 model OpenRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "open";
@@ -1845,6 +1956,13 @@ union TenantRequest {
   patchPersona: PatchPersonaRequest,
   patchPersonaFiles: PatchPersonaFilesRequest,
   deletePersona: DeletePersonaRequest,
+  createTool: CreateToolRequest,
+  listTools: ListToolsRequest,
+  getTool: GetToolRequest,
+  patchTool: PatchToolRequest,
+  createToolVersion: CreateToolVersionRequest,
+  listToolVersions: ListToolVersionsRequest,
+  landToolVersion: LandToolVersionRequest,
   open: OpenRequest,
   supervisorUpdate: SupervisorUpdateRequest,
   supervisorUpdates: SupervisorUpdatesRequest,
@@ -2023,12 +2141,18 @@ model CreatePersonaResult {
   written: PersonaWritten | WriteConflict;
 }
 
+@doc("A Member's write would change the stored toolIds. The tenant compares the lists in the write's transaction and changes nothing.")
+model PersonaToolsOwnerRequired {
+  ok: false;
+  reason: "ToolsOwnerRequired";
+}
+
 model UpdatePersonaResult {
-  written: PersonaUpdated | WriteConflict;
+  written: PersonaUpdated | WriteConflict | PersonaToolsOwnerRequired;
 }
 
 model PatchPersonaResult {
-  written: PersonaUpdated | WriteConflict;
+  written: PersonaUpdated | WriteConflict | PersonaToolsOwnerRequired;
 }
 
 @doc("The stored files no longer equal expectedFiles: another write changed them after the patch read them.")
@@ -2056,6 +2180,85 @@ model PersonaInUse {
 
 model DeletePersonaResult {
   deleted: PersonaDeleted | PersonaNotFound | PersonaInUse;
+}
+
+model ToolCreatedOk {
+  kind: "Created";
+  tool: StoredTool;
+  version: StoredToolVersion;
+}
+
+model ToolPatchedOk {
+  kind: "Patched";
+  tool: StoredTool;
+}
+
+model ToolVersionCreatedOk {
+  kind: "Created";
+  version: StoredToolVersion;
+}
+
+model ToolVersionLanded {
+  kind: "Landed";
+  version: StoredToolVersion;
+}
+
+@doc("A duplicate or late event matched no Pending row. Nothing was written.")
+model ToolVersionNotPending {
+  kind: "NotPending";
+}
+
+model ToolNotFound {
+  kind: "NotFound";
+}
+
+model ToolNameTaken {
+  kind: "NameTaken";
+}
+
+model ToolStale {
+  kind: "Stale";
+}
+
+model ToolVersionNotFound {
+  kind: "VersionNotFound";
+}
+
+model ToolVersionNotReady {
+  kind: "VersionNotReady";
+}
+
+model ToolOverLimit {
+  kind: "OverLimit";
+  limit: ToolLimit;
+}
+
+model CreateToolResult {
+  created: ToolCreatedOk | ToolNameTaken | ToolOverLimit;
+}
+
+model ListToolsResult {
+  @maxItems(100) tools: StoredTool[];
+}
+
+model GetToolResult {
+  tool: StoredTool | null;
+}
+
+model PatchToolResult {
+  patched: ToolPatchedOk | ToolNotFound | ToolStale | ToolVersionNotFound | ToolVersionNotReady;
+}
+
+model CreateToolVersionResult {
+  created: ToolVersionCreatedOk | ToolNotFound | ToolOverLimit;
+}
+
+model ListToolVersionsResult {
+  @maxItems(100) versions: StoredToolVersion[] | ToolNotFound;
+}
+
+model LandToolVersionResult {
+  landed: ToolVersionLanded | ToolVersionNotPending;
 }
 
   model OpenResult {}

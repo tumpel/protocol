@@ -33,8 +33,8 @@ enum ProblemCode {
   NoCredential: "NoCredential",
   CredentialExpired: "CredentialExpired",
 
-  @doc("The harness environment is missing a variable a tool requires. The detail names the tool and the variable.")
-  CredentialRefused: "CredentialRefused",
+  @doc("The harness would lack a variable a tool requires. The detail names the tool and the variable. Status 422.")
+  ToolVariableMissing: "ToolVariableMissing",
 
   CredentialKindUnsupported: "CredentialKindUnsupported",
 
@@ -179,8 +179,8 @@ enum ProblemCode {
   @doc("The trigger would target a session that already has 10 targeted triggers, or a tenant that has 50; detail names which. Status 409.")
   TriggerLimitReached: "TriggerLimitReached",
 
-  @doc("The tenant reached its tool limit or the tool reached its version limit.")
-  LimitReached: "LimitReached",
+  @doc("The tenant has ToolLimit.ToolsPerTenant tools, or the tool has ToolLimit.VersionsPerTool versions. The detail names the limit. Status 409.")
+  ToolLimitReached: "ToolLimitReached",
 
   @doc("A Free tenant asked for the Configured preset or a limit above the Free preset; only a deployment operator raises a tenant above Free, through the deployment config. Status 403.")
   AboveFreeTier: "AboveFreeTier",
@@ -735,7 +735,7 @@ model PersonaCreate is Create<Persona> {
   @maxItems(100) files?: PersonaFileWrite[];
 
   @doc("The tools in PATH order. Left out, the persona has no tools.")
-  @maxItems(ToolsPerPersona) toolIds?: EntityId[];
+  @maxItems(4) toolIds?: EntityId[];
 
   @doc("What happens to the box after each turn; left out, the persona's sessions get Auto.")
   boxRetention?: BoxRetention;
@@ -749,7 +749,7 @@ model PersonaUpdate is Update<Persona> {
   @maxItems(100) files: PersonaFileWrite[];
 
   @doc("Replaces the tools in PATH order. Left out, the list stays as it is.")
-  @maxItems(ToolsPerPersona) toolIds?: EntityId[];
+  @maxItems(4) toolIds?: EntityId[];
 
   @doc("What happens to the box after each turn; left out, the persona's sessions get Auto.")
   boxRetention?: BoxRetention;
@@ -761,7 +761,7 @@ model PersonaUpdate is Update<Persona> {
 @doc("Changes the persona fields it names and leaves every other field, and every file, as it is. The harness is fixed at create, and files change through a file patch.")
 model PersonaPatch is OptionalProperties<Update<Persona>> {
   @doc("Replaces the tools in PATH order. Left out, the list stays as it is.")
-  @maxItems(ToolsPerPersona) toolIds?: EntityId[];
+  @maxItems(4) toolIds?: EntityId[];
 
   @doc("What happens to the box after each turn; left out, it stays as it is.")
   boxRetention?: BoxRetention;
@@ -1135,7 +1135,7 @@ namespace V1 {
 
   @route("/sessions")
   interface Sessions {
-    @doc("Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Auto box that waits idle frees its slot for placement. When no host has a free slot, the start evicts the least recently used Auto box on one host until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable. The session runs its persona's harness at the pinned version, with the persona's files and secret set. Answers before the harness writes anything. A covered refusal appends StartRefused.")
+    @doc("Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Auto box that waits idle frees its slot for placement. When no host has a free slot, the start evicts the least recently used Auto box on one host until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable. The session runs its persona's harness at the pinned version, with the persona's files and secret set. Answers before the harness writes anything. Refused ToolVariableMissing (422) before creating a turn when the harness would lack a variable a tool requires. A covered refusal appends StartRefused.")
     @post
     start(@body body: SessionStart): StartedSession | ProblemResponse;
 
@@ -1214,7 +1214,7 @@ namespace V1 {
   }
 
   interface Turns {
-    @doc("Sends a session its next prompt; answers before any output. A turn sent while another turn of the session is in flight waits Offered, and waiting turns start in send order, each when the turn before it ends, with its time budget counted from its start. When the session's host is offline, the turn boots on another online host of the tenant if the snapshots hold the last completed turn, and is refused HostOffline, naming the turns they miss, if not. A covered refusal appends StartRefused.")
+    @doc("Sends a session its next prompt; answers before any output. A turn sent while another turn of the session is in flight waits Offered, and waiting turns start in send order, each when the turn before it ends, with its time budget counted from its start. When the session's host is offline, the turn boots on another online host of the tenant if the snapshots hold the last completed turn, and is refused HostOffline, naming the turns they miss, if not. Refused ToolVariableMissing (422) before creating a turn when the harness would lack a variable a tool requires. A covered refusal appends StartRefused.")
     @route("/sessions/{sessionId}/turns")
     @post
     send(...SessionPath, @body body: TurnSend): Turn | ProblemResponse;
@@ -1348,7 +1348,8 @@ namespace V1 {
     @doc("""
       Creates a persona with its harness, the secret set its sessions run on and the harness's
       config files, each inline or stored by digest. Only an Owner, including one calling with a
-      turn token, can attach tools. Refused OwnerRequired (403) when a Member attaches tools.
+      turn token, can attach tools. A Member can leave toolIds out or send an empty list.
+      A non-empty list from a Member is refused OwnerRequired (403).
       """)
     @post
     create(@body body: PersonaCreate): Persona | ProblemResponse;
@@ -1370,8 +1371,8 @@ namespace V1 {
     @doc("""
       Replaces a persona's name, secret set, connectors and whole file set. Its harness is fixed
       at create. Existing sessions keep the connectors they copied. Only an Owner, including
-      one calling with a turn token, can change the tool list. Refused OwnerRequired (403) when
-      a Member changes it.
+      one calling with a turn token, can change the tool list. A Member can leave toolIds out or
+      send the stored IDs in the same order. Any other list is refused OwnerRequired (403).
       """)
     @route("/{personaId}")
     @put
@@ -1380,7 +1381,8 @@ namespace V1 {
     @doc("""
       Changes the persona fields the patch names and leaves every other field and every file as
       it is. Its harness is fixed at create. Only an Owner, including one calling with a turn
-      token, can change the tool list. Refused OwnerRequired (403) when a Member changes it.
+      token, can change the tool list. A Member can leave toolIds out or send the stored IDs in
+      the same order. Any other list is refused OwnerRequired (403).
       """)
     @route("/{personaId}")
     @patch(#{ implicitOptionality: false })

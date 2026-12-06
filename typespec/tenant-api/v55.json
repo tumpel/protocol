@@ -4864,6 +4864,13 @@
       },
       "description": "Where a prebuild is, with the facts of its state: the layer once Done, the failed phase once Failed."
     },
+    "PrincipalRole": {
+      "type": "string",
+      "enum": [
+        "Owner",
+        "Member"
+      ]
+    },
     "ProblemCode": {
       "type": "string",
       "enum": [
@@ -4883,7 +4890,7 @@
         "HarnessNotInCatalog",
         "NoCredential",
         "CredentialExpired",
-        "CredentialRefused",
+        "ToolVariableMissing",
         "CredentialKindUnsupported",
         "ModelUnsupported",
         "TurnInFlight",
@@ -4938,7 +4945,7 @@
         "RateLimited",
         "UsageLimitReached",
         "TriggerLimitReached",
-        "LimitReached",
+        "ToolLimitReached",
         "AboveFreeTier"
       ]
     },
@@ -9897,6 +9904,146 @@
         }
       }
     },
+    "TenantApi.CreateToolInput": {
+      "type": "object",
+      "required": [
+        "tenantId",
+        "tool",
+        "uploadExpiresAt",
+        "now"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "tool": {
+          "$ref": "#/components/schemas/ToolCreate"
+        },
+        "uploadExpiresAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "now": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "TenantApi.CreateToolRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "createTool"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.CreateToolInput"
+        }
+      }
+    },
+    "TenantApi.CreateToolResult": {
+      "type": "object",
+      "required": [
+        "created"
+      ],
+      "properties": {
+        "created": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TenantApi.ToolCreatedOk"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.ToolNameTaken"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.ToolOverLimit"
+            }
+          ]
+        }
+      }
+    },
+    "TenantApi.CreateToolVersionInput": {
+      "type": "object",
+      "required": [
+        "tenantId",
+        "toolId",
+        "version",
+        "uploadExpiresAt",
+        "now"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "toolId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "version": {
+          "$ref": "#/components/schemas/ToolVersionCreate"
+        },
+        "uploadExpiresAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "now": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "TenantApi.CreateToolVersionRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "createToolVersion"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.CreateToolVersionInput"
+        }
+      }
+    },
+    "TenantApi.CreateToolVersionResult": {
+      "type": "object",
+      "required": [
+        "created"
+      ],
+      "properties": {
+        "created": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TenantApi.ToolVersionCreatedOk"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.ToolNotFound"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.ToolOverLimit"
+            }
+          ]
+        }
+      }
+    },
     "TenantApi.CreateTriggerInput": {
       "type": "object",
       "required": [
@@ -11500,6 +11647,60 @@
         }
       }
     },
+    "TenantApi.GetToolInput": {
+      "type": "object",
+      "required": [
+        "tenantId",
+        "toolId"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "toolId": {
+          "$ref": "#/components/schemas/EntityId"
+        }
+      }
+    },
+    "TenantApi.GetToolRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "getTool"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.GetToolInput"
+        }
+      }
+    },
+    "TenantApi.GetToolResult": {
+      "type": "object",
+      "required": [
+        "tool"
+      ],
+      "properties": {
+        "tool": {
+          "type": "object",
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TenantApi.StoredTool"
+            }
+          ],
+          "nullable": true
+        }
+      }
+    },
     "TenantApi.GetTriggerInput": {
       "type": "object",
       "required": [
@@ -12490,6 +12691,70 @@
         }
       }
     },
+    "TenantApi.LandToolVersionInput": {
+      "type": "object",
+      "required": [
+        "tenantId",
+        "toolId",
+        "toolVersion",
+        "digest"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "toolId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "toolVersion": {
+          "$ref": "#/components/schemas/ToolVersionNumber"
+        },
+        "digest": {
+          "$ref": "#/components/schemas/Sha256Digest"
+        }
+      },
+      "description": "One bucket event. The tenant reads the object, verifies it and writes the terminal state."
+    },
+    "TenantApi.LandToolVersionRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "landToolVersion"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.LandToolVersionInput"
+        }
+      }
+    },
+    "TenantApi.LandToolVersionResult": {
+      "type": "object",
+      "required": [
+        "landed"
+      ],
+      "properties": {
+        "landed": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TenantApi.ToolVersionLanded"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.ToolVersionNotPending"
+            }
+          ]
+        }
+      }
+    },
     "TenantApi.ListClaudeSetupsInput": {
       "type": "object",
       "required": [
@@ -13356,6 +13621,129 @@
         }
       }
     },
+    "TenantApi.ListToolsInput": {
+      "type": "object",
+      "required": [
+        "tenantId",
+        "labels",
+        "tags"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/HostLabel"
+          },
+          "maxItems": 20
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 20
+        }
+      }
+    },
+    "TenantApi.ListToolsRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "listTools"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.ListToolsInput"
+        }
+      }
+    },
+    "TenantApi.ListToolsResult": {
+      "type": "object",
+      "required": [
+        "tools"
+      ],
+      "properties": {
+        "tools": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/TenantApi.StoredTool"
+          },
+          "maxItems": 100
+        }
+      }
+    },
+    "TenantApi.ListToolVersionsInput": {
+      "type": "object",
+      "required": [
+        "tenantId",
+        "toolId"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "toolId": {
+          "$ref": "#/components/schemas/EntityId"
+        }
+      }
+    },
+    "TenantApi.ListToolVersionsRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "listToolVersions"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.ListToolVersionsInput"
+        }
+      }
+    },
+    "TenantApi.ListToolVersionsResult": {
+      "type": "object",
+      "required": [
+        "versions"
+      ],
+      "properties": {
+        "versions": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/TenantApi.StoredToolVersion"
+              }
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.ToolNotFound"
+            }
+          ],
+          "maxItems": 100
+        }
+      }
+    },
     "TenantApi.ListTriggersInput": {
       "type": "object",
       "required": [
@@ -14119,6 +14507,7 @@
         "tenantId",
         "personaId",
         "patch",
+        "role",
         "now"
       ],
       "properties": {
@@ -14130,6 +14519,9 @@
         },
         "patch": {
           "$ref": "#/components/schemas/TenantApi.PersonaPatchChange"
+        },
+        "role": {
+          "$ref": "#/components/schemas/PrincipalRole"
         },
         "now": {
           "type": "integer",
@@ -14173,6 +14565,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.WriteConflict"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.PersonaToolsOwnerRequired"
             }
           ]
         }
@@ -14325,6 +14720,84 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.SessionTagsOverLimit"
+            }
+          ]
+        }
+      }
+    },
+    "TenantApi.PatchToolInput": {
+      "type": "object",
+      "required": [
+        "tenantId",
+        "toolId",
+        "updatedAt",
+        "patch",
+        "now"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "toolId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "patch": {
+          "$ref": "#/components/schemas/ToolPatch"
+        },
+        "now": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "TenantApi.PatchToolRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "patchTool"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.PatchToolInput"
+        }
+      }
+    },
+    "TenantApi.PatchToolResult": {
+      "type": "object",
+      "required": [
+        "patched"
+      ],
+      "properties": {
+        "patched": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TenantApi.ToolPatchedOk"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.ToolNotFound"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.ToolStale"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.ToolVersionNotFound"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.ToolVersionNotReady"
             }
           ]
         }
@@ -14577,6 +15050,28 @@
         }
       },
       "description": "What a persona patch writes: each field it names replaces the stored one, files as the persona's whole file set, and every field it leaves out stays as it is."
+    },
+    "TenantApi.PersonaToolsOwnerRequired": {
+      "type": "object",
+      "required": [
+        "ok",
+        "reason"
+      ],
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "enum": [
+            false
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "ToolsOwnerRequired"
+          ]
+        }
+      },
+      "description": "A Member's write would change the stored toolIds. The tenant compares the lists in the write's transaction and changes nothing."
     },
     "TenantApi.PersonaUpdated": {
       "type": "object",
@@ -17831,6 +18326,100 @@
       },
       "description": "A persona as the tenant Durable Object stores it, its files named by digest."
     },
+    "TenantApi.StoredTool": {
+      "type": "object",
+      "required": [
+        "toolId",
+        "name",
+        "summary",
+        "labels",
+        "tags",
+        "variableNames",
+        "toolVersion",
+        "updatedAt"
+      ],
+      "properties": {
+        "toolId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "name": {
+          "$ref": "#/components/schemas/ToolName"
+        },
+        "summary": {
+          "$ref": "#/components/schemas/ToolSummary"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/HostLabel"
+          },
+          "maxItems": 20
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 20
+        },
+        "variableNames": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SecretName"
+          },
+          "maxItems": 20
+        },
+        "toolVersion": {
+          "type": "integer",
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ToolVersionNumber"
+            }
+          ],
+          "nullable": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "TenantApi.StoredToolVersion": {
+      "type": "object",
+      "required": [
+        "toolVersion",
+        "state",
+        "digest",
+        "sizeBytes",
+        "uploadExpiresAt"
+      ],
+      "properties": {
+        "toolVersion": {
+          "$ref": "#/components/schemas/ToolVersionNumber"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Pending",
+            "Ready",
+            "Refused"
+          ]
+        },
+        "digest": {
+          "$ref": "#/components/schemas/Sha256Digest"
+        },
+        "sizeBytes": {
+          "$ref": "#/components/schemas/ToolVersionSize"
+        },
+        "uploadExpiresAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "detail": {
+          "$ref": "#/components/schemas/Detail"
+        }
+      }
+    },
     "TenantApi.StoredTurnOffer": {
       "type": "object",
       "required": [
@@ -18430,6 +19019,27 @@
           "$ref": "#/components/schemas/TenantApi.DeletePersonaRequest"
         },
         {
+          "$ref": "#/components/schemas/TenantApi.CreateToolRequest"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.ListToolsRequest"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.GetToolRequest"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.PatchToolRequest"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.CreateToolVersionRequest"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.ListToolVersionsRequest"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.LandToolVersionRequest"
+        },
+        {
           "$ref": "#/components/schemas/TenantApi.OpenRequest"
         },
         {
@@ -18773,6 +19383,13 @@
           "patchPersona": "#/components/schemas/TenantApi.PatchPersonaRequest",
           "patchPersonaFiles": "#/components/schemas/TenantApi.PatchPersonaFilesRequest",
           "deletePersona": "#/components/schemas/TenantApi.DeletePersonaRequest",
+          "createTool": "#/components/schemas/TenantApi.CreateToolRequest",
+          "listTools": "#/components/schemas/TenantApi.ListToolsRequest",
+          "getTool": "#/components/schemas/TenantApi.GetToolRequest",
+          "patchTool": "#/components/schemas/TenantApi.PatchToolRequest",
+          "createToolVersion": "#/components/schemas/TenantApi.CreateToolVersionRequest",
+          "listToolVersions": "#/components/schemas/TenantApi.ListToolVersionsRequest",
+          "landToolVersion": "#/components/schemas/TenantApi.LandToolVersionRequest",
           "open": "#/components/schemas/TenantApi.OpenRequest",
           "supervisorUpdate": "#/components/schemas/TenantApi.SupervisorUpdateRequest",
           "supervisorUpdates": "#/components/schemas/TenantApi.SupervisorUpdatesRequest",
@@ -18915,6 +19532,106 @@
       },
       "description": "The input fails the operation's schema: a caller bug, which the caller fails as a 500."
     },
+    "TenantApi.ToolCreatedOk": {
+      "type": "object",
+      "required": [
+        "kind",
+        "tool",
+        "version"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Created"
+          ]
+        },
+        "tool": {
+          "$ref": "#/components/schemas/TenantApi.StoredTool"
+        },
+        "version": {
+          "$ref": "#/components/schemas/TenantApi.StoredToolVersion"
+        }
+      }
+    },
+    "TenantApi.ToolNameTaken": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "NameTaken"
+          ]
+        }
+      }
+    },
+    "TenantApi.ToolNotFound": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "NotFound"
+          ]
+        }
+      }
+    },
+    "TenantApi.ToolOverLimit": {
+      "type": "object",
+      "required": [
+        "kind",
+        "limit"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "OverLimit"
+          ]
+        },
+        "limit": {
+          "$ref": "#/components/schemas/ToolLimit"
+        }
+      }
+    },
+    "TenantApi.ToolPatchedOk": {
+      "type": "object",
+      "required": [
+        "kind",
+        "tool"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Patched"
+          ]
+        },
+        "tool": {
+          "$ref": "#/components/schemas/TenantApi.StoredTool"
+        }
+      }
+    },
+    "TenantApi.ToolStale": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Stale"
+          ]
+        }
+      }
+    },
     "TenantApi.ToolVariableMissingCredentialRefusal": {
       "type": "object",
       "required": [
@@ -18934,6 +19651,85 @@
         },
         "variableName": {
           "$ref": "#/components/schemas/SecretName"
+        }
+      }
+    },
+    "TenantApi.ToolVersionCreatedOk": {
+      "type": "object",
+      "required": [
+        "kind",
+        "version"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Created"
+          ]
+        },
+        "version": {
+          "$ref": "#/components/schemas/TenantApi.StoredToolVersion"
+        }
+      }
+    },
+    "TenantApi.ToolVersionLanded": {
+      "type": "object",
+      "required": [
+        "kind",
+        "version"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Landed"
+          ]
+        },
+        "version": {
+          "$ref": "#/components/schemas/TenantApi.StoredToolVersion"
+        }
+      }
+    },
+    "TenantApi.ToolVersionNotFound": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "VersionNotFound"
+          ]
+        }
+      }
+    },
+    "TenantApi.ToolVersionNotPending": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "NotPending"
+          ]
+        }
+      },
+      "description": "A duplicate or late event matched no Pending row. Nothing was written."
+    },
+    "TenantApi.ToolVersionNotReady": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "VersionNotReady"
+          ]
         }
       }
     },
@@ -20238,6 +21034,7 @@
         "tenantId",
         "personaId",
         "persona",
+        "role",
         "now"
       ],
       "properties": {
@@ -20249,6 +21046,9 @@
         },
         "persona": {
           "$ref": "#/components/schemas/TenantApi.PersonaChange"
+        },
+        "role": {
+          "$ref": "#/components/schemas/PrincipalRole"
         },
         "now": {
           "type": "integer",
@@ -20291,6 +21091,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.WriteConflict"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.PersonaToolsOwnerRequired"
             }
           ]
         }
@@ -20919,11 +21722,145 @@
       "maxLength": 16384,
       "description": "A token, a key, a code, a nonce or a signature, as its issuer encodes it."
     },
+    "ToolCreate": {
+      "type": "object",
+      "required": [
+        "name",
+        "summary",
+        "labels",
+        "tags",
+        "variableNames",
+        "digest",
+        "sizeBytes"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/components/schemas/ToolName"
+        },
+        "summary": {
+          "$ref": "#/components/schemas/ToolSummary"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/HostLabel"
+          },
+          "maxItems": 20
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 20
+        },
+        "variableNames": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SecretName"
+          },
+          "maxItems": 20,
+          "description": "Names the variables the tool requires. The tool inherits the harness environment."
+        },
+        "digest": {
+          "$ref": "#/components/schemas/Sha256Digest"
+        },
+        "sizeBytes": {
+          "$ref": "#/components/schemas/ToolVersionSize"
+        }
+      }
+    },
+    "ToolLimit": {
+      "type": "integer",
+      "enum": [
+        262144,
+        4,
+        8388608,
+        1000,
+        100,
+        100
+      ],
+      "description": "The tenant's tool, version, zip and persona limits.",
+      "x-enum-varnames": [
+        "VersionBytes",
+        "ToolsPerPersona",
+        "UnpackedBytes",
+        "EntriesPerVersion",
+        "ToolsPerTenant",
+        "VersionsPerTool"
+      ]
+    },
     "ToolName": {
       "type": "string",
       "maxLength": 32,
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
       "description": "A tool's name, unique in the tenant."
+    },
+    "ToolPatch": {
+      "type": "object",
+      "properties": {
+        "summary": {
+          "$ref": "#/components/schemas/ToolSummary"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/HostLabel"
+          },
+          "maxItems": 20
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 20
+        },
+        "variableNames": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SecretName"
+          },
+          "maxItems": 20,
+          "description": "Names the variables the tool requires. The tool inherits the harness environment."
+        },
+        "toolVersion": {
+          "$ref": "#/components/schemas/ToolVersionNumber"
+        }
+      },
+      "description": "The template for adding optional properties."
+    },
+    "ToolSummary": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "ToolVersionCreate": {
+      "type": "object",
+      "required": [
+        "digest",
+        "sizeBytes"
+      ],
+      "properties": {
+        "digest": {
+          "$ref": "#/components/schemas/Sha256Digest"
+        },
+        "sizeBytes": {
+          "$ref": "#/components/schemas/ToolVersionSize"
+        }
+      },
+      "description": "The template for picking properties."
+    },
+    "ToolVersionNumber": {
+      "type": "integer",
+      "format": "int32",
+      "minimum": 1
+    },
+    "ToolVersionSize": {
+      "type": "integer",
+      "format": "int64",
+      "minimum": 1,
+      "maximum": 262144,
+      "description": "The zip size in bytes, at most ToolLimit.VersionBytes."
     },
     "Trigger": {
       "type": "object",
