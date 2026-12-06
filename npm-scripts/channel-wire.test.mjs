@@ -419,3 +419,23 @@ test("a setup box offer decodes with and without the box size", () => {
   const sized = { ...offer, boxMemoryMib: 2048, boxDiskMib: 32768 };
   assert.deepEqual(decode(sized), sized);
 });
+
+test("an upload renewal names part 1 or later and at most 500 packs", () => {
+  const frame = {
+    type: "Frame",
+    seq: 1,
+    ack: 0,
+    message: {
+      type: "SnapshotUploadsRenew",
+      snapshotId: "snp_01",
+      part: 1,
+      packs: Array.from({ length: 500 }, (_, i) => ({ packDigest: i.toString(16).padStart(64, "0"), sizeBytes: 1 })),
+    },
+  };
+  assert.deepEqual(HostFrameSchema.parse(frame), frame);
+  const extraPack = { packDigest: "f".repeat(64), sizeBytes: 1 };
+  const tooMany = { ...frame, message: { ...frame.message, packs: [...frame.message.packs, extraPack] } };
+  assert.equal(HostFrameSchema.safeParse(tooMany).success, false);
+  const partZero = { ...frame, message: { ...frame.message, part: 0 } };
+  assert.equal(HostFrameSchema.safeParse(partZero).success, false);
+});
