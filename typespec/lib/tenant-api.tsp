@@ -7,6 +7,7 @@ import "./notifications.tsp";
 import "./subscriptions.tsp";
 import "./triggers.tsp";
 import "./config.tsp";
+import "./tool.tsp";
 
 namespace Tumpel;
 
@@ -21,7 +22,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 51;
+const TenantApiVersion = 52;
 
 namespace TenantApi {
 
@@ -47,6 +48,7 @@ model StoredPersona {
   harness: Harness;
   secretSetId: EntityId;
   @maxItems(100) connectorIds: EntityId[];
+  toolIds: PersonaToolIds;
   @minValue(512) @maxValue(65536) boxMemoryMib?: int32;
   @minValue(32768) @maxValue(262144) boxDiskMib?: int32;
   boxRetention: BoxRetention;
@@ -61,6 +63,7 @@ model PersonaChange {
   name: DisplayName;
   secretSetId: EntityId;
   @maxItems(100) connectorIds: EntityId[];
+  toolIds?: PersonaToolIds;
   @minValue(512) @maxValue(65536) boxMemoryMib: int32;
   @minValue(32768) @maxValue(262144) boxDiskMib: int32;
   boxRetention: BoxRetention;
@@ -227,13 +230,13 @@ model DeleteSecretSetWrite {
 
 model CreatePersonaWrite {
   kind: "CreatePersona";
-  persona: PersonaWrite;
+  persona: OmitProperties<PersonaWrite, "toolIds">;
 }
 
 model UpdatePersonaWrite {
   kind: "UpdatePersona";
   personaId: EntityId;
-  persona: PersonaChange;
+  persona: OmitProperties<PersonaChange, "toolIds">;
 }
 
 model DeletePersonaWrite {
@@ -2450,6 +2453,13 @@ model UnplaceableNoConnectors {
   usage: ReportedHostUsage;
 }
 
+model UnplaceableNoTools {
+  kind: "Unplaceable";
+  host: HostRecord;
+  reason: "NoTools";
+  usage: ReportedHostUsage;
+}
+
 @doc("""
   The host is under pressure, as HostDiskFree defines it. A send refusal answers PoolExhausted, and
   a send to a session whose box is warm on the host is refused before its turn exists. A start that
@@ -2474,6 +2484,7 @@ union Unplaceable {
   NoMemory: UnplaceableNoMemory,
   NoDisk: UnplaceableNoDisk,
   NoConnectors: UnplaceableNoConnectors,
+  NoTools: UnplaceableNoTools,
   UnderPressure: UnplaceableUnderPressure,
 }
 
@@ -2613,7 +2624,7 @@ model SessionStartedOk {
 }
 
 model StartSessionResult {
-  started: SessionStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit;
+  started: SessionStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | TurnCredentialRefused;
 }
 
 model SessionFromIssueStartedOk {
@@ -2622,7 +2633,7 @@ model SessionFromIssueStartedOk {
 }
 
 model StartSessionFromIssueResult {
-  started: SessionFromIssueStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit;
+  started: SessionFromIssueStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | TurnCredentialRefused;
 }
 
 model TurnSentOk {
@@ -2689,10 +2700,16 @@ model ExpiredCredentialRefusal {
   expiresAt: ShortText;
 }
 
+model ToolVariableMissingCredentialRefusal {
+  kind: "ToolVariableMissing";
+  toolName: ToolName;
+  variableName: SecretName;
+}
+
 model TurnCredentialRefused {
   kind: "CredentialRefused";
   personaId: EntityId;
-  refusal: NoCredentialRefusal | NoModelCredentialRefusal | UnsupportedCredentialRefusal | ModelUnsupportedCredentialRefusal | ExpiredCredentialRefusal;
+  refusal: NoCredentialRefusal | NoModelCredentialRefusal | UnsupportedCredentialRefusal | ModelUnsupportedCredentialRefusal | ExpiredCredentialRefusal | ToolVariableMissingCredentialRefusal;
 }
 
 model SendTurnResult {

@@ -27,6 +27,7 @@ for (const [qualified, schema] of Object.entries(openapi.components.schemas)) {
   const members = numeric.get(qualified.slice(qualified.lastIndexOf(".") + 1));
   if (members === undefined) continue;
   schema.type = "integer";
+  schema.enum = members.map(([, value]) => value);
   schema["x-enum-varnames"] = members.map(([name]) => name);
 }
 writeFileSync(openapiFile, JSON.stringify(openapi, null, 2));

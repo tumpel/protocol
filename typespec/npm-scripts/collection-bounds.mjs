@@ -97,7 +97,11 @@ const bound = (expression, schema) => {
 const valueSchema = (schema) => {
   const shape = resolved(schema);
   if (Object.keys(shape).filter((key) => key !== "description").length === 0) return "z.unknown()";
-  if (shape.type === "string" && shape.maxLength !== undefined) return `z.string().max(${shape.maxLength})`;
+  if (shape.type === "string" && shape.maxLength !== undefined) {
+    const min = shape.minLength === undefined ? "" : `.min(${shape.minLength})`;
+    const pattern = shape.pattern === undefined ? "" : `.regex(new RegExp(${JSON.stringify(shape.pattern)}))`;
+    return `z.string()${min}.max(${shape.maxLength})${pattern}`;
+  }
   throw new Error(`collection-bounds: no zod value schema for ${JSON.stringify(schema)}`);
 };
 
@@ -114,7 +118,12 @@ const marked = blocks.map((block) => {
   if (schema.type === "array" && schema.items?.$ref !== undefined) {
     const item = schema.items.$ref.slice(schema.items.$ref.lastIndexOf("/") + 1);
     const itemName = item.slice(item.lastIndexOf(".") + 1);
-    return `const ${name}Schema = ${bound(`z.array(z.lazy(() => ${itemName}Schema))`, schema)};${rest}`;
+    const itemShape = resolved(schema.items);
+    const element =
+      itemShape.type === "string" && itemShape.enum === undefined
+        ? valueSchema(itemShape)
+        : `z.lazy(() => ${itemName}Schema)`;
+    return `const ${name}Schema = ${bound(`z.array(${element})`, schema)};${rest}`;
   }
   if (schema.type === "object" && schema.properties === undefined && schema.maxProperties !== undefined) {
     return `const ${name}Schema = z.record(${KEY}, ${valueSchema(schema.additionalProperties ?? {})})${entriesCheck(schema.maxProperties)};${rest}`;
