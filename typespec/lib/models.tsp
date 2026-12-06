@@ -73,7 +73,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 45;
+const ChannelProtocolVersion = 46;
 
 @doc("""
   DigestsPerPart is the most chunks one SnapshotChunks, SnapshotPacks or RestoreChunks part names,

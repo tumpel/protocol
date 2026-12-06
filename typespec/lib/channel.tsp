@@ -579,7 +579,9 @@ model TurnCancel {
   SnapshotManifest, sends their placements in SnapshotPacks parts, uploads the packs each
   SnapshotPackUploads names, then PUTs the root to `uploadUrl`, a presigned PUT of `storageKey`
   alone, and answers SnapshotDone. Every URL expires at `uploadExpiresAt`, the snapshot deadline,
-  after which the control plane records the snapshot failed NotAnswered.
+  after which the control plane records the snapshot failed NotAnswered. When object storage answers
+  a pack or root PUT 401 or 403 before then, the host may renew the URLs of that part once with
+  SnapshotUploadsRenew.
   """)
 model SnapshotRequest {
   type: "SnapshotRequest";
@@ -720,14 +722,31 @@ model SnapshotPacks {
   The answer to SnapshotPacks part `part`: a presigned PUT for each pack of that part the tenant
   holds no object for, valid until `uploadExpiresAt`. Each URL signs the pack's SHA-256 as the
   x-amz-checksum-sha256 header, so the host sends that header and object storage refuses bytes that
-  do not hash to the key. A pack left out is stored already.
+  do not hash to the key. A pack left out is stored already. `rootUploadUrl` is a fresh presigned
+  PUT of `storageKey`, set only on an answer to SnapshotUploadsRenew.
   """)
 model SnapshotPackUploads {
   type: "SnapshotPackUploads";
   snapshotId: EntityId;
   @minValue(1) part: int32;
   @maxItems(DigestsPerPart) uploads: PackUrl[];
+  rootUploadUrl?: HttpUrl;
   uploadExpiresAt: offsetDateTime;
+}
+
+@doc("""
+  Asks again for the upload URLs of SnapshotPacks part `part` after object storage answered one of
+  them 401 or 403. `packs` names the packs of that part the SnapshotPackUploads answer gave a URL
+  for. The control plane answers SnapshotPackUploads for the same part, with a fresh URL for each
+  named pack and `rootUploadUrl`, all valid until the same `uploadExpiresAt` as before. It answers
+  FrameRefused once the upload window has closed, or for a pack the part did not list. A control
+  plane that speaks no such frame answers FrameRefused, and the host fails the snapshot as before.
+  """)
+model SnapshotUploadsRenew {
+  type: "SnapshotUploadsRenew";
+  snapshotId: EntityId;
+  @minValue(1) part: int32;
+  @maxItems(DigestsPerPart) packs: Pack[];
 }
 
 @doc("""
@@ -992,6 +1011,7 @@ union HostMessage {
   SnapshotChunkCheck: SnapshotChunkCheck,
   SnapshotIndexAsk: SnapshotIndexAsk,
   SnapshotPacks: SnapshotPacks,
+  SnapshotUploadsRenew: SnapshotUploadsRenew,
   RestoreChunks: RestoreChunks,
   SnapshotDone: SnapshotDone,
   SnapshotFailed: SnapshotFailed,
