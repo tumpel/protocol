@@ -106,7 +106,7 @@ const DigestsPerCheck = 100;
 scalar GuestProtocol extends int32;
 
 const GuestProtocolOldest = 9;
-const GuestProtocolVersion = 14;
+const GuestProtocolVersion = 15;
 
 @doc("""
   The contract between the base image's stub init and the guest drive's init: the base writes it to

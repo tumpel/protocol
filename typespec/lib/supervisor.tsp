@@ -525,6 +525,9 @@ model GuestTurnEnd {
     refused window at 100 percent. Its dimensions are window (QuotaWindow) and resetsAt
     (when that window resets, as an ISO 8601 time with an explicit offset). Empty when the harness
     reported no usage or quota readings. A guest older than guest protocol 11 sends no metrics.
+
+    A codex.quota.used point reports the Codex plan window's last reading with the same unit (%),
+    kind (Turn) and dimensions (window and resetsAt) as claude.quota.used.
     """)
   @maxItems(1000) metrics?: GuestMetric[];
 
@@ -536,6 +539,9 @@ model GuestTurnEnd {
     """)
   @minLength(1)
   warning?: Detail;
+
+  @doc("When the limiting plan window resets after the harness reports a plan usage limit. A guest older than guest protocol 15 leaves it out.")
+  planLimitResetsAt?: offsetDateTime;
 }
 
 @doc("""
