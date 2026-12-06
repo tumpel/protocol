@@ -21,7 +21,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 46;
+const TenantApiVersion = 47;
 
 namespace TenantApi {
 
@@ -96,8 +96,8 @@ model UpdatePersonaInput {
   now: int64;
 }
 
-@doc("What a persona patch writes: each field it names replaces the stored one, and every field it leaves out, and every file, stays as it is.")
-model PersonaPatchChange is OptionalProperties<OmitProperties<PersonaChange, "files">>;
+@doc("What a persona patch writes: each field it names replaces the stored one, files as the persona's whole file set, and every field it leaves out stays as it is.")
+model PersonaPatchChange is OptionalProperties<PersonaChange>;
 
 @doc("A persona patch, which the tenant Durable Object reads, merges and writes in one transaction, so a concurrent write never loses a field neither names.")
 model PatchPersonaInput {

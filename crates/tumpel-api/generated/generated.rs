@@ -36217,7 +36217,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///What a persona patch writes: each field it names replaces the stored one, and every field it leaves out, and every file, stays as it is.
+    ///What a persona patch writes: each field it names replaces the stored one, files as the persona's whole file set, and every field it leaves out stays as it is.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
     pub struct TenantApiPersonaPatchChange {
         #[serde(rename = "boxDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
@@ -36228,6 +36228,8 @@ pub mod types {
         pub box_retention: ::std::option::Option<BoxRetention>,
         #[serde(rename = "connectorIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub connector_ids: ::std::vec::Vec<EntityId>,
+        #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub files: ::std::vec::Vec<TenantApiStoredFile>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub name: ::std::option::Option<DisplayName>,
         #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
@@ -53668,6 +53670,7 @@ pub mod types {
         box_memory_mib,
         box_retention,
         connector_ids,
+        files,
         name,
         secret_set_id,
         tumpel_mcp
@@ -62578,5 +62581,5 @@ impl types::PersonaFileLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 46;
+    pub const VERSION: u16 = 47;
 }
