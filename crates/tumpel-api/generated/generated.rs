@@ -334,6 +334,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<DisplayName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -9443,6 +9446,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<DisplayName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -14075,6 +14081,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<DisplayName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -21541,6 +21550,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<DisplayName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -22350,6 +22362,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<DisplayName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -24245,6 +24260,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<DisplayName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -24520,6 +24538,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<DisplayName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -24613,6 +24634,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<DisplayName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -47204,6 +47228,9 @@ pub mod types {
         #[serde(rename = "lastTurnState")]
         pub last_turn_state: TurnState,
         pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<DisplayName>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -49923,6 +49950,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,
@@ -50820,6 +50848,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,
@@ -51171,6 +51200,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,
@@ -51955,6 +51985,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,
@@ -52056,6 +52087,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,
@@ -52259,6 +52291,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,
@@ -52314,6 +52347,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,
@@ -52341,6 +52375,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,
@@ -54881,6 +54916,7 @@ pub mod types {
         last_turn_image,
         last_turn_state,
         model,
+        name,
         origin,
         persona_id,
         prebuild_layer,

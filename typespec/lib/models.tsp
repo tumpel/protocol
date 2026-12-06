@@ -970,6 +970,11 @@ model EnrolmentToken {
 @doc("The fields every session carries, whatever its state.")
 model SessionBase {
   @key @visibility(Lifecycle.Read) sessionId: EntityId;
+
+  @doc("The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.")
+  @visibility(Lifecycle.Read)
+  name?: DisplayName;
+
   @visibility(Lifecycle.Read) tenantId: EntityId;
   @visibility(Lifecycle.Read) principalId: EntityId;
   @visibility(Lifecycle.Read) hostId: EntityId;

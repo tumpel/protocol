@@ -248,6 +248,15 @@
           ],
           "readOnly": true
         },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/DisplayName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
         "tenantId": {
           "allOf": [
             {
@@ -2974,6 +2983,15 @@
           ],
           "readOnly": true
         },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/DisplayName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
         "tenantId": {
           "allOf": [
             {
@@ -3680,6 +3698,15 @@
               "$ref": "#/components/schemas/EntityId"
             }
           ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/DisplayName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
           "readOnly": true
         },
         "tenantId": {
@@ -5254,6 +5281,15 @@
           ],
           "readOnly": true
         },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/DisplayName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
         "tenantId": {
           "allOf": [
             {
@@ -6447,6 +6483,15 @@
           ],
           "readOnly": true
         },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/DisplayName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
         "tenantId": {
           "allOf": [
             {
@@ -6923,6 +6968,15 @@
           ],
           "readOnly": true
         },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/DisplayName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
         "tenantId": {
           "allOf": [
             {
@@ -7122,6 +7176,15 @@
               "$ref": "#/components/schemas/EntityId"
             }
           ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/DisplayName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
           "readOnly": true
         },
         "tenantId": {
@@ -20959,6 +21022,15 @@
               "$ref": "#/components/schemas/EntityId"
             }
           ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/DisplayName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
           "readOnly": true
         },
         "tenantId": {
