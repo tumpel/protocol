@@ -6188,6 +6188,12 @@
           },
           "maxItems": 16,
           "description": "The session's tags, each once; none when left out."
+        },
+        "spineItem": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^https://[A-Za-z0-9.:\\[\\]-]+([/?#][!-~]*)?$",
+          "description": "The HTTPS URI of the tracker item this session works on. The guest sets RECALL_SPINE_ITEM to this value in the harness environment for each turn."
         }
       },
       "description": "The fields every session carries, whatever its state."

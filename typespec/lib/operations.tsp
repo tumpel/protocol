@@ -519,6 +519,11 @@ model SessionStart is Create<SessionBase> {
   @doc("The session's tags, each once; none when left out.")
   @maxItems(16)
   tags?: SessionTag[];
+
+  @doc("The HTTPS URI of the tracker item this session works on. The guest sets RECALL_SPINE_ITEM to this value in the harness environment for each turn.")
+  @pattern("^https://[A-Za-z0-9.:\\[\\]-]+([/?#][!-~]*)?$")
+  @maxLength(2048)
+  spineItem?: string;
 }
 
 @doc("A start from an open GitHub issue: the control plane reads the issue and writes the first prompt, which asks for the branch ticket/<issueNumber>-<slug of the title> and a draft pull request that closes the issue.")
