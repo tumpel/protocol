@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ControlFrameSchema, HostFrameSchema } from "../build/schemas/schemas.ts";
+import { ControlEnvelopeSchema, ControlFrameSchema, HostFrameSchema } from "../build/schemas/schemas.ts";
 import { channelWindowPaths, raiseOldest, raiseVersion } from "../typespec/npm-scripts/channel-window.mjs";
 import { baselineLockTexts, LOCK_DIR_PATH } from "../typespec/npm-scripts/channel-wire-baseline.mjs";
 import {
@@ -438,4 +438,30 @@ test("an upload renewal names part 1 or later and at most 500 packs", () => {
   assert.equal(HostFrameSchema.safeParse(tooMany).success, false);
   const partZero = { ...frame, message: { ...frame.message, part: 0 } };
   assert.equal(HostFrameSchema.safeParse(partZero).success, false);
+});
+
+test("a welcome decodes without holds on channel 46 and with an empty or filled list on 47", () => {
+  const older = { type: "Welcome", hostId: "hst_01", protocolVersion: 46 };
+  const welcome = { type: "Welcome", hostId: "hst_01", protocolVersion: 47 };
+  const warm = {
+    sessionId: "ses_01",
+    boxId: "box_01",
+    boxRetention: "Auto",
+    idleSeconds: 900,
+    snapshotCurrent: false,
+  };
+  const running = {
+    sessionId: "ses_02",
+    boxId: "box_02",
+    boxRetention: "Warm",
+    idleSeconds: 900,
+    snapshotCurrent: true,
+    turn: { turnId: "trn_02", deadline: "2026-12-05T12:00:00Z", cancelPending: true },
+  };
+  assert.deepEqual(ControlEnvelopeSchema.parse(older), older);
+  assert.deepEqual(ControlEnvelopeSchema.parse({ ...welcome, holds: [] }), { ...welcome, holds: [] });
+  assert.deepEqual(ControlEnvelopeSchema.parse({ ...welcome, holds: [warm, running] }), {
+    ...welcome,
+    holds: [warm, running],
+  });
 });

@@ -824,7 +824,14 @@ pub mod types {
             value.parse()
         }
     }
-    ///The host runs no box of the session any more and returned its TAP device to the pool. It answers BoxTeardown or BoxDiscard, or comes unsolicited after the host tore down an Auto box idle for the offer's idleSeconds.
+    ///The host runs no box of the session any more and returned its TAP device to the pool. It answers
+    ///BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for the
+    ///offer's idleSeconds, and from channel 47 for any box the host stopped or does not run, such as a
+    ///Welcome hold whose box it does not run or a box it could not adopt. An unsolicited BoxGone is
+    ///valid. It acts only on the session's current box: when the sending host runs the session's box and
+    ///`boxId` is that box, the control plane releases the box and fails its Running turn with a reason.
+    ///Otherwise, such as a report resent after the session moved to a replacement box, the control
+    ///plane acks it and changes nothing, so the replacement box and its turn carry on.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBoxGone {
         #[serde(rename = "boxId")]
@@ -869,6 +876,39 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///A box the control plane holds a host runs, as Welcome names it.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ChannelBoxHold {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What the box does after each turn, from the offer that booted it, as BoxRetention defines.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        ///The offer's idleSeconds; an adopted Auto box restarts its idle time from it.
+        #[serde(rename = "idleSeconds")]
+        pub idle_seconds: ::std::num::NonZeroU32,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Whether the session's latest stored snapshot holds its last completed turn. False means the box
+        ///holds a completed turn no snapshot holds, so BoxTeardown would fail BoxDirty.
+        #[serde(rename = "snapshotCurrent")]
+        pub snapshot_current: bool,
+        ///The turn the box runs, left out when the box is paused.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub turn: ::std::option::Option<ChannelBoxHoldTurn>,
+    }
+    ///The running turn of a BoxHold.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ChannelBoxHoldTurn {
+        ///Whether the control plane sent a TurnCancel for the turn that the host has not answered with
+        ///TurnFailed; the control plane sends it again after Welcome.
+        #[serde(rename = "cancelPending")]
+        pub cancel_pending: bool,
+        ///When the turn's budget ends; a host that adopts the turn fails it TurnTimedOut then.
+        pub deadline: ::chrono::DateTime<::chrono::FixedOffset>,
+        #[serde(rename = "turnId")]
+        pub turn_id: EntityId,
     }
     ///Asks the host to tear down the box of a session once a snapshot holds its last completed turn:
     ///when a person stops or archives the session, after each turn of an Off session, and when placement
@@ -2564,8 +2604,10 @@ pub mod types {
     ///channel protocol version the host speaks, and `protocolVersion` its newest; a host that leaves
     ///it out speaks only `protocolVersion`. `guestProtocol` is the guest protocol range the host
     ///accepts from a box. The control plane records both ranges and shows them on the host.
-    ///`heldTurnIds` names the turns the host holds as it connects, as Heartbeat does; the control plane
-    ///fails each Running turn on the host that it does not name with HostDropped.
+    ///`heldTurnIds` names the turns the host holds as it connects, as Heartbeat does. Below channel 47
+    ///the control plane fails each Running turn on the host that it does not name with HostDropped. From
+    ///channel 47 it fails none at Hello: the first Heartbeat after Welcome runs that check, so a
+    ///supervisor that adopts its boxes after Welcome names the turns it took over.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelHello {
         #[serde(rename = "boxCapacity")]
@@ -2848,8 +2890,11 @@ pub mod types {
     ///`heldSessionIds` names every session the host holds a box for, whether the box runs a turn, waits
     ///warm or still boots, and is empty when it holds none. The host sends every frame queued before it
     ///read the list ahead of the Heartbeat, so the first Heartbeat after Welcome follows the resent
-    ///frames. On that Heartbeat the control plane fails each Running turn on the host whose session the
-    ///list does not name with BoxLost.
+    ///frames, and from channel 47 the host's adoption of the boxes Welcome's holds name. On that
+    ///Heartbeat the control plane fails each Running turn on the host whose session the list does not
+    ///name with BoxLost. From channel 47 it is also the first HostDropped check of the connection, which
+    ///Hello runs below channel 47. A Running turn that both `heldSessionIds` and `heldTurnIds` leave out
+    ///fails once, with BoxLost; HostDropped is for a turn whose session the list names.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelHostHeartbeat {
         ///The highest control plane `seq` the host has received with no gap before it, as a frame's
@@ -3150,8 +3195,9 @@ pub mod types {
     ///SnapshotChunkCheckHeld, SnapshotIndexAsk and SnapshotIndexUpload, versions 39 and 40 lack the
     ///harness Gemini, versions 39 to 41 lack SnapshotNotStored, versions 39 to 42 lack the turn
     ///failure reason HostOutOfMemory, versions 39 to 43 lack diskAvailableMib and diskFloorMib on
-    ///Hello and Heartbeat, and versions 39 to 44 lack boxMemoryMib and boxDiskMib on
-    ///ClaudeSetupBoxOffer.
+    ///Hello and Heartbeat, versions 39 to 44 lack boxMemoryMib and boxDiskMib on
+    ///ClaudeSetupBoxOffer, and versions 39 to 46 lack Welcome's holds and run the HostDropped check at
+    ///Hello instead of the first Heartbeat after Welcome.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ChannelProtocol(pub i32);
@@ -5372,6 +5418,16 @@ pub mod types {
     ///again.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelWelcome {
+        ///Every box the control plane holds the host runs, as it stands when the control plane sends
+        ///Welcome. The control plane sends it on channel 47 and later, as an empty list when it holds no
+        ///box on the host, and leaves it out below. Left out and null both mean the Welcome carries no
+        ///holds, which is not an empty list: only a Welcome that carries holds lets the host stop a box,
+        ///and on a Welcome without them the host stops none. It predates the frames the host resends after
+        ///Welcome, so a turn whose TurnComplete or TurnFailed the host has not had acked still shows as
+        ///running. A host that reads it adopts each box it runs that a hold names, stops each box no hold
+        ///names, and answers a hold whose box it does not run with an unsolicited BoxGone.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub holds: ::std::option::Option<::std::vec::Vec<ChannelBoxHold>>,
         #[serde(rename = "hostId")]
         pub host_id: EntityId,
         #[serde(rename = "protocolVersion")]
@@ -49939,6 +49995,16 @@ pub mod types {
     unrecognised_union!(ChannelBoxDiscardType, [], [BoxDiscard]);
     fields_contain_unrecognised!(ChannelBoxGone, box_id, session_id, type_);
     unrecognised_union!(ChannelBoxGoneType, [], [BoxGone]);
+    fields_contain_unrecognised!(
+        ChannelBoxHold,
+        box_id,
+        box_retention,
+        idle_seconds,
+        session_id,
+        snapshot_current,
+        turn
+    );
+    fields_contain_unrecognised!(ChannelBoxHoldTurn, cancel_pending, deadline, turn_id);
     fields_contain_unrecognised!(ChannelBoxTeardown, box_id, session_id, type_);
     fields_contain_unrecognised!(
         ChannelBoxTeardownFailed,
@@ -50368,7 +50434,7 @@ pub mod types {
     unrecognised_union!(ChannelTurnRepositoryReadyType, [], [TurnRepositoryReady]);
     fields_contain_unrecognised!(ChannelTurnWithdrawn, turn_id, type_);
     unrecognised_union!(ChannelTurnWithdrawnType, [], [TurnWithdrawn]);
-    fields_contain_unrecognised!(ChannelWelcome, host_id, protocol_version, type_);
+    fields_contain_unrecognised!(ChannelWelcome, holds, host_id, protocol_version, type_);
     unrecognised_union!(ChannelWelcomeType, [], [Welcome]);
     fields_contain_unrecognised!(ChunkExchange, 0);
     fields_contain_unrecognised!(
@@ -62311,7 +62377,7 @@ impl types::ChannelCloseCode {
 }
 impl types::ChannelProtocol {
     pub const OLDEST: u16 = 39;
-    pub const VERSION: u16 = 46;
+    pub const VERSION: u16 = 47;
 }
 impl types::ChunkExchange {
     pub const DIGESTS_PER_PART: u16 = 500;

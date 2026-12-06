@@ -570,7 +570,7 @@
           "$ref": "#/components/schemas/EntityId"
         }
       },
-      "description": "The host runs no box of the session any more and returned its TAP device to the pool. It answers BoxTeardown or BoxDiscard, or comes unsolicited after the host tore down an Auto box idle for the offer's idleSeconds."
+      "description": "The host runs no box of the session any more and returned its TAP device to the pool. It answers\nBoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for the\noffer's idleSeconds, and from channel 47 for any box the host stopped or does not run, such as a\nWelcome hold whose box it does not run or a box it could not adopt. An unsolicited BoxGone is\nvalid. It acts only on the session's current box: when the sending host runs the session's box and\n`boxId` is that box, the control plane releases the box and fails its Running turn with a reason.\nOtherwise, such as a report resent after the session moved to a replacement box, the control\nplane acks it and changes nothing, so the replacement box and its turn carry on."
     },
     "Channel.BoxTeardownFailed": {
       "type": "object",
