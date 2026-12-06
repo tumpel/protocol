@@ -278,13 +278,13 @@ model SignUp is Create<Tenant> {}
 model Whoami {
   tenant: Tenant;
   principal: Principal;
-  caller: RequestCaller;
 }
 
 @doc("The tenant and principal the caller acts as, whether the caller is a person or a turn, and the origin of the API that answered.")
 model WhoamiWithEndpoint {
   ...Whoami;
   endpoint: HttpUrl;
+  caller: RequestCaller;
 }
 
 @doc("The OAuth error codes of RFC 6749, RFC 7591, RFC 8628 and RFC 8707 the control plane answers with.")
@@ -740,7 +740,7 @@ model PersonaCreate is Create<Persona> {
 
 @doc("Replaces the persona's name, connectors, box memory, box retention, Tumpel MCP and whole file set: a file the update leaves out is deleted, a box memory it leaves out goes back to BoxMemoryLimit.DefaultMib, a box retention it leaves out goes back to Auto, and a tumpelMcp it leaves out goes back to false. The harness is fixed at create.")
 model PersonaUpdate is Update<Persona> {
-  @doc("The singleton secret set for a legacy write. When the write sends both fields, secretSetId must appear in secretSetIds. A write with only secretSetId for a persona listing several sets is refused Conflict. Leave out both set fields to keep the list.")
+  @doc("The singleton secret set for a legacy write. When the write sends both fields, secretSetId must appear in secretSetIds. A write with only secretSetId for a persona listing several sets returns Conflict (409), lists the sets and asks for secretSetIds. Leave out both set fields to keep the list.")
   secretSetId?: EntityId;
 
   @doc("Replaces the persona's whole list of secret sets.")
@@ -754,7 +754,7 @@ model PersonaUpdate is Update<Persona> {
   tumpelMcp?: boolean;
 }
 
-@doc("Changes the persona fields it names and keeps every other field and file. A patch with secretSetIds replaces the list. A patch with only secretSetId for a persona listing several sets is refused Conflict. The harness is fixed at create, and files change through a file patch.")
+@doc("Changes the persona fields it names and keeps every other field and file. A patch with secretSetIds replaces the list. A patch with only secretSetId for a persona listing several sets returns Conflict (409), lists the sets and asks for secretSetIds. The harness is fixed at create, and files change through a file patch.")
 model PersonaPatch is OptionalProperties<Update<Persona>> {
   @doc("The singleton secret set for a legacy write. When the patch sends both fields, secretSetId must appear in secretSetIds.")
   secretSetId?: EntityId;
@@ -1138,10 +1138,11 @@ namespace V1 {
       Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Auto box that waits idle frees its slot for placement. When no host has a free slot, the start evicts the least recently used Auto box on one host until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable.
 
       The session runs its persona's harness at the pinned version with the persona's files and the
-      union of its secret sets. A turn may start any persona in its tenant. Refused before a turn
-      exists if the union exceeds PersonaSecretLimit.UnionMembers, or with Conflict (409) if a
-      member name or credential provider repeats. The overlap detail names the member and both
-      sets. If the overlap appears by the time of the offer, the turn fails CredentialRefused.
+      union of its secret sets. A turn may start any persona in its tenant. The start returns
+      Conflict (409) before a turn exists if a member name or credential provider repeats or the
+      union exceeds PersonaSecretLimit.UnionMembers. The overlap detail names the member, or the
+      provider and both members, and both sets by name. The limit detail names the count, the limit
+      and the persona's sets. If either check fails at the offer, the turn fails CredentialRefused.
       Answers before the harness writes anything. A covered refusal appends StartRefused.
       """)
     @post
@@ -1153,7 +1154,9 @@ namespace V1 {
       issue and the branch the prompt asks for. Reads the issue with the token a turn on the
       repository gets, using GITHUB_TOKEN from the persona's union if no GitHub App installation
       covers the repository; refused IssueNotFound when the issue is missing, IssueNotOpen when it is closed or
-      a pull request, and RepositoryUnreadable when no token reads it.
+      a pull request, and RepositoryUnreadable when no token reads it. Returns Conflict (409) on
+      secret set overlap or when the union exceeds PersonaSecretLimit.UnionMembers, with the same
+      details as a prompt start.
       """)
     @route("/from-issue")
     @post
@@ -1226,9 +1229,10 @@ namespace V1 {
     @doc("""
       Sends a session its next prompt; answers before any output. A turn sent while another turn of the session is in flight waits Offered, and waiting turns start in send order, each when the turn before it ends, with its time budget counted from its start. When the session's host is offline, the turn boots on another online host of the tenant if the snapshots hold the last completed turn, and is refused HostOffline, naming the turns they miss, if not. A covered refusal appends StartRefused.
 
-      Checks the union of the persona's secret sets as session start does. An overlap is refused
-      Conflict (409) before a turn exists, with a detail that names the member and both sets. If
-      the overlap appears by the time of the offer, the turn fails CredentialRefused.
+      Checks the union of the persona's secret sets as session start does. Returns Conflict (409)
+      before a turn exists on secret set overlap or when the union exceeds
+      PersonaSecretLimit.UnionMembers, with the same details as a session start. If either check
+      fails at the offer, the turn fails CredentialRefused.
       """)
     @route("/sessions/{sessionId}/turns")
     @post
@@ -1362,10 +1366,12 @@ namespace V1 {
   interface Personas {
     @doc("""
       Creates a persona with its harness, its secret sets and its files, each inline or stored by
-      digest. A person may attach any set in the tenant. A turn may attach only sets its session
-      owns. Refused before the write if the union exceeds PersonaSecretLimit.UnionMembers, or with
-      Conflict (409) if a member name or credential provider repeats. The overlap detail names
-      the member and both sets.
+      digest. A person may attach any set in the tenant. A turn that tries to attach a set its
+      session does not own receives Forbidden (403). The detail names the set and the session
+      that owns it, or says a person owns it. Returns Conflict (409) if a member name or credential
+      provider repeats or the union exceeds PersonaSecretLimit.UnionMembers. The overlap detail
+      names the member, or the provider and both members, and both sets by name. The limit detail
+      names the count, the limit and the persona's sets.
       """)
     @post
     create(@body body: PersonaCreate): Persona | ProblemResponse;
@@ -1384,12 +1390,24 @@ namespace V1 {
     @get
     get(...PersonaPath): Persona | ProblemResponse;
 
-    @doc("Replaces a persona's name, connectors and whole file set. Leave out both set fields to keep the list. Set changes follow the same ownership and union checks as create. Sessions already started keep the connectors they copied.")
+    @doc("""
+      Replaces a persona's name, connectors and whole file set. Leave out both set fields to keep
+      the list. Set attachments can return Forbidden (403) under the same ownership rule as create.
+      Returns Conflict (409) on secret set overlap, a union over PersonaSecretLimit.UnionMembers, or
+      an update with only secretSetId for a persona listing several sets. The legacy refusal lists
+      those sets and asks for secretSetIds. Sessions already started keep the connectors they copied.
+      """)
     @route("/{personaId}")
     @put
     update(...PersonaPath, @body body: PersonaUpdate): Persona | ProblemResponse;
 
-    @doc("Changes the persona fields the patch names and keeps every other field and file. A supplied list of secret sets replaces the whole list and follows the same ownership and union checks as create.")
+    @doc("""
+      Changes the persona fields the patch names and keeps every other field and file. A supplied list
+      of secret sets replaces the whole list. Set attachments can return Forbidden (403) under the
+      same ownership rule as create. Returns Conflict (409) on secret set overlap, a union over
+      PersonaSecretLimit.UnionMembers, or a patch with only secretSetId for a persona listing several
+      sets. The legacy refusal lists those sets and asks for secretSetIds.
+      """)
     @route("/{personaId}")
     @patch(#{ implicitOptionality: false })
     patch(...PersonaPath, @body body: PersonaPatch): Persona | ProblemResponse;
@@ -1573,8 +1591,10 @@ namespace V1 {
       the commit and is refused HostRevoked for its labels. An empty secretValues keeps the stored values of every kept secret set; any other
       must cover every variable the config names and writes every kept set again. Refused
       InvalidRequest, changing nothing, when the plan stops, secretValues is not empty and leaves out
-      a variable, or it is empty and a set the plan creates or updates needs values. Apply is
-      person-only and refuses a turn with Forbidden. A config that creates, changes or deletes a
+      a variable, or it is empty and a set the plan creates or updates needs values. Returns
+      Conflict (409) on secret set overlap, a union over PersonaSecretLimit.UnionMembers, or a config
+      that uses secretSetName for a persona listing several sets. The detail names the persona.
+      Apply is person-only and refuses a turn with Forbidden (403). A config that creates, changes or deletes a
       trigger is refused OwnerRequired for a Member; each trigger it writes runs as the caller.
       """)
     @route("/apply")
@@ -1594,6 +1614,7 @@ namespace V1 {
     revoke(...OAuthGrantPath): NoContentResponse | ProblemResponse;
   }
 
+  @doc("A write to a secret set checks the set itself. Persona writes, starts, sends and offers check the union of the persona's sets.")
   @route("/secret-sets")
   interface SecretSets {
     @doc("Creates a secret set of variables and provider credentials with their values. If a turn creates the set, its session owns the set. The response carries member names and kinds, never values.")

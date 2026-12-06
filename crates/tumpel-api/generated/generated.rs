@@ -18810,7 +18810,7 @@ pub mod types {
             Self(value)
         }
     }
-    ///Changes the persona fields it names and keeps every other field and file. A patch with secretSetIds replaces the list. A patch with only secretSetId for a persona listing several sets is refused Conflict. The harness is fixed at create, and files change through a file patch.
+    ///Changes the persona fields it names and keeps every other field and file. A patch with secretSetIds replaces the list. A patch with only secretSetId for a persona listing several sets returns Conflict (409), lists the sets and asks for secretSetIds. The harness is fixed at create, and files change through a file patch.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
     pub struct PersonaPatch {
         ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
@@ -18896,7 +18896,7 @@ pub mod types {
         pub connector_ids: ::std::vec::Vec<EntityId>,
         pub files: ::std::vec::Vec<PersonaFileWrite>,
         pub name: DisplayName,
-        ///The singleton secret set for a legacy write. When the write sends both fields, secretSetId must appear in secretSetIds. A write with only secretSetId for a persona listing several sets is refused Conflict. Leave out both set fields to keep the list.
+        ///The singleton secret set for a legacy write. When the write sends both fields, secretSetId must appear in secretSetIds. A write with only secretSetId for a persona listing several sets returns Conflict (409), lists the sets and asks for secretSetIds. Leave out both set fields to keep the list.
         #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
         pub secret_set_id: ::std::option::Option<EntityId>,
         ///Replaces the persona's whole list of secret sets.
@@ -28198,7 +28198,6 @@ pub mod types {
     ///`TenantApiApplyConfigInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiApplyConfigInput {
-        pub caller: RequestCaller,
         pub now: i64,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
@@ -28261,6 +28260,7 @@ pub mod types {
         Applied(TenantApiConfigApplied),
         Conflict(TenantApiConfigConflict),
         ResourceDeleted(TenantApiConfigResourceDeleted),
+        PersonaRefused(TenantApiConfigPersonaRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiConfigApplied> for TenantApiApplyConfigResultApplied {
@@ -28276,6 +28276,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiConfigResourceDeleted> for TenantApiApplyConfigResultApplied {
         fn from(value: TenantApiConfigResourceDeleted) -> Self {
             Self::ResourceDeleted(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiConfigPersonaRefused> for TenantApiApplyConfigResultApplied {
+        fn from(value: TenantApiConfigPersonaRefused) -> Self {
+            Self::PersonaRefused(value)
         }
     }
     ///`TenantApiArchiveSessionInput`
@@ -29393,6 +29398,93 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TenantApiConfigConflictKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///A persona refused the config apply. The caller answers Conflict (409) with the detail, which names the persona.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiConfigPersonaRefused {
+        pub detail: Detail,
+        pub kind: TenantApiConfigPersonaRefusedKind,
+        pub reason: TenantApiConfigPersonaRefusedReason,
+    }
+    ///`TenantApiConfigPersonaRefusedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiConfigPersonaRefusedKind {
+        PersonaRefused,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiConfigPersonaRefusedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::PersonaRefused => f.write_str("PersonaRefused"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiConfigPersonaRefusedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "PersonaRefused" => Ok(Self::PersonaRefused),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiConfigPersonaRefusedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiConfigPersonaRefusedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiConfigPersonaRefusedReason`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct TenantApiConfigPersonaRefusedReason {
+        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
+        pub subtype_0: ::std::option::Option<TenantApiSecretSetUnionRefusal>,
+        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
+        pub subtype_1: ::std::option::Option<TenantApiConfigPersonaRefusedReasonSubtype1>,
+    }
+    ///`TenantApiConfigPersonaRefusedReasonSubtype1`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiConfigPersonaRefusedReasonSubtype1 {
+        SecretSetIdsRequired,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiConfigPersonaRefusedReasonSubtype1 {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SecretSetIdsRequired => f.write_str("SecretSetIdsRequired"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiConfigPersonaRefusedReasonSubtype1 {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SecretSetIdsRequired" => Ok(Self::SecretSetIdsRequired),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiConfigPersonaRefusedReasonSubtype1 {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiConfigPersonaRefusedReasonSubtype1 {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -30917,6 +31009,7 @@ pub mod types {
     pub enum TenantApiCreatePersonaResultWritten {
         PersonaWritten(TenantApiPersonaWritten),
         WriteConflict(TenantApiWriteConflict),
+        PersonaWriteRefused(TenantApiPersonaWriteRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiPersonaWritten> for TenantApiCreatePersonaResultWritten {
@@ -30927,6 +31020,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiWriteConflict> for TenantApiCreatePersonaResultWritten {
         fn from(value: TenantApiWriteConflict) -> Self {
             Self::WriteConflict(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPersonaWriteRefused> for TenantApiCreatePersonaResultWritten {
+        fn from(value: TenantApiPersonaWriteRefused) -> Self {
+            Self::PersonaWriteRefused(value)
         }
     }
     ///`TenantApiCreatePersonaWrite`
@@ -31695,7 +31793,6 @@ pub mod types {
     ///`TenantApiDeletePersonaInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiDeletePersonaInput {
-        pub caller: RequestCaller,
         #[serde(rename = "personaId")]
         pub persona_id: EntityId,
         #[serde(rename = "tenantId")]
@@ -31882,7 +31979,6 @@ pub mod types {
     ///`TenantApiDeleteSecretSetInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiDeleteSecretSetInput {
-        pub caller: RequestCaller,
         #[serde(rename = "secretSetId")]
         pub secret_set_id: EntityId,
     }
@@ -36448,7 +36544,6 @@ pub mod types {
     ///A persona file patch, which the tenant Durable Object commits in one transaction only while the stored files still equal expectedFiles, so it writes no other persona field and never loses a concurrent file change.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiPatchPersonaFilesInput {
-        pub caller: RequestCaller,
         ///The stored files the patch was prepared against.
         #[serde(rename = "expectedFiles")]
         pub expected_files: ::std::vec::Vec<TenantApiStoredFile>,
@@ -36595,6 +36690,7 @@ pub mod types {
     pub enum TenantApiPatchPersonaResultWritten {
         PersonaUpdated(TenantApiPersonaUpdated),
         WriteConflict(TenantApiWriteConflict),
+        PersonaWriteRefused(TenantApiPersonaWriteRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiPersonaUpdated> for TenantApiPatchPersonaResultWritten {
@@ -36607,10 +36703,14 @@ pub mod types {
             Self::WriteConflict(value)
         }
     }
+    impl ::std::convert::From<TenantApiPersonaWriteRefused> for TenantApiPatchPersonaResultWritten {
+        fn from(value: TenantApiPersonaWriteRefused) -> Self {
+            Self::PersonaWriteRefused(value)
+        }
+    }
     ///A secret set patch, which the tenant Durable Object reads, merges and writes in one transaction, so a concurrent write never loses a member neither names.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiPatchSecretSetInput {
-        pub caller: RequestCaller,
         #[serde(rename = "githubUser", deserialize_with = "::std::option::Option::deserialize")]
         pub github_user: ::std::option::Option<TenantApiGitHubUser>,
         pub now: i64,
@@ -37108,6 +37208,63 @@ pub mod types {
         pub secret_set_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tumpelMcp")]
         pub tumpel_mcp: bool,
+    }
+    ///`TenantApiPersonaWriteRefusal`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPersonaWriteRefusal {
+        Forbidden,
+        SecretSetOverlap,
+        UnionMembersOverLimit,
+        SecretSetIdsRequired,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPersonaWriteRefusal {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Forbidden => f.write_str("Forbidden"),
+                Self::SecretSetOverlap => f.write_str("SecretSetOverlap"),
+                Self::UnionMembersOverLimit => f.write_str("UnionMembersOverLimit"),
+                Self::SecretSetIdsRequired => f.write_str("SecretSetIdsRequired"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPersonaWriteRefusal {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Forbidden" => Ok(Self::Forbidden),
+                "SecretSetOverlap" => Ok(Self::SecretSetOverlap),
+                "UnionMembersOverLimit" => Ok(Self::UnionMembersOverLimit),
+                "SecretSetIdsRequired" => Ok(Self::SecretSetIdsRequired),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPersonaWriteRefusal {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPersonaWriteRefusal {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The caller answers Forbidden (403) for a refused set attachment and Conflict (409) for the other
+    ///reasons. Forbidden names the set and the session that owns it, or says a person owns it. An
+    ///overlap names the member, or the provider and both members, and both sets by name. A limit
+    ///refusal names the count, the limit and the persona's sets. SecretSetIdsRequired lists the
+    ///persona's sets and the caller's fix says to send secretSetIds. A duplicate persona name uses
+    ///WriteConflict.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPersonaWriteRefused {
+        pub detail: Detail,
+        pub ok: bool,
+        pub reason: TenantApiPersonaWriteRefusal,
     }
     ///`TenantApiPersonaWritten`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -37647,7 +37804,8 @@ pub mod types {
     ///The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always
     ///sends Version. Within a version only a new operation lands; every other change to an operation's
     ///input or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.
-    ///The Durable Object refuses persona and secret set writes from versions that lack a caller.
+    ///At the previous version, createPersona, updatePersona, patchPersona, createSecretSet,
+    ///setSecretMember and removeSecretMember return TenantApiVersionUnsupported.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct TenantApiProtocol(pub ::std::num::NonZeroU32);
@@ -38211,6 +38369,7 @@ pub mod types {
         SetMissing(TenantApiSecretSetMissing),
         MemberNotFound(TenantApiSecretMemberNotFound),
         SetUnreadable(TenantApiSecretSetUnreadable),
+        SetForbidden(TenantApiSecretSetForbidden),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiSecretMemberRemoved> for TenantApiRemoveSecretMemberResultRemoved {
@@ -38231,6 +38390,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiSecretSetUnreadable> for TenantApiRemoveSecretMemberResultRemoved {
         fn from(value: TenantApiSecretSetUnreadable) -> Self {
             Self::SetUnreadable(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetForbidden> for TenantApiRemoveSecretMemberResultRemoved {
+        fn from(value: TenantApiSecretSetForbidden) -> Self {
+            Self::SetForbidden(value)
         }
     }
     ///`TenantApiRenameConnectorInput`
@@ -38886,6 +39050,48 @@ pub mod types {
             value.parse()
         }
     }
+    ///The caller answers Forbidden (403). The detail names the set and the session that owns it, or says a person owns it.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiSecretSetForbidden {
+        pub detail: Detail,
+        pub kind: TenantApiSecretSetForbiddenKind,
+    }
+    ///`TenantApiSecretSetForbiddenKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiSecretSetForbiddenKind {
+        Forbidden,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiSecretSetForbiddenKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Forbidden => f.write_str("Forbidden"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiSecretSetForbiddenKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Forbidden" => Ok(Self::Forbidden),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiSecretSetForbiddenKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiSecretSetForbiddenKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`TenantApiSecretSetFound`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiSecretSetFound {
@@ -39096,48 +39302,6 @@ pub mod types {
             value.parse()
         }
     }
-    ///Two sets hold the same member name or a credential for the same provider. The caller answers Conflict with the detail, which names the member and both sets.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiSecretSetOverlap {
-        pub detail: Detail,
-        pub kind: TenantApiSecretSetOverlapKind,
-    }
-    ///`TenantApiSecretSetOverlapKind`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum TenantApiSecretSetOverlapKind {
-        SecretSetOverlap,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for TenantApiSecretSetOverlapKind {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::SecretSetOverlap => f.write_str("SecretSetOverlap"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for TenantApiSecretSetOverlapKind {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "SecretSetOverlap" => Ok(Self::SecretSetOverlap),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for TenantApiSecretSetOverlapKind {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for TenantApiSecretSetOverlapKind {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
     ///`TenantApiSecretSetUncheckedToken`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiSecretSetUncheckedToken {
@@ -39175,6 +39339,91 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TenantApiSecretSetUncheckedTokenKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiSecretSetUnionRefusal`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiSecretSetUnionRefusal {
+        SecretSetOverlap,
+        UnionMembersOverLimit,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiSecretSetUnionRefusal {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SecretSetOverlap => f.write_str("SecretSetOverlap"),
+                Self::UnionMembersOverLimit => f.write_str("UnionMembersOverLimit"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiSecretSetUnionRefusal {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SecretSetOverlap" => Ok(Self::SecretSetOverlap),
+                "UnionMembersOverLimit" => Ok(Self::UnionMembersOverLimit),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiSecretSetUnionRefusal {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiSecretSetUnionRefusal {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The union of the persona's sets repeats a member name or credential provider, or exceeds
+    ///PersonaSecretLimit.UnionMembers. The caller answers Conflict (409) with the detail. An overlap
+    ///names the member, or the provider and both members, and both sets by name. A limit refusal
+    ///names the count, the limit and the persona's sets.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiSecretSetUnionRefused {
+        pub detail: Detail,
+        pub kind: TenantApiSecretSetUnionRefusedKind,
+        pub reason: TenantApiSecretSetUnionRefusal,
+    }
+    ///`TenantApiSecretSetUnionRefusedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiSecretSetUnionRefusedKind {
+        SecretSetUnionRefused,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiSecretSetUnionRefusedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SecretSetUnionRefused => f.write_str("SecretSetUnionRefused"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiSecretSetUnionRefusedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SecretSetUnionRefused" => Ok(Self::SecretSetUnionRefused),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiSecretSetUnionRefusedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiSecretSetUnionRefusedKind {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -39331,84 +39580,6 @@ pub mod types {
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
-    ///`TenantApiSendTurnOutcome`
-    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
-    #[serde(untagged)]
-    pub enum TenantApiSendTurnOutcome {
-        TurnSentOk(TenantApiTurnSentOk),
-        StartDraining(TenantApiStartDraining),
-        TurnStranded(TenantApiTurnStranded),
-        StartUnplaced(TenantApiStartUnplaced),
-        StartConnectorDisconnected(TenantApiStartConnectorDisconnected),
-        ClaudeSetupReleaseUnreadable(TenantApiClaudeSetupReleaseUnreadable),
-        SessionNotFound(TenantApiSessionNotFound),
-        SessionStopping(TenantApiSessionStopping),
-        SessionArchivedState(TenantApiSessionArchivedState),
-        SessionFailedState(TenantApiSessionFailedState),
-        TurnCredentialRefused(TenantApiTurnCredentialRefused),
-        SecretSetOverlap(TenantApiSecretSetOverlap),
-        Unrecognised(::serde_json::Value),
-    }
-    impl ::std::convert::From<TenantApiTurnSentOk> for TenantApiSendTurnOutcome {
-        fn from(value: TenantApiTurnSentOk) -> Self {
-            Self::TurnSentOk(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiStartDraining> for TenantApiSendTurnOutcome {
-        fn from(value: TenantApiStartDraining) -> Self {
-            Self::StartDraining(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiTurnStranded> for TenantApiSendTurnOutcome {
-        fn from(value: TenantApiTurnStranded) -> Self {
-            Self::TurnStranded(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiStartUnplaced> for TenantApiSendTurnOutcome {
-        fn from(value: TenantApiStartUnplaced) -> Self {
-            Self::StartUnplaced(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiStartConnectorDisconnected> for TenantApiSendTurnOutcome {
-        fn from(value: TenantApiStartConnectorDisconnected) -> Self {
-            Self::StartConnectorDisconnected(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiClaudeSetupReleaseUnreadable> for TenantApiSendTurnOutcome {
-        fn from(value: TenantApiClaudeSetupReleaseUnreadable) -> Self {
-            Self::ClaudeSetupReleaseUnreadable(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiSessionNotFound> for TenantApiSendTurnOutcome {
-        fn from(value: TenantApiSessionNotFound) -> Self {
-            Self::SessionNotFound(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiSessionStopping> for TenantApiSendTurnOutcome {
-        fn from(value: TenantApiSessionStopping) -> Self {
-            Self::SessionStopping(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiSessionArchivedState> for TenantApiSendTurnOutcome {
-        fn from(value: TenantApiSessionArchivedState) -> Self {
-            Self::SessionArchivedState(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiSessionFailedState> for TenantApiSendTurnOutcome {
-        fn from(value: TenantApiSessionFailedState) -> Self {
-            Self::SessionFailedState(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiTurnCredentialRefused> for TenantApiSendTurnOutcome {
-        fn from(value: TenantApiTurnCredentialRefused) -> Self {
-            Self::TurnCredentialRefused(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiSecretSetOverlap> for TenantApiSendTurnOutcome {
-        fn from(value: TenantApiSecretSetOverlap) -> Self {
-            Self::SecretSetOverlap(value)
-        }
-    }
     ///`TenantApiSendTurnRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiSendTurnRequest {
@@ -39457,7 +39628,85 @@ pub mod types {
     ///`TenantApiSendTurnResult`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiSendTurnResult {
-        pub sent: TenantApiSendTurnOutcome,
+        pub sent: TenantApiSendTurnResultSent,
+    }
+    ///`TenantApiSendTurnResultSent`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiSendTurnResultSent {
+        TurnSentOk(TenantApiTurnSentOk),
+        StartDraining(TenantApiStartDraining),
+        TurnStranded(TenantApiTurnStranded),
+        StartUnplaced(TenantApiStartUnplaced),
+        StartConnectorDisconnected(TenantApiStartConnectorDisconnected),
+        ClaudeSetupReleaseUnreadable(TenantApiClaudeSetupReleaseUnreadable),
+        SessionNotFound(TenantApiSessionNotFound),
+        SessionStopping(TenantApiSessionStopping),
+        SessionArchivedState(TenantApiSessionArchivedState),
+        SessionFailedState(TenantApiSessionFailedState),
+        TurnCredentialRefused(TenantApiTurnCredentialRefused),
+        SecretSetUnionRefused(TenantApiSecretSetUnionRefused),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiTurnSentOk> for TenantApiSendTurnResultSent {
+        fn from(value: TenantApiTurnSentOk) -> Self {
+            Self::TurnSentOk(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiStartDraining> for TenantApiSendTurnResultSent {
+        fn from(value: TenantApiStartDraining) -> Self {
+            Self::StartDraining(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiTurnStranded> for TenantApiSendTurnResultSent {
+        fn from(value: TenantApiTurnStranded) -> Self {
+            Self::TurnStranded(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiStartUnplaced> for TenantApiSendTurnResultSent {
+        fn from(value: TenantApiStartUnplaced) -> Self {
+            Self::StartUnplaced(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiStartConnectorDisconnected> for TenantApiSendTurnResultSent {
+        fn from(value: TenantApiStartConnectorDisconnected) -> Self {
+            Self::StartConnectorDisconnected(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiClaudeSetupReleaseUnreadable> for TenantApiSendTurnResultSent {
+        fn from(value: TenantApiClaudeSetupReleaseUnreadable) -> Self {
+            Self::ClaudeSetupReleaseUnreadable(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSessionNotFound> for TenantApiSendTurnResultSent {
+        fn from(value: TenantApiSessionNotFound) -> Self {
+            Self::SessionNotFound(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSessionStopping> for TenantApiSendTurnResultSent {
+        fn from(value: TenantApiSessionStopping) -> Self {
+            Self::SessionStopping(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSessionArchivedState> for TenantApiSendTurnResultSent {
+        fn from(value: TenantApiSessionArchivedState) -> Self {
+            Self::SessionArchivedState(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSessionFailedState> for TenantApiSendTurnResultSent {
+        fn from(value: TenantApiSessionFailedState) -> Self {
+            Self::SessionFailedState(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiTurnCredentialRefused> for TenantApiSendTurnResultSent {
+        fn from(value: TenantApiTurnCredentialRefused) -> Self {
+            Self::TurnCredentialRefused(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetUnionRefused> for TenantApiSendTurnResultSent {
+        fn from(value: TenantApiSecretSetUnionRefused) -> Self {
+            Self::SecretSetUnionRefused(value)
+        }
     }
     ///`TenantApiServeConnectorTokenInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -40267,6 +40516,7 @@ pub mod types {
         SetMissing(TenantApiSecretSetMissing),
         SetConflict(TenantApiSecretSetConflict),
         SetUnreadable(TenantApiSecretSetUnreadable),
+        SetForbidden(TenantApiSecretSetForbidden),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiSecretMemberWritten> for TenantApiSetSecretMemberResultSet {
@@ -40287,6 +40537,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiSecretSetUnreadable> for TenantApiSetSecretMemberResultSet {
         fn from(value: TenantApiSecretSetUnreadable) -> Self {
             Self::SetUnreadable(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetForbidden> for TenantApiSetSecretMemberResultSet {
+        fn from(value: TenantApiSecretSetForbidden) -> Self {
+            Self::SetForbidden(value)
         }
     }
     ///`TenantApiSetSessionTagsInput`
@@ -41120,6 +41375,7 @@ pub mod types {
         StartConnectorDisconnected(TenantApiStartConnectorDisconnected),
         ClaudeSetupReleaseUnreadable(TenantApiClaudeSetupReleaseUnreadable),
         SessionTagsOverLimit(TenantApiSessionTagsOverLimit),
+        SecretSetUnionRefused(TenantApiSecretSetUnionRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiSessionFromIssueStartedOk> for TenantApiStartSessionFromIssueResultStarted {
@@ -41150,6 +41406,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiSessionTagsOverLimit> for TenantApiStartSessionFromIssueResultStarted {
         fn from(value: TenantApiSessionTagsOverLimit) -> Self {
             Self::SessionTagsOverLimit(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetUnionRefused> for TenantApiStartSessionFromIssueResultStarted {
+        fn from(value: TenantApiSecretSetUnionRefused) -> Self {
+            Self::SecretSetUnionRefused(value)
         }
     }
     ///`TenantApiStartSessionInput`
@@ -41220,6 +41481,7 @@ pub mod types {
         StartConnectorDisconnected(TenantApiStartConnectorDisconnected),
         ClaudeSetupReleaseUnreadable(TenantApiClaudeSetupReleaseUnreadable),
         SessionTagsOverLimit(TenantApiSessionTagsOverLimit),
+        SecretSetUnionRefused(TenantApiSecretSetUnionRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiSessionStartedOk> for TenantApiStartSessionResultStarted {
@@ -41250,6 +41512,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiSessionTagsOverLimit> for TenantApiStartSessionResultStarted {
         fn from(value: TenantApiSessionTagsOverLimit) -> Self {
             Self::SessionTagsOverLimit(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetUnionRefused> for TenantApiStartSessionResultStarted {
+        fn from(value: TenantApiSecretSetUnionRefused) -> Self {
+            Self::SecretSetUnionRefused(value)
         }
     }
     ///`TenantApiStartUnplaced`
@@ -44299,7 +44566,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///The start or send was refused and TriggerStartRefused appended with the refusal. The trigger stays, and so does its route.
+    ///The start or send was refused and TriggerStartRefused appended with the refusal. Secret set overlap and union limit refusals carry Conflict and the refusal detail. The trigger stays, and so does its route.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiTriggerStartRefusedOk {
         pub kind: TenantApiTriggerStartRefusedOkKind,
@@ -46029,6 +46296,7 @@ pub mod types {
     pub enum TenantApiUpdatePersonaResultWritten {
         PersonaUpdated(TenantApiPersonaUpdated),
         WriteConflict(TenantApiWriteConflict),
+        PersonaWriteRefused(TenantApiPersonaWriteRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiPersonaUpdated> for TenantApiUpdatePersonaResultWritten {
@@ -46039,6 +46307,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiWriteConflict> for TenantApiUpdatePersonaResultWritten {
         fn from(value: TenantApiWriteConflict) -> Self {
             Self::WriteConflict(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPersonaWriteRefused> for TenantApiUpdatePersonaResultWritten {
+        fn from(value: TenantApiPersonaWriteRefused) -> Self {
+            Self::PersonaWriteRefused(value)
         }
     }
     ///`TenantApiUpdatePersonaWrite`
@@ -46088,7 +46361,6 @@ pub mod types {
     ///`TenantApiUpdateSecretSetInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiUpdateSecretSetInput {
-        pub caller: RequestCaller,
         pub change: SecretSetUpdate,
         #[serde(rename = "githubUser", deserialize_with = "::std::option::Option::deserialize")]
         pub github_user: ::std::option::Option<TenantApiGitHubUser>,
@@ -49126,7 +49398,6 @@ pub mod types {
     ///`Whoami`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct Whoami {
-        pub caller: RequestCaller,
         pub principal: Principal,
         pub tenant: Tenant,
     }
@@ -50528,65 +50799,6 @@ pub mod types {
                 ),
                 Some("TagsOverLimit") => Self::SessionTagsOverLimit(
                     ::serde_json::from_value::<TenantApiSessionTagsOverLimit>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                _ => Self::Unrecognised(value),
-            })
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for TenantApiSendTurnOutcome {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
-            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
-                Some("Sent") => Self::TurnSentOk(
-                    ::serde_json::from_value::<TenantApiTurnSentOk>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("Draining") => Self::StartDraining(
-                    ::serde_json::from_value::<TenantApiStartDraining>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("Stranded") => Self::TurnStranded(
-                    ::serde_json::from_value::<TenantApiTurnStranded>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("Unplaced") => Self::StartUnplaced(
-                    ::serde_json::from_value::<TenantApiStartUnplaced>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("ConnectorDisconnected") => Self::StartConnectorDisconnected(
-                    ::serde_json::from_value::<TenantApiStartConnectorDisconnected>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("ReleaseUnreadable") => Self::ClaudeSetupReleaseUnreadable(
-                    ::serde_json::from_value::<TenantApiClaudeSetupReleaseUnreadable>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("NotFound") => Self::SessionNotFound(
-                    ::serde_json::from_value::<TenantApiSessionNotFound>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("Stopping") => Self::SessionStopping(
-                    ::serde_json::from_value::<TenantApiSessionStopping>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("Archived") => Self::SessionArchivedState(
-                    ::serde_json::from_value::<TenantApiSessionArchivedState>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("Failed") => Self::SessionFailedState(
-                    ::serde_json::from_value::<TenantApiSessionFailedState>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("CredentialRefused") => Self::TurnCredentialRefused(
-                    ::serde_json::from_value::<TenantApiTurnCredentialRefused>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SecretSetOverlap") => Self::SecretSetOverlap(
-                    ::serde_json::from_value::<TenantApiSecretSetOverlap>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -54218,13 +54430,13 @@ pub mod types {
     fields_contain_unrecognised!(SupervisorUpdateStepReported, state, step);
     unrecognised_union!(SupervisorUpdateStepReportedState, [], [Reported]);
     fields_contain_unrecognised!(Tenant, created_at, name, tenant_id, tier, updated_at);
-    fields_contain_unrecognised!(TenantApiApplyConfigInput, caller, now, tenant_id, writes);
+    fields_contain_unrecognised!(TenantApiApplyConfigInput, now, tenant_id, writes);
     fields_contain_unrecognised!(TenantApiApplyConfigRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiApplyConfigRequestOperation, [], [ApplyConfig]);
     fields_contain_unrecognised!(TenantApiApplyConfigResult, applied);
     unrecognised_union!(
         TenantApiApplyConfigResultApplied,
-        [Applied, Conflict, ResourceDeleted],
+        [Applied, Conflict, ResourceDeleted, PersonaRefused],
         []
     );
     fields_contain_unrecognised!(TenantApiArchiveSessionInput, now, session_id, tenant_id);
@@ -54335,6 +54547,10 @@ pub mod types {
     unrecognised_union!(TenantApiConfigAppliedKind, [], [Applied]);
     fields_contain_unrecognised!(TenantApiConfigConflict, constraint, kind);
     unrecognised_union!(TenantApiConfigConflictKind, [], [Conflict]);
+    fields_contain_unrecognised!(TenantApiConfigPersonaRefused, detail, kind, reason);
+    unrecognised_union!(TenantApiConfigPersonaRefusedKind, [], [PersonaRefused]);
+    fields_contain_unrecognised!(TenantApiConfigPersonaRefusedReason, subtype_0, subtype_1);
+    unrecognised_union!(TenantApiConfigPersonaRefusedReasonSubtype1, [], [SecretSetIdsRequired]);
     fields_contain_unrecognised!(TenantApiConfigResourceDeleted, kind, resource);
     unrecognised_union!(TenantApiConfigResourceDeletedKind, [], [Deleted]);
     unrecognised_union!(
@@ -54441,7 +54657,11 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiCreatePersonaRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiCreatePersonaRequestOperation, [], [CreatePersona]);
     fields_contain_unrecognised!(TenantApiCreatePersonaResult, written);
-    unrecognised_union!(TenantApiCreatePersonaResultWritten, [PersonaWritten, WriteConflict], []);
+    unrecognised_union!(
+        TenantApiCreatePersonaResultWritten,
+        [PersonaWritten, WriteConflict, PersonaWriteRefused],
+        []
+    );
     fields_contain_unrecognised!(TenantApiCreatePersonaWrite, kind, persona);
     unrecognised_union!(TenantApiCreatePersonaWriteKind, [], [CreatePersona]);
     fields_contain_unrecognised!(
@@ -54552,7 +54772,7 @@ pub mod types {
         [DeletedOk, NotFound, Changed, InUse],
         []
     );
-    fields_contain_unrecognised!(TenantApiDeletePersonaInput, caller, persona_id, tenant_id);
+    fields_contain_unrecognised!(TenantApiDeletePersonaInput, persona_id, tenant_id);
     fields_contain_unrecognised!(TenantApiDeletePersonaRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiDeletePersonaRequestOperation, [], [DeletePersona]);
     fields_contain_unrecognised!(TenantApiDeletePersonaResult, deleted);
@@ -54577,7 +54797,7 @@ pub mod types {
         [DeletePushSubscription]
     );
     fields_contain_unrecognised!(TenantApiDeletePushSubscriptionResult, deleted);
-    fields_contain_unrecognised!(TenantApiDeleteSecretSetInput, caller, secret_set_id);
+    fields_contain_unrecognised!(TenantApiDeleteSecretSetInput, secret_set_id);
     fields_contain_unrecognised!(TenantApiDeleteSecretSetRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiDeleteSecretSetRequestOperation, [], [DeleteSecretSet]);
     fields_contain_unrecognised!(TenantApiDeleteSecretSetResult, deleted);
@@ -55073,7 +55293,6 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiOpenRouterSecretSetsResult, names);
     fields_contain_unrecognised!(
         TenantApiPatchPersonaFilesInput,
-        caller,
         expected_files,
         files,
         now,
@@ -55088,10 +55307,13 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiPatchPersonaRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiPatchPersonaRequestOperation, [], [PatchPersona]);
     fields_contain_unrecognised!(TenantApiPatchPersonaResult, written);
-    unrecognised_union!(TenantApiPatchPersonaResultWritten, [PersonaUpdated, WriteConflict], []);
+    unrecognised_union!(
+        TenantApiPatchPersonaResultWritten,
+        [PersonaUpdated, WriteConflict, PersonaWriteRefused],
+        []
+    );
     fields_contain_unrecognised!(
         TenantApiPatchSecretSetInput,
-        caller,
         github_user,
         now,
         patch,
@@ -55175,6 +55397,12 @@ pub mod types {
         secret_set_ids,
         tumpel_mcp
     );
+    unrecognised_union!(
+        TenantApiPersonaWriteRefusal,
+        [],
+        [Forbidden, SecretSetOverlap, UnionMembersOverLimit, SecretSetIdsRequired]
+    );
+    fields_contain_unrecognised!(TenantApiPersonaWriteRefused, detail, ok, reason);
     fields_contain_unrecognised!(TenantApiPersonaWritten, ok, value);
     fields_contain_unrecognised!(TenantApiPinInput, now, pin);
     fields_contain_unrecognised!(TenantApiPinRequest, input, operation, tenant_api_version);
@@ -55299,7 +55527,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiRemoveSecretMemberResult, removed);
     unrecognised_union!(
         TenantApiRemoveSecretMemberResultRemoved,
-        [MemberRemoved, SetMissing, MemberNotFound, SetUnreadable],
+        [MemberRemoved, SetMissing, MemberNotFound, SetUnreadable, SetForbidden],
         []
     );
     fields_contain_unrecognised!(
@@ -55373,6 +55601,8 @@ pub mod types {
     unrecognised_union!(TenantApiSecretSetConflictKind, [], [Conflict]);
     fields_contain_unrecognised!(TenantApiSecretSetDeleted, kind);
     unrecognised_union!(TenantApiSecretSetDeletedKind, [], [Deleted]);
+    fields_contain_unrecognised!(TenantApiSecretSetForbidden, detail, kind);
+    unrecognised_union!(TenantApiSecretSetForbiddenKind, [], [Forbidden]);
     fields_contain_unrecognised!(TenantApiSecretSetFound, kind, secret_set);
     unrecognised_union!(TenantApiSecretSetFoundKind, [], [Found]);
     fields_contain_unrecognised!(TenantApiSecretSetInUse, kind, personas);
@@ -55383,10 +55613,15 @@ pub mod types {
     unrecognised_union!(TenantApiSecretSetNoStoredValueKind, [], [NoStoredValue]);
     fields_contain_unrecognised!(TenantApiSecretSetNotFound, kind);
     unrecognised_union!(TenantApiSecretSetNotFoundKind, [], [NotFound]);
-    fields_contain_unrecognised!(TenantApiSecretSetOverlap, detail, kind);
-    unrecognised_union!(TenantApiSecretSetOverlapKind, [], [SecretSetOverlap]);
     fields_contain_unrecognised!(TenantApiSecretSetUncheckedToken, kind, source);
     unrecognised_union!(TenantApiSecretSetUncheckedTokenKind, [], [UncheckedToken]);
+    unrecognised_union!(
+        TenantApiSecretSetUnionRefusal,
+        [],
+        [SecretSetOverlap, UnionMembersOverLimit]
+    );
+    fields_contain_unrecognised!(TenantApiSecretSetUnionRefused, detail, kind, reason);
+    unrecognised_union!(TenantApiSecretSetUnionRefusedKind, [], [SecretSetUnionRefused]);
     fields_contain_unrecognised!(TenantApiSecretSetUnreadable, detail, kind, member, name, secret_set_id);
     unrecognised_union!(TenantApiSecretSetUnreadableKind, [], [Unreadable]);
     fields_contain_unrecognised!(TenantApiSecretSetUpdated, kind, secret_set);
@@ -55395,8 +55630,11 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiSecretSetsRead, kind, secret_sets);
     unrecognised_union!(TenantApiSecretSetsReadKind, [], [Read]);
     fields_contain_unrecognised!(TenantApiSendTurnInput, caller, hosts, now, send, session_id, tenant_id);
+    fields_contain_unrecognised!(TenantApiSendTurnRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiSendTurnRequestOperation, [], [SendTurn]);
+    fields_contain_unrecognised!(TenantApiSendTurnResult, sent);
     unrecognised_union!(
-        TenantApiSendTurnOutcome,
+        TenantApiSendTurnResultSent,
         [
             TurnSentOk,
             StartDraining,
@@ -55409,13 +55647,10 @@ pub mod types {
             SessionArchivedState,
             SessionFailedState,
             TurnCredentialRefused,
-            SecretSetOverlap
+            SecretSetUnionRefused
         ],
         []
     );
-    fields_contain_unrecognised!(TenantApiSendTurnRequest, input, operation, tenant_api_version);
-    unrecognised_union!(TenantApiSendTurnRequestOperation, [], [SendTurn]);
-    fields_contain_unrecognised!(TenantApiSendTurnResult, sent);
     fields_contain_unrecognised!(TenantApiServeConnectorTokenInput, connector_id, now, turn_id);
     fields_contain_unrecognised!(
         TenantApiServeConnectorTokenRequest,
@@ -55496,7 +55731,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiSetSecretMemberResult, set);
     unrecognised_union!(
         TenantApiSetSecretMemberResultSet,
-        [MemberWritten, SetMissing, SetConflict, SetUnreadable],
+        [MemberWritten, SetMissing, SetConflict, SetUnreadable, SetForbidden],
         []
     );
     fields_contain_unrecognised!(TenantApiSetSessionTagsInput, now, session_id, tags, tenant_id);
@@ -55662,7 +55897,8 @@ pub mod types {
             StartUnplaced,
             StartConnectorDisconnected,
             ClaudeSetupReleaseUnreadable,
-            SessionTagsOverLimit
+            SessionTagsOverLimit,
+            SecretSetUnionRefused
         ],
         []
     );
@@ -55678,7 +55914,8 @@ pub mod types {
             StartUnplaced,
             StartConnectorDisconnected,
             ClaudeSetupReleaseUnreadable,
-            SessionTagsOverLimit
+            SessionTagsOverLimit,
+            SecretSetUnionRefused
         ],
         []
     );
@@ -56188,12 +56425,15 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiUpdatePersonaRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiUpdatePersonaRequestOperation, [], [UpdatePersona]);
     fields_contain_unrecognised!(TenantApiUpdatePersonaResult, written);
-    unrecognised_union!(TenantApiUpdatePersonaResultWritten, [PersonaUpdated, WriteConflict], []);
+    unrecognised_union!(
+        TenantApiUpdatePersonaResultWritten,
+        [PersonaUpdated, WriteConflict, PersonaWriteRefused],
+        []
+    );
     fields_contain_unrecognised!(TenantApiUpdatePersonaWrite, kind, persona, persona_id);
     unrecognised_union!(TenantApiUpdatePersonaWriteKind, [], [UpdatePersona]);
     fields_contain_unrecognised!(
         TenantApiUpdateSecretSetInput,
-        caller,
         change,
         github_user,
         now,
@@ -56590,7 +56830,7 @@ pub mod types {
     unrecognised_union!(WebhookSigningKeyAlgorithm, [], [Ed25519]);
     fields_contain_unrecognised!(WebhookSigningKeyPublicKey, 0);
     fields_contain_unrecognised!(WebhookUrl, 0);
-    fields_contain_unrecognised!(Whoami, caller, principal, tenant);
+    fields_contain_unrecognised!(Whoami, principal, tenant);
     fields_contain_unrecognised!(WhoamiWithEndpoint, caller, endpoint, principal, tenant);
     fields_contain_unrecognised!(ZipInstallRecipe, archives, kind, strip_components);
     unrecognised_union!(ZipInstallRecipeKind, [], [Zip]);
@@ -59913,10 +60153,12 @@ impl Client {
         }
     }
     ///Creates a persona with its harness, its secret sets and its files, each inline or stored by
-    ///digest. A person may attach any set in the tenant. A turn may attach only sets its session
-    ///owns. Refused before the write if the union exceeds PersonaSecretLimit.UnionMembers, or with
-    ///Conflict (409) if a member name or credential provider repeats. The overlap detail names
-    ///the member and both sets.
+    ///digest. A person may attach any set in the tenant. A turn that tries to attach a set its
+    ///session does not own receives Forbidden (403). The detail names the set and the session
+    ///that owns it, or says a person owns it. Returns Conflict (409) if a member name or credential
+    ///provider repeats or the union exceeds PersonaSecretLimit.UnionMembers. The overlap detail
+    ///names the member, or the provider and both members, and both sets by name. The limit detail
+    ///names the count, the limit and the persona's sets.
     ///
     ///Sends a `POST` request to `/v1/personas`
     ///
@@ -60056,7 +60298,11 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Replaces a persona's name, connectors and whole file set. Leave out both set fields to keep the list. Set changes follow the same ownership and union checks as create. Sessions already started keep the connectors they copied.
+    ///Replaces a persona's name, connectors and whole file set. Leave out both set fields to keep
+    ///the list. Set attachments can return Forbidden (403) under the same ownership rule as create.
+    ///Returns Conflict (409) on secret set overlap, a union over PersonaSecretLimit.UnionMembers, or
+    ///an update with only secretSetId for a persona listing several sets. The legacy refusal lists
+    ///those sets and asks for secretSetIds. Sessions already started keep the connectors they copied.
     ///
     ///Sends a `PUT` request to `/v1/personas/{personaId}`
     ///
@@ -60150,7 +60396,11 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Changes the persona fields the patch names and keeps every other field and file. A supplied list of secret sets replaces the whole list and follows the same ownership and union checks as create.
+    ///Changes the persona fields the patch names and keeps every other field and file. A supplied list
+    ///of secret sets replaces the whole list. Set attachments can return Forbidden (403) under the
+    ///same ownership rule as create. Returns Conflict (409) on secret set overlap, a union over
+    ///PersonaSecretLimit.UnionMembers, or a patch with only secretSetId for a persona listing several
+    ///sets. The legacy refusal lists those sets and asks for secretSetIds.
     ///
     ///Sends a `PATCH` request to `/v1/personas/{personaId}`
     ///
@@ -61628,10 +61878,11 @@ impl Client {
     ///Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Auto box that waits idle frees its slot for placement. When no host has a free slot, the start evicts the least recently used Auto box on one host until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable.
     ///
     ///The session runs its persona's harness at the pinned version with the persona's files and the
-    ///union of its secret sets. A turn may start any persona in its tenant. Refused before a turn
-    ///exists if the union exceeds PersonaSecretLimit.UnionMembers, or with Conflict (409) if a
-    ///member name or credential provider repeats. The overlap detail names the member and both
-    ///sets. If the overlap appears by the time of the offer, the turn fails CredentialRefused.
+    ///union of its secret sets. A turn may start any persona in its tenant. The start returns
+    ///Conflict (409) before a turn exists if a member name or credential provider repeats or the
+    ///union exceeds PersonaSecretLimit.UnionMembers. The overlap detail names the member, or the
+    ///provider and both members, and both sets by name. The limit detail names the count, the limit
+    ///and the persona's sets. If either check fails at the offer, the turn fails CredentialRefused.
     ///Answers before the harness writes anything. A covered refusal appends StartRefused.
     ///
     ///Sends a `POST` request to `/v1/sessions`
@@ -61684,7 +61935,9 @@ impl Client {
     ///issue and the branch the prompt asks for. Reads the issue with the token a turn on the
     ///repository gets, using GITHUB_TOKEN from the persona's union if no GitHub App installation
     ///covers the repository; refused IssueNotFound when the issue is missing, IssueNotOpen when it is closed or
-    ///a pull request, and RepositoryUnreadable when no token reads it.
+    ///a pull request, and RepositoryUnreadable when no token reads it. Returns Conflict (409) on
+    ///secret set overlap or when the union exceeds PersonaSecretLimit.UnionMembers, with the same
+    ///details as a prompt start.
     ///
     ///Sends a `POST` request to `/v1/sessions/from-issue`
     ///
@@ -62376,9 +62629,10 @@ impl Client {
     }
     ///Sends a session its next prompt; answers before any output. A turn sent while another turn of the session is in flight waits Offered, and waiting turns start in send order, each when the turn before it ends, with its time budget counted from its start. When the session's host is offline, the turn boots on another online host of the tenant if the snapshots hold the last completed turn, and is refused HostOffline, naming the turns they miss, if not. A covered refusal appends StartRefused.
     ///
-    ///Checks the union of the persona's secret sets as session start does. An overlap is refused
-    ///Conflict (409) before a turn exists, with a detail that names the member and both sets. If
-    ///the overlap appears by the time of the offer, the turn fails CredentialRefused.
+    ///Checks the union of the persona's secret sets as session start does. Returns Conflict (409)
+    ///before a turn exists on secret set overlap or when the union exceeds
+    ///PersonaSecretLimit.UnionMembers, with the same details as a session start. If either check
+    ///fails at the offer, the turn fails CredentialRefused.
     ///
     ///Sends a `POST` request to `/v1/sessions/{sessionId}/turns`
     ///
@@ -62959,8 +63213,10 @@ impl Client {
     ///the commit and is refused HostRevoked for its labels. An empty secretValues keeps the stored values of every kept secret set; any other
     ///must cover every variable the config names and writes every kept set again. Refused
     ///InvalidRequest, changing nothing, when the plan stops, secretValues is not empty and leaves out
-    ///a variable, or it is empty and a set the plan creates or updates needs values. Apply is
-    ///person-only and refuses a turn with Forbidden. A config that creates, changes or deletes a
+    ///a variable, or it is empty and a set the plan creates or updates needs values. Returns
+    ///Conflict (409) on secret set overlap, a union over PersonaSecretLimit.UnionMembers, or a config
+    ///that uses secretSetName for a persona listing several sets. The detail names the persona.
+    ///Apply is person-only and refuses a turn with Forbidden (403). A config that creates, changes or deletes a
     ///trigger is refused OwnerRequired for a Member; each trigger it writes runs as the caller.
     ///
     ///Sends a `POST` request to `/v1/tenant-config/apply`

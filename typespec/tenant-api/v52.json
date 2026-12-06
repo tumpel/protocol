@@ -8280,16 +8280,12 @@
       "type": "object",
       "required": [
         "tenantId",
-        "caller",
         "writes",
         "now"
       ],
       "properties": {
         "tenantId": {
           "$ref": "#/components/schemas/EntityId"
-        },
-        "caller": {
-          "$ref": "#/components/schemas/RequestCaller"
         },
         "writes": {
           "type": "array",
@@ -8342,6 +8338,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.ConfigResourceDeleted"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.ConfigPersonaRefused"
             }
           ]
         }
@@ -8966,6 +8965,39 @@
           "$ref": "#/components/schemas/ShortText"
         }
       }
+    },
+    "TenantApi.ConfigPersonaRefused": {
+      "type": "object",
+      "required": [
+        "kind",
+        "reason",
+        "detail"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "PersonaRefused"
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetUnionRefusal"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "SecretSetIdsRequired"
+              ]
+            }
+          ]
+        },
+        "detail": {
+          "$ref": "#/components/schemas/Detail"
+        }
+      },
+      "description": "A persona refused the config apply. The caller answers Conflict (409) with the detail, which names the persona."
     },
     "TenantApi.ConfigResourceDeleted": {
       "type": "object",
@@ -9647,6 +9679,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.WriteConflict"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.PersonaWriteRefused"
             }
           ]
         }
@@ -10229,15 +10264,11 @@
       "type": "object",
       "required": [
         "tenantId",
-        "caller",
         "personaId"
       ],
       "properties": {
         "tenantId": {
           "$ref": "#/components/schemas/EntityId"
-        },
-        "caller": {
-          "$ref": "#/components/schemas/RequestCaller"
         },
         "personaId": {
           "$ref": "#/components/schemas/EntityId"
@@ -10361,13 +10392,9 @@
     "TenantApi.DeleteSecretSetInput": {
       "type": "object",
       "required": [
-        "caller",
         "secretSetId"
       ],
       "properties": {
-        "caller": {
-          "$ref": "#/components/schemas/RequestCaller"
-        },
         "secretSetId": {
           "$ref": "#/components/schemas/EntityId"
         }
@@ -14051,7 +14078,6 @@
       "type": "object",
       "required": [
         "tenantId",
-        "caller",
         "personaId",
         "expectedFiles",
         "files",
@@ -14060,9 +14086,6 @@
       "properties": {
         "tenantId": {
           "$ref": "#/components/schemas/EntityId"
-        },
-        "caller": {
-          "$ref": "#/components/schemas/RequestCaller"
         },
         "personaId": {
           "$ref": "#/components/schemas/EntityId"
@@ -14194,6 +14217,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.WriteConflict"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.PersonaWriteRefused"
             }
           ]
         }
@@ -14203,7 +14229,6 @@
       "type": "object",
       "required": [
         "tenantId",
-        "caller",
         "secretSetId",
         "patch",
         "githubUser",
@@ -14212,9 +14237,6 @@
       "properties": {
         "tenantId": {
           "$ref": "#/components/schemas/EntityId"
-        },
-        "caller": {
-          "$ref": "#/components/schemas/RequestCaller"
         },
         "secretSetId": {
           "$ref": "#/components/schemas/EntityId"
@@ -14691,6 +14713,38 @@
         }
       },
       "description": "What a persona create writes."
+    },
+    "TenantApi.PersonaWriteRefusal": {
+      "type": "string",
+      "enum": [
+        "Forbidden",
+        "SecretSetOverlap",
+        "UnionMembersOverLimit",
+        "SecretSetIdsRequired"
+      ]
+    },
+    "TenantApi.PersonaWriteRefused": {
+      "type": "object",
+      "required": [
+        "ok",
+        "reason",
+        "detail"
+      ],
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "enum": [
+            false
+          ]
+        },
+        "reason": {
+          "$ref": "#/components/schemas/TenantApi.PersonaWriteRefusal"
+        },
+        "detail": {
+          "$ref": "#/components/schemas/Detail"
+        }
+      },
+      "description": "The caller answers Forbidden (403) for a refused set attachment and Conflict (409) for the other\nreasons. Forbidden names the set and the session that owns it, or says a person owns it. An\noverlap names the member, or the provider and both members, and both sets by name. A limit\nrefusal names the count, the limit and the persona's sets. SecretSetIdsRequired lists the\npersona's sets and the caller's fix says to send secretSetIds. A duplicate persona name uses\nWriteConflict."
     },
     "TenantApi.PersonaWritten": {
       "type": "object",
@@ -15546,6 +15600,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.SecretSetUnreadable"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetForbidden"
             }
           ]
         }
@@ -15956,6 +16013,25 @@
         }
       }
     },
+    "TenantApi.SecretSetForbidden": {
+      "type": "object",
+      "required": [
+        "kind",
+        "detail"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Forbidden"
+          ]
+        },
+        "detail": {
+          "$ref": "#/components/schemas/Detail"
+        }
+      },
+      "description": "The caller answers Forbidden (403). The detail names the set and the session that owns it, or says a person owns it."
+    },
     "TenantApi.SecretSetFound": {
       "type": "object",
       "required": [
@@ -16046,25 +16122,6 @@
         }
       }
     },
-    "TenantApi.SecretSetOverlap": {
-      "type": "object",
-      "required": [
-        "kind",
-        "detail"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "SecretSetOverlap"
-          ]
-        },
-        "detail": {
-          "$ref": "#/components/schemas/Detail"
-        }
-      },
-      "description": "Two sets hold the same member name or a credential for the same provider. The caller answers Conflict with the detail, which names the member and both sets."
-    },
     "TenantApi.SecretSetsRead": {
       "type": "object",
       "required": [
@@ -16104,6 +16161,36 @@
           "$ref": "#/components/schemas/ShortText"
         }
       }
+    },
+    "TenantApi.SecretSetUnionRefusal": {
+      "type": "string",
+      "enum": [
+        "SecretSetOverlap",
+        "UnionMembersOverLimit"
+      ]
+    },
+    "TenantApi.SecretSetUnionRefused": {
+      "type": "object",
+      "required": [
+        "kind",
+        "reason",
+        "detail"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "SecretSetUnionRefused"
+          ]
+        },
+        "reason": {
+          "$ref": "#/components/schemas/TenantApi.SecretSetUnionRefusal"
+        },
+        "detail": {
+          "$ref": "#/components/schemas/Detail"
+        }
+      },
+      "description": "The union of the persona's sets repeats a member name or credential provider, or exceeds\nPersonaSecretLimit.UnionMembers. The caller answers Conflict (409) with the detail. An overlap\nnames the member, or the provider and both members, and both sets by name. A limit refusal\nnames the count, the limit and the persona's sets."
     },
     "TenantApi.SecretSetUnreadable": {
       "type": "object",
@@ -16213,64 +16300,6 @@
         }
       }
     },
-    "TenantApi.SendTurnOutcome": {
-      "type": "object",
-      "oneOf": [
-        {
-          "$ref": "#/components/schemas/TenantApi.TurnSentOk"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.StartDraining"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.TurnStranded"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.StartUnplaced"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.StartConnectorDisconnected"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.ClaudeSetupReleaseUnreadable"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.SessionNotFound"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.SessionStopping"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.SessionArchivedState"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.SessionFailedState"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.TurnCredentialRefused"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.SecretSetOverlap"
-        }
-      ],
-      "discriminator": {
-        "propertyName": "kind",
-        "mapping": {
-          "Sent": "#/components/schemas/TenantApi.TurnSentOk",
-          "Draining": "#/components/schemas/TenantApi.StartDraining",
-          "Stranded": "#/components/schemas/TenantApi.TurnStranded",
-          "Unplaced": "#/components/schemas/TenantApi.StartUnplaced",
-          "ConnectorDisconnected": "#/components/schemas/TenantApi.StartConnectorDisconnected",
-          "ReleaseUnreadable": "#/components/schemas/TenantApi.ClaudeSetupReleaseUnreadable",
-          "NotFound": "#/components/schemas/TenantApi.SessionNotFound",
-          "Stopping": "#/components/schemas/TenantApi.SessionStopping",
-          "Archived": "#/components/schemas/TenantApi.SessionArchivedState",
-          "Failed": "#/components/schemas/TenantApi.SessionFailedState",
-          "CredentialRefused": "#/components/schemas/TenantApi.TurnCredentialRefused",
-          "SecretSetOverlap": "#/components/schemas/TenantApi.SecretSetOverlap"
-        }
-      }
-    },
     "TenantApi.SendTurnRequest": {
       "type": "object",
       "required": [
@@ -16300,7 +16329,44 @@
       ],
       "properties": {
         "sent": {
-          "$ref": "#/components/schemas/TenantApi.SendTurnOutcome"
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TenantApi.TurnSentOk"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.StartDraining"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.TurnStranded"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.StartUnplaced"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.StartConnectorDisconnected"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.ClaudeSetupReleaseUnreadable"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SessionNotFound"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SessionStopping"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SessionArchivedState"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SessionFailedState"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.TurnCredentialRefused"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetUnionRefused"
+            }
+          ]
         }
       }
     },
@@ -16789,6 +16855,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.SecretSetUnreadable"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetForbidden"
             }
           ]
         }
@@ -17400,6 +17469,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.SessionTagsOverLimit"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetUnionRefused"
             }
           ]
         }
@@ -17472,6 +17544,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.SessionTagsOverLimit"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetUnionRefused"
             }
           ]
         }
@@ -19468,7 +19543,7 @@
           "$ref": "#/components/schemas/TriggerStartRefusal"
         }
       },
-      "description": "The start or send was refused and TriggerStartRefused appended with the refusal. The trigger stays, and so does its route."
+      "description": "The start or send was refused and TriggerStartRefused appended with the refusal. Secret set overlap and union limit refusals carry Conflict and the refusal detail. The trigger stays, and so does its route."
     },
     "TenantApi.TriggerTargeted": {
       "type": "object",
@@ -20312,6 +20387,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.WriteConflict"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.PersonaWriteRefused"
             }
           ]
         }
@@ -20343,7 +20421,6 @@
       "type": "object",
       "required": [
         "tenantId",
-        "caller",
         "secretSetId",
         "change",
         "githubUser",
@@ -20352,9 +20429,6 @@
       "properties": {
         "tenantId": {
           "$ref": "#/components/schemas/EntityId"
-        },
-        "caller": {
-          "$ref": "#/components/schemas/RequestCaller"
         },
         "secretSetId": {
           "$ref": "#/components/schemas/EntityId"
@@ -20639,7 +20713,7 @@
       "format": "int32",
       "minimum": 1,
       "maximum": 52,
-      "description": "The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always\nsends Version. Within a version only a new operation lands; every other change to an operation's\ninput or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.\nThe Durable Object refuses persona and secret set writes from versions that lack a caller.",
+      "description": "The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always\nsends Version. Within a version only a new operation lands; every other change to an operation's\ninput or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.\nAt the previous version, createPersona, updatePersona, patchPersona, createSecretSet,\nsetSecretMember and removeSecretMember return TenantApiVersionUnsupported.",
       "x-bound-names": [
         "Oldest",
         "Version"
