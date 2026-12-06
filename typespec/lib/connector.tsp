@@ -50,6 +50,9 @@ enum ConnectorAuthorizationFailureReason {
 
   @doc("The token endpoint refused the refresh token with invalid_grant: the grant was revoked, expired or rotated by a refresh the control plane lost.")
   RefreshRefused: "RefreshRefused",
+
+  @doc("This connector belongs to another Recall account. Add a new connector.")
+  RecallAccountConflict: "RecallAccountConflict",
 }
 
 model ConnectorNotConnected {
@@ -232,7 +235,7 @@ namespace V1 {
     @post
     create(@body body: StaticConnectorCreate): StaticConnector | ProblemResponse;
 
-    @doc("Stores the connector's token sealed, replacing any earlier one, and connects it; running turns get the new token at their next fetch. Over MCP the value is never taken: use the CLI's --stdin.")
+    @doc("Stores the connector's token sealed, replacing any earlier one, and connects it; running turns get the new token at their next fetch. Refused RecallAccountConflict (409) when the connector belongs to another Recall account. Over MCP the value is never taken: use the CLI's --stdin.")
     @route("/{connectorId}/token")
     @put
     setToken(...ConnectorWritePath, @body body: StaticConnectorTokenWrite): StaticConnector | ProblemResponse;
