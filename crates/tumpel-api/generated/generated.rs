@@ -12285,7 +12285,10 @@ pub mod types {
         ///What the harness reported the turn used, read from its lines: turn.tokens per TokenKind and,
         ///when the harness reported a cost the provider charges, turn.cost. A claude.quota.used point
         ///(unit %, kind Turn) reports how much of the Claude plan window the turn's credential had used
-        ///at its last reading, from 0 to 100. Its dimensions are window (QuotaWindow) and resetsAt
+        ///at its last reading, from 0 to 100. The guest reads Claude Code's `rate_limit_info.unifiedWindows`,
+        ///the top-level `rate_limit_info.rateLimitType` with its utilization and reset time, and
+        ///`api_error_params.rate_limit_info` on `usage_limit_reached` assistant lines, which report the
+        ///refused window at 100 percent. Its dimensions are window (QuotaWindow) and resetsAt
         ///(when that window resets, as an ISO 8601 time with an explicit offset). Empty when the harness
         ///reported no usage or quota readings. A guest older than guest protocol 11 sends no metrics.
         #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
@@ -21006,10 +21009,16 @@ pub mod types {
         }
     }
     ///The Claude plan limit window a claude.quota.used point reports, as its window dimension.
+    ///Claude Code's `seven_day_opus` maps to `SevenDayOpus`, `seven_day_sonnet` to `SevenDaySonnet`,
+    ///`seven_day_overage_included` to `SevenDayOverageIncluded`, and `overage` to `Overage`.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum QuotaWindow {
         FiveHour,
         SevenDay,
+        SevenDayOpus,
+        SevenDaySonnet,
+        SevenDayOverageIncluded,
+        Overage,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -21018,6 +21027,10 @@ pub mod types {
             match *self {
                 Self::FiveHour => f.write_str("FiveHour"),
                 Self::SevenDay => f.write_str("SevenDay"),
+                Self::SevenDayOpus => f.write_str("SevenDayOpus"),
+                Self::SevenDaySonnet => f.write_str("SevenDaySonnet"),
+                Self::SevenDayOverageIncluded => f.write_str("SevenDayOverageIncluded"),
+                Self::Overage => f.write_str("Overage"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -21028,6 +21041,10 @@ pub mod types {
             match value {
                 "FiveHour" => Ok(Self::FiveHour),
                 "SevenDay" => Ok(Self::SevenDay),
+                "SevenDayOpus" => Ok(Self::SevenDayOpus),
+                "SevenDaySonnet" => Ok(Self::SevenDaySonnet),
+                "SevenDayOverageIncluded" => Ok(Self::SevenDayOverageIncluded),
+                "Overage" => Ok(Self::Overage),
                 _ => Err("invalid value".into()),
             }
         }
@@ -53071,7 +53088,18 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(QueuedSessionState, [], [Queued]);
-    unrecognised_union!(QuotaWindow, [], [FiveHour, SevenDay]);
+    unrecognised_union!(
+        QuotaWindow,
+        [],
+        [
+            FiveHour,
+            SevenDay,
+            SevenDayOpus,
+            SevenDaySonnet,
+            SevenDayOverageIncluded,
+            Overage
+        ]
+    );
     fields_contain_unrecognised!(RawTranscriptPage, cursor, finished, form, lines, session_state);
     unrecognised_union!(RawTranscriptPageForm, [], [Raw]);
     fields_contain_unrecognised!(RecallWakeRefusal, code, detail);
