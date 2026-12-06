@@ -1047,6 +1047,11 @@ namespace V1 {
     @post
     revoke(...HostPath): Host | ProblemResponse;
 
+    @doc("Removes a host: revokes it as revoke does when it is not revoked yet, then deletes it with its labels and usage, so it leaves the host list.")
+    @route("/{hostId}")
+    @delete
+    remove(...HostPath): NoContentResponse | ProblemResponse;
+
     @doc("Replaces every label of a host.")
     @route("/{hostId}/labels")
     @put
