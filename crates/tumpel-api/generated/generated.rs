@@ -31757,6 +31757,8 @@ pub mod types {
     pub struct TenantApiForgetHostUsageInput {
         #[serde(rename = "hostId")]
         pub host_id: EntityId,
+        #[serde(rename = "hostName")]
+        pub host_name: DisplayName,
     }
     ///`TenantApiForgetHostUsageRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -53171,7 +53173,7 @@ pub mod types {
     unrecognised_union!(TenantApiEventsReadKind, [], [Read]);
     fields_contain_unrecognised!(TenantApiExpiredCredentialRefusal, expires_at, kind, name);
     unrecognised_union!(TenantApiExpiredCredentialRefusalKind, [], [Expired]);
-    fields_contain_unrecognised!(TenantApiForgetHostUsageInput, host_id);
+    fields_contain_unrecognised!(TenantApiForgetHostUsageInput, host_id, host_name);
     fields_contain_unrecognised!(TenantApiForgetHostUsageRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiForgetHostUsageRequestOperation, [], [ForgetHostUsage]);
     fields_contain_unrecognised!(TenantApiForgetHostUsageResult, 0);
@@ -62602,5 +62604,5 @@ impl types::PersonaFileLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 47;
+    pub const VERSION: u16 = 48;
 }

@@ -21,7 +21,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 47;
+const TenantApiVersion = 48;
 
 namespace TenantApi {
 
@@ -1057,6 +1057,7 @@ model HostGoneInput {
 
 model ForgetHostUsageInput {
   hostId: EntityId;
+  hostName: DisplayName;
 }
 
 model RunningTurnsByHostInput {}
