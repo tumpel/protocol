@@ -599,7 +599,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///Room on a host may have changed; placement decides whether a start fits. One signal answers every room refusal recorded since the previous signal.
+    ///Room on a host may have changed; placement decides whether a send fits. One signal answers every room refusal of a send recorded since the previous signal.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct CapacityAvailableEvent {
         ///PoolExhausted signals freed room; NoHostAvailable signals a host coming online.
@@ -650,7 +650,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///A room refusal code that a CapacityAvailable event answers.
+    ///A room refusal code of a turn send that a CapacityAvailable event answers.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum CapacityRefusalCode {
         PoolExhausted,
@@ -20922,6 +20922,98 @@ pub mod types {
             value.parse()
         }
     }
+    ///A started session that waits for room on a host. It has no host or box yet.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct QueuedSession {
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        ///The session's latest turn, with why it failed once it is Failed.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: Turn,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: QueuedSessionState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`QueuedSessionState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum QueuedSessionState {
+        Queued,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for QueuedSessionState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Queued => f.write_str("Queued"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for QueuedSessionState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Queued" => Ok(Self::Queued),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for QueuedSessionState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for QueuedSessionState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///The Claude plan limit window a claude.quota.used point reports, as its window dimension.
     ///Claude Code's `seven_day_opus` maps to `SevenDayOpus`, `seven_day_sonnet` to `SevenDaySonnet`,
     ///`seven_day_overage_included` to `SevenDayOverageIncluded`, and `overage` to `Overage`.
@@ -22559,6 +22651,7 @@ pub mod types {
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum Session {
+        QueuedSession(QueuedSession),
         StartingSession(StartingSession),
         IdleSession(IdleSession),
         RunningSession(RunningSession),
@@ -22568,6 +22661,11 @@ pub mod types {
         FailedSession(FailedSession),
         UnknownSession(UnknownSession),
         Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<QueuedSession> for Session {
+        fn from(value: QueuedSession) -> Self {
+            Self::QueuedSession(value)
+        }
     }
     impl ::std::convert::From<StartingSession> for Session {
         fn from(value: StartingSession) -> Self {
@@ -22661,8 +22759,6 @@ pub mod types {
     ///The fields every session carries, whatever its state.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SessionBase {
-        #[serde(rename = "boxId")]
-        pub box_id: EntityId,
         ///What happens to the session's box after each turn, fixed when the session starts.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
@@ -22671,8 +22767,6 @@ pub mod types {
         pub harness: Harness,
         #[serde(rename = "harnessVersion")]
         pub harness_version: ShortText,
-        #[serde(rename = "hostId")]
-        pub host_id: EntityId,
         ///The session's latest turn, with why it failed once it is Failed.
         #[serde(rename = "lastTurn")]
         pub last_turn: Turn,
@@ -23255,6 +23349,7 @@ pub mod types {
     ///`SessionState`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum SessionState {
+        Queued,
         Starting,
         Idle,
         Running,
@@ -23269,6 +23364,7 @@ pub mod types {
     impl ::std::fmt::Display for SessionState {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             match *self {
+                Self::Queued => f.write_str("Queued"),
                 Self::Starting => f.write_str("Starting"),
                 Self::Idle => f.write_str("Idle"),
                 Self::Running => f.write_str("Running"),
@@ -23285,6 +23381,7 @@ pub mod types {
         type Err = self::error::ConversionError;
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
+                "Queued" => Ok(Self::Queued),
                 "Starting" => Ok(Self::Starting),
                 "Idle" => Ok(Self::Idle),
                 "Running" => Ok(Self::Running),
@@ -25449,7 +25546,7 @@ pub mod types {
     ///tag at the moment of the event and holds no Active subscription itself. Each delivery turn holds
     ///the plan and the events after the cursor, one JSON line each, and works toward the goal.
     ///StartRefused also reaches the calling session's subscription or one whose crew tags the refused
-    ///session would carry. CapacityAvailable reaches a subscription with a pending room refusal.
+    ///session would carry. CapacityAvailable reaches a subscription with a pending room refusal of a send.
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum Subscription {
@@ -33462,7 +33559,7 @@ pub mod types {
         pub prebuild: ::std::option::Option<Prebuild>,
     }
     ///A host patch raised the host's memoryOversubscriptionPercent or diskOversubscriptionPercent. The
-    ///tenant Durable Object appends CapacityAvailable when something waits for room, then offers the
+    ///tenant Durable Object appends CapacityAvailable when a refused send waits for room, then offers the
     ///waiting turns and setup boxes on the host, reading the host's current percentages right before
     ///it decides and reserves.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -33729,29 +33826,17 @@ pub mod types {
             value.parse()
         }
     }
-    ///`TenantApiHostHeartbeatResult`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    #[serde(transparent)]
-    pub struct TenantApiHostHeartbeatResult(pub ::serde_json::Map<::std::string::String, ::serde_json::Value>);
-    impl ::std::ops::Deref for TenantApiHostHeartbeatResult {
-        type Target = ::serde_json::Map<::std::string::String, ::serde_json::Value>;
-        fn deref(&self) -> &::serde_json::Map<::std::string::String, ::serde_json::Value> {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<TenantApiHostHeartbeatResult>
-        for ::serde_json::Map<::std::string::String, ::serde_json::Value>
-    {
-        fn from(value: TenantApiHostHeartbeatResult) -> Self {
-            value.0
-        }
-    }
-    impl ::std::convert::From<::serde_json::Map<::std::string::String, ::serde_json::Value>>
-        for TenantApiHostHeartbeatResult
-    {
-        fn from(value: ::serde_json::Map<::std::string::String, ::serde_json::Value>) -> Self {
-            Self(value)
-        }
+    ///What the tenant answers a host Heartbeat.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct TenantApiHostHeartbeatResult {
+        ///The least free disk, in MiB, at which a turn or start that waits for room would fit on the
+        ///host. The host forwards the first Heartbeat that reports at least that much free disk. Absent
+        ///when there is no threshold.
+        #[serde(
+            rename = "wakeDiskAvailableMib",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub wake_disk_available_mib: ::std::option::Option<i64>,
     }
     ///`TenantApiHostHelloInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -33816,25 +33901,17 @@ pub mod types {
             value.parse()
         }
     }
-    ///`TenantApiHostHelloResult`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    #[serde(transparent)]
-    pub struct TenantApiHostHelloResult(pub ::serde_json::Map<::std::string::String, ::serde_json::Value>);
-    impl ::std::ops::Deref for TenantApiHostHelloResult {
-        type Target = ::serde_json::Map<::std::string::String, ::serde_json::Value>;
-        fn deref(&self) -> &::serde_json::Map<::std::string::String, ::serde_json::Value> {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<TenantApiHostHelloResult> for ::serde_json::Map<::std::string::String, ::serde_json::Value> {
-        fn from(value: TenantApiHostHelloResult) -> Self {
-            value.0
-        }
-    }
-    impl ::std::convert::From<::serde_json::Map<::std::string::String, ::serde_json::Value>> for TenantApiHostHelloResult {
-        fn from(value: ::serde_json::Map<::std::string::String, ::serde_json::Value>) -> Self {
-            Self(value)
-        }
+    ///What the tenant answers a host Hello.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct TenantApiHostHelloResult {
+        ///The least free disk, in MiB, at which a turn or start that waits for room would fit on the
+        ///host. The host forwards the first Heartbeat that reports at least that much free disk. Absent
+        ///when there is no threshold.
+        #[serde(
+            rename = "wakeDiskAvailableMib",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub wake_disk_available_mib: ::std::option::Option<i64>,
     }
     ///`TenantApiHostMessageInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -45554,9 +45631,10 @@ pub mod types {
             value.parse()
         }
     }
-    ///The host is under pressure, as HostDiskFree defines it. The start and send refusals answer
-    ///PoolExhausted, and a send to a session whose box is warm on the host is refused before its turn
-    ///exists. Pressure never fails a held turn, and running turns continue.
+    ///The host is under pressure, as HostDiskFree defines it. A send refusal answers PoolExhausted, and
+    ///a send to a session whose box is warm on the host is refused before its turn exists. A start that
+    ///some host can take once the pressure ends stays Queued. Pressure never fails a held turn, and
+    ///running turns continue.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiUnplaceableUnderPressure {
         pub host: TenantApiHostRecord,
@@ -49850,6 +49928,9 @@ pub mod types {
         {
             let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
             Ok(match value.get("state").and_then(::serde_json::Value::as_str) {
+                Some("Queued") => Self::QueuedSession(
+                    ::serde_json::from_value::<QueuedSession>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
                 Some("Starting") => Self::StartingSession(
                     ::serde_json::from_value::<StartingSession>(value.clone()).map_err(::serde::de::Error::custom)?,
                 ),
@@ -52988,6 +53069,32 @@ pub mod types {
     fields_contain_unrecognised!(PushSubscriptionKeysP256dh, 0);
     fields_contain_unrecognised!(PutPersonaFilePatch, file, kind);
     unrecognised_union!(PutPersonaFilePatchKind, [], [Put]);
+    fields_contain_unrecognised!(
+        QueuedSession,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(QueuedSessionState, [], [Queued]);
     unrecognised_union!(
         QuotaWindow,
         [],
@@ -53192,6 +53299,7 @@ pub mod types {
     unrecognised_union!(
         Session,
         [
+            QueuedSession,
             StartingSession,
             IdleSession,
             RunningSession,
@@ -53207,12 +53315,10 @@ pub mod types {
     unrecognised_union!(SessionArchivedEventEvent, [], [SessionArchived]);
     fields_contain_unrecognised!(
         SessionBase,
-        box_id,
         box_retention,
         created_at,
         harness,
         harness_version,
-        host_id,
         last_turn,
         last_turn_at,
         last_turn_id,
@@ -53280,7 +53386,7 @@ pub mod types {
     unrecognised_union!(
         SessionState,
         [],
-        [Starting, Idle, Running, Stopping, Stopped, Archived, Failed, Unknown]
+        [Queued, Starting, Idle, Running, Stopping, Stopped, Archived, Failed, Unknown]
     );
     fields_contain_unrecognised!(SessionStoppedEvent, created_at, event, event_id, session_id, tenant_id);
     unrecognised_union!(SessionStoppedEventEvent, [], [SessionStopped]);
@@ -54364,7 +54470,7 @@ pub mod types {
     );
     fields_contain_unrecognised!(TenantApiHostHeartbeatRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiHostHeartbeatRequestOperation, [], [HostHeartbeat]);
-    fields_contain_unrecognised!(TenantApiHostHeartbeatResult, 0);
+    fields_contain_unrecognised!(TenantApiHostHeartbeatResult, wake_disk_available_mib);
     fields_contain_unrecognised!(
         TenantApiHostHelloInput,
         box_capacity,
@@ -54378,7 +54484,7 @@ pub mod types {
     );
     fields_contain_unrecognised!(TenantApiHostHelloRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiHostHelloRequestOperation, [], [HostHello]);
-    fields_contain_unrecognised!(TenantApiHostHelloResult, 0);
+    fields_contain_unrecognised!(TenantApiHostHelloResult, wake_disk_available_mib);
     fields_contain_unrecognised!(TenantApiHostMessageInput, host_id, message, tenant_id);
     unrecognised_union!(
         TenantApiHostMessageInputMessage,
@@ -61205,7 +61311,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Auto box that waits idle frees its slot for placement. When no host has a free slot, the start evicts the least recently used Auto box on one host until the new box fits there, and it refuses PoolExhausted when nothing frees room. The session runs its persona's harness at the pinned version, with the persona's files and secret set. Answers before the harness writes anything. A covered refusal appends StartRefused.
+    ///Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Auto box that waits idle frees its slot for placement. When no host has a free slot, the start evicts the least recently used Auto box on one host until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable. The session runs its persona's harness at the pinned version, with the persona's files and secret set. Answers before the harness writes anything. A covered refusal appends StartRefused.
     ///
     ///Sends a `POST` request to `/v1/sessions`
     ///
@@ -61303,7 +61409,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Reads one session; its state is Starting, Idle, Running, Stopping, Stopped, Failed or Archived.
+    ///Reads one session.
     ///
     ///Sends a `GET` request to `/v1/sessions/{sessionId}`
     ///
@@ -63687,5 +63793,5 @@ impl types::PersonaFileLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 50;
+    pub const VERSION: u16 = 51;
 }

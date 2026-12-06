@@ -462,6 +462,9 @@ enum EnrolmentTokenState {
 }
 
 enum SessionState {
+  @doc("A started session that no host can take yet. Its first turn is Offered, and the control plane places it on a host when room frees.")
+  Queued: "Queued",
+
   @doc("A turn of the session is offered to its host and not claimed yet.")
   Starting: "Starting",
 
@@ -983,8 +986,6 @@ model SessionBase {
 
   @visibility(Lifecycle.Read) tenantId: EntityId;
   @visibility(Lifecycle.Read) principalId: EntityId;
-  @visibility(Lifecycle.Read) hostId: EntityId;
-  @visibility(Lifecycle.Read) boxId: EntityId;
   personaId: EntityId;
 
   @doc("A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.")
@@ -1041,44 +1042,63 @@ model SessionBase {
   @visibility(Lifecycle.Read) updatedAt: int64;
 }
 
+alias SessionPlacement = {
+  @visibility(Lifecycle.Read) hostId: EntityId;
+  @visibility(Lifecycle.Read) boxId: EntityId;
+};
+
+@doc("A started session that waits for room on a host. It has no host or box yet.")
+model QueuedSession {
+  ...SessionBase;
+  @visibility(Lifecycle.Read) state: SessionState.Queued;
+}
+
 model StartingSession {
   ...SessionBase;
+  ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Starting;
 }
 
 model IdleSession {
   ...SessionBase;
+  ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Idle;
 }
 
 model RunningSession {
   ...SessionBase;
+  ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Running;
 }
 
 model StoppingSession {
   ...SessionBase;
+  ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Stopping;
 }
 
 model StoppedSession {
   ...SessionBase;
+  ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Stopped;
 }
 
 model ArchivedSession {
   ...SessionBase;
+  ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Archived;
 }
 
 model FailedSession {
   ...SessionBase;
+  ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Failed;
 }
 
 @doc("A Starting, Running, Idle or Stopping session whose host is Degraded, read in place of its stored state until the host reports again.")
 model UnknownSession {
   ...SessionBase;
+  ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Unknown;
 
   @doc("When the session's host last sent a Hello or Heartbeat.")
@@ -1089,6 +1109,7 @@ model UnknownSession {
 @doc("A repository-scoped conversation with one harness and model. It outlives the boxes that run it. Its harness is its persona's, at the version the tenant pins.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
 union Session {
+  Queued: QueuedSession,
   Starting: StartingSession,
   Idle: IdleSession,
   Running: RunningSession,

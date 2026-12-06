@@ -21,7 +21,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 50;
+const TenantApiVersion = 51;
 
 namespace TenantApi {
 
@@ -1046,7 +1046,7 @@ model HostHeartbeatInput {
 
 @doc("""
   A host patch raised the host's memoryOversubscriptionPercent or diskOversubscriptionPercent. The
-  tenant Durable Object appends CapacityAvailable when something waits for room, then offers the
+  tenant Durable Object appends CapacityAvailable when a refused send waits for room, then offers the
   waiting turns and setup boxes on the host, reading the host's current percentages right before
   it decides and reserves.
   """)
@@ -2451,9 +2451,10 @@ model UnplaceableNoConnectors {
 }
 
 @doc("""
-  The host is under pressure, as HostDiskFree defines it. The start and send refusals answer
-  PoolExhausted, and a send to a session whose box is warm on the host is refused before its turn
-  exists. Pressure never fails a held turn, and running turns continue.
+  The host is under pressure, as HostDiskFree defines it. A send refusal answers PoolExhausted, and
+  a send to a session whose box is warm on the host is refused before its turn exists. A start that
+  some host can take once the pressure ends stays Queued. Pressure never fails a held turn, and
+  running turns continue.
   """)
 model UnplaceableUnderPressure {
   kind: "Unplaceable";
@@ -3131,9 +3132,25 @@ model TranscriptCursorResult {
   cursor: TranscriptChunk | TranscriptLines | null;
 }
 
-model HostHelloResult {}
+@doc("What the tenant answers a host Hello.")
+model HostHelloResult {
+  ...HostWakeDisk;
+}
 
-model HostHeartbeatResult {}
+@doc("What the tenant answers a host Heartbeat.")
+model HostHeartbeatResult {
+  ...HostWakeDisk;
+}
+
+alias HostWakeDisk = {
+  @doc("""
+    The least free disk, in MiB, at which a turn or start that waits for room would fit on the
+    host. The host forwards the first Heartbeat that reports at least that much free disk. Absent
+    when there is no threshold.
+    """)
+  @minValue(0)
+  wakeDiskAvailableMib?: int64;
+};
 
 model HostAdmissionRaisedResult {}
 

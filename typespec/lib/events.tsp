@@ -59,7 +59,7 @@ enum TenantEventType {
   @doc("A session start or turn send was refused.")
   StartRefused: "StartRefused",
 
-  @doc("A host freed room or came online for a subscription with a pending room refusal.")
+  @doc("A host freed room or came online for a subscription with a pending room refusal of a send.")
   CapacityAvailable: "CapacityAvailable",
 
   @doc("The tenant used 80% of one of its limits in the current window.")
@@ -224,7 +224,7 @@ enum StartRefusalCode {
   CredentialExpired: "CredentialExpired",
 }
 
-@doc("A room refusal code that a CapacityAvailable event answers.")
+@doc("A room refusal code of a turn send that a CapacityAvailable event answers.")
 enum CapacityRefusalCode {
   PoolExhausted: "PoolExhausted",
   NoHostAvailable: "NoHostAvailable",
@@ -258,7 +258,7 @@ model StartRefusedEvent {
   crewTags: SessionTag[];
 }
 
-@doc("Room on a host may have changed; placement decides whether a start fits. One signal answers every room refusal recorded since the previous signal.")
+@doc("Room on a host may have changed; placement decides whether a send fits. One signal answers every room refusal of a send recorded since the previous signal.")
 model CapacityAvailableEvent {
   event: "CapacityAvailable";
   ...TenantEventEnvelope;
