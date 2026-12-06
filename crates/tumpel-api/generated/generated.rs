@@ -12291,8 +12291,14 @@ pub mod types {
         ///refused window at 100 percent. Its dimensions are window (QuotaWindow) and resetsAt
         ///(when that window resets, as an ISO 8601 time with an explicit offset). Empty when the harness
         ///reported no usage or quota readings. A guest older than guest protocol 11 sends no metrics.
+        ///
+        ///A codex.quota.used point reports the Codex plan window's last reading with the same unit (%),
+        ///kind (Turn) and dimensions (window and resetsAt) as claude.quota.used.
         #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub metrics: ::std::vec::Vec<GuestMetric>,
+        ///When the limiting plan window resets after the harness reports a plan usage limit. A guest older than guest protocol 15 leaves it out.
+        #[serde(rename = "planLimitResetsAt", skip_serializing_if = "::std::option::Option::is_none")]
+        pub plan_limit_resets_at: ::std::option::Option<::chrono::DateTime<::chrono::FixedOffset>>,
         pub reason: GuestTurnEndReason,
         #[serde(rename = "turnId")]
         pub turn_id: EntityId,
@@ -52121,6 +52127,7 @@ pub mod types {
         detail,
         last_line_seq,
         metrics,
+        plan_limit_resets_at,
         reason,
         turn_id,
         type_,
@@ -63672,7 +63679,7 @@ impl types::ChunkExchange {
 }
 impl types::GuestProtocol {
     pub const OLDEST: u16 = 9;
-    pub const VERSION: u16 = 14;
+    pub const VERSION: u16 = 15;
 }
 impl types::PersonaFileLimit {
     pub const INLINE_FILE_BYTES: i64 = 65536;
