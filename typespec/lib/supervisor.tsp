@@ -337,7 +337,7 @@ model GuestImageManifest {
   baseRootfsUrl: HttpUrl;
   baseRootfsDigest: Sha256Digest;
   harness: GuestHarness;
-  @maxItems(100) components: GuestImageComponent[];
+  components: GuestImageComponent[];
 }
 
 @doc("The time limits of a box's phases. Each one that runs out ends its phase with a named failure.")
