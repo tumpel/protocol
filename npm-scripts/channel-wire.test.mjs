@@ -420,8 +420,29 @@ test("a setup box offer decodes with and without the box size", () => {
   assert.deepEqual(decode(sized), sized);
 });
 
-test("a welcome decodes with and without holds", () => {
-  const welcome = { type: "Welcome", hostId: "hst_01", protocolVersion: 46 };
+test("an upload renewal names part 1 or later and at most 500 packs", () => {
+  const frame = {
+    type: "Frame",
+    seq: 1,
+    ack: 0,
+    message: {
+      type: "SnapshotUploadsRenew",
+      snapshotId: "snp_01",
+      part: 1,
+      packs: Array.from({ length: 500 }, (_, i) => ({ packDigest: i.toString(16).padStart(64, "0"), sizeBytes: 1 })),
+    },
+  };
+  assert.deepEqual(HostFrameSchema.parse(frame), frame);
+  const extraPack = { packDigest: "f".repeat(64), sizeBytes: 1 };
+  const tooMany = { ...frame, message: { ...frame.message, packs: [...frame.message.packs, extraPack] } };
+  assert.equal(HostFrameSchema.safeParse(tooMany).success, false);
+  const partZero = { ...frame, message: { ...frame.message, part: 0 } };
+  assert.equal(HostFrameSchema.safeParse(partZero).success, false);
+});
+
+test("a welcome decodes without holds on channel 46 and with an empty or filled list on 47", () => {
+  const older = { type: "Welcome", hostId: "hst_01", protocolVersion: 46 };
+  const welcome = { type: "Welcome", hostId: "hst_01", protocolVersion: 47 };
   const warm = {
     sessionId: "ses_01",
     boxId: "box_01",
@@ -437,7 +458,8 @@ test("a welcome decodes with and without holds", () => {
     snapshotCurrent: true,
     turn: { turnId: "trn_02", deadline: "2026-12-05T12:00:00Z", cancelPending: true },
   };
-  assert.deepEqual(ControlEnvelopeSchema.parse(welcome), welcome);
+  assert.deepEqual(ControlEnvelopeSchema.parse(older), older);
+  assert.deepEqual(ControlEnvelopeSchema.parse({ ...welcome, holds: [] }), { ...welcome, holds: [] });
   assert.deepEqual(ControlEnvelopeSchema.parse({ ...welcome, holds: [warm, running] }), {
     ...welcome,
     holds: [warm, running],

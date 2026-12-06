@@ -826,9 +826,12 @@ pub mod types {
     }
     ///The host runs no box of the session any more and returned its TAP device to the pool. It answers
     ///BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for the
-    ///offer's idleSeconds, and from channel 46 for any box the host stopped or does not run, such as a
+    ///offer's idleSeconds, and from channel 47 for any box the host stopped or does not run, such as a
     ///Welcome hold whose box it does not run or a box it could not adopt. An unsolicited BoxGone is
-    ///valid: the control plane releases the box, and fails the box's Running turn with a reason.
+    ///valid. It acts only on the session's current box: when the sending host runs the session's box and
+    ///`boxId` is that box, the control plane releases the box and fails its Running turn with a reason.
+    ///Otherwise, such as a report resent after the session moved to a replacement box, the control
+    ///plane acks it and changes nothing, so the replacement box and its turn carry on.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBoxGone {
         #[serde(rename = "boxId")]
@@ -2601,9 +2604,9 @@ pub mod types {
     ///channel protocol version the host speaks, and `protocolVersion` its newest; a host that leaves
     ///it out speaks only `protocolVersion`. `guestProtocol` is the guest protocol range the host
     ///accepts from a box. The control plane records both ranges and shows them on the host.
-    ///`heldTurnIds` names the turns the host holds as it connects, as Heartbeat does. Below channel 46
+    ///`heldTurnIds` names the turns the host holds as it connects, as Heartbeat does. Below channel 47
     ///the control plane fails each Running turn on the host that it does not name with HostDropped. From
-    ///channel 46 it fails none at Hello: the first Heartbeat after Welcome runs that check, so a
+    ///channel 47 it fails none at Hello: the first Heartbeat after Welcome runs that check, so a
     ///supervisor that adopts its boxes after Welcome names the turns it took over.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelHello {
@@ -2887,9 +2890,11 @@ pub mod types {
     ///`heldSessionIds` names every session the host holds a box for, whether the box runs a turn, waits
     ///warm or still boots, and is empty when it holds none. The host sends every frame queued before it
     ///read the list ahead of the Heartbeat, so the first Heartbeat after Welcome follows the resent
-    ///frames. On that Heartbeat the control plane fails each Running turn on the host whose session the
-    ///list does not name with BoxLost. From channel 46 it is also the first HostDropped check of the
-    ///connection, which Hello runs below channel 46.
+    ///frames, and from channel 47 the host's adoption of the boxes Welcome's holds name. On that
+    ///Heartbeat the control plane fails each Running turn on the host whose session the list does not
+    ///name with BoxLost. From channel 47 it is also the first HostDropped check of the connection, which
+    ///Hello runs below channel 47. A Running turn that both `heldSessionIds` and `heldTurnIds` leave out
+    ///fails once, with BoxLost; HostDropped is for a turn whose session the list names.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelHostHeartbeat {
         ///The highest control plane `seq` the host has received with no gap before it, as a frame's
@@ -2978,6 +2983,7 @@ pub mod types {
         SnapshotChunkCheck(ChannelSnapshotChunkCheck),
         SnapshotIndexAsk(ChannelSnapshotIndexAsk),
         SnapshotPacks(ChannelSnapshotPacks),
+        SnapshotUploadsRenew(ChannelSnapshotUploadsRenew),
         RestoreChunks(ChannelRestoreChunks),
         SnapshotDone(ChannelSnapshotDone),
         SnapshotFailed(ChannelSnapshotFailed),
@@ -3042,6 +3048,11 @@ pub mod types {
     impl ::std::convert::From<ChannelSnapshotPacks> for ChannelHostMessage {
         fn from(value: ChannelSnapshotPacks) -> Self {
             Self::SnapshotPacks(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSnapshotUploadsRenew> for ChannelHostMessage {
+        fn from(value: ChannelSnapshotUploadsRenew) -> Self {
+            Self::SnapshotUploadsRenew(value)
         }
     }
     impl ::std::convert::From<ChannelRestoreChunks> for ChannelHostMessage {
@@ -3185,7 +3196,7 @@ pub mod types {
     ///harness Gemini, versions 39 to 41 lack SnapshotNotStored, versions 39 to 42 lack the turn
     ///failure reason HostOutOfMemory, versions 39 to 43 lack diskAvailableMib and diskFloorMib on
     ///Hello and Heartbeat, versions 39 to 44 lack boxMemoryMib and boxDiskMib on
-    ///ClaudeSetupBoxOffer, and versions 39 to 45 lack Welcome's holds and run the HostDropped check at
+    ///ClaudeSetupBoxOffer, and versions 39 to 46 lack Welcome's holds and run the HostDropped check at
     ///Hello instead of the first Heartbeat after Welcome.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
@@ -4023,10 +4034,13 @@ pub mod types {
     ///The answer to SnapshotPacks part `part`: a presigned PUT for each pack of that part the tenant
     ///holds no object for, valid until `uploadExpiresAt`. Each URL signs the pack's SHA-256 as the
     ///x-amz-checksum-sha256 header, so the host sends that header and object storage refuses bytes that
-    ///do not hash to the key. A pack left out is stored already.
+    ///do not hash to the key. A pack left out is stored already. `rootUploadUrl` is a fresh presigned
+    ///PUT of `storageKey`, set only on an answer to SnapshotUploadsRenew.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelSnapshotPackUploads {
         pub part: ::std::num::NonZeroU32,
+        #[serde(rename = "rootUploadUrl", skip_serializing_if = "::std::option::Option::is_none")]
+        pub root_upload_url: ::std::option::Option<HttpUrl>,
         #[serde(rename = "snapshotId")]
         pub snapshot_id: EntityId,
         #[serde(rename = "type")]
@@ -4134,7 +4148,9 @@ pub mod types {
     ///SnapshotManifest, sends their placements in SnapshotPacks parts, uploads the packs each
     ///SnapshotPackUploads names, then PUTs the root to `uploadUrl`, a presigned PUT of `storageKey`
     ///alone, and answers SnapshotDone. Every URL expires at `uploadExpiresAt`, the snapshot deadline,
-    ///after which the control plane records the snapshot failed NotAnswered.
+    ///after which the control plane records the snapshot failed NotAnswered. When object storage answers
+    ///a pack or root PUT 401 or 403 before then, the host may renew the URLs of that part once with
+    ///SnapshotUploadsRenew.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelSnapshotRequest {
         #[serde(rename = "boxId")]
@@ -4187,6 +4203,57 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotRequestType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Asks again for the upload URLs of SnapshotPacks part `part` after object storage answered one of
+    ///them 401 or 403. `packs` names the packs of that part the SnapshotPackUploads answer gave a URL
+    ///for. The control plane answers SnapshotPackUploads for the same part, with a fresh URL for each
+    ///named pack and `rootUploadUrl`, all valid until the same `uploadExpiresAt` as before. It answers
+    ///FrameRefused once the upload window has closed, or for a pack the part did not list. A control
+    ///plane that speaks no such frame answers FrameRefused, and the host fails the snapshot as before.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ChannelSnapshotUploadsRenew {
+        pub packs: ::std::vec::Vec<ChannelPack>,
+        pub part: ::std::num::NonZeroU32,
+        #[serde(rename = "snapshotId")]
+        pub snapshot_id: EntityId,
+        #[serde(rename = "type")]
+        pub type_: ChannelSnapshotUploadsRenewType,
+    }
+    ///`ChannelSnapshotUploadsRenewType`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ChannelSnapshotUploadsRenewType {
+        SnapshotUploadsRenew,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ChannelSnapshotUploadsRenewType {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SnapshotUploadsRenew => f.write_str("SnapshotUploadsRenew"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ChannelSnapshotUploadsRenewType {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SnapshotUploadsRenew" => Ok(Self::SnapshotUploadsRenew),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ChannelSnapshotUploadsRenewType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotUploadsRenewType {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -5352,13 +5419,15 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelWelcome {
         ///Every box the control plane holds the host runs, as it stands when the control plane sends
-        ///Welcome, empty when it holds none. The control plane sends it on channel 46 and later, and
-        ///leaves it out below. It predates the frames the host resends after Welcome, so a turn whose
-        ///TurnComplete or TurnFailed the host has not had acked still shows as running. A host that reads
-        ///it adopts each box it runs that a hold names, stops each box no hold names, and answers a hold
-        ///whose box it does not run with an unsolicited BoxGone.
-        #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
-        pub holds: ::std::vec::Vec<ChannelBoxHold>,
+        ///Welcome. The control plane sends it on channel 47 and later, as an empty list when it holds no
+        ///box on the host, and leaves it out below. Left out and null both mean the Welcome carries no
+        ///holds, which is not an empty list: only a Welcome that carries holds lets the host stop a box,
+        ///and on a Welcome without them the host stops none. It predates the frames the host resends after
+        ///Welcome, so a turn whose TurnComplete or TurnFailed the host has not had acked still shows as
+        ///running. A host that reads it adopts each box it runs that a hold names, stops each box no hold
+        ///names, and answers a hold whose box it does not run with an unsolicited BoxGone.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub holds: ::std::option::Option<::std::vec::Vec<ChannelBoxHold>>,
         #[serde(rename = "hostId")]
         pub host_id: EntityId,
         #[serde(rename = "protocolVersion")]
@@ -48077,6 +48146,10 @@ pub mod types {
                     ::serde_json::from_value::<ChannelSnapshotPacks>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("SnapshotUploadsRenew") => Self::SnapshotUploadsRenew(
+                    ::serde_json::from_value::<ChannelSnapshotUploadsRenew>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 Some("RestoreChunks") => Self::RestoreChunks(
                     ::serde_json::from_value::<ChannelRestoreChunks>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
@@ -50135,6 +50208,7 @@ pub mod types {
             SnapshotChunkCheck,
             SnapshotIndexAsk,
             SnapshotPacks,
+            SnapshotUploadsRenew,
             RestoreChunks,
             SnapshotDone,
             SnapshotFailed,
@@ -50229,6 +50303,7 @@ pub mod types {
     fields_contain_unrecognised!(
         ChannelSnapshotPackUploads,
         part,
+        root_upload_url,
         snapshot_id,
         type_,
         upload_expires_at,
@@ -50258,6 +50333,8 @@ pub mod types {
         upload_url
     );
     unrecognised_union!(ChannelSnapshotRequestType, [], [SnapshotRequest]);
+    fields_contain_unrecognised!(ChannelSnapshotUploadsRenew, packs, part, snapshot_id, type_);
+    unrecognised_union!(ChannelSnapshotUploadsRenewType, [], [SnapshotUploadsRenew]);
     fields_contain_unrecognised!(ChannelStoredHostFrame, ack, message, seq, type_);
     unrecognised_union!(ChannelStoredHostFrameType, [], [Frame]);
     fields_contain_unrecognised!(
@@ -62254,7 +62331,7 @@ impl types::ChannelCloseCode {
 }
 impl types::ChannelProtocol {
     pub const OLDEST: u16 = 39;
-    pub const VERSION: u16 = 46;
+    pub const VERSION: u16 = 47;
 }
 impl types::ChunkExchange {
     pub const DIGESTS_PER_PART: u16 = 500;

@@ -65,7 +65,7 @@ scalar Sha256Digest extends string;
   harness Gemini, versions 39 to 41 lack SnapshotNotStored, versions 39 to 42 lack the turn
   failure reason HostOutOfMemory, versions 39 to 43 lack diskAvailableMib and diskFloorMib on
   Hello and Heartbeat, versions 39 to 44 lack boxMemoryMib and boxDiskMib on
-  ClaudeSetupBoxOffer, and versions 39 to 45 lack Welcome's holds and run the HostDropped check at
+  ClaudeSetupBoxOffer, and versions 39 to 46 lack Welcome's holds and run the HostDropped check at
   Hello instead of the first Heartbeat after Welcome.
   """)
 @minValue(ChannelProtocolOldest)
@@ -74,7 +74,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 46;
+const ChannelProtocolVersion = 47;
 
 @doc("""
   DigestsPerPart is the most chunks one SnapshotChunks, SnapshotPacks or RestoreChunks part names,

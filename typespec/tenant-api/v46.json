@@ -570,7 +570,7 @@
           "$ref": "#/components/schemas/EntityId"
         }
       },
-      "description": "The host runs no box of the session any more and returned its TAP device to the pool. It answers\nBoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for the\noffer's idleSeconds, and from channel 46 for any box the host stopped or does not run, such as a\nWelcome hold whose box it does not run or a box it could not adopt. An unsolicited BoxGone is\nvalid: the control plane releases the box, and fails the box's Running turn with a reason."
+      "description": "The host runs no box of the session any more and returned its TAP device to the pool. It answers\nBoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for the\noffer's idleSeconds, and from channel 47 for any box the host stopped or does not run, such as a\nWelcome hold whose box it does not run or a box it could not adopt. An unsolicited BoxGone is\nvalid. It acts only on the session's current box: when the sending host runs the session's box and\n`boxId` is that box, the control plane releases the box and fails its Running turn with a reason.\nOtherwise, such as a report resent after the session moved to a replacement box, the control\nplane acks it and changes nothing, so the replacement box and its turn carry on."
     },
     "Channel.BoxTeardownFailed": {
       "type": "object",
@@ -1599,12 +1599,15 @@
           },
           "maxItems": 500
         },
+        "rootUploadUrl": {
+          "$ref": "#/components/schemas/HttpUrl"
+        },
         "uploadExpiresAt": {
           "type": "string",
           "format": "date-time"
         }
       },
-      "description": "The answer to SnapshotPacks part `part`: a presigned PUT for each pack of that part the tenant\nholds no object for, valid until `uploadExpiresAt`. Each URL signs the pack's SHA-256 as the\nx-amz-checksum-sha256 header, so the host sends that header and object storage refuses bytes that\ndo not hash to the key. A pack left out is stored already."
+      "description": "The answer to SnapshotPacks part `part`: a presigned PUT for each pack of that part the tenant\nholds no object for, valid until `uploadExpiresAt`. Each URL signs the pack's SHA-256 as the\nx-amz-checksum-sha256 header, so the host sends that header and object storage refuses bytes that\ndo not hash to the key. A pack left out is stored already. `rootUploadUrl` is a fresh presigned\nPUT of `storageKey`, set only on an answer to SnapshotUploadsRenew."
     },
     "Channel.SupervisorUpdateFailed": {
       "type": "object",

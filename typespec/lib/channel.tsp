@@ -64,9 +64,9 @@ model Challenge {
   channel protocol version the host speaks, and `protocolVersion` its newest; a host that leaves
   it out speaks only `protocolVersion`. `guestProtocol` is the guest protocol range the host
   accepts from a box. The control plane records both ranges and shows them on the host.
-  `heldTurnIds` names the turns the host holds as it connects, as Heartbeat does. Below channel 46
+  `heldTurnIds` names the turns the host holds as it connects, as Heartbeat does. Below channel 47
   the control plane fails each Running turn on the host that it does not name with HostDropped. From
-  channel 46 it fails none at Hello: the first Heartbeat after Welcome runs that check, so a
+  channel 47 it fails none at Hello: the first Heartbeat after Welcome runs that check, so a
   supervisor that adopts its boxes after Welcome names the turns it took over.
   """)
 model Hello {
@@ -102,14 +102,16 @@ model Welcome {
 
   @doc("""
     Every box the control plane holds the host runs, as it stands when the control plane sends
-    Welcome, empty when it holds none. The control plane sends it on channel 46 and later, and
-    leaves it out below. It predates the frames the host resends after Welcome, so a turn whose
-    TurnComplete or TurnFailed the host has not had acked still shows as running. A host that reads
-    it adopts each box it runs that a hold names, stops each box no hold names, and answers a hold
-    whose box it does not run with an unsolicited BoxGone.
+    Welcome. The control plane sends it on channel 47 and later, as an empty list when it holds no
+    box on the host, and leaves it out below. Left out and null both mean the Welcome carries no
+    holds, which is not an empty list: only a Welcome that carries holds lets the host stop a box,
+    and on a Welcome without them the host stops none. It predates the frames the host resends after
+    Welcome, so a turn whose TurnComplete or TurnFailed the host has not had acked still shows as
+    running. A host that reads it adopts each box it runs that a hold names, stops each box no hold
+    names, and answers a hold whose box it does not run with an unsolicited BoxGone.
     """)
   @maxItems(1000)
-  holds?: BoxHold[];
+  holds?: BoxHold[] | null;
 }
 
 @doc("A box the control plane holds a host runs, as Welcome names it.")
@@ -234,9 +236,11 @@ model StoredHostFrame {
   `heldSessionIds` names every session the host holds a box for, whether the box runs a turn, waits
   warm or still boots, and is empty when it holds none. The host sends every frame queued before it
   read the list ahead of the Heartbeat, so the first Heartbeat after Welcome follows the resent
-  frames. On that Heartbeat the control plane fails each Running turn on the host whose session the
-  list does not name with BoxLost. From channel 46 it is also the first HostDropped check of the
-  connection, which Hello runs below channel 46.
+  frames, and from channel 47 the host's adoption of the boxes Welcome's holds name. On that
+  Heartbeat the control plane fails each Running turn on the host whose session the list does not
+  name with BoxLost. From channel 47 it is also the first HostDropped check of the connection, which
+  Hello runs below channel 47. A Running turn that both `heldSessionIds` and `heldTurnIds` leave out
+  fails once, with BoxLost; HostDropped is for a turn whose session the list names.
   """)
 model HostHeartbeat {
   type: "Heartbeat";
@@ -629,7 +633,9 @@ model TurnCancel {
   SnapshotManifest, sends their placements in SnapshotPacks parts, uploads the packs each
   SnapshotPackUploads names, then PUTs the root to `uploadUrl`, a presigned PUT of `storageKey`
   alone, and answers SnapshotDone. Every URL expires at `uploadExpiresAt`, the snapshot deadline,
-  after which the control plane records the snapshot failed NotAnswered.
+  after which the control plane records the snapshot failed NotAnswered. When object storage answers
+  a pack or root PUT 401 or 403 before then, the host may renew the URLs of that part once with
+  SnapshotUploadsRenew.
   """)
 model SnapshotRequest {
   type: "SnapshotRequest";
@@ -770,14 +776,31 @@ model SnapshotPacks {
   The answer to SnapshotPacks part `part`: a presigned PUT for each pack of that part the tenant
   holds no object for, valid until `uploadExpiresAt`. Each URL signs the pack's SHA-256 as the
   x-amz-checksum-sha256 header, so the host sends that header and object storage refuses bytes that
-  do not hash to the key. A pack left out is stored already.
+  do not hash to the key. A pack left out is stored already. `rootUploadUrl` is a fresh presigned
+  PUT of `storageKey`, set only on an answer to SnapshotUploadsRenew.
   """)
 model SnapshotPackUploads {
   type: "SnapshotPackUploads";
   snapshotId: EntityId;
   @minValue(1) part: int32;
   @maxItems(DigestsPerPart) uploads: PackUrl[];
+  rootUploadUrl?: HttpUrl;
   uploadExpiresAt: offsetDateTime;
+}
+
+@doc("""
+  Asks again for the upload URLs of SnapshotPacks part `part` after object storage answered one of
+  them 401 or 403. `packs` names the packs of that part the SnapshotPackUploads answer gave a URL
+  for. The control plane answers SnapshotPackUploads for the same part, with a fresh URL for each
+  named pack and `rootUploadUrl`, all valid until the same `uploadExpiresAt` as before. It answers
+  FrameRefused once the upload window has closed, or for a pack the part did not list. A control
+  plane that speaks no such frame answers FrameRefused, and the host fails the snapshot as before.
+  """)
+model SnapshotUploadsRenew {
+  type: "SnapshotUploadsRenew";
+  snapshotId: EntityId;
+  @minValue(1) part: int32;
+  @maxItems(DigestsPerPart) packs: Pack[];
 }
 
 @doc("""
@@ -894,9 +917,12 @@ model BoxDiscard {
 @doc("""
   The host runs no box of the session any more and returned its TAP device to the pool. It answers
   BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for the
-  offer's idleSeconds, and from channel 46 for any box the host stopped or does not run, such as a
+  offer's idleSeconds, and from channel 47 for any box the host stopped or does not run, such as a
   Welcome hold whose box it does not run or a box it could not adopt. An unsolicited BoxGone is
-  valid: the control plane releases the box, and fails the box's Running turn with a reason.
+  valid. It acts only on the session's current box: when the sending host runs the session's box and
+  `boxId` is that box, the control plane releases the box and fails its Running turn with a reason.
+  Otherwise, such as a report resent after the session moved to a replacement box, the control
+  plane acks it and changes nothing, so the replacement box and its turn carry on.
   """)
 model BoxGone {
   type: "BoxGone";
@@ -1048,6 +1074,7 @@ union HostMessage {
   SnapshotChunkCheck: SnapshotChunkCheck,
   SnapshotIndexAsk: SnapshotIndexAsk,
   SnapshotPacks: SnapshotPacks,
+  SnapshotUploadsRenew: SnapshotUploadsRenew,
   RestoreChunks: RestoreChunks,
   SnapshotDone: SnapshotDone,
   SnapshotFailed: SnapshotFailed,
