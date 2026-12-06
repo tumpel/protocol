@@ -8,6 +8,7 @@ const persona = {
   name: "reviewer",
   harness: "ClaudeCode",
   secretSetId: "secret-set-test",
+  secretSetIds: ["secret-set-test"],
   connectorIds: [],
   boxRetention: "Auto",
   tumpelMcp: true,
