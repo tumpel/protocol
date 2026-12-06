@@ -42929,6 +42929,8 @@ pub mod types {
         pub range: TenantApiByteRange,
         #[serde(rename = "sessionState")]
         pub session_state: SessionState,
+        ///The starting cursor for the read. A turnId read starts at the larger of after and the turn baseline. A session read starts at after.
+        pub start: Sequence,
         #[serde(rename = "storageKey")]
         pub storage_key: StorageKey,
     }
@@ -43048,6 +43050,8 @@ pub mod types {
         pub last_line_seq: i64,
         #[serde(rename = "sessionState")]
         pub session_state: SessionState,
+        ///The starting cursor for the read. A turnId read starts at the larger of after and the turn baseline. A session read starts at after.
+        pub start: Sequence,
     }
     ///`TenantApiTranscriptLinesKind`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -54935,6 +54939,7 @@ pub mod types {
         last_line_seq,
         range,
         session_state,
+        start,
         storage_key
     );
     unrecognised_union!(TenantApiTranscriptChunkKind, [], [Chunk]);
@@ -54949,7 +54954,8 @@ pub mod types {
         in_flight,
         kind,
         last_line_seq,
-        session_state
+        session_state,
+        start
     );
     unrecognised_union!(TenantApiTranscriptLinesKind, [], [Lines]);
     fields_contain_unrecognised!(TenantApiTriggerCreatedOk, kind, trigger);
@@ -63019,5 +63025,5 @@ impl types::PersonaFileLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 48;
+    pub const VERSION: u16 = 49;
 }

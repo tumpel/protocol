@@ -21,7 +21,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 48;
+const TenantApiVersion = 49;
 
 namespace TenantApi {
 
@@ -3066,6 +3066,8 @@ model TranscriptChunk {
   kind: "Chunk";
   sessionState: SessionState;
   harness: Harness;
+  @doc("The starting cursor for the read. A turnId read starts at the larger of after and the turn baseline. A session read starts at after.")
+  start: Sequence;
   lastLineSeq: int64;
   inFlight: boolean;
   storageKey: StorageKey;
@@ -3077,6 +3079,8 @@ model TranscriptLines {
   kind: "Lines";
   sessionState: SessionState;
   harness: Harness;
+  @doc("The starting cursor for the read. A turnId read starts at the larger of after and the turn baseline. A session read starts at after.")
+  start: Sequence;
   lastLineSeq: int64;
   inFlight: boolean;
 }
