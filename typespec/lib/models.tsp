@@ -74,7 +74,8 @@ scalar Sha256Digest extends string;
   Hello and Heartbeat, versions 39 to 44 lack boxMemoryMib and boxDiskMib on
   ClaudeSetupBoxOffer, and versions 39 to 46 lack Welcome's holds and run the HostDropped check at
   Hello instead of the first Heartbeat after Welcome. Versions 39 to 47 lack PlanLimitReached and
-  resetsAt on TurnFailed.
+  resetsAt on TurnFailed. Versions 39 to 48 lack tools on TurnOffer and the failure reasons
+  ToolsUnsupported and GuestFrameTooLarge.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -82,7 +83,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 48;
+const ChannelProtocolVersion = 49;
 
 @doc("""
   DigestsPerPart is the most chunks one SnapshotChunks, SnapshotPacks or RestoreChunks part names,
@@ -100,7 +101,7 @@ const DigestsPerCheck = 100;
 @doc("""
   A guest protocol version, from Oldest, the oldest version the supervisor still speaks, to Version,
   the one this build's guest names in GuestHello; the supervisor fails a box whose guest speaks a
-  version outside it.
+  version outside it. Guest protocol 16 adds tools to the turn start.
   """)
 @minValue(GuestProtocolOldest)
 @maxValue(GuestProtocolVersion)
@@ -108,7 +109,7 @@ const DigestsPerCheck = 100;
 scalar GuestProtocol extends int32;
 
 const GuestProtocolOldest = 9;
-const GuestProtocolVersion = 15;
+const GuestProtocolVersion = 16;
 
 @doc("""
   The contract between the base image's stub init and the guest drive's init: the base writes it to
@@ -556,6 +557,12 @@ enum TurnFailureReason {
 
   @doc("A persona file could not be fetched from the store or did not match its digest.")
   PersonaFileUnreadable: "PersonaFileUnreadable",
+
+  @doc("The turn needs tools and the host's channel or guest protocol cannot carry them. The detail names both versions.")
+  ToolsUnsupported: "ToolsUnsupported",
+
+  @doc("The guest start message would exceed the guest's frame budget. The control plane fails the turn before sending the offer.")
+  GuestFrameTooLarge: "GuestFrameTooLarge",
 
   @doc("The box could not clone the session's repository within the image's cloneSeconds; the detail carries what git reported and names the set that supplied the repository credential when a set supplied it.")
   RepositoryCloneFailed: "RepositoryCloneFailed",

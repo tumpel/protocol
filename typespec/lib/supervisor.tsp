@@ -1,5 +1,6 @@
 import "./models.tsp";
 import "./channel.tsp";
+import "./tool.tsp";
 
 namespace Tumpel;
 
@@ -421,13 +422,21 @@ model GuestPersonaFile {
   content: GuestPersonaFileContent;
 }
 
+@doc("A tool zip staged and verified by the supervisor.")
+model GuestTool {
+  name: ToolName;
+  digest: Sha256Digest;
+  @doc("The base64 zip bytes, up to ToolLimit.VersionBytes before encoding.")
+  @maxLength(349528) content: string;
+}
+
 @doc("""
   The host hands a turn to the guest. The guest starts the harness with every variable of the
   credential in its environment and never writes them to disk or logs them. Before the harness
   starts it writes each of `files` under the harness home and deletes the files of an earlier
   set the new one leaves out. The guest keeps one harness process per box and starts it again,
-  continuing the conversation, only when the variables, the files or the model differ from the
-  ones it runs on, or the process has exited.
+  continuing the conversation, only when the variables, files, ordered tool names and digests, or
+  model differ from the ones it runs on, or the process has exited.
   Before the harness starts, a harness working directory that holds no repository gets a clone of
   `repository` at its default branch. Git reads GITHUB_TOKEN from the environment through a
   credential helper, so the token is never in the URL or on disk; a clone that fails, or runs past
@@ -443,6 +452,8 @@ model GuestTurnStart {
   prompt: Prompt;
   credential: Channel.DispatchGrant;
   @maxItems(100) files: GuestPersonaFile[];
+  @doc("Tools for the guest to extract and add to PATH in order. An omitted list means no tools. The host sends this field only to guests on protocol 16 or later.")
+  @maxItems(4) tools?: GuestTool[];
   repository: RepositoryUrl;
   gitAuthorName: DisplayName;
   gitAuthorEmail: EmailAddress;

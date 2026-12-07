@@ -1,5 +1,6 @@
 import "./models.tsp";
 import "./claude-setup.tsp";
+import "./tool.tsp";
 
 namespace Tumpel.Channel;
 
@@ -391,6 +392,12 @@ model PersonaFileDownload {
   downloadExpiresAt: offsetDateTime;
 }
 
+@doc("A verified tool zip pinned to the turn. The supervisor checks its size and digest before sending the bytes to the guest.")
+model ToolDownload {
+  name: ToolName;
+  ...PickProperties<ToolVersionReady, "toolVersion" | "digest" | "sizeBytes" | "downloadUrl" | "downloadExpiresAt">;
+}
+
 @doc("""
   The full guest image of the turn, from the current ReleaseManifest, for the session's harness version
   and the architecture the host enrolled with, offered while the release lacks a base image or a
@@ -495,6 +502,8 @@ model TurnOffer {
   lastLineSeq: Sequence;
   @maxItems(1) snapshots: SnapshotDownload[];
   @maxItems(100) personaFiles: PersonaFileDownload[];
+  @doc("Tools in PATH order, empty when the turn uses none. Resends keep the pinned versions and digests and can renew the download URLs. The field is sent only on channel 49 or later.")
+  @maxItems(4) tools: ToolDownload[];
   image: BootImage;
   gitAuthorName: DisplayName;
   gitAuthorEmail: EmailAddress;
