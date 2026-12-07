@@ -418,7 +418,7 @@ pub mod types {
         pub token_endpoint_auth_methods_supported: ::std::vec::Vec<ShortText>,
     }
     ///What `npm run guest:image -- base` built, <imageDigest>.json in the base directory of the image
-    ///output next to <imageDigest>.ext4. `baseLayoutVersion` is the BaseLayout.Version the image
+    ///output next to its SquashFS file. `baseLayoutVersion` is the BaseLayout.Version the image
     ///writes to /etc/tumpel/base-layout; a guest drive of another version refuses to boot it.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct BaseImageManifest {
@@ -744,8 +744,8 @@ pub mod types {
         }
     }
     ///The base image of a layered boot, the current release's ReleaseBaseImage for the host's
-    ///architecture. `imageUrl`, `kernelUrl` and `manifestUrl` are presigned GETs of the ext4 image, the
-    ///kernel and the BaseImageManifest document stored under `imageDigest`, `kernelDigest` and
+    ///architecture. `imageUrl`, `kernelUrl` and `manifestUrl` are presigned GETs of the SquashFS image,
+    ///the kernel and the BaseImageManifest document stored under `imageDigest`, `kernelDigest` and
     ///`manifestDigest` in the release bucket.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBaseImageDownload {
@@ -21724,12 +21724,10 @@ pub mod types {
         }
     }
     ///The base image of an image release for one architecture: Ubuntu and the dev tools, with no
-    ///harness and no guest agent. The ext4 image and its BaseImageManifest document are stored under
+    ///harness and no guest agent, as a read-only SquashFS compressed with zstd that the box boots as
+    ///its root device. The SquashFS file and its BaseImageManifest document are stored under
     ///`images/base/<arch>/<digest>` by `imageDigest` and `manifestDigest`, the kernel under
-    ///`kernels/<arch>/<kernelDigest>`. The OCI image's blobs are stored under `oci/base/<arch>/<digest>`
-    ///and `ociDigest` names its manifest. The uncompressed layer is stored under
-    ///`images/base/<arch>/rootfs/<rootfsDigest>`, the diff_id the OCI config names, for a prebuild job
-    ///to load with docker import.
+    ///`kernels/<arch>/<kernelDigest>`.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ReleaseBaseImage {
         pub architecture: HostArchitecture,
@@ -21739,10 +21737,6 @@ pub mod types {
         pub kernel_digest: Sha256Digest,
         #[serde(rename = "manifestDigest")]
         pub manifest_digest: Sha256Digest,
-        #[serde(rename = "ociDigest")]
-        pub oci_digest: Sha256Digest,
-        #[serde(rename = "rootfsDigest")]
-        pub rootfs_digest: Sha256Digest,
     }
     ///One `tumpel` CLI binary of a release, an asset of the CLI release `cliVersion`. Releases carry
     ///amd64 only until an arm64 host passes the proof. The control plane redirects downloads to
@@ -57653,9 +57647,7 @@ pub mod types {
         architecture,
         image_digest,
         kernel_digest,
-        manifest_digest,
-        oci_digest,
-        rootfs_digest
+        manifest_digest
     );
     fields_contain_unrecognised!(ReleaseCli, architecture, cli_version, download_url, sha256, size_bytes);
     fields_contain_unrecognised!(ReleaseCliCliVersion, 0);
