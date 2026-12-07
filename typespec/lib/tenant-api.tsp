@@ -2253,8 +2253,11 @@ model CreateToolVersionResult {
   created: ToolVersionCreatedOk | ToolNotFound | ToolOverLimit;
 }
 
+@maxItems(100)
+model StoredToolVersions is StoredToolVersion[];
+
 model ListToolVersionsResult {
-  @maxItems(100) versions: StoredToolVersion[] | ToolNotFound;
+  versions: StoredToolVersions | ToolNotFound;
 }
 
 model LandToolVersionResult {

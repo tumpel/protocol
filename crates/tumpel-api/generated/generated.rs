@@ -35750,51 +35750,18 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiListToolVersionsResultVersions {
-        Variant0(::std::vec::Vec<TenantApiStoredToolVersion>),
-        Variant1 {
-            kind: TenantApiListToolVersionsResultVersionsVariant1Kind,
-        },
+        StoredToolVersions(TenantApiStoredToolVersions),
+        ToolNotFound(TenantApiToolNotFound),
         Unrecognised(::serde_json::Value),
     }
-    impl ::std::convert::From<::std::vec::Vec<TenantApiStoredToolVersion>> for TenantApiListToolVersionsResultVersions {
-        fn from(value: ::std::vec::Vec<TenantApiStoredToolVersion>) -> Self {
-            Self::Variant0(value)
+    impl ::std::convert::From<TenantApiStoredToolVersions> for TenantApiListToolVersionsResultVersions {
+        fn from(value: TenantApiStoredToolVersions) -> Self {
+            Self::StoredToolVersions(value)
         }
     }
-    ///`TenantApiListToolVersionsResultVersionsVariant1Kind`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum TenantApiListToolVersionsResultVersionsVariant1Kind {
-        NotFound,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for TenantApiListToolVersionsResultVersionsVariant1Kind {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::NotFound => f.write_str("NotFound"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for TenantApiListToolVersionsResultVersionsVariant1Kind {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "NotFound" => Ok(Self::NotFound),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for TenantApiListToolVersionsResultVersionsVariant1Kind {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for TenantApiListToolVersionsResultVersionsVariant1Kind {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
+    impl ::std::convert::From<TenantApiToolNotFound> for TenantApiListToolVersionsResultVersions {
+        fn from(value: TenantApiToolNotFound) -> Self {
+            Self::ToolNotFound(value)
         }
     }
     ///`TenantApiListToolsInput`
@@ -42363,6 +42330,26 @@ pub mod types {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
+        }
+    }
+    ///`TenantApiStoredToolVersions`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct TenantApiStoredToolVersions(pub ::std::vec::Vec<TenantApiStoredToolVersion>);
+    impl ::std::ops::Deref for TenantApiStoredToolVersions {
+        type Target = ::std::vec::Vec<TenantApiStoredToolVersion>;
+        fn deref(&self) -> &::std::vec::Vec<TenantApiStoredToolVersion> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<TenantApiStoredToolVersions> for ::std::vec::Vec<TenantApiStoredToolVersion> {
+        fn from(value: TenantApiStoredToolVersions) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::vec::Vec<TenantApiStoredToolVersion>> for TenantApiStoredToolVersions {
+        fn from(value: ::std::vec::Vec<TenantApiStoredToolVersion>) -> Self {
+            Self(value)
         }
     }
     ///A turn offer as the control plane stores it, before it adds the parts minted at each send.
@@ -56910,8 +56897,11 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiListToolVersionsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListToolVersionsRequestOperation, [], [ListToolVersions]);
     fields_contain_unrecognised!(TenantApiListToolVersionsResult, versions);
-    unrecognised_union!(TenantApiListToolVersionsResultVersions, [Variant0, Variant1], []);
-    unrecognised_union!(TenantApiListToolVersionsResultVersionsVariant1Kind, [], [NotFound]);
+    unrecognised_union!(
+        TenantApiListToolVersionsResultVersions,
+        [StoredToolVersions, ToolNotFound],
+        []
+    );
     fields_contain_unrecognised!(TenantApiListToolsInput, labels, tags, tenant_id);
     fields_contain_unrecognised!(TenantApiListToolsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListToolsRequestOperation, [], [ListTools]);
@@ -57747,6 +57737,7 @@ pub mod types {
         upload_expires_at
     );
     unrecognised_union!(TenantApiStoredToolVersionState, [], [Pending, Ready, Refused]);
+    fields_contain_unrecognised!(TenantApiStoredToolVersions, 0);
     fields_contain_unrecognised!(
         TenantApiStoredTurnOffer,
         box_disk_mib,

@@ -13731,16 +13731,12 @@
         "versions": {
           "anyOf": [
             {
-              "type": "array",
-              "items": {
-                "$ref": "#/components/schemas/TenantApi.StoredToolVersion"
-              }
+              "$ref": "#/components/schemas/TenantApi.StoredToolVersions"
             },
             {
               "$ref": "#/components/schemas/TenantApi.ToolNotFound"
             }
-          ],
-          "maxItems": 100
+          ]
         }
       }
     },
@@ -18419,6 +18415,13 @@
           "$ref": "#/components/schemas/Detail"
         }
       }
+    },
+    "TenantApi.StoredToolVersions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/TenantApi.StoredToolVersion"
+      },
+      "maxItems": 100
     },
     "TenantApi.StoredTurnOffer": {
       "type": "object",
