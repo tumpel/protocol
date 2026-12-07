@@ -36359,6 +36359,210 @@ pub mod types {
             value.parse()
         }
     }
+    ///Why no host can ever take the box.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiNeverPlaceableCause {
+        NoHost(TenantApiNeverPlaceableNoHost),
+        NotReleased(TenantApiNeverPlaceableNotReleased),
+        NoArchitecture(TenantApiNeverPlaceableNoArchitecture),
+        OverBudget(TenantApiNeverPlaceableOverBudget),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiNeverPlaceableNoHost> for TenantApiNeverPlaceableCause {
+        fn from(value: TenantApiNeverPlaceableNoHost) -> Self {
+            Self::NoHost(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiNeverPlaceableNotReleased> for TenantApiNeverPlaceableCause {
+        fn from(value: TenantApiNeverPlaceableNotReleased) -> Self {
+            Self::NotReleased(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiNeverPlaceableNoArchitecture> for TenantApiNeverPlaceableCause {
+        fn from(value: TenantApiNeverPlaceableNoArchitecture) -> Self {
+            Self::NoArchitecture(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiNeverPlaceableOverBudget> for TenantApiNeverPlaceableCause {
+        fn from(value: TenantApiNeverPlaceableOverBudget) -> Self {
+            Self::OverBudget(value)
+        }
+    }
+    ///No host has an architecture the image is released for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiNeverPlaceableNoArchitecture {
+        pub image: TenantApiImageAvailability,
+        pub reason: TenantApiNeverPlaceableNoArchitectureReason,
+    }
+    ///`TenantApiNeverPlaceableNoArchitectureReason`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiNeverPlaceableNoArchitectureReason {
+        NoArchitecture,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiNeverPlaceableNoArchitectureReason {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NoArchitecture => f.write_str("NoArchitecture"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiNeverPlaceableNoArchitectureReason {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NoArchitecture" => Ok(Self::NoArchitecture),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiNeverPlaceableNoArchitectureReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiNeverPlaceableNoArchitectureReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The tenant has no host.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiNeverPlaceableNoHost {
+        pub reason: TenantApiNeverPlaceableNoHostReason,
+    }
+    ///`TenantApiNeverPlaceableNoHostReason`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiNeverPlaceableNoHostReason {
+        NoHost,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiNeverPlaceableNoHostReason {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NoHost => f.write_str("NoHost"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiNeverPlaceableNoHostReason {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NoHost" => Ok(Self::NoHost),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiNeverPlaceableNoHostReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiNeverPlaceableNoHostReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The release carries no guest image for this harness version.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiNeverPlaceableNotReleased {
+        pub image: TenantApiImageAvailability,
+        pub reason: TenantApiNeverPlaceableNotReleasedReason,
+    }
+    ///`TenantApiNeverPlaceableNotReleasedReason`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiNeverPlaceableNotReleasedReason {
+        NotReleased,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiNeverPlaceableNotReleasedReason {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NotReleased => f.write_str("NotReleased"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiNeverPlaceableNotReleasedReason {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NotReleased" => Ok(Self::NotReleased),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiNeverPlaceableNotReleasedReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiNeverPlaceableNotReleasedReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The box exceeds the admission budget of every host that carries the image. The budgets are the largest across those hosts.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiNeverPlaceableOverBudget {
+        #[serde(rename = "boxDiskMib")]
+        pub box_disk_mib: i32,
+        #[serde(rename = "boxMemoryMib")]
+        pub box_memory_mib: i32,
+        #[serde(rename = "diskBudgetMib")]
+        pub disk_budget_mib: i32,
+        #[serde(rename = "memoryBudgetMib")]
+        pub memory_budget_mib: i32,
+        pub reason: TenantApiNeverPlaceableOverBudgetReason,
+    }
+    ///`TenantApiNeverPlaceableOverBudgetReason`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiNeverPlaceableOverBudgetReason {
+        OverBudget,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiNeverPlaceableOverBudgetReason {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::OverBudget => f.write_str("OverBudget"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiNeverPlaceableOverBudgetReason {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "OverBudget" => Ok(Self::OverBudget),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiNeverPlaceableOverBudgetReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiNeverPlaceableOverBudgetReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`TenantApiNewClaudeSetup`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiNewClaudeSetup {
@@ -41872,6 +42076,7 @@ pub mod types {
         HostPrebuildStarted(TenantApiHostPrebuildStarted),
         StartDraining(TenantApiStartDraining),
         StartUnplaced(TenantApiStartUnplaced),
+        StartNeverPlaceable(TenantApiStartNeverPlaceable),
         StartConnectorDisconnected(TenantApiStartConnectorDisconnected),
         ClaudeSetupReleaseUnreadable(TenantApiClaudeSetupReleaseUnreadable),
         Unrecognised(::serde_json::Value),
@@ -41891,6 +42096,11 @@ pub mod types {
             Self::StartUnplaced(value)
         }
     }
+    impl ::std::convert::From<TenantApiStartNeverPlaceable> for TenantApiStartHostPrebuildResultStarted {
+        fn from(value: TenantApiStartNeverPlaceable) -> Self {
+            Self::StartNeverPlaceable(value)
+        }
+    }
     impl ::std::convert::From<TenantApiStartConnectorDisconnected> for TenantApiStartHostPrebuildResultStarted {
         fn from(value: TenantApiStartConnectorDisconnected) -> Self {
             Self::StartConnectorDisconnected(value)
@@ -41899,6 +42109,48 @@ pub mod types {
     impl ::std::convert::From<TenantApiClaudeSetupReleaseUnreadable> for TenantApiStartHostPrebuildResultStarted {
         fn from(value: TenantApiClaudeSetupReleaseUnreadable) -> Self {
             Self::ClaudeSetupReleaseUnreadable(value)
+        }
+    }
+    ///No host of the tenant can ever take this box. The start wrote nothing and armed no room wait.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiStartNeverPlaceable {
+        pub cause: TenantApiNeverPlaceableCause,
+        pub kind: TenantApiStartNeverPlaceableKind,
+    }
+    ///`TenantApiStartNeverPlaceableKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiStartNeverPlaceableKind {
+        NeverPlaceable,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiStartNeverPlaceableKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NeverPlaceable => f.write_str("NeverPlaceable"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiStartNeverPlaceableKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NeverPlaceable" => Ok(Self::NeverPlaceable),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiStartNeverPlaceableKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiStartNeverPlaceableKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
         }
     }
     ///`TenantApiStartOpenRouterAuthorizationInput`
@@ -42096,6 +42348,7 @@ pub mod types {
         SessionFromIssueStartedOk(TenantApiSessionFromIssueStartedOk),
         StartDraining(TenantApiStartDraining),
         StartUnplaced(TenantApiStartUnplaced),
+        StartNeverPlaceable(TenantApiStartNeverPlaceable),
         StartConnectorDisconnected(TenantApiStartConnectorDisconnected),
         ClaudeSetupReleaseUnreadable(TenantApiClaudeSetupReleaseUnreadable),
         SessionTagsOverLimit(TenantApiSessionTagsOverLimit),
@@ -42116,6 +42369,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiStartUnplaced> for TenantApiStartSessionFromIssueResultStarted {
         fn from(value: TenantApiStartUnplaced) -> Self {
             Self::StartUnplaced(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiStartNeverPlaceable> for TenantApiStartSessionFromIssueResultStarted {
+        fn from(value: TenantApiStartNeverPlaceable) -> Self {
+            Self::StartNeverPlaceable(value)
         }
     }
     impl ::std::convert::From<TenantApiStartConnectorDisconnected> for TenantApiStartSessionFromIssueResultStarted {
@@ -42208,6 +42466,7 @@ pub mod types {
         SessionStartedOk(TenantApiSessionStartedOk),
         StartDraining(TenantApiStartDraining),
         StartUnplaced(TenantApiStartUnplaced),
+        StartNeverPlaceable(TenantApiStartNeverPlaceable),
         StartConnectorDisconnected(TenantApiStartConnectorDisconnected),
         ClaudeSetupReleaseUnreadable(TenantApiClaudeSetupReleaseUnreadable),
         SessionTagsOverLimit(TenantApiSessionTagsOverLimit),
@@ -42228,6 +42487,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiStartUnplaced> for TenantApiStartSessionResultStarted {
         fn from(value: TenantApiStartUnplaced) -> Self {
             Self::StartUnplaced(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiStartNeverPlaceable> for TenantApiStartSessionResultStarted {
+        fn from(value: TenantApiStartNeverPlaceable) -> Self {
+            Self::StartNeverPlaceable(value)
         }
     }
     impl ::std::convert::From<TenantApiStartConnectorDisconnected> for TenantApiStartSessionResultStarted {
@@ -53366,6 +53630,33 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiNeverPlaceableCause {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("reason").and_then(::serde_json::Value::as_str) {
+                Some("NoHost") => Self::NoHost(
+                    ::serde_json::from_value::<TenantApiNeverPlaceableNoHost>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotReleased") => Self::NotReleased(
+                    ::serde_json::from_value::<TenantApiNeverPlaceableNotReleased>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NoArchitecture") => Self::NoArchitecture(
+                    ::serde_json::from_value::<TenantApiNeverPlaceableNoArchitecture>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("OverBudget") => Self::OverBudget(
+                    ::serde_json::from_value::<TenantApiNeverPlaceableOverBudget>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for TenantApiRecordSendRefusalResult {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -57978,6 +58269,26 @@ pub mod types {
         name
     );
     unrecognised_union!(TenantApiModelUnsupportedCredentialRefusalKind, [], [ModelUnsupported]);
+    unrecognised_union!(
+        TenantApiNeverPlaceableCause,
+        [NoHost, NotReleased, NoArchitecture, OverBudget],
+        []
+    );
+    fields_contain_unrecognised!(TenantApiNeverPlaceableNoArchitecture, image, reason);
+    unrecognised_union!(TenantApiNeverPlaceableNoArchitectureReason, [], [NoArchitecture]);
+    fields_contain_unrecognised!(TenantApiNeverPlaceableNoHost, reason);
+    unrecognised_union!(TenantApiNeverPlaceableNoHostReason, [], [NoHost]);
+    fields_contain_unrecognised!(TenantApiNeverPlaceableNotReleased, image, reason);
+    unrecognised_union!(TenantApiNeverPlaceableNotReleasedReason, [], [NotReleased]);
+    fields_contain_unrecognised!(
+        TenantApiNeverPlaceableOverBudget,
+        box_disk_mib,
+        box_memory_mib,
+        disk_budget_mib,
+        memory_budget_mib,
+        reason
+    );
+    unrecognised_union!(TenantApiNeverPlaceableOverBudgetReason, [], [OverBudget]);
     fields_contain_unrecognised!(
         TenantApiNewClaudeSetup,
         endpoint,
@@ -58655,11 +58966,14 @@ pub mod types {
             HostPrebuildStarted,
             StartDraining,
             StartUnplaced,
+            StartNeverPlaceable,
             StartConnectorDisconnected,
             ClaudeSetupReleaseUnreadable
         ],
         []
     );
+    fields_contain_unrecognised!(TenantApiStartNeverPlaceable, cause, kind);
+    unrecognised_union!(TenantApiStartNeverPlaceableKind, [], [NeverPlaceable]);
     fields_contain_unrecognised!(
         TenantApiStartOpenRouterAuthorizationInput,
         input,
@@ -58709,6 +59023,7 @@ pub mod types {
             SessionFromIssueStartedOk,
             StartDraining,
             StartUnplaced,
+            StartNeverPlaceable,
             StartConnectorDisconnected,
             ClaudeSetupReleaseUnreadable,
             SessionTagsOverLimit,
@@ -58727,6 +59042,7 @@ pub mod types {
             SessionStartedOk,
             StartDraining,
             StartUnplaced,
+            StartNeverPlaceable,
             StartConnectorDisconnected,
             ClaudeSetupReleaseUnreadable,
             SessionTagsOverLimit,
@@ -67711,7 +68027,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 56;
+    pub const VERSION: u16 = 57;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;
