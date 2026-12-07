@@ -314,21 +314,25 @@ model DispatchVariable {
 }
 
 @doc("""
-  The dispatch variables for one offer: every member of the persona's secret set, the credential for
+  The dispatch variables for one offer: the union of the persona's secret sets, the credential for
   the harness's provider under the variable its kind maps to and every other member under its own
-  name. The control plane decrypts them from the secret set each time it sends or resends a
+  name. The control plane decrypts them from their sets each time it sends or resends a
   TurnOffer, keeps no plaintext copy and records the variable names in an append-only handover log;
   `credentialHandoverId` names this handover in the supervisor's errors. `expiresAt`, the end of
   the turn's credential span (the longer of dispatchGrantTtlSeconds and turnOfferTtlSeconds plus
   turnImageFetchBudgetSeconds, from when the offer was sent), is when the supervisor stops handing
   the variables to a box and fails the turn DispatchCredentialExpired instead.
+
+  For a persona with tumpelMcp, the control plane adds TUMPEL_ENDPOINT, the session's API endpoint.
+  The guest exports TUMPEL_TOKEN_URL for the built-in tumpel connector's loopback token route.
+  Both values stay fixed for the session.
   """)
 model DispatchGrant {
   credentialHandoverId: EntityId;
   expiresAt: offsetDateTime;
   @maxItems(1000) variables: DispatchVariable[];
 
-  @doc("The secret set whose members built this credential. Absent on a prebuild offer.")
+  @doc("The secret set that holds the harness credential. Absent on a prebuild offer.")
   secretSetId?: EntityId;
 
   @doc("The harness arguments the catalog maps the credential to; they hold no secret. A grant without them gives the guest none.")
@@ -608,7 +612,7 @@ model TurnComplete {
   lastLineSeq: Sequence;
   completedAt: offsetDateTime;
 
-  @doc("The turn's credential file as the harness rewrote it; the control plane stores it in place of the secret set's CredentialFile member.")
+  @doc("The turn's credential file as the harness rewrote it. The control plane stores it only if the set that supplied it still holds the member at the revision sent with the turn.")
   @minLength(1)
   credentialFile?: CredentialText;
 
@@ -636,7 +640,7 @@ model TurnFailed {
   @doc("When the harness's plan usage window resets. A supervisor sets this only for PlanLimitReached.")
   resetsAt?: offsetDateTime;
 
-  @doc("The turn's credential file as the harness rewrote it; the control plane stores it in place of the secret set's CredentialFile member.")
+  @doc("The turn's credential file as the harness rewrote it. The control plane stores it only if the set that supplied it still holds the member at the revision sent with the turn.")
   @minLength(1)
   credentialFile?: CredentialText;
 }

@@ -916,7 +916,7 @@
               "$ref": "#/components/schemas/EntityId"
             }
           ],
-          "description": "The secret set whose members built this credential. Absent on a prebuild offer."
+          "description": "The secret set that holds the harness credential. Absent on a prebuild offer."
         },
         "arguments": {
           "type": "array",
@@ -961,7 +961,7 @@
           "description": "The session's connectors, none when its persona lists none. The guest forwarder serves each at its loopback route and fetches its access token from tokenUrl with tokenCredential. Neither reaches the harness."
         }
       },
-      "description": "The dispatch variables for one offer: every member of the persona's secret set, the credential for\nthe harness's provider under the variable its kind maps to and every other member under its own\nname. The control plane decrypts them from the secret set each time it sends or resends a\nTurnOffer, keeps no plaintext copy and records the variable names in an append-only handover log;\n`credentialHandoverId` names this handover in the supervisor's errors. `expiresAt`, the end of\nthe turn's credential span (the longer of dispatchGrantTtlSeconds and turnOfferTtlSeconds plus\nturnImageFetchBudgetSeconds, from when the offer was sent), is when the supervisor stops handing\nthe variables to a box and fails the turn DispatchCredentialExpired instead."
+      "description": "The dispatch variables for one offer: the union of the persona's secret sets, the credential for\nthe harness's provider under the variable its kind maps to and every other member under its own\nname. The control plane decrypts them from their sets each time it sends or resends a\nTurnOffer, keeps no plaintext copy and records the variable names in an append-only handover log;\n`credentialHandoverId` names this handover in the supervisor's errors. `expiresAt`, the end of\nthe turn's credential span (the longer of dispatchGrantTtlSeconds and turnOfferTtlSeconds plus\nturnImageFetchBudgetSeconds, from when the offer was sent), is when the supervisor stops handing\nthe variables to a box and fails the turn DispatchCredentialExpired instead.\n\nFor a persona with tumpelMcp, the control plane adds TUMPEL_ENDPOINT, the session's API endpoint.\nThe guest exports TUMPEL_TOKEN_URL for the built-in tumpel connector's loopback token route.\nBoth values stay fixed for the session."
     },
     "Channel.DispatchVariable": {
       "type": "object",
@@ -1783,7 +1783,7 @@
             }
           ],
           "minLength": 1,
-          "description": "The turn's credential file as the harness rewrote it; the control plane stores it in place of the secret set's CredentialFile member."
+          "description": "The turn's credential file as the harness rewrote it. The control plane stores it only if the set that supplied it still holds the member at the revision sent with the turn."
         },
         "warning": {
           "allOf": [
@@ -1838,7 +1838,7 @@
             }
           ],
           "minLength": 1,
-          "description": "The turn's credential file as the harness rewrote it; the control plane stores it in place of the secret set's CredentialFile member."
+          "description": "The turn's credential file as the harness rewrote it. The control plane stores it only if the set that supplied it still holds the member at the revision sent with the turn."
         }
       }
     },
@@ -3406,7 +3406,7 @@
               "$ref": "#/components/schemas/PersonaFilePath"
             }
           ],
-          "description": "For a CredentialFile, the file under the harness home the guest writes it to, mode 0600, in place of the variable; the harness may rewrite it, and a changed file is stored back in the secret set at the end of the turn."
+          "description": "For a CredentialFile, the file under the harness home the guest writes it to, mode 0600, in place of the variable. At turn end the control plane stores a changed file only if the set that supplied it still holds the member at the revision sent with the turn."
         },
         "modelSupport": {
           "allOf": [
@@ -8352,6 +8352,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.ConfigResourceDeleted"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.ConfigPersonaRefused"
             }
           ]
         }
@@ -8976,6 +8979,39 @@
           "$ref": "#/components/schemas/ShortText"
         }
       }
+    },
+    "TenantApi.ConfigPersonaRefused": {
+      "type": "object",
+      "required": [
+        "kind",
+        "reason",
+        "detail"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "PersonaRefused"
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetUnionRefusal"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "SecretSetIdsRequired"
+              ]
+            }
+          ]
+        },
+        "detail": {
+          "$ref": "#/components/schemas/Detail"
+        }
+      },
+      "description": "A persona refused the config apply. The caller answers Conflict (409) with the detail, which names the persona."
     },
     "TenantApi.ConfigResourceDeleted": {
       "type": "object",
@@ -9602,12 +9638,16 @@
       "type": "object",
       "required": [
         "tenantId",
+        "caller",
         "persona",
         "now"
       ],
       "properties": {
         "tenantId": {
           "$ref": "#/components/schemas/EntityId"
+        },
+        "caller": {
+          "$ref": "#/components/schemas/RequestCaller"
         },
         "persona": {
           "$ref": "#/components/schemas/TenantApi.PersonaWrite"
@@ -9653,6 +9693,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.WriteConflict"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.PersonaWriteRefused"
             }
           ]
         }
@@ -9737,6 +9780,7 @@
       "type": "object",
       "required": [
         "tenantId",
+        "caller",
         "secretSet",
         "githubUser",
         "now"
@@ -9744,6 +9788,9 @@
       "properties": {
         "tenantId": {
           "$ref": "#/components/schemas/EntityId"
+        },
+        "caller": {
+          "$ref": "#/components/schemas/RequestCaller"
         },
         "secretSet": {
           "$ref": "#/components/schemas/SecretSetCreate"
@@ -9920,8 +9967,8 @@
           "$ref": "#/components/schemas/ToolCreate"
         },
         "uploadExpiresAt": {
-          "type": "integer",
-          "format": "int64"
+          "type": "string",
+          "format": "date-time"
         },
         "now": {
           "type": "integer",
@@ -9977,7 +10024,8 @@
       "required": [
         "tenantId",
         "toolId",
-        "version",
+        "digest",
+        "sizeBytes",
         "uploadExpiresAt",
         "now"
       ],
@@ -9988,12 +10036,15 @@
         "toolId": {
           "$ref": "#/components/schemas/EntityId"
         },
-        "version": {
-          "$ref": "#/components/schemas/ToolVersionCreate"
+        "digest": {
+          "$ref": "#/components/schemas/Sha256Digest"
+        },
+        "sizeBytes": {
+          "$ref": "#/components/schemas/ToolVersionSize"
         },
         "uploadExpiresAt": {
-          "type": "integer",
-          "format": "int64"
+          "type": "string",
+          "format": "date-time"
         },
         "now": {
           "type": "integer",
@@ -11691,7 +11742,6 @@
       ],
       "properties": {
         "tool": {
-          "type": "object",
           "allOf": [
             {
               "$ref": "#/components/schemas/TenantApi.StoredTool"
@@ -12746,7 +12796,10 @@
         "landed": {
           "anyOf": [
             {
-              "$ref": "#/components/schemas/TenantApi.ToolVersionLanded"
+              "$ref": "#/components/schemas/TenantApi.ToolVersionLandedReady"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.ToolVersionLandedRefused"
             },
             {
               "$ref": "#/components/schemas/TenantApi.ToolVersionNotPending"
@@ -14501,6 +14554,7 @@
       "type": "object",
       "required": [
         "tenantId",
+        "caller",
         "personaId",
         "patch",
         "role",
@@ -14509,6 +14563,9 @@
       "properties": {
         "tenantId": {
           "$ref": "#/components/schemas/EntityId"
+        },
+        "caller": {
+          "$ref": "#/components/schemas/RequestCaller"
         },
         "personaId": {
           "$ref": "#/components/schemas/EntityId"
@@ -14561,6 +14618,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.WriteConflict"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.PersonaWriteRefused"
             },
             {
               "$ref": "#/components/schemas/TenantApi.PersonaToolsOwnerRequired"
@@ -14870,7 +14930,6 @@
       "type": "object",
       "required": [
         "name",
-        "secretSetId",
         "connectorIds",
         "boxMemoryMib",
         "boxDiskMib",
@@ -14884,6 +14943,14 @@
         },
         "secretSetId": {
           "$ref": "#/components/schemas/EntityId"
+        },
+        "secretSetIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "minItems": 1,
+          "maxItems": 100
         },
         "connectorIds": {
           "type": "array",
@@ -15008,6 +15075,14 @@
         "secretSetId": {
           "$ref": "#/components/schemas/EntityId"
         },
+        "secretSetIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
         "connectorIds": {
           "type": "array",
           "items": {
@@ -15098,21 +15173,18 @@
       "type": "object",
       "required": [
         "name",
-        "secretSetId",
         "connectorIds",
         "boxMemoryMib",
         "boxDiskMib",
         "boxRetention",
         "tumpelMcp",
         "files",
+        "secretSetIds",
         "harness"
       ],
       "properties": {
         "name": {
           "$ref": "#/components/schemas/DisplayName"
-        },
-        "secretSetId": {
-          "$ref": "#/components/schemas/EntityId"
         },
         "connectorIds": {
           "type": "array",
@@ -15153,11 +15225,51 @@
           },
           "maxItems": 100
         },
+        "secretSetIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
         "harness": {
           "$ref": "#/components/schemas/Harness"
         }
       },
       "description": "What a persona create writes."
+    },
+    "TenantApi.PersonaWriteRefusal": {
+      "type": "string",
+      "enum": [
+        "Forbidden",
+        "SecretSetOverlap",
+        "UnionMembersOverLimit",
+        "SecretSetIdsRequired"
+      ]
+    },
+    "TenantApi.PersonaWriteRefused": {
+      "type": "object",
+      "required": [
+        "ok",
+        "reason",
+        "detail"
+      ],
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "enum": [
+            false
+          ]
+        },
+        "reason": {
+          "$ref": "#/components/schemas/TenantApi.PersonaWriteRefusal"
+        },
+        "detail": {
+          "$ref": "#/components/schemas/Detail"
+        }
+      },
+      "description": "The caller answers Forbidden (403) for a refused set attachment and Conflict (409) for the other\nreasons. Forbidden names the set and the session that owns it, or says a person owns it. An\noverlap names the member, or the provider and both members, and both sets by name. A limit\nrefusal names the count, the limit and the persona's sets. SecretSetIdsRequired lists the\npersona's sets and the caller's fix says to send secretSetIds. A duplicate persona name uses\nWriteConflict."
     },
     "TenantApi.PersonaWritten": {
       "type": "object",
@@ -15948,6 +16060,7 @@
       "type": "object",
       "required": [
         "tenantId",
+        "caller",
         "secretSetId",
         "name",
         "now"
@@ -15955,6 +16068,9 @@
       "properties": {
         "tenantId": {
           "$ref": "#/components/schemas/EntityId"
+        },
+        "caller": {
+          "$ref": "#/components/schemas/RequestCaller"
         },
         "secretSetId": {
           "$ref": "#/components/schemas/EntityId"
@@ -16009,6 +16125,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.SecretSetUnreadable"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetForbidden"
             }
           ]
         }
@@ -16419,6 +16538,25 @@
         }
       }
     },
+    "TenantApi.SecretSetForbidden": {
+      "type": "object",
+      "required": [
+        "kind",
+        "detail"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Forbidden"
+          ]
+        },
+        "detail": {
+          "$ref": "#/components/schemas/Detail"
+        }
+      },
+      "description": "The caller answers Forbidden (403). The detail names the set and the session that owns it, or says a person owns it."
+    },
     "TenantApi.SecretSetFound": {
       "type": "object",
       "required": [
@@ -16548,6 +16686,36 @@
           "$ref": "#/components/schemas/ShortText"
         }
       }
+    },
+    "TenantApi.SecretSetUnionRefusal": {
+      "type": "string",
+      "enum": [
+        "SecretSetOverlap",
+        "UnionMembersOverLimit"
+      ]
+    },
+    "TenantApi.SecretSetUnionRefused": {
+      "type": "object",
+      "required": [
+        "kind",
+        "reason",
+        "detail"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "SecretSetUnionRefused"
+          ]
+        },
+        "reason": {
+          "$ref": "#/components/schemas/TenantApi.SecretSetUnionRefusal"
+        },
+        "detail": {
+          "$ref": "#/components/schemas/Detail"
+        }
+      },
+      "description": "The union of the persona's sets repeats a member name or credential provider, or exceeds\nPersonaSecretLimit.UnionMembers. The caller answers Conflict (409) with the detail. An overlap\nnames the member, or the provider and both members, and both sets by name. A limit refusal\nnames the count, the limit and the persona's sets."
     },
     "TenantApi.SecretSetUnreadable": {
       "type": "object",
@@ -16719,6 +16887,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.TurnCredentialRefused"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetUnionRefused"
             }
           ]
         }
@@ -17134,6 +17305,7 @@
       "type": "object",
       "required": [
         "tenantId",
+        "caller",
         "secretSetId",
         "member",
         "githubUser",
@@ -17142,6 +17314,9 @@
       "properties": {
         "tenantId": {
           "$ref": "#/components/schemas/EntityId"
+        },
+        "caller": {
+          "$ref": "#/components/schemas/RequestCaller"
         },
         "secretSetId": {
           "$ref": "#/components/schemas/EntityId"
@@ -17205,6 +17380,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.SecretSetUnreadable"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetForbidden"
             }
           ]
         }
@@ -17818,6 +17996,9 @@
               "$ref": "#/components/schemas/TenantApi.SessionTagsOverLimit"
             },
             {
+              "$ref": "#/components/schemas/TenantApi.SecretSetUnionRefused"
+            },
+            {
               "$ref": "#/components/schemas/TenantApi.TurnCredentialRefused"
             }
           ]
@@ -17891,6 +18072,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.SessionTagsOverLimit"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetUnionRefused"
             },
             {
               "$ref": "#/components/schemas/TenantApi.TurnCredentialRefused"
@@ -18248,6 +18432,7 @@
         "name",
         "harness",
         "secretSetId",
+        "secretSetIds",
         "connectorIds",
         "toolIds",
         "boxRetention",
@@ -18270,7 +18455,20 @@
           "$ref": "#/components/schemas/Harness"
         },
         "secretSetId": {
-          "$ref": "#/components/schemas/EntityId"
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The first of the persona's secret sets by name."
+        },
+        "secretSetIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "minItems": 1,
+          "maxItems": 100
         },
         "connectorIds": {
           "type": "array",
@@ -18324,19 +18522,49 @@
     },
     "TenantApi.StoredTool": {
       "type": "object",
+      "oneOf": [
+        {
+          "$ref": "#/components/schemas/TenantApi.StoredToolNoActiveVersion"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.StoredToolActiveVersion"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "kind",
+        "mapping": {
+          "NoActiveVersion": "#/components/schemas/TenantApi.StoredToolNoActiveVersion",
+          "ActiveVersion": "#/components/schemas/TenantApi.StoredToolActiveVersion"
+        }
+      }
+    },
+    "TenantApi.StoredToolActiveVersion": {
+      "type": "object",
       "required": [
+        "kind",
         "toolId",
         "name",
         "summary",
         "labels",
         "tags",
         "variableNames",
-        "toolVersion",
-        "updatedAt"
+        "updatedAt",
+        "toolVersion"
       ],
       "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ActiveVersion"
+          ]
+        },
         "toolId": {
-          "$ref": "#/components/schemas/EntityId"
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
         },
         "name": {
           "$ref": "#/components/schemas/ToolName"
@@ -18363,43 +18591,121 @@
           "items": {
             "$ref": "#/components/schemas/SecretName"
           },
-          "maxItems": 20
-        },
-        "toolVersion": {
-          "type": "integer",
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/ToolVersionNumber"
-            }
-          ],
-          "nullable": true
+          "maxItems": 20,
+          "description": "Names the variables the tool requires. The tool inherits the harness environment."
         },
         "updatedAt": {
           "type": "integer",
-          "format": "int64"
+          "format": "int64",
+          "readOnly": true
+        },
+        "toolVersion": {
+          "$ref": "#/components/schemas/ToolVersionNumber"
+        }
+      }
+    },
+    "TenantApi.StoredToolNoActiveVersion": {
+      "type": "object",
+      "required": [
+        "kind",
+        "toolId",
+        "name",
+        "summary",
+        "labels",
+        "tags",
+        "variableNames",
+        "updatedAt"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "NoActiveVersion"
+          ]
+        },
+        "toolId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "name": {
+          "$ref": "#/components/schemas/ToolName"
+        },
+        "summary": {
+          "$ref": "#/components/schemas/ToolSummary"
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/HostLabel"
+          },
+          "maxItems": 20
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 20
+        },
+        "variableNames": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SecretName"
+          },
+          "maxItems": 20,
+          "description": "Names the variables the tool requires. The tool inherits the harness environment."
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
         }
       }
     },
     "TenantApi.StoredToolVersion": {
       "type": "object",
+      "oneOf": [
+        {
+          "$ref": "#/components/schemas/TenantApi.StoredToolVersionPending"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.StoredToolVersionReady"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.StoredToolVersionRefused"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "state",
+        "mapping": {
+          "Pending": "#/components/schemas/TenantApi.StoredToolVersionPending",
+          "Ready": "#/components/schemas/TenantApi.StoredToolVersionReady",
+          "Refused": "#/components/schemas/TenantApi.StoredToolVersionRefused"
+        }
+      }
+    },
+    "TenantApi.StoredToolVersionPending": {
+      "type": "object",
       "required": [
-        "toolVersion",
         "state",
+        "toolVersion",
         "digest",
         "sizeBytes",
         "uploadExpiresAt"
       ],
       "properties": {
-        "toolVersion": {
-          "$ref": "#/components/schemas/ToolVersionNumber"
-        },
         "state": {
           "type": "string",
           "enum": [
-            "Pending",
-            "Ready",
-            "Refused"
+            "Pending"
           ]
+        },
+        "toolVersion": {
+          "$ref": "#/components/schemas/ToolVersionNumber"
         },
         "digest": {
           "$ref": "#/components/schemas/Sha256Digest"
@@ -18408,8 +18714,53 @@
           "$ref": "#/components/schemas/ToolVersionSize"
         },
         "uploadExpiresAt": {
-          "type": "integer",
-          "format": "int64"
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "TenantApi.StoredToolVersionReady": {
+      "type": "object",
+      "required": [
+        "state",
+        "toolVersion",
+        "digest",
+        "sizeBytes"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "Ready"
+          ]
+        },
+        "toolVersion": {
+          "$ref": "#/components/schemas/ToolVersionNumber"
+        },
+        "digest": {
+          "$ref": "#/components/schemas/Sha256Digest"
+        },
+        "sizeBytes": {
+          "$ref": "#/components/schemas/ToolVersionSize"
+        }
+      }
+    },
+    "TenantApi.StoredToolVersionRefused": {
+      "type": "object",
+      "required": [
+        "state",
+        "toolVersion",
+        "detail"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "Refused"
+          ]
+        },
+        "toolVersion": {
+          "$ref": "#/components/schemas/ToolVersionNumber"
         },
         "detail": {
           "$ref": "#/components/schemas/Detail"
@@ -19540,7 +19891,7 @@
       "required": [
         "kind",
         "tool",
-        "version"
+        "firstVersion"
       ],
       "properties": {
         "kind": {
@@ -19552,7 +19903,7 @@
         "tool": {
           "$ref": "#/components/schemas/TenantApi.StoredTool"
         },
-        "version": {
+        "firstVersion": {
           "$ref": "#/components/schemas/TenantApi.StoredToolVersion"
         }
       }
@@ -19661,7 +20012,11 @@
       "type": "object",
       "required": [
         "kind",
-        "version"
+        "state",
+        "toolVersion",
+        "digest",
+        "sizeBytes",
+        "uploadExpiresAt"
       ],
       "properties": {
         "kind": {
@@ -19670,16 +20025,35 @@
             "Created"
           ]
         },
-        "version": {
-          "$ref": "#/components/schemas/TenantApi.StoredToolVersion"
+        "state": {
+          "type": "string",
+          "enum": [
+            "Pending"
+          ]
+        },
+        "toolVersion": {
+          "$ref": "#/components/schemas/ToolVersionNumber"
+        },
+        "digest": {
+          "$ref": "#/components/schemas/Sha256Digest"
+        },
+        "sizeBytes": {
+          "$ref": "#/components/schemas/ToolVersionSize"
+        },
+        "uploadExpiresAt": {
+          "type": "string",
+          "format": "date-time"
         }
       }
     },
-    "TenantApi.ToolVersionLanded": {
+    "TenantApi.ToolVersionLandedReady": {
       "type": "object",
       "required": [
         "kind",
-        "version"
+        "state",
+        "toolVersion",
+        "digest",
+        "sizeBytes"
       ],
       "properties": {
         "kind": {
@@ -19688,8 +20062,49 @@
             "Landed"
           ]
         },
-        "version": {
-          "$ref": "#/components/schemas/TenantApi.StoredToolVersion"
+        "state": {
+          "type": "string",
+          "enum": [
+            "Ready"
+          ]
+        },
+        "toolVersion": {
+          "$ref": "#/components/schemas/ToolVersionNumber"
+        },
+        "digest": {
+          "$ref": "#/components/schemas/Sha256Digest"
+        },
+        "sizeBytes": {
+          "$ref": "#/components/schemas/ToolVersionSize"
+        }
+      }
+    },
+    "TenantApi.ToolVersionLandedRefused": {
+      "type": "object",
+      "required": [
+        "kind",
+        "state",
+        "toolVersion",
+        "detail"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Landed"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Refused"
+          ]
+        },
+        "toolVersion": {
+          "$ref": "#/components/schemas/ToolVersionNumber"
+        },
+        "detail": {
+          "$ref": "#/components/schemas/Detail"
         }
       }
     },
@@ -20214,7 +20629,7 @@
           "$ref": "#/components/schemas/TriggerStartRefusal"
         }
       },
-      "description": "The start or send was refused and TriggerStartRefused appended with the refusal. The trigger stays, and so does its route."
+      "description": "The start or send was refused and TriggerStartRefused appended with the refusal. Secret set overlap and union limit refusals carry Conflict and the refusal detail. The trigger stays, and so does its route."
     },
     "TenantApi.TriggerTargeted": {
       "type": "object",
@@ -21035,6 +21450,7 @@
       "type": "object",
       "required": [
         "tenantId",
+        "caller",
         "personaId",
         "persona",
         "role",
@@ -21043,6 +21459,9 @@
       "properties": {
         "tenantId": {
           "$ref": "#/components/schemas/EntityId"
+        },
+        "caller": {
+          "$ref": "#/components/schemas/RequestCaller"
         },
         "personaId": {
           "$ref": "#/components/schemas/EntityId"
@@ -21094,6 +21513,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.WriteConflict"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.PersonaWriteRefused"
             },
             {
               "$ref": "#/components/schemas/TenantApi.PersonaToolsOwnerRequired"
@@ -21420,7 +21842,7 @@
       "format": "int32",
       "minimum": 1,
       "maximum": 55,
-      "description": "The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always\nsends Version. Within a version only a new operation lands; every other change to an operation's\ninput or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.",
+      "description": "The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always\nsends Version. Within a version only a new operation lands; every other change to an operation's\ninput or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.\nAt version 53, createPersona, updatePersona, patchPersona, createSecretSet,\nsetSecretMember and removeSecretMember return TenantApiVersionUnsupported.",
       "x-bound-names": [
         "Oldest",
         "Version"
@@ -21836,22 +22258,6 @@
     "ToolSummary": {
       "type": "string",
       "maxLength": 200
-    },
-    "ToolVersionCreate": {
-      "type": "object",
-      "required": [
-        "digest",
-        "sizeBytes"
-      ],
-      "properties": {
-        "digest": {
-          "$ref": "#/components/schemas/Sha256Digest"
-        },
-        "sizeBytes": {
-          "$ref": "#/components/schemas/ToolVersionSize"
-        }
-      },
-      "description": "The template for picking properties."
     },
     "ToolVersionNumber": {
       "type": "integer",

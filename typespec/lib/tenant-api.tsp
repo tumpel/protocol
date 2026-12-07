@@ -15,6 +15,8 @@ namespace Tumpel;
   The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always
   sends Version. Within a version only a new operation lands; every other change to an operation's
   input or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.
+  At version 53, createPersona, updatePersona, patchPersona, createSecretSet,
+  setSecretMember and removeSecretMember return TenantApiVersionUnsupported.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -46,7 +48,9 @@ model StoredPersona {
   tenantId: EntityId;
   name: DisplayName;
   harness: Harness;
+  @doc("The first of the persona's secret sets by name.")
   secretSetId: EntityId;
+  @minItems(1) @maxItems(100) secretSetIds: EntityId[];
   @maxItems(100) connectorIds: EntityId[];
   @maxItems(4) toolIds: EntityId[];
   @minValue(512) @maxValue(65536) boxMemoryMib?: int32;
@@ -61,7 +65,8 @@ model StoredPersona {
 @doc("What a persona edit writes. The harness is fixed at create.")
 model PersonaChange {
   name: DisplayName;
-  secretSetId: EntityId;
+  secretSetId?: EntityId;
+  @minItems(1) @maxItems(100) secretSetIds?: EntityId[];
   @maxItems(100) connectorIds: EntityId[];
   @maxItems(4) toolIds?: EntityId[];
   @minValue(512) @maxValue(65536) boxMemoryMib: int32;
@@ -73,7 +78,8 @@ model PersonaChange {
 
 @doc("What a persona create writes.")
 model PersonaWrite {
-  ...PersonaChange;
+  ...OmitProperties<PersonaChange, "secretSetId" | "secretSetIds">;
+  @minItems(1) @maxItems(100) secretSetIds: EntityId[];
   harness: Harness;
 }
 
@@ -88,12 +94,14 @@ model GetPersonaInput {
 
 model CreatePersonaInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   persona: PersonaWrite;
   now: int64;
 }
 
 model UpdatePersonaInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   personaId: EntityId;
   persona: PersonaChange;
   role: PrincipalRole;
@@ -113,6 +121,7 @@ model StoredFileSet is StoredFile[];
 @doc("A persona patch, which the tenant Durable Object reads, merges and writes in one transaction, so a concurrent write never loses a field neither names.")
 model PatchPersonaInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   personaId: EntityId;
   patch: PersonaPatchChange;
   role: PrincipalRole;
@@ -139,30 +148,46 @@ model DeletePersonaInput {
   personaId: EntityId;
 }
 
-model StoredTool {
-  toolId: EntityId;
-  name: ToolName;
-  summary: ToolSummary;
-  @maxItems(20) labels: HostLabel[];
-  @maxItems(20) tags: SessionTag[];
-  @maxItems(20) variableNames: SecretName[];
-  toolVersion: ToolVersionNumber | null;
-  updatedAt: int64;
+model StoredToolNoActiveVersion is ToolNoActiveVersion;
+
+model StoredToolActiveVersion is ToolActiveVersion;
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union StoredTool {
+  NoActiveVersion: StoredToolNoActiveVersion,
+  ActiveVersion: StoredToolActiveVersion,
 }
 
-model StoredToolVersion {
+model StoredToolVersionPending {
+  state: "Pending";
   toolVersion: ToolVersionNumber;
-  state: "Pending" | "Ready" | "Refused";
-  digest: Sha256Digest;
-  sizeBytes: ToolVersionSize;
-  uploadExpiresAt: int64;
-  detail?: Detail;
+  ...ToolVersionCreate;
+  uploadExpiresAt: offsetDateTime;
+}
+
+model StoredToolVersionReady {
+  state: "Ready";
+  toolVersion: ToolVersionNumber;
+  ...ToolVersionCreate;
+}
+
+model StoredToolVersionRefused {
+  state: "Refused";
+  toolVersion: ToolVersionNumber;
+  detail: Detail;
+}
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
+union StoredToolVersion {
+  Pending: StoredToolVersionPending,
+  Ready: StoredToolVersionReady,
+  Refused: StoredToolVersionRefused,
 }
 
 model CreateToolInput {
   tenantId: EntityId;
   tool: ToolCreate;
-  uploadExpiresAt: int64;
+  uploadExpiresAt: offsetDateTime;
   now: int64;
 }
 
@@ -188,8 +213,8 @@ model PatchToolInput {
 model CreateToolVersionInput {
   tenantId: EntityId;
   toolId: EntityId;
-  version: ToolVersionCreate;
-  uploadExpiresAt: int64;
+  ...ToolVersionCreate;
+  uploadExpiresAt: offsetDateTime;
   now: int64;
 }
 
@@ -237,6 +262,7 @@ model GitHubUser {
 
 model CreateSecretSetInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   secretSet: SecretSetCreate;
   githubUser: GitHubUser | null;
   now: int64;
@@ -261,6 +287,7 @@ model PatchSecretSetInput {
 
 model SetSecretMemberInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   secretSetId: EntityId;
   member: SecretValue;
   githubUser: GitHubUser | null;
@@ -269,6 +296,7 @@ model SetSecretMemberInput {
 
 model RemoveSecretMemberInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   secretSetId: EntityId;
   name: ShortText;
   now: int64;
@@ -2137,8 +2165,29 @@ model GetPersonaResult {
   persona: StoredPersona | null;
 }
 
+union PersonaWriteRefusal {
+  Forbidden: "Forbidden",
+  Overlap: "SecretSetOverlap",
+  OverLimit: "UnionMembersOverLimit",
+  SecretSetIdsRequired: "SecretSetIdsRequired",
+}
+
+@doc("""
+  The caller answers Forbidden (403) for a refused set attachment and Conflict (409) for the other
+  reasons. Forbidden names the set and the session that owns it, or says a person owns it. An
+  overlap names the member, or the provider and both members, and both sets by name. A limit
+  refusal names the count, the limit and the persona's sets. SecretSetIdsRequired lists the
+  persona's sets and the caller's fix says to send secretSetIds. A duplicate persona name uses
+  WriteConflict.
+  """)
+model PersonaWriteRefused {
+  ok: false;
+  reason: PersonaWriteRefusal;
+  detail: Detail;
+}
+
 model CreatePersonaResult {
-  written: PersonaWritten | WriteConflict;
+  written: PersonaWritten | WriteConflict | PersonaWriteRefused;
 }
 
 @doc("A Member's write would change the stored toolIds. The tenant compares the lists in the write's transaction and changes nothing.")
@@ -2148,11 +2197,11 @@ model PersonaToolsOwnerRequired {
 }
 
 model UpdatePersonaResult {
-  written: PersonaUpdated | WriteConflict | PersonaToolsOwnerRequired;
+  written: PersonaUpdated | WriteConflict | PersonaWriteRefused | PersonaToolsOwnerRequired;
 }
 
 model PatchPersonaResult {
-  written: PersonaUpdated | WriteConflict | PersonaToolsOwnerRequired;
+  written: PersonaUpdated | WriteConflict | PersonaWriteRefused | PersonaToolsOwnerRequired;
 }
 
 @doc("The stored files no longer equal expectedFiles: another write changed them after the patch read them.")
@@ -2185,7 +2234,7 @@ model DeletePersonaResult {
 model ToolCreatedOk {
   kind: "Created";
   tool: StoredTool;
-  version: StoredToolVersion;
+  firstVersion: StoredToolVersion;
 }
 
 model ToolPatchedOk {
@@ -2195,12 +2244,17 @@ model ToolPatchedOk {
 
 model ToolVersionCreatedOk {
   kind: "Created";
-  version: StoredToolVersion;
+  ...StoredToolVersionPending;
 }
 
-model ToolVersionLanded {
+model ToolVersionLandedReady {
   kind: "Landed";
-  version: StoredToolVersion;
+  ...StoredToolVersionReady;
+}
+
+model ToolVersionLandedRefused {
+  kind: "Landed";
+  ...StoredToolVersionRefused;
 }
 
 @doc("A duplicate or late event matched no Pending row. Nothing was written.")
@@ -2261,7 +2315,7 @@ model ListToolVersionsResult {
 }
 
 model LandToolVersionResult {
-  landed: ToolVersionLanded | ToolVersionNotPending;
+  landed: ToolVersionLandedReady | ToolVersionLandedRefused | ToolVersionNotPending;
 }
 
   model OpenResult {}
@@ -2356,8 +2410,14 @@ model LandToolVersionResult {
     secretSet: SecretSet;
   }
 
+  @doc("The caller answers Forbidden (403). The detail names the set and the session that owns it, or says a person owns it.")
+  model SecretSetForbidden {
+    kind: "Forbidden";
+    detail: Detail;
+  }
+
   model SetSecretMemberResult {
-    set: SecretMemberWritten | SecretSetMissing | SecretSetConflict | SecretSetUnreadable;
+    set: SecretMemberWritten | SecretSetMissing | SecretSetConflict | SecretSetUnreadable | SecretSetForbidden;
   }
 
   model SecretMemberRemoved {
@@ -2370,7 +2430,7 @@ model LandToolVersionResult {
   }
 
   model RemoveSecretMemberResult {
-    removed: SecretMemberRemoved | SecretSetMissing | SecretMemberNotFound | SecretSetUnreadable;
+    removed: SecretMemberRemoved | SecretSetMissing | SecretMemberNotFound | SecretSetUnreadable | SecretSetForbidden;
   }
 
   model SecretSetDeleted {
@@ -2400,8 +2460,15 @@ model LandToolVersionResult {
     resource: UrlText;
   }
 
+  @doc("A persona refused the config apply. The caller answers Conflict (409) with the detail, which names the persona.")
+  model ConfigPersonaRefused {
+    kind: "PersonaRefused";
+    reason: SecretSetUnionRefusal | "SecretSetIdsRequired";
+    detail: Detail;
+  }
+
   model ApplyConfigResult {
-    applied: ConfigApplied | ConfigConflict | ConfigResourceDeleted;
+    applied: ConfigApplied | ConfigConflict | ConfigResourceDeleted | ConfigPersonaRefused;
   }
 
   model ListPinsResult {
@@ -2829,8 +2896,25 @@ model SessionStartedOk {
   started: StartedSession;
 }
 
+union SecretSetUnionRefusal {
+  Overlap: "SecretSetOverlap",
+  OverLimit: "UnionMembersOverLimit",
+}
+
+@doc("""
+  The union of the persona's sets repeats a member name or credential provider, or exceeds
+  PersonaSecretLimit.UnionMembers. The caller answers Conflict (409) with the detail. An overlap
+  names the member, or the provider and both members, and both sets by name. A limit refusal
+  names the count, the limit and the persona's sets.
+  """)
+model SecretSetUnionRefused {
+  kind: "SecretSetUnionRefused";
+  reason: SecretSetUnionRefusal;
+  detail: Detail;
+}
+
 model StartSessionResult {
-  started: SessionStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | TurnCredentialRefused;
+  started: SessionStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused | TurnCredentialRefused;
 }
 
 model SessionFromIssueStartedOk {
@@ -2839,7 +2923,7 @@ model SessionFromIssueStartedOk {
 }
 
 model StartSessionFromIssueResult {
-  started: SessionFromIssueStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | TurnCredentialRefused;
+  started: SessionFromIssueStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused | TurnCredentialRefused;
 }
 
 model TurnSentOk {
@@ -2919,7 +3003,7 @@ model TurnCredentialRefused {
 }
 
 model SendTurnResult {
-  sent: TurnSentOk | StartDraining | TurnStranded | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionNotFound | SessionStopping | SessionArchivedState | SessionFailedState | TurnCredentialRefused;
+  sent: TurnSentOk | StartDraining | TurnStranded | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionNotFound | SessionStopping | SessionArchivedState | SessionFailedState | TurnCredentialRefused | SecretSetUnionRefused;
 }
 
 model SessionStoppingWith {
@@ -3276,7 +3360,7 @@ model TriggerDeliveryRepeated {
   sessionId: EntityId;
 }
 
-@doc("The start or send was refused and TriggerStartRefused appended with the refusal. The trigger stays, and so does its route.")
+@doc("The start or send was refused and TriggerStartRefused appended with the refusal. Secret set overlap and union limit refusals carry Conflict and the refusal detail. The trigger stays, and so does its route.")
 model TriggerStartRefusedOk {
   kind: "Refused";
   refusal: TriggerStartRefusal;

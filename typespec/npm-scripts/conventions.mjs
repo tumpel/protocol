@@ -11,22 +11,10 @@ const PASCAL = /^[A-Z][A-Za-z0-9]*$/;
 const BARE_KEYS = new Set(["id", "version"]);
 const MISNAMED_KEY = /(?:_id|ID|_version)$/;
 const ZONELESS_DATES = new Set(["utcDateTime", "plainDate", "plainDateTime", "plainTime"]);
-const METADATA_TIMESTAMPS = new Set([
-  "createdAt",
-  "updatedAt",
-  "lastUsedAt",
-  "lastIssuedAt",
-  "StoredToolVersion.uploadExpiresAt",
-  "CreateToolInput.uploadExpiresAt",
-  "CreateToolVersionInput.uploadExpiresAt",
-]);
+const METADATA_TIMESTAMPS = new Set(["createdAt", "updatedAt", "lastUsedAt", "lastIssuedAt"]);
 const KEY_EXCEPTIONS = new Map([
   ["client_id", "RFC 6749 names the OAuth wire field"],
   ["GuestImageComponent.version", "a published guest image manifest field; renaming it changes the manifest format"],
-  ["CreateToolVersionInput.version", "the upload request object"],
-  ["ToolCreatedOk.version", "the stored version object"],
-  ["ToolVersionCreatedOk.version", "the stored version object"],
-  ["ToolVersionLanded.version", "the stored version object"],
 ]);
 
 const ours = (type) => type?.namespace !== undefined && getNamespaceFullName(type.namespace).startsWith("Tumpel");
@@ -67,13 +55,10 @@ navigateProgram(program, {
     if (chain.some((name) => ZONELESS_DATES.has(name))) {
       failures.add(`${qualified} is a ${chain[0]}; business dates are offsetDateTime, ISO 8601 with an offset`);
     }
-    if (
-      chain.includes("integer") &&
-      property.name.endsWith("At") &&
-      !METADATA_TIMESTAMPS.has(property.name) &&
-      !METADATA_TIMESTAMPS.has(qualified)
-    ) {
-      failures.add(`${qualified} is an epoch integer; use offsetDateTime for dates outside UTC metadata`);
+    if (chain.includes("integer") && property.name.endsWith("At") && !METADATA_TIMESTAMPS.has(property.name)) {
+      failures.add(
+        `${qualified} is an epoch integer; only createdAt, updatedAt, lastUsedAt and lastIssuedAt may be, use offsetDateTime`,
+      );
     }
   },
 });

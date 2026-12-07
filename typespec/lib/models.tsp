@@ -129,6 +129,11 @@ enum PersonaFileLimit {
   PersonaBytes: 262144,
 }
 
+@doc("The maximum number of members across a persona's secret sets, leaving room in the dispatch grant for fixed variables.")
+enum PersonaSecretLimit {
+  UnionMembers: 900,
+}
+
 @doc("""
   The memory of a box in MiB. A persona that names no boxMemoryMib runs its boxes with DefaultMib;
   one that names it may ask for MinMib up to MaxMib.
@@ -512,7 +517,7 @@ enum TurnFailureReason {
 
   NoFirstOutput: "NoFirstOutput",
   HostOffline: "HostOffline",
-  @doc("The harness credential was refused, or the turn's first offer found a required tool variable missing. For a missing variable, the detail names the tool and the variable.")
+  @doc("The harness refused a credential, or the offer could not use the persona's credentials. The offer fails with this reason if the persona's secret sets overlap or exceed the union limit, or if a required tool variable is missing. For a missing variable, the detail names the tool and the variable.")
   CredentialRefused: "CredentialRefused",
 
   @doc("The dispatch credential of the offer expired before the turn reached a box.")
@@ -552,7 +557,7 @@ enum TurnFailureReason {
   @doc("A persona file could not be fetched from the store or did not match its digest.")
   PersonaFileUnreadable: "PersonaFileUnreadable",
 
-  @doc("The box could not clone the session's repository within the image's cloneSeconds; the detail carries what git reported and the persona's secret set.")
+  @doc("The box could not clone the session's repository within the image's cloneSeconds; the detail carries what git reported and names the set that supplied the repository credential when a set supplied it.")
   RepositoryCloneFailed: "RepositoryCloneFailed",
 
   @doc("The harness ended the turn with an error result other than a refused credential or exhausted credit, such as a model the provider does not serve; the detail carries what the harness reported.")
@@ -564,7 +569,7 @@ enum TurnFailureReason {
   @doc("The harness reported that the provider's credit balance is too low. Add credits to the provider account before starting another turn.")
   CreditExhausted: "CreditExhausted",
 
-  @doc("The turn has no GitHub credential to clone, commit and push with when it is offered: GitHub did not mint an installation token for the session's repository, the secret set holds no GITHUB_TOKEN to take its place, or the GitHub user to commit as is unknown; the detail quotes GitHub where it answered and names the fix.")
+  @doc("The turn has no GitHub credential to clone, commit and push with when it is offered: GitHub did not mint an installation token for the session's repository, the persona's sets hold no GITHUB_TOKEN to take its place, or the GitHub user to commit as is unknown; the detail quotes GitHub where it answered and names the fix.")
   RepositoryTokenRefused: "RepositoryTokenRefused",
 
   @doc("The current release carries no guest image of the session's harness version for the architecture of the host the turn was offered to; the detail names both.")
@@ -1474,8 +1479,8 @@ model HarnessCatalogEntry {
   @key harnessVersion: HarnessVersion;
   @doc("""
     The credentials the harness accepts, in order of preference: a `kind` of credential from a
-    `provider` that serves a model API the harness speaks. A turn gets the first one the secret set
-    holds under `variable`, beside its `fixed` variables; the session's model passes through.
+    `provider` that serves a model API the harness speaks. A turn gets the first one the persona's
+    sets hold under `variable`, beside its `fixed` variables; the session's model passes through.
     """)
   @minItems(1)
   @maxItems(1000) credentials: HarnessCredential[];
@@ -1615,7 +1620,7 @@ model HarnessCredential {
   @maxItems(64) arguments: Summary[];
   costBasis: CostBasis;
 
-  @doc("For a CredentialFile, the file under the harness home the guest writes it to, mode 0600, in place of the variable; the harness may rewrite it, and a changed file is stored back in the secret set at the end of the turn.")
+  @doc("For a CredentialFile, the file under the harness home the guest writes it to, mode 0600, in place of the variable. At turn end the control plane stores a changed file only if the set that supplied it still holds the member at the revision sent with the turn.")
   path?: PersonaFilePath;
 
   @doc("Which models the harness runs with this credential.")
@@ -1660,7 +1665,7 @@ model EffectiveHarnessVersion {
   pinned: boolean;
 }
 
-@doc("A persona's harness, its config files and the secret set its sessions run on.")
+@doc("A persona's harness, its config files and the secret sets its sessions run on.")
 model Persona {
   @key @visibility(Lifecycle.Read) personaId: EntityId;
   @visibility(Lifecycle.Read) tenantId: EntityId;
@@ -1670,8 +1675,19 @@ model Persona {
   @visibility(Lifecycle.Read, Lifecycle.Create)
   harness: Harness;
 
-  @doc("The secret set every session of the persona runs on; its members are all a turn's box receives.")
+  @doc("On reads, the first of the persona's secret sets by name. When a write sends both secretSetId and secretSetIds, secretSetId must appear in secretSetIds.")
+  @visibility(Lifecycle.Read, Lifecycle.Create)
   secretSetId: EntityId;
+
+  @doc("""
+    The persona's secret sets, each once. A repeated ID is refused InvalidRequest and another
+    tenant's ID is refused NotFound. A change applies from the next offer. A turn receives the union
+    of the sets, up to PersonaSecretLimit.UnionMembers members, with each member name and credential
+    provider appearing once. All sets have equal precedence. Overlap details name the member and
+    both sets.
+    """)
+  @visibility(Lifecycle.Read)
+  @minItems(1) @maxItems(100) secretSetIds: EntityId[];
 
   @doc("The connectors every session of the persona reaches, each once; a repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts; a later edit changes later sessions only.")
   @maxItems(100) connectorIds: EntityId[];
