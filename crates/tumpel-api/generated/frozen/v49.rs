@@ -92,8 +92,8 @@ pub mod types {
         }
     }
     ///The base image of a layered boot, the current release's ReleaseBaseImage for the host's
-    ///architecture. `imageUrl`, `kernelUrl` and `manifestUrl` are presigned GETs of the ext4 image, the
-    ///kernel and the BaseImageManifest document stored under `imageDigest`, `kernelDigest` and
+    ///architecture. `imageUrl`, `kernelUrl` and `manifestUrl` are presigned GETs of the SquashFS image,
+    ///the kernel and the BaseImageManifest document stored under `imageDigest`, `kernelDigest` and
     ///`manifestDigest` in the release bucket.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBaseImageDownload {

@@ -184,6 +184,9 @@ enum ProblemCode {
 
   @doc("A Free tenant asked for the Configured preset or a limit above the Free preset; only a deployment operator raises a tenant above Free, through the deployment config. Status 403.")
   AboveFreeTier: "AboveFreeTier",
+
+  @doc("Mistral did not start a sign-in: it failed, did not answer within 15 seconds, or answered without a valid attempt. Nothing was stored. Status 502.")
+  MistralUnavailable: "MistralUnavailable",
 }
 
 @doc("Every refusal: what failed and what fixes it.")
@@ -196,7 +199,7 @@ model Problem {
 
 @error
 model ProblemResponse {
-  @statusCode statusCode: 400 | 401 | 403 | 404 | 409 | 410 | 413 | 422 | 429 | 503;
+  @statusCode statusCode: 400 | 401 | 403 | 404 | 409 | 410 | 413 | 422 | 429 | 502 | 503;
   @body body: Problem;
 }
 

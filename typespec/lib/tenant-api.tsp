@@ -24,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 58;
+const TenantApiVersion = 59;
 
 namespace TenantApi {
 
@@ -541,6 +541,20 @@ model OpenRouterAuthorizationDeadlineReachedInput {
 }
 
 model OpenRouterSecretSetsInput {}
+
+model StartMistralSignInInput {
+  tenantId: EntityId;
+  principalId: EntityId;
+  input: MistralSignInStart;
+  now: int64;
+}
+
+model GetMistralSignInInput {
+  tenantId: EntityId;
+  principalId: EntityId;
+  mistralSignInId: EntityId;
+  now: int64;
+}
 
 @doc("A host as the control plane stores it, without its supervisor update reports and protocol ranges.")
 model HostRecord {
@@ -1506,6 +1520,18 @@ model OpenRouterSecretSetsRequest {
   input: OpenRouterSecretSetsInput;
 }
 
+model StartMistralSignInRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "startMistralSignIn";
+  input: StartMistralSignInInput;
+}
+
+model GetMistralSignInRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "getMistralSignIn";
+  input: GetMistralSignInInput;
+}
+
 model StartClaudeSetupRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "startClaudeSetup";
@@ -2022,6 +2048,8 @@ union TenantRequest {
   openRouterCallback: OpenRouterCallbackRequest,
   openRouterAuthorizationDeadlineReached: OpenRouterAuthorizationDeadlineReachedRequest,
   openRouterSecretSets: OpenRouterSecretSetsRequest,
+  startMistralSignIn: StartMistralSignInRequest,
+  getMistralSignIn: GetMistralSignInRequest,
   startClaudeSetup: StartClaudeSetupRequest,
   getClaudeSetup: GetClaudeSetupRequest,
   listClaudeSetups: ListClaudeSetupsRequest,
@@ -2655,6 +2683,29 @@ model OpenRouterAuthorizationDeadlineReachedResult {}
 
 model OpenRouterSecretSetsResult {
   @maxItems(10000) names: ShortText[];
+}
+
+model MistralSignInStartedOk {
+  kind: "Started";
+  signIn: MistralSignIn;
+}
+
+@doc("Mistral started no sign-in attempt; nothing was stored.")
+model MistralSignInUnavailable {
+  kind: "MistralUnavailable";
+}
+
+model StartMistralSignInResult {
+  started: MistralSignInStartedOk | AuthorizationNoSecretSet | AuthorizationOtherCredential | MistralSignInUnavailable;
+}
+
+model MistralSignInFound {
+  kind: "Found";
+  signIn: MistralSignIn;
+}
+
+model GetMistralSignInResult {
+  read: MistralSignInFound | AuthorizationNotFound;
 }
 
 model AuthorizationNotWaiting {

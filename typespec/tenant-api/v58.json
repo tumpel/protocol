@@ -514,7 +514,7 @@
           "$ref": "#/components/schemas/HttpUrl"
         }
       },
-      "description": "The base image of a layered boot, the current release's ReleaseBaseImage for the host's\narchitecture. `imageUrl`, `kernelUrl` and `manifestUrl` are presigned GETs of the ext4 image, the\nkernel and the BaseImageManifest document stored under `imageDigest`, `kernelDigest` and\n`manifestDigest` in the release bucket."
+      "description": "The base image of a layered boot, the current release's ReleaseBaseImage for the host's\narchitecture. `imageUrl`, `kernelUrl` and `manifestUrl` are presigned GETs of the SquashFS image,\nthe kernel and the BaseImageManifest document stored under `imageDigest`, `kernelDigest` and\n`manifestDigest` in the release bucket."
     },
     "Channel.BootImage": {
       "type": "object",
@@ -3642,8 +3642,7 @@
       "type": "string",
       "enum": [
         "Healthy",
-        "RateLimited",
-        "Deteriorated"
+        "RateLimited"
       ],
       "description": "The health a host reports of itself in its Heartbeat."
     },
@@ -3933,6 +3932,193 @@
       "type": "string",
       "maxLength": 1048576,
       "description": "A line of harness output or a document such as a script or a devcontainer.json. The guest\nprotocol carries frames up to 4 MiB, but a single line past 1 MiB is refused instead of stored."
+    },
+    "MistralSignIn": {
+      "type": "object",
+      "required": [
+        "mistralSignInId",
+        "tenantId",
+        "principalId",
+        "secretSetId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "mistralSignInId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "principalId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "secretSetId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "status": {
+          "$ref": "#/components/schemas/MistralSignInStatus"
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64"
+        }
+      },
+      "description": "One browser sign-in at Mistral with PKCE S256 that mints a Mistral API key and stores it in a\nsecret set as the ApiKey member MISTRAL_API_KEY for Mistral, with no expiry. Mistral sends no\nbrowser back; each read of a waiting sign-in polls Mistral once and moves it forward. The\nverifier, the exchange token and the key never appear in a response."
+    },
+    "MistralSignInAwaiting": {
+      "type": "object",
+      "required": [
+        "state",
+        "signInUrl",
+        "expiresAt"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "AwaitingSignIn"
+          ]
+        },
+        "signInUrl": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/HttpUrl"
+            }
+          ],
+          "description": "Mistral's sign-in page for this attempt; the person opens it and approves the sign-in."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When Mistral ends the attempt, or the sign-in fails Expired."
+        }
+      }
+    },
+    "MistralSignInCompleted": {
+      "type": "object",
+      "required": [
+        "state",
+        "completedAt"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "Completed"
+          ]
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "MistralSignInExchanging": {
+      "type": "object",
+      "required": [
+        "state",
+        "exchangeDueAt"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "Exchanging"
+          ]
+        },
+        "exchangeDueAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the exchange must have stored a key by, or the sign-in fails Failed."
+        }
+      }
+    },
+    "MistralSignInFailed": {
+      "type": "object",
+      "required": [
+        "state",
+        "reason",
+        "detail",
+        "failedAt"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "Failed"
+          ]
+        },
+        "reason": {
+          "$ref": "#/components/schemas/MistralSignInFailureReason"
+        },
+        "detail": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Detail"
+            }
+          ],
+          "description": "What failed and what fixes it. Fixed text that never quotes Mistral's reply."
+        },
+        "failedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "MistralSignInFailureReason": {
+      "type": "string",
+      "enum": [
+        "Expired",
+        "Denied",
+        "KeyNotStored",
+        "Failed"
+      ],
+      "description": "Why a Mistral sign-in ended Failed. The detail says which case and what fixes it."
+    },
+    "MistralSignInStart": {
+      "type": "object",
+      "required": [
+        "secretSetId"
+      ],
+      "properties": {
+        "secretSetId": {
+          "$ref": "#/components/schemas/EntityId"
+        }
+      },
+      "description": "Starts a Mistral sign-in for one secret set of the tenant."
+    },
+    "MistralSignInStatus": {
+      "type": "object",
+      "oneOf": [
+        {
+          "$ref": "#/components/schemas/MistralSignInAwaiting"
+        },
+        {
+          "$ref": "#/components/schemas/MistralSignInExchanging"
+        },
+        {
+          "$ref": "#/components/schemas/MistralSignInCompleted"
+        },
+        {
+          "$ref": "#/components/schemas/MistralSignInFailed"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "state",
+        "mapping": {
+          "AwaitingSignIn": "#/components/schemas/MistralSignInAwaiting",
+          "Exchanging": "#/components/schemas/MistralSignInExchanging",
+          "Completed": "#/components/schemas/MistralSignInCompleted",
+          "Failed": "#/components/schemas/MistralSignInFailed"
+        }
+      },
+      "description": "Where a Mistral sign-in is: the sign-in link while it waits for the person, the exchange time limit while it fetches the key, the time once Completed, the reason once Failed."
     },
     "ModelName": {
       "type": "string",
@@ -4980,7 +5166,8 @@
         "UsageLimitReached",
         "TriggerLimitReached",
         "ToolLimitReached",
-        "AboveFreeTier"
+        "AboveFreeTier",
+        "MistralUnavailable"
       ]
     },
     "Prompt": {
@@ -11292,6 +11479,70 @@
         }
       }
     },
+    "TenantApi.GetMistralSignInInput": {
+      "type": "object",
+      "required": [
+        "tenantId",
+        "principalId",
+        "mistralSignInId",
+        "now"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "principalId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "mistralSignInId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "now": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "TenantApi.GetMistralSignInRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "getMistralSignIn"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.GetMistralSignInInput"
+        }
+      }
+    },
+    "TenantApi.GetMistralSignInResult": {
+      "type": "object",
+      "required": [
+        "read"
+      ],
+      "properties": {
+        "read": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TenantApi.MistralSignInFound"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.AuthorizationNotFound"
+            }
+          ]
+        }
+      }
+    },
     "TenantApi.GetOpenRouterAuthorizationInput": {
       "type": "object",
       "required": [
@@ -13975,6 +14226,57 @@
           "maxItems": 10000
         }
       }
+    },
+    "TenantApi.MistralSignInFound": {
+      "type": "object",
+      "required": [
+        "kind",
+        "signIn"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Found"
+          ]
+        },
+        "signIn": {
+          "$ref": "#/components/schemas/MistralSignIn"
+        }
+      }
+    },
+    "TenantApi.MistralSignInStartedOk": {
+      "type": "object",
+      "required": [
+        "kind",
+        "signIn"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Started"
+          ]
+        },
+        "signIn": {
+          "$ref": "#/components/schemas/MistralSignIn"
+        }
+      }
+    },
+    "TenantApi.MistralSignInUnavailable": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "MistralUnavailable"
+          ]
+        }
+      },
+      "description": "Mistral started no sign-in attempt; nothing was stored."
     },
     "TenantApi.ModelUnsupportedCredentialRefusal": {
       "type": "object",
@@ -18003,6 +18305,76 @@
         }
       }
     },
+    "TenantApi.StartMistralSignInInput": {
+      "type": "object",
+      "required": [
+        "tenantId",
+        "principalId",
+        "input",
+        "now"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "principalId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "input": {
+          "$ref": "#/components/schemas/MistralSignInStart"
+        },
+        "now": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "TenantApi.StartMistralSignInRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "startMistralSignIn"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.StartMistralSignInInput"
+        }
+      }
+    },
+    "TenantApi.StartMistralSignInResult": {
+      "type": "object",
+      "required": [
+        "started"
+      ],
+      "properties": {
+        "started": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TenantApi.MistralSignInStartedOk"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.AuthorizationNoSecretSet"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.AuthorizationOtherCredential"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.MistralSignInUnavailable"
+            }
+          ]
+        }
+      }
+    },
     "TenantApi.StartNeverPlaceable": {
       "type": "object",
       "required": [
@@ -19673,6 +20045,12 @@
           "$ref": "#/components/schemas/TenantApi.OpenRouterSecretSetsRequest"
         },
         {
+          "$ref": "#/components/schemas/TenantApi.StartMistralSignInRequest"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.GetMistralSignInRequest"
+        },
+        {
           "$ref": "#/components/schemas/TenantApi.StartClaudeSetupRequest"
         },
         {
@@ -19961,6 +20339,8 @@
           "openRouterCallback": "#/components/schemas/TenantApi.OpenRouterCallbackRequest",
           "openRouterAuthorizationDeadlineReached": "#/components/schemas/TenantApi.OpenRouterAuthorizationDeadlineReachedRequest",
           "openRouterSecretSets": "#/components/schemas/TenantApi.OpenRouterSecretSetsRequest",
+          "startMistralSignIn": "#/components/schemas/TenantApi.StartMistralSignInRequest",
+          "getMistralSignIn": "#/components/schemas/TenantApi.GetMistralSignInRequest",
           "startClaudeSetup": "#/components/schemas/TenantApi.StartClaudeSetupRequest",
           "getClaudeSetup": "#/components/schemas/TenantApi.GetClaudeSetupRequest",
           "listClaudeSetups": "#/components/schemas/TenantApi.ListClaudeSetupsRequest",
