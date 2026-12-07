@@ -90,6 +90,27 @@ union PrebuildStatus {
   Failed: PrebuildFailed,
 }
 
+@doc("A session's first box found no Done prebuild of its repository on the current base image.")
+model PrebuildSessionMiss {
+  kind: "SessionMiss";
+  sessionId: EntityId;
+}
+
+@doc("A release changed the base image, and a session had started from the repository's newest Done prebuild.")
+model PrebuildBaseImageRelease {
+  kind: "BaseImageRelease";
+  @minLength(1) releaseVersion: ShortText;
+  supersededPrebuildId: EntityId;
+}
+
+@doc("Who or what started a prebuild.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union PrebuildStartedBy {
+  Person: PersonOrigin,
+  SessionMiss: PrebuildSessionMiss,
+  BaseImageRelease: PrebuildBaseImageRelease,
+}
+
 @doc("""
   A repository's dependencies installed once by a turn on one of the tenant's online Amd64 hosts,
   as a turn of a session the session list leaves out, and stored as one layer: the host's snapshot
@@ -128,6 +149,7 @@ model Prebuild {
   configSource: PrebuildConfigSource;
 
   status: PrebuildStatus;
+  startedBy: PrebuildStartedBy;
   startedAt: offsetDateTime;
 
   @doc("The transcript of the prebuild's turn: the output of the repository's setup step.")
