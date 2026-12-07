@@ -286,6 +286,15 @@ enum GuestHarnessProtocol {
     otherwise.
     """)
   GeminiStreamJson: "GeminiStreamJson",
+
+  @doc("""
+    Vibe with -p --output streaming: one process per turn. The guest starts the command with
+    --model and the turn's model on the session's first turn only, and with --continue instead from
+    the second turn on, writes the prompt to standard input and closes it. Every line on standard
+    output belongs to the turn, which ends when the process exits: Completed on status 0,
+    HarnessExited otherwise.
+    """)
+  VibeStreaming: "VibeStreaming",
 }
 
 @doc("""
