@@ -1914,14 +1914,18 @@ pub mod types {
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
-    ///The dispatch variables for one offer: every member of the persona's secret set, the credential for
+    ///The dispatch variables for one offer: the union of the persona's secret sets, the credential for
     ///the harness's provider under the variable its kind maps to and every other member under its own
-    ///name. The control plane decrypts them from the secret set each time it sends or resends a
+    ///name. The control plane decrypts them from their sets each time it sends or resends a
     ///TurnOffer, keeps no plaintext copy and records the variable names in an append-only handover log;
     ///`credentialHandoverId` names this handover in the supervisor's errors. `expiresAt`, the end of
     ///the turn's credential span (the longer of dispatchGrantTtlSeconds and turnOfferTtlSeconds plus
     ///turnImageFetchBudgetSeconds, from when the offer was sent), is when the supervisor stops handing
     ///the variables to a box and fails the turn DispatchCredentialExpired instead.
+    ///
+    ///For a persona with tumpelMcp, the control plane adds TUMPEL_ENDPOINT, the session's API endpoint.
+    ///The guest exports TUMPEL_TOKEN_URL for the built-in tumpel connector's loopback token route.
+    ///Both values stay fixed for the session.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelDispatchGrant {
         ///The harness arguments the catalog maps the credential to; they hold no secret. A grant without them gives the guest none.
@@ -1935,7 +1939,7 @@ pub mod types {
         pub credential_handover_id: EntityId,
         #[serde(rename = "expiresAt")]
         pub expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
-        ///The secret set whose members built this credential. Absent on a prebuild offer.
+        ///The secret set that holds the harness credential. Absent on a prebuild offer.
         #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
         pub secret_set_id: ::std::option::Option<EntityId>,
         pub variables: ::std::vec::Vec<ChannelDispatchVariable>,
@@ -4669,7 +4673,7 @@ pub mod types {
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub warning: ::std::option::Option<ChannelTurnCompleteWarning>,
     }
-    ///The turn's credential file as the harness rewrote it; the control plane stores it in place of the secret set's CredentialFile member.
+    ///The turn's credential file as the harness rewrote it. The control plane stores it only if the set that supplied it still holds the member at the revision sent with the turn.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
     pub struct ChannelTurnCompleteCredentialFile(::std::string::String);
@@ -4860,7 +4864,7 @@ pub mod types {
         #[serde(rename = "type")]
         pub type_: ChannelTurnFailedType,
     }
-    ///The turn's credential file as the harness rewrote it; the control plane stores it in place of the secret set's CredentialFile member.
+    ///The turn's credential file as the harness rewrote it. The control plane stores it only if the set that supplied it still holds the member at the revision sent with the turn.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
     pub struct ChannelTurnFailedCredentialFile(::std::string::String);
@@ -6193,6 +6197,13 @@ pub mod types {
     ///The CLI's sign-in, kept in an env file of TUMPEL_ENDPOINT and
     ///TUMPEL_TOKEN lines, readable by the user alone. An environment variable of the same name overrides
     ///its line. The token answers only the endpoint it was issued by.
+    ///
+    ///In a box with the built-in tumpel connector, TUMPEL_ENDPOINT names the session's API and
+    ///TUMPEL_TOKEN_URL names the guest forwarder's loopback token route. Both stay fixed for the
+    ///session. The CLI fetches the current turn's bearer from that route for each command. The route
+    ///refuses when no turn runs. The bearer acts in its tenant and session and expires when the turn
+    ///ends. The CLI refuses when both TUMPEL_TOKEN_URL and TUMPEL_TOKEN are set.
+    ///Use tumpel secret-set set-member --stdin to write a value from the box.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct CliCredentials {
         pub endpoint: HttpUrl,
@@ -6770,9 +6781,36 @@ pub mod types {
         pub host_id: EntityId,
         pub labels: ::std::vec::Vec<HostLabel>,
     }
-    ///A persona of the file. It names its harness, its secret set by the set's name in the same file, its connectors by the names the tenant gave them, and its files.
+    ///A persona of the file. It names its harness, its secret sets by name in the same file, its connectors by the names the tenant gave them, and its files. Export writes secretSetNames. A legacy secretSetName fails the plan for a persona listing several sets.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct ConfigPersona {
+    #[serde(untagged)]
+    pub enum ConfigPersona {
+        Name(ConfigPersonaWithSecretSetName),
+        Names(ConfigPersonaWithSecretSetNames),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<ConfigPersonaWithSecretSetName> for ConfigPersona {
+        fn from(value: ConfigPersonaWithSecretSetName) -> Self {
+            Self::Name(value)
+        }
+    }
+    impl ::std::convert::From<ConfigPersonaWithSecretSetNames> for ConfigPersona {
+        fn from(value: ConfigPersonaWithSecretSetNames) -> Self {
+            Self::Names(value)
+        }
+    }
+    ///One persona file: `path` is where the harness reads it, relative to its home in the box, and
+    ///`from` the local file whose bytes it holds. The config file never holds the bytes; apply reads
+    ///them and uploads the files whose digest changed.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ConfigPersonaFile {
+        pub from: LocalFilePath,
+        pub path: PersonaFilePath,
+    }
+    ///`ConfigPersonaWithSecretSetName`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(deny_unknown_fields)]
+    pub struct ConfigPersonaWithSecretSetName {
         ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
         ///out, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk
         ///budget, and a box already running keeps the disk it booted with.
@@ -6799,13 +6837,35 @@ pub mod types {
         #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
         pub tumpel_mcp: ::std::option::Option<bool>,
     }
-    ///One persona file: `path` is where the harness reads it, relative to its home in the box, and
-    ///`from` the local file whose bytes it holds. The config file never holds the bytes; apply reads
-    ///them and uploads the files whose digest changed.
+    ///`ConfigPersonaWithSecretSetNames`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct ConfigPersonaFile {
-        pub from: LocalFilePath,
-        pub path: PersonaFilePath,
+    #[serde(deny_unknown_fields)]
+    pub struct ConfigPersonaWithSecretSetNames {
+        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
+        ///out, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk
+        ///budget, and a box already running keeps the disk it booted with.
+        #[serde(rename = "boxDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub box_disk_mib: ::std::option::Option<i32>,
+        ///The memory in MiB of each box the persona's sessions boot, from BoxMemoryLimit.MinMib up to
+        ///BoxMemoryLimit.MaxMib; left out, the boxes get BoxMemoryLimit.DefaultMib. A session is placed only on a host
+        ///whose available memory holds it, and a box already running keeps the memory it booted with.
+        #[serde(rename = "boxMemoryMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub box_memory_mib: ::std::option::Option<i32>,
+        ///What happens to the box after each turn; left out, the persona's sessions get Auto.
+        #[serde(rename = "boxRetention", skip_serializing_if = "::std::option::Option::is_none")]
+        pub box_retention: ::std::option::Option<BoxRetention>,
+        ///The connectors of the persona, by name. The tenant creates and connects them; config apply never writes a connector or its credential, and fails the plan on a name the tenant has no connector for.
+        #[serde(rename = "connectorNames")]
+        pub connector_names: ::std::vec::Vec<DisplayName>,
+        pub files: ::std::vec::Vec<ConfigPersonaFile>,
+        ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
+        pub harness: Harness,
+        pub name: DisplayName,
+        #[serde(rename = "secretSetNames")]
+        pub secret_set_names: ::std::vec::Vec<DisplayName>,
+        ///Whether the persona's sessions reach the Tumpel MCP server; left out, false.
+        #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
+        pub tumpel_mcp: ::std::option::Option<bool>,
     }
     ///The changes that make the tenant match a config, in the order apply makes them.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -12906,8 +12966,8 @@ pub mod types {
         #[serde(rename = "credentialChoice")]
         pub credential_choice: CredentialChoice,
         ///The credentials the harness accepts, in order of preference: a `kind` of credential from a
-        ///`provider` that serves a model API the harness speaks. A turn gets the first one the secret set
-        ///holds under `variable`, beside its `fixed` variables; the session's model passes through.
+        ///`provider` that serves a model API the harness speaks. A turn gets the first one the persona's
+        ///sets hold under `variable`, beside its `fixed` variables; the session's model passes through.
         pub credentials: ::std::vec::Vec<HarnessCredential>,
         ///Whether a turn send with a goal accepts a session on this harness.
         pub goals: bool,
@@ -12934,7 +12994,7 @@ pub mod types {
         ///Which models the harness runs with this credential.
         #[serde(rename = "modelSupport")]
         pub model_support: ModelSupport,
-        ///For a CredentialFile, the file under the harness home the guest writes it to, mode 0600, in place of the variable; the harness may rewrite it, and a changed file is stored back in the secret set at the end of the turn.
+        ///For a CredentialFile, the file under the harness home the guest writes it to, mode 0600, in place of the variable. At turn end the control plane stores a changed file only if the set that supplied it still holds the member at the revision sent with the turn.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub path: ::std::option::Option<PersonaFilePath>,
         pub provider: ModelProvider,
@@ -18215,7 +18275,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///A persona's harness, its config files and the secret set its sessions run on.
+    ///A persona's harness, its config files and the secret sets its sessions run on.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct Persona {
         ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
@@ -18243,9 +18303,16 @@ pub mod types {
         pub name: DisplayName,
         #[serde(rename = "personaId")]
         pub persona_id: EntityId,
-        ///The secret set every session of the persona runs on; its members are all a turn's box receives.
+        ///On reads, the first of the persona's secret sets by name. When a write sends both secretSetId and secretSetIds, secretSetId must appear in secretSetIds.
         #[serde(rename = "secretSetId")]
         pub secret_set_id: EntityId,
+        ///The persona's secret sets, each once. A repeated ID is refused InvalidRequest and another
+        ///tenant's ID is refused NotFound. A change applies from the next offer. A turn receives the union
+        ///of the sets, up to PersonaSecretLimit.UnionMembers members, with each member name and credential
+        ///provider appearing once. All sets have equal precedence. Overlap details name the member and
+        ///both sets.
+        #[serde(rename = "secretSetIds")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
         ///Whether every session of the persona reaches the Tumpel MCP server as the built-in connector `tumpel`, calling it with a token of its turn.
@@ -18279,9 +18346,12 @@ pub mod types {
         ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
         pub harness: Harness,
         pub name: DisplayName,
-        ///The secret set every session of the persona runs on; its members are all a turn's box receives.
+        ///On reads, the first of the persona's secret sets by name. When a write sends both secretSetId and secretSetIds, secretSetId must appear in secretSetIds.
         #[serde(rename = "secretSetId")]
         pub secret_set_id: EntityId,
+        ///The persona's whole list of secret sets. Left out, secretSetId names its only set.
+        #[serde(rename = "secretSetIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
         ///Whether the persona's sessions reach the Tumpel MCP server; left out, false.
         #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
         pub tumpel_mcp: ::std::option::Option<bool>,
@@ -18706,9 +18776,16 @@ pub mod types {
         pub name: DisplayName,
         #[serde(rename = "personaId")]
         pub persona_id: EntityId,
-        ///The secret set every session of the persona runs on; its members are all a turn's box receives.
+        ///On reads, the first of the persona's secret sets by name. When a write sends both secretSetId and secretSetIds, secretSetId must appear in secretSetIds.
         #[serde(rename = "secretSetId")]
         pub secret_set_id: EntityId,
+        ///The persona's secret sets, each once. A repeated ID is refused InvalidRequest and another
+        ///tenant's ID is refused NotFound. A change applies from the next offer. A turn receives the union
+        ///of the sets, up to PersonaSecretLimit.UnionMembers members, with each member name and credential
+        ///provider appearing once. All sets have equal precedence. Overlap details name the member and
+        ///both sets.
+        #[serde(rename = "secretSetIds")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
         ///Whether every session of the persona reaches the Tumpel MCP server as the built-in connector `tumpel`, calling it with a token of its turn.
@@ -18737,7 +18814,7 @@ pub mod types {
             Self(value)
         }
     }
-    ///Changes the persona fields it names and leaves every other field, and every file, as it is. The harness is fixed at create, and files change through a file patch.
+    ///Changes the persona fields it names and keeps every other field and file. A patch with secretSetIds replaces the list. A patch with only secretSetId for a persona listing several sets returns Conflict (409), lists the sets and asks for secretSetIds. The harness is fixed at create, and files change through a file patch.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
     pub struct PersonaPatch {
         ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
@@ -18758,14 +18835,51 @@ pub mod types {
         pub connector_ids: ::std::vec::Vec<EntityId>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub name: ::std::option::Option<DisplayName>,
-        ///The secret set every session of the persona runs on; its members are all a turn's box receives.
+        ///The singleton secret set for a legacy write. When the patch sends both fields, secretSetId must appear in secretSetIds.
         #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
         pub secret_set_id: ::std::option::Option<EntityId>,
+        ///Replaces the persona's whole list of secret sets.
+        #[serde(rename = "secretSetIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
         ///Whether the persona's sessions reach the Tumpel MCP server; left out, it stays as it is.
         #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
         pub tumpel_mcp: ::std::option::Option<bool>,
     }
-    ///Replaces the persona's name, secret set, connectors, box memory, box retention, Tumpel MCP and whole file set: a file the update leaves out is deleted, a box memory it leaves out goes back to BoxMemoryLimit.DefaultMib, a box retention it leaves out goes back to Auto, and a tumpelMcp it leaves out goes back to false. The harness is fixed at create.
+    ///The maximum number of members across a persona's secret sets, leaving room in the dispatch grant for fixed variables.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct PersonaSecretLimit(i64);
+    impl ::std::ops::Deref for PersonaSecretLimit {
+        type Target = i64;
+        fn deref(&self) -> &i64 {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<PersonaSecretLimit> for i64 {
+        fn from(value: PersonaSecretLimit) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::TryFrom<i64> for PersonaSecretLimit {
+        type Error = self::error::ConversionError;
+        fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if ![900_i64].contains(&value) {
+                Err("invalid value".into())
+            } else {
+                Ok(Self(value))
+            }
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for PersonaSecretLimit {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            Self::try_from(<i64>::deserialize(deserializer)?)
+                .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///Replaces the persona's name, connectors, box memory, box retention, Tumpel MCP and whole file set: a file the update leaves out is deleted, a box memory it leaves out goes back to BoxMemoryLimit.DefaultMib, a box retention it leaves out goes back to Auto, and a tumpelMcp it leaves out goes back to false. The harness is fixed at create.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct PersonaUpdate {
         ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
@@ -18786,9 +18900,12 @@ pub mod types {
         pub connector_ids: ::std::vec::Vec<EntityId>,
         pub files: ::std::vec::Vec<PersonaFileWrite>,
         pub name: DisplayName,
-        ///The secret set every session of the persona runs on; its members are all a turn's box receives.
-        #[serde(rename = "secretSetId")]
-        pub secret_set_id: EntityId,
+        ///The singleton secret set for a legacy write. When the write sends both fields, secretSetId must appear in secretSetIds. A write with only secretSetId for a persona listing several sets returns Conflict (409), lists the sets and asks for secretSetIds. Leave out both set fields to keep the list.
+        #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub secret_set_id: ::std::option::Option<EntityId>,
+        ///Replaces the persona's whole list of secret sets.
+        #[serde(rename = "secretSetIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
         ///Whether the persona's sessions reach the Tumpel MCP server; left out, false.
         #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
         pub tumpel_mcp: ::std::option::Option<bool>,
@@ -28147,6 +28264,7 @@ pub mod types {
         Applied(TenantApiConfigApplied),
         Conflict(TenantApiConfigConflict),
         ResourceDeleted(TenantApiConfigResourceDeleted),
+        PersonaRefused(TenantApiConfigPersonaRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiConfigApplied> for TenantApiApplyConfigResultApplied {
@@ -28162,6 +28280,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiConfigResourceDeleted> for TenantApiApplyConfigResultApplied {
         fn from(value: TenantApiConfigResourceDeleted) -> Self {
             Self::ResourceDeleted(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiConfigPersonaRefused> for TenantApiApplyConfigResultApplied {
+        fn from(value: TenantApiConfigPersonaRefused) -> Self {
+            Self::PersonaRefused(value)
         }
     }
     ///`TenantApiArchiveSessionInput`
@@ -29279,6 +29402,93 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TenantApiConfigConflictKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///A persona refused the config apply. The caller answers Conflict (409) with the detail, which names the persona.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiConfigPersonaRefused {
+        pub detail: Detail,
+        pub kind: TenantApiConfigPersonaRefusedKind,
+        pub reason: TenantApiConfigPersonaRefusedReason,
+    }
+    ///`TenantApiConfigPersonaRefusedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiConfigPersonaRefusedKind {
+        PersonaRefused,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiConfigPersonaRefusedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::PersonaRefused => f.write_str("PersonaRefused"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiConfigPersonaRefusedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "PersonaRefused" => Ok(Self::PersonaRefused),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiConfigPersonaRefusedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiConfigPersonaRefusedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiConfigPersonaRefusedReason`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct TenantApiConfigPersonaRefusedReason {
+        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
+        pub subtype_0: ::std::option::Option<TenantApiSecretSetUnionRefusal>,
+        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
+        pub subtype_1: ::std::option::Option<TenantApiConfigPersonaRefusedReasonSubtype1>,
+    }
+    ///`TenantApiConfigPersonaRefusedReasonSubtype1`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiConfigPersonaRefusedReasonSubtype1 {
+        SecretSetIdsRequired,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiConfigPersonaRefusedReasonSubtype1 {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SecretSetIdsRequired => f.write_str("SecretSetIdsRequired"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiConfigPersonaRefusedReasonSubtype1 {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SecretSetIdsRequired" => Ok(Self::SecretSetIdsRequired),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiConfigPersonaRefusedReasonSubtype1 {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiConfigPersonaRefusedReasonSubtype1 {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -30741,6 +30951,7 @@ pub mod types {
     ///`TenantApiCreatePersonaInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiCreatePersonaInput {
+        pub caller: RequestCaller,
         pub now: i64,
         pub persona: TenantApiPersonaWrite,
         #[serde(rename = "tenantId")]
@@ -30802,6 +31013,7 @@ pub mod types {
     pub enum TenantApiCreatePersonaResultWritten {
         PersonaWritten(TenantApiPersonaWritten),
         WriteConflict(TenantApiWriteConflict),
+        PersonaWriteRefused(TenantApiPersonaWriteRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiPersonaWritten> for TenantApiCreatePersonaResultWritten {
@@ -30812,6 +31024,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiWriteConflict> for TenantApiCreatePersonaResultWritten {
         fn from(value: TenantApiWriteConflict) -> Self {
             Self::WriteConflict(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPersonaWriteRefused> for TenantApiCreatePersonaResultWritten {
+        fn from(value: TenantApiPersonaWriteRefused) -> Self {
+            Self::PersonaWriteRefused(value)
         }
     }
     ///`TenantApiCreatePersonaWrite`
@@ -30919,6 +31136,7 @@ pub mod types {
     ///`TenantApiCreateSecretSetInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiCreateSecretSetInput {
+        pub caller: RequestCaller,
         #[serde(rename = "githubUser", deserialize_with = "::std::option::Option::deserialize")]
         pub github_user: ::std::option::Option<TenantApiGitHubUser>,
         pub now: i64,
@@ -36412,6 +36630,7 @@ pub mod types {
     ///A persona patch, which the tenant Durable Object reads, merges and writes in one transaction, so a concurrent write never loses a field neither names.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiPatchPersonaInput {
+        pub caller: RequestCaller,
         pub now: i64,
         pub patch: TenantApiPersonaPatchChange,
         #[serde(rename = "personaId")]
@@ -36475,6 +36694,7 @@ pub mod types {
     pub enum TenantApiPatchPersonaResultWritten {
         PersonaUpdated(TenantApiPersonaUpdated),
         WriteConflict(TenantApiWriteConflict),
+        PersonaWriteRefused(TenantApiPersonaWriteRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiPersonaUpdated> for TenantApiPatchPersonaResultWritten {
@@ -36485,6 +36705,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiWriteConflict> for TenantApiPatchPersonaResultWritten {
         fn from(value: TenantApiWriteConflict) -> Self {
             Self::WriteConflict(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPersonaWriteRefused> for TenantApiPatchPersonaResultWritten {
+        fn from(value: TenantApiPersonaWriteRefused) -> Self {
+            Self::PersonaWriteRefused(value)
         }
     }
     ///A secret set patch, which the tenant Durable Object reads, merges and writes in one transaction, so a concurrent write never loses a member neither names.
@@ -36766,8 +36991,10 @@ pub mod types {
         pub connector_ids: ::std::vec::Vec<EntityId>,
         pub files: ::std::vec::Vec<TenantApiStoredFile>,
         pub name: DisplayName,
-        #[serde(rename = "secretSetId")]
-        pub secret_set_id: EntityId,
+        #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub secret_set_id: ::std::option::Option<EntityId>,
+        #[serde(rename = "secretSetIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tumpelMcp")]
         pub tumpel_mcp: bool,
     }
@@ -36954,6 +37181,8 @@ pub mod types {
         pub name: ::std::option::Option<DisplayName>,
         #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
         pub secret_set_id: ::std::option::Option<EntityId>,
+        #[serde(rename = "secretSetIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
         pub tumpel_mcp: ::std::option::Option<bool>,
     }
@@ -36979,10 +37208,67 @@ pub mod types {
         pub files: ::std::vec::Vec<TenantApiStoredFile>,
         pub harness: Harness,
         pub name: DisplayName,
-        #[serde(rename = "secretSetId")]
-        pub secret_set_id: EntityId,
+        #[serde(rename = "secretSetIds")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tumpelMcp")]
         pub tumpel_mcp: bool,
+    }
+    ///`TenantApiPersonaWriteRefusal`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPersonaWriteRefusal {
+        Forbidden,
+        SecretSetOverlap,
+        UnionMembersOverLimit,
+        SecretSetIdsRequired,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPersonaWriteRefusal {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Forbidden => f.write_str("Forbidden"),
+                Self::SecretSetOverlap => f.write_str("SecretSetOverlap"),
+                Self::UnionMembersOverLimit => f.write_str("UnionMembersOverLimit"),
+                Self::SecretSetIdsRequired => f.write_str("SecretSetIdsRequired"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPersonaWriteRefusal {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Forbidden" => Ok(Self::Forbidden),
+                "SecretSetOverlap" => Ok(Self::SecretSetOverlap),
+                "UnionMembersOverLimit" => Ok(Self::UnionMembersOverLimit),
+                "SecretSetIdsRequired" => Ok(Self::SecretSetIdsRequired),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPersonaWriteRefusal {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPersonaWriteRefusal {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The caller answers Forbidden (403) for a refused set attachment and Conflict (409) for the other
+    ///reasons. Forbidden names the set and the session that owns it, or says a person owns it. An
+    ///overlap names the member, or the provider and both members, and both sets by name. A limit
+    ///refusal names the count, the limit and the persona's sets. SecretSetIdsRequired lists the
+    ///persona's sets and the caller's fix says to send secretSetIds. A duplicate persona name uses
+    ///WriteConflict.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPersonaWriteRefused {
+        pub detail: Detail,
+        pub ok: bool,
+        pub reason: TenantApiPersonaWriteRefusal,
     }
     ///`TenantApiPersonaWritten`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -37522,6 +37808,8 @@ pub mod types {
     ///The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always
     ///sends Version. Within a version only a new operation lands; every other change to an operation's
     ///input or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.
+    ///At the previous version, createPersona, updatePersona, patchPersona, createSecretSet,
+    ///setSecretMember and removeSecretMember return TenantApiVersionUnsupported.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct TenantApiProtocol(pub ::std::num::NonZeroU32);
@@ -38019,6 +38307,7 @@ pub mod types {
     ///`TenantApiRemoveSecretMemberInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiRemoveSecretMemberInput {
+        pub caller: RequestCaller,
         pub name: ShortText,
         pub now: i64,
         #[serde(rename = "secretSetId")]
@@ -38084,6 +38373,7 @@ pub mod types {
         SetMissing(TenantApiSecretSetMissing),
         MemberNotFound(TenantApiSecretMemberNotFound),
         SetUnreadable(TenantApiSecretSetUnreadable),
+        SetForbidden(TenantApiSecretSetForbidden),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiSecretMemberRemoved> for TenantApiRemoveSecretMemberResultRemoved {
@@ -38104,6 +38394,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiSecretSetUnreadable> for TenantApiRemoveSecretMemberResultRemoved {
         fn from(value: TenantApiSecretSetUnreadable) -> Self {
             Self::SetUnreadable(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetForbidden> for TenantApiRemoveSecretMemberResultRemoved {
+        fn from(value: TenantApiSecretSetForbidden) -> Self {
+            Self::SetForbidden(value)
         }
     }
     ///`TenantApiRenameConnectorInput`
@@ -38759,6 +39054,48 @@ pub mod types {
             value.parse()
         }
     }
+    ///The caller answers Forbidden (403). The detail names the set and the session that owns it, or says a person owns it.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiSecretSetForbidden {
+        pub detail: Detail,
+        pub kind: TenantApiSecretSetForbiddenKind,
+    }
+    ///`TenantApiSecretSetForbiddenKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiSecretSetForbiddenKind {
+        Forbidden,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiSecretSetForbiddenKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Forbidden => f.write_str("Forbidden"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiSecretSetForbiddenKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Forbidden" => Ok(Self::Forbidden),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiSecretSetForbiddenKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiSecretSetForbiddenKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`TenantApiSecretSetFound`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiSecretSetFound {
@@ -39011,6 +39348,91 @@ pub mod types {
             value.parse()
         }
     }
+    ///`TenantApiSecretSetUnionRefusal`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiSecretSetUnionRefusal {
+        SecretSetOverlap,
+        UnionMembersOverLimit,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiSecretSetUnionRefusal {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SecretSetOverlap => f.write_str("SecretSetOverlap"),
+                Self::UnionMembersOverLimit => f.write_str("UnionMembersOverLimit"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiSecretSetUnionRefusal {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SecretSetOverlap" => Ok(Self::SecretSetOverlap),
+                "UnionMembersOverLimit" => Ok(Self::UnionMembersOverLimit),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiSecretSetUnionRefusal {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiSecretSetUnionRefusal {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The union of the persona's sets repeats a member name or credential provider, or exceeds
+    ///PersonaSecretLimit.UnionMembers. The caller answers Conflict (409) with the detail. An overlap
+    ///names the member, or the provider and both members, and both sets by name. A limit refusal
+    ///names the count, the limit and the persona's sets.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiSecretSetUnionRefused {
+        pub detail: Detail,
+        pub kind: TenantApiSecretSetUnionRefusedKind,
+        pub reason: TenantApiSecretSetUnionRefusal,
+    }
+    ///`TenantApiSecretSetUnionRefusedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiSecretSetUnionRefusedKind {
+        SecretSetUnionRefused,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiSecretSetUnionRefusedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SecretSetUnionRefused => f.write_str("SecretSetUnionRefused"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiSecretSetUnionRefusedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SecretSetUnionRefused" => Ok(Self::SecretSetUnionRefused),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiSecretSetUnionRefusedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiSecretSetUnionRefusedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///A stored member no longer matches its kind, so the set cannot be read.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiSecretSetUnreadable {
@@ -39227,6 +39649,7 @@ pub mod types {
         SessionArchivedState(TenantApiSessionArchivedState),
         SessionFailedState(TenantApiSessionFailedState),
         TurnCredentialRefused(TenantApiTurnCredentialRefused),
+        SecretSetUnionRefused(TenantApiSecretSetUnionRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiTurnSentOk> for TenantApiSendTurnResultSent {
@@ -39282,6 +39705,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiTurnCredentialRefused> for TenantApiSendTurnResultSent {
         fn from(value: TenantApiTurnCredentialRefused) -> Self {
             Self::TurnCredentialRefused(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetUnionRefused> for TenantApiSendTurnResultSent {
+        fn from(value: TenantApiSecretSetUnionRefused) -> Self {
+            Self::SecretSetUnionRefused(value)
         }
     }
     ///`TenantApiServeConnectorTokenInput`
@@ -40024,6 +40452,7 @@ pub mod types {
     ///`TenantApiSetSecretMemberInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiSetSecretMemberInput {
+        pub caller: RequestCaller,
         #[serde(rename = "githubUser", deserialize_with = "::std::option::Option::deserialize")]
         pub github_user: ::std::option::Option<TenantApiGitHubUser>,
         pub member: SecretValue,
@@ -40091,6 +40520,7 @@ pub mod types {
         SetMissing(TenantApiSecretSetMissing),
         SetConflict(TenantApiSecretSetConflict),
         SetUnreadable(TenantApiSecretSetUnreadable),
+        SetForbidden(TenantApiSecretSetForbidden),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiSecretMemberWritten> for TenantApiSetSecretMemberResultSet {
@@ -40111,6 +40541,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiSecretSetUnreadable> for TenantApiSetSecretMemberResultSet {
         fn from(value: TenantApiSecretSetUnreadable) -> Self {
             Self::SetUnreadable(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetForbidden> for TenantApiSetSecretMemberResultSet {
+        fn from(value: TenantApiSecretSetForbidden) -> Self {
+            Self::SetForbidden(value)
         }
     }
     ///`TenantApiSetSessionTagsInput`
@@ -40944,6 +41379,7 @@ pub mod types {
         StartConnectorDisconnected(TenantApiStartConnectorDisconnected),
         ClaudeSetupReleaseUnreadable(TenantApiClaudeSetupReleaseUnreadable),
         SessionTagsOverLimit(TenantApiSessionTagsOverLimit),
+        SecretSetUnionRefused(TenantApiSecretSetUnionRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiSessionFromIssueStartedOk> for TenantApiStartSessionFromIssueResultStarted {
@@ -40974,6 +41410,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiSessionTagsOverLimit> for TenantApiStartSessionFromIssueResultStarted {
         fn from(value: TenantApiSessionTagsOverLimit) -> Self {
             Self::SessionTagsOverLimit(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetUnionRefused> for TenantApiStartSessionFromIssueResultStarted {
+        fn from(value: TenantApiSecretSetUnionRefused) -> Self {
+            Self::SecretSetUnionRefused(value)
         }
     }
     ///`TenantApiStartSessionInput`
@@ -41044,6 +41485,7 @@ pub mod types {
         StartConnectorDisconnected(TenantApiStartConnectorDisconnected),
         ClaudeSetupReleaseUnreadable(TenantApiClaudeSetupReleaseUnreadable),
         SessionTagsOverLimit(TenantApiSessionTagsOverLimit),
+        SecretSetUnionRefused(TenantApiSecretSetUnionRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiSessionStartedOk> for TenantApiStartSessionResultStarted {
@@ -41074,6 +41516,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiSessionTagsOverLimit> for TenantApiStartSessionResultStarted {
         fn from(value: TenantApiSessionTagsOverLimit) -> Self {
             Self::SessionTagsOverLimit(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetUnionRefused> for TenantApiStartSessionResultStarted {
+        fn from(value: TenantApiSecretSetUnionRefused) -> Self {
+            Self::SecretSetUnionRefused(value)
         }
     }
     ///`TenantApiStartUnplaced`
@@ -41621,8 +42068,11 @@ pub mod types {
         pub name: DisplayName,
         #[serde(rename = "personaId")]
         pub persona_id: EntityId,
+        ///The first of the persona's secret sets by name.
         #[serde(rename = "secretSetId")]
         pub secret_set_id: EntityId,
+        #[serde(rename = "secretSetIds")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
         #[serde(rename = "tumpelMcp")]
@@ -44120,7 +44570,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///The start or send was refused and TriggerStartRefused appended with the refusal. The trigger stays, and so does its route.
+    ///The start or send was refused and TriggerStartRefused appended with the refusal. Secret set overlap and union limit refusals carry Conflict and the refusal detail. The trigger stays, and so does its route.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiTriggerStartRefusedOk {
         pub kind: TenantApiTriggerStartRefusedOkKind,
@@ -45786,6 +46236,7 @@ pub mod types {
     ///`TenantApiUpdatePersonaInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiUpdatePersonaInput {
+        pub caller: RequestCaller,
         pub now: i64,
         pub persona: TenantApiPersonaChange,
         #[serde(rename = "personaId")]
@@ -45849,6 +46300,7 @@ pub mod types {
     pub enum TenantApiUpdatePersonaResultWritten {
         PersonaUpdated(TenantApiPersonaUpdated),
         WriteConflict(TenantApiWriteConflict),
+        PersonaWriteRefused(TenantApiPersonaWriteRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiPersonaUpdated> for TenantApiUpdatePersonaResultWritten {
@@ -45859,6 +46311,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiWriteConflict> for TenantApiUpdatePersonaResultWritten {
         fn from(value: TenantApiWriteConflict) -> Self {
             Self::WriteConflict(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPersonaWriteRefused> for TenantApiUpdatePersonaResultWritten {
+        fn from(value: TenantApiPersonaWriteRefused) -> Self {
+            Self::PersonaWriteRefused(value)
         }
     }
     ///`TenantApiUpdatePersonaWrite`
@@ -46256,7 +46713,7 @@ pub mod types {
     ///A tenant's whole configuration, kept in one JSON file under version control. `tumpel config
     ///plan` and `apply` make the tenant match it: a persona, secret set or pin the file leaves out is
     ///deleted, and an enrolled host the file leaves out loses its labels. Personas and secret sets are
-    ///matched by name, pins by harness and hosts by hostId; a persona names its secret set by name.
+    ///matched by name, pins by harness and hosts by hostId; a persona names its secret sets by name.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantConfig {
         #[serde(rename = "harnessPins")]
@@ -48954,9 +49411,10 @@ pub mod types {
         pub principal: Principal,
         pub tenant: Tenant,
     }
-    ///The tenant and principal the caller acts as, and the origin of the API that answered, which every path of the API is relative to.
+    ///The tenant and principal the caller acts as, whether the caller is a person or a turn, and the origin of the API that answered.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct WhoamiWithEndpoint {
+        pub caller: RequestCaller,
         pub endpoint: HttpUrl,
         pub principal: Principal,
         pub tenant: Tenant,
@@ -51754,8 +52212,10 @@ pub mod types {
     fields_contain_unrecognised!(ConfigFileDigest, digest, from, size_bytes);
     unrecognised_union!(ConfigFileWrite, [InlineConfigFile, StoredConfigFile], []);
     fields_contain_unrecognised!(ConfigHost, host_id, labels);
+    unrecognised_union!(ConfigPersona, [Name, Names], []);
+    fields_contain_unrecognised!(ConfigPersonaFile, from, path);
     fields_contain_unrecognised!(
-        ConfigPersona,
+        ConfigPersonaWithSecretSetName,
         box_disk_mib,
         box_memory_mib,
         box_retention,
@@ -51766,7 +52226,18 @@ pub mod types {
         secret_set_name,
         tumpel_mcp
     );
-    fields_contain_unrecognised!(ConfigPersonaFile, from, path);
+    fields_contain_unrecognised!(
+        ConfigPersonaWithSecretSetNames,
+        box_disk_mib,
+        box_memory_mib,
+        box_retention,
+        connector_names,
+        files,
+        harness,
+        name,
+        secret_set_names,
+        tumpel_mcp
+    );
     fields_contain_unrecognised!(ConfigPlan, changes);
     unrecognised_union!(ConfigResource, [], [Persona, SecretSet, HarnessPin, Host, Trigger]);
     unrecognised_union!(ConfigSecret, [SecretVariable, ApiKey, SubscriptionToken], []);
@@ -52779,6 +53250,7 @@ pub mod types {
         name,
         persona_id,
         secret_set_id,
+        secret_set_ids,
         tenant_id,
         tumpel_mcp,
         updated_at
@@ -52793,6 +53265,7 @@ pub mod types {
         harness,
         name,
         secret_set_id,
+        secret_set_ids,
         tumpel_mcp
     );
     unrecognised_union!(PersonaFile, [InlinePersonaFileRead, StoredPersonaFileRead], []);
@@ -52823,6 +53296,7 @@ pub mod types {
         name,
         persona_id,
         secret_set_id,
+        secret_set_ids,
         tenant_id,
         tumpel_mcp,
         updated_at
@@ -52836,8 +53310,10 @@ pub mod types {
         connector_ids,
         name,
         secret_set_id,
+        secret_set_ids,
         tumpel_mcp
     );
+    fields_contain_unrecognised!(PersonaSecretLimit, 0);
     fields_contain_unrecognised!(
         PersonaUpdate,
         box_disk_mib,
@@ -52847,6 +53323,7 @@ pub mod types {
         files,
         name,
         secret_set_id,
+        secret_set_ids,
         tumpel_mcp
     );
     fields_contain_unrecognised!(
@@ -53970,7 +54447,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiApplyConfigResult, applied);
     unrecognised_union!(
         TenantApiApplyConfigResultApplied,
-        [Applied, Conflict, ResourceDeleted],
+        [Applied, Conflict, ResourceDeleted, PersonaRefused],
         []
     );
     fields_contain_unrecognised!(TenantApiArchiveSessionInput, now, session_id, tenant_id);
@@ -54081,6 +54558,10 @@ pub mod types {
     unrecognised_union!(TenantApiConfigAppliedKind, [], [Applied]);
     fields_contain_unrecognised!(TenantApiConfigConflict, constraint, kind);
     unrecognised_union!(TenantApiConfigConflictKind, [], [Conflict]);
+    fields_contain_unrecognised!(TenantApiConfigPersonaRefused, detail, kind, reason);
+    unrecognised_union!(TenantApiConfigPersonaRefusedKind, [], [PersonaRefused]);
+    fields_contain_unrecognised!(TenantApiConfigPersonaRefusedReason, subtype_0, subtype_1);
+    unrecognised_union!(TenantApiConfigPersonaRefusedReasonSubtype1, [], [SecretSetIdsRequired]);
     fields_contain_unrecognised!(TenantApiConfigResourceDeleted, kind, resource);
     unrecognised_union!(TenantApiConfigResourceDeletedKind, [], [Deleted]);
     unrecognised_union!(
@@ -54183,11 +54664,15 @@ pub mod types {
         [WrittenOk, NotFound, NameTaken, Changed],
         []
     );
-    fields_contain_unrecognised!(TenantApiCreatePersonaInput, now, persona, tenant_id);
+    fields_contain_unrecognised!(TenantApiCreatePersonaInput, caller, now, persona, tenant_id);
     fields_contain_unrecognised!(TenantApiCreatePersonaRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiCreatePersonaRequestOperation, [], [CreatePersona]);
     fields_contain_unrecognised!(TenantApiCreatePersonaResult, written);
-    unrecognised_union!(TenantApiCreatePersonaResultWritten, [PersonaWritten, WriteConflict], []);
+    unrecognised_union!(
+        TenantApiCreatePersonaResultWritten,
+        [PersonaWritten, WriteConflict, PersonaWriteRefused],
+        []
+    );
     fields_contain_unrecognised!(TenantApiCreatePersonaWrite, kind, persona);
     unrecognised_union!(TenantApiCreatePersonaWriteKind, [], [CreatePersona]);
     fields_contain_unrecognised!(
@@ -54209,7 +54694,14 @@ pub mod types {
         [CreatePushSubscription]
     );
     fields_contain_unrecognised!(TenantApiCreatePushSubscriptionResult, subscription);
-    fields_contain_unrecognised!(TenantApiCreateSecretSetInput, github_user, now, secret_set, tenant_id);
+    fields_contain_unrecognised!(
+        TenantApiCreateSecretSetInput,
+        caller,
+        github_user,
+        now,
+        secret_set,
+        tenant_id
+    );
     fields_contain_unrecognised!(TenantApiCreateSecretSetRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiCreateSecretSetRequestOperation, [], [CreateSecretSet]);
     fields_contain_unrecognised!(TenantApiCreateSecretSetResult, written);
@@ -54822,11 +55314,15 @@ pub mod types {
     unrecognised_union!(TenantApiPatchPersonaFilesRequestOperation, [], [PatchPersonaFiles]);
     fields_contain_unrecognised!(TenantApiPatchPersonaFilesResult, written);
     unrecognised_union!(TenantApiPatchPersonaFilesResultWritten, [Updated, FilesChanged], []);
-    fields_contain_unrecognised!(TenantApiPatchPersonaInput, now, patch, persona_id, tenant_id);
+    fields_contain_unrecognised!(TenantApiPatchPersonaInput, caller, now, patch, persona_id, tenant_id);
     fields_contain_unrecognised!(TenantApiPatchPersonaRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiPatchPersonaRequestOperation, [], [PatchPersona]);
     fields_contain_unrecognised!(TenantApiPatchPersonaResult, written);
-    unrecognised_union!(TenantApiPatchPersonaResultWritten, [PersonaUpdated, WriteConflict], []);
+    unrecognised_union!(
+        TenantApiPatchPersonaResultWritten,
+        [PersonaUpdated, WriteConflict, PersonaWriteRefused],
+        []
+    );
     fields_contain_unrecognised!(
         TenantApiPatchSecretSetInput,
         github_user,
@@ -54876,6 +55372,7 @@ pub mod types {
         files,
         name,
         secret_set_id,
+        secret_set_ids,
         tumpel_mcp
     );
     fields_contain_unrecognised!(TenantApiPersonaDeleted, kind);
@@ -54895,6 +55392,7 @@ pub mod types {
         files,
         name,
         secret_set_id,
+        secret_set_ids,
         tumpel_mcp
     );
     fields_contain_unrecognised!(TenantApiPersonaUpdated, ok, value);
@@ -54907,9 +55405,15 @@ pub mod types {
         files,
         harness,
         name,
-        secret_set_id,
+        secret_set_ids,
         tumpel_mcp
     );
+    unrecognised_union!(
+        TenantApiPersonaWriteRefusal,
+        [],
+        [Forbidden, SecretSetOverlap, UnionMembersOverLimit, SecretSetIdsRequired]
+    );
+    fields_contain_unrecognised!(TenantApiPersonaWriteRefused, detail, ok, reason);
     fields_contain_unrecognised!(TenantApiPersonaWritten, ok, value);
     fields_contain_unrecognised!(TenantApiPinInput, now, pin);
     fields_contain_unrecognised!(TenantApiPinRequest, input, operation, tenant_api_version);
@@ -55021,13 +55525,20 @@ pub mod types {
         [StartRefusalRecorded, SessionTagsOverLimit],
         []
     );
-    fields_contain_unrecognised!(TenantApiRemoveSecretMemberInput, name, now, secret_set_id, tenant_id);
+    fields_contain_unrecognised!(
+        TenantApiRemoveSecretMemberInput,
+        caller,
+        name,
+        now,
+        secret_set_id,
+        tenant_id
+    );
     fields_contain_unrecognised!(TenantApiRemoveSecretMemberRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiRemoveSecretMemberRequestOperation, [], [RemoveSecretMember]);
     fields_contain_unrecognised!(TenantApiRemoveSecretMemberResult, removed);
     unrecognised_union!(
         TenantApiRemoveSecretMemberResultRemoved,
-        [MemberRemoved, SetMissing, MemberNotFound, SetUnreadable],
+        [MemberRemoved, SetMissing, MemberNotFound, SetUnreadable, SetForbidden],
         []
     );
     fields_contain_unrecognised!(
@@ -55101,6 +55612,8 @@ pub mod types {
     unrecognised_union!(TenantApiSecretSetConflictKind, [], [Conflict]);
     fields_contain_unrecognised!(TenantApiSecretSetDeleted, kind);
     unrecognised_union!(TenantApiSecretSetDeletedKind, [], [Deleted]);
+    fields_contain_unrecognised!(TenantApiSecretSetForbidden, detail, kind);
+    unrecognised_union!(TenantApiSecretSetForbiddenKind, [], [Forbidden]);
     fields_contain_unrecognised!(TenantApiSecretSetFound, kind, secret_set);
     unrecognised_union!(TenantApiSecretSetFoundKind, [], [Found]);
     fields_contain_unrecognised!(TenantApiSecretSetInUse, kind, personas);
@@ -55113,6 +55626,13 @@ pub mod types {
     unrecognised_union!(TenantApiSecretSetNotFoundKind, [], [NotFound]);
     fields_contain_unrecognised!(TenantApiSecretSetUncheckedToken, kind, source);
     unrecognised_union!(TenantApiSecretSetUncheckedTokenKind, [], [UncheckedToken]);
+    unrecognised_union!(
+        TenantApiSecretSetUnionRefusal,
+        [],
+        [SecretSetOverlap, UnionMembersOverLimit]
+    );
+    fields_contain_unrecognised!(TenantApiSecretSetUnionRefused, detail, kind, reason);
+    unrecognised_union!(TenantApiSecretSetUnionRefusedKind, [], [SecretSetUnionRefused]);
     fields_contain_unrecognised!(TenantApiSecretSetUnreadable, detail, kind, member, name, secret_set_id);
     unrecognised_union!(TenantApiSecretSetUnreadableKind, [], [Unreadable]);
     fields_contain_unrecognised!(TenantApiSecretSetUpdated, kind, secret_set);
@@ -55137,7 +55657,8 @@ pub mod types {
             SessionStopping,
             SessionArchivedState,
             SessionFailedState,
-            TurnCredentialRefused
+            TurnCredentialRefused,
+            SecretSetUnionRefused
         ],
         []
     );
@@ -55209,6 +55730,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiSetLimitsResult, limits);
     fields_contain_unrecognised!(
         TenantApiSetSecretMemberInput,
+        caller,
         github_user,
         member,
         now,
@@ -55220,7 +55742,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiSetSecretMemberResult, set);
     unrecognised_union!(
         TenantApiSetSecretMemberResultSet,
-        [MemberWritten, SetMissing, SetConflict, SetUnreadable],
+        [MemberWritten, SetMissing, SetConflict, SetUnreadable, SetForbidden],
         []
     );
     fields_contain_unrecognised!(TenantApiSetSessionTagsInput, now, session_id, tags, tenant_id);
@@ -55386,7 +55908,8 @@ pub mod types {
             StartUnplaced,
             StartConnectorDisconnected,
             ClaudeSetupReleaseUnreadable,
-            SessionTagsOverLimit
+            SessionTagsOverLimit,
+            SecretSetUnionRefused
         ],
         []
     );
@@ -55402,7 +55925,8 @@ pub mod types {
             StartUnplaced,
             StartConnectorDisconnected,
             ClaudeSetupReleaseUnreadable,
-            SessionTagsOverLimit
+            SessionTagsOverLimit,
+            SecretSetUnionRefused
         ],
         []
     );
@@ -55466,6 +55990,7 @@ pub mod types {
         name,
         persona_id,
         secret_set_id,
+        secret_set_ids,
         tenant_id,
         tumpel_mcp,
         updated_at
@@ -55907,11 +56432,15 @@ pub mod types {
         supported
     );
     unrecognised_union!(TenantApiUnsupportedCredentialRefusalKind, [], [Unsupported]);
-    fields_contain_unrecognised!(TenantApiUpdatePersonaInput, now, persona, persona_id, tenant_id);
+    fields_contain_unrecognised!(TenantApiUpdatePersonaInput, caller, now, persona, persona_id, tenant_id);
     fields_contain_unrecognised!(TenantApiUpdatePersonaRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiUpdatePersonaRequestOperation, [], [UpdatePersona]);
     fields_contain_unrecognised!(TenantApiUpdatePersonaResult, written);
-    unrecognised_union!(TenantApiUpdatePersonaResultWritten, [PersonaUpdated, WriteConflict], []);
+    unrecognised_union!(
+        TenantApiUpdatePersonaResultWritten,
+        [PersonaUpdated, WriteConflict, PersonaWriteRefused],
+        []
+    );
     fields_contain_unrecognised!(TenantApiUpdatePersonaWrite, kind, persona, persona_id);
     unrecognised_union!(TenantApiUpdatePersonaWriteKind, [], [UpdatePersona]);
     fields_contain_unrecognised!(
@@ -56315,7 +56844,7 @@ pub mod types {
     fields_contain_unrecognised!(WebhookSigningKeyPublicKey, 0);
     fields_contain_unrecognised!(WebhookUrl, 0);
     fields_contain_unrecognised!(Whoami, principal, tenant);
-    fields_contain_unrecognised!(WhoamiWithEndpoint, endpoint, principal, tenant);
+    fields_contain_unrecognised!(WhoamiWithEndpoint, caller, endpoint, principal, tenant);
     fields_contain_unrecognised!(ZipInstallRecipe, archives, kind, strip_components);
     unrecognised_union!(ZipInstallRecipeKind, [], [Zip]);
 }
@@ -57908,7 +58437,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Removes one installation from the tenant, for an Owner; turns on repositories of its account then use the secret set's GITHUB_TOKEN. Refused NotFound when the tenant holds no installation with that id. The installation itself stays on GitHub until a person uninstalls the App there.
+    ///Removes one installation from the tenant, for an Owner. Turns on repositories of its account then use GITHUB_TOKEN from the union of the persona's secret sets. Refused NotFound when the tenant holds no installation with that id. The installation itself stays on GitHub until a person uninstalls the App there.
     ///
     ///Sends a `DELETE` request to `/v1/github-connection/installations/{installationId}`
     ///
@@ -58058,7 +58587,7 @@ impl Client {
     ///Answers the URL where a person installs the stage's GitHub App on one more account or
     ///organization for the tenant. Once GitHub sends the installer back, the installation is added
     ///to the tenant's installations, and every turn on a repository of that account gets an
-    ///installation token as GITHUB_TOKEN and GH_TOKEN in place of the secret set's. Each call
+    ///installation token as GITHUB_TOKEN and GH_TOKEN in place of the persona's secret set member. Each call
     ///answers a fresh state, so running it again adds another installation. Refused with
     ///GitHubAppMissing while the stage has no App. With `gitHubAccountId`, GitHub opens on that
     ///account. With `returnUrl`, a page on the dashboard's origin, GitHub sends the browser back
@@ -59636,7 +60165,13 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Creates a persona: its harness, the secret set its sessions run on and the harness's config files, each inline or stored by digest.
+    ///Creates a persona with its harness, its secret sets and its files, each inline or stored by
+    ///digest. A person may attach any set in the tenant. A turn that tries to attach a set its
+    ///session does not own receives Forbidden (403). The detail names the set and the session
+    ///that owns it, or says a person owns it. Returns Conflict (409) if a member name or credential
+    ///provider repeats or the union exceeds PersonaSecretLimit.UnionMembers. The overlap detail
+    ///names the member, or the provider and both members, and both sets by name. The limit detail
+    ///names the count, the limit and the persona's sets.
     ///
     ///Sends a `POST` request to `/v1/personas`
     ///
@@ -59776,7 +60311,11 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Replaces a persona's name, secret set, connectors and whole file set; its harness is fixed at create. Sessions already started keep the connectors they copied.
+    ///Replaces a persona's name, connectors and whole file set. Leave out both set fields to keep
+    ///the list. Set attachments can return Forbidden (403) under the same ownership rule as create.
+    ///Returns Conflict (409) on secret set overlap, a union over PersonaSecretLimit.UnionMembers, or
+    ///an update with only secretSetId for a persona listing several sets. The legacy refusal lists
+    ///those sets and asks for secretSetIds. Sessions already started keep the connectors they copied.
     ///
     ///Sends a `PUT` request to `/v1/personas/{personaId}`
     ///
@@ -59870,7 +60409,11 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Changes the persona fields the patch names and leaves every other field and every file as it is; the harness is fixed at create.
+    ///Changes the persona fields the patch names and keeps every other field and file. A supplied list
+    ///of secret sets replaces the whole list. Set attachments can return Forbidden (403) under the
+    ///same ownership rule as create. Returns Conflict (409) on secret set overlap, a union over
+    ///PersonaSecretLimit.UnionMembers, or a patch with only secretSetId for a persona listing several
+    ///sets. The legacy refusal lists those sets and asks for secretSetIds.
     ///
     ///Sends a `PATCH` request to `/v1/personas/{personaId}`
     ///
@@ -60921,7 +61464,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Creates a secret set of variables and provider credentials with their values.
+    ///Creates a secret set of variables and provider credentials with their values. If a turn creates the set, its session owns the set. The response carries member names and kinds, never values.
     ///
     ///Sends a `POST` request to `/v1/secret-sets`
     ///
@@ -61018,7 +61561,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Sets a secret set's name and members. A member sent without a value keeps its stored value; a member left out is deleted.
+    ///Sets a secret set's name and members. A member sent without a value keeps its stored value; a member left out is deleted. This operation is person-only.
     ///
     ///Sends a `PUT` request to `/v1/secret-sets/{secretSetId}`
     ///
@@ -61070,7 +61613,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Deletes a secret set and its stored values; refused while a persona names it.
+    ///Deletes a secret set and its stored values; refused while any persona lists it. This operation is person-only.
     ///
     ///Sends a `DELETE` request to `/v1/secret-sets/{secretSetId}`
     ///
@@ -61120,7 +61663,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Changes a secret set's name when the patch names one, and writes each member it lists; every member it leaves out keeps its value.
+    ///Changes a secret set's name when the patch names one, and writes each member it lists; every member it leaves out keeps its value. This operation is person-only.
     ///
     ///Sends a `PATCH` request to `/v1/secret-sets/{secretSetId}`
     ///
@@ -61172,7 +61715,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Writes one member of a secret set with its value, replacing a member of the same name; every other member keeps its value.
+    ///Writes one member of a secret set with its value, replacing a member of the same name; every other member keeps its value. A turn may write only a set its session owns and only while that turn runs. All other turn writes are refused Forbidden (403). The response carries member names and kinds, never values.
     ///
     ///Sends a `PUT` request to `/v1/secret-sets/{secretSetId}/members`
     ///
@@ -61224,7 +61767,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Deletes one member of a secret set and its stored value; every other member keeps its value.
+    ///Deletes one member of a secret set and its stored value; every other member keeps its value. A turn may remove a member only from a set its session owns and only while that turn runs. All other turn removals are refused Forbidden (403). The response carries member names and kinds, never values.
     ///
     ///Sends a `DELETE` request to `/v1/secret-sets/{secretSetId}/members/{name}`
     ///
@@ -61345,7 +61888,15 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Auto box that waits idle frees its slot for placement. When no host has a free slot, the start evicts the least recently used Auto box on one host until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable. The session runs its persona's harness at the pinned version, with the persona's files and secret set. Answers before the harness writes anything. A covered refusal appends StartRefused.
+    ///Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Auto box that waits idle frees its slot for placement. When no host has a free slot, the start evicts the least recently used Auto box on one host until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable.
+    ///
+    ///The session runs its persona's harness at the pinned version with the persona's files and the
+    ///union of its secret sets. A turn may start any persona in its tenant. The start returns
+    ///Conflict (409) before a turn exists if a member name or credential provider repeats or the
+    ///union exceeds PersonaSecretLimit.UnionMembers. The overlap detail names the member, or the
+    ///provider and both members, and both sets by name. The limit detail names the count, the limit
+    ///and the persona's sets. If either check fails at the offer, the turn fails CredentialRefused.
+    ///Answers before the harness writes anything. A covered refusal appends StartRefused.
     ///
     ///Sends a `POST` request to `/v1/sessions`
     ///
@@ -61395,8 +61946,11 @@ impl Client {
     ///Starts a session from an open issue of a GitHub repository, as start does, with the first prompt
     ///the control plane writes from the issue's number, title, URL and body. The answer names the
     ///issue and the branch the prompt asks for. Reads the issue with the token a turn on the
-    ///repository gets; refused IssueNotFound when the issue is missing, IssueNotOpen when it is closed or
-    ///a pull request, and RepositoryUnreadable when no token reads it.
+    ///repository gets, using GITHUB_TOKEN from the persona's union if no GitHub App installation
+    ///covers the repository; refused IssueNotFound when the issue is missing, IssueNotOpen when it is closed or
+    ///a pull request, and RepositoryUnreadable when no token reads it. Returns Conflict (409) on
+    ///secret set overlap or when the union exceeds PersonaSecretLimit.UnionMembers, with the same
+    ///details as a prompt start.
     ///
     ///Sends a `POST` request to `/v1/sessions/from-issue`
     ///
@@ -62088,6 +62642,11 @@ impl Client {
     }
     ///Sends a session its next prompt; answers before any output. A turn sent while another turn of the session is in flight waits Offered, and waiting turns start in send order, each when the turn before it ends, with its time budget counted from its start. When the session's host is offline, the turn boots on another online host of the tenant if the snapshots hold the last completed turn, and is refused HostOffline, naming the turns they miss, if not. A covered refusal appends StartRefused.
     ///
+    ///Checks the union of the persona's secret sets as session start does. Returns Conflict (409)
+    ///before a turn exists on secret set overlap or when the union exceeds
+    ///PersonaSecretLimit.UnionMembers, with the same details as a session start. If either check
+    ///fails at the offer, the turn fails CredentialRefused.
+    ///
     ///Sends a `POST` request to `/v1/sessions/{sessionId}/turns`
     ///
     ///Arguments:
@@ -62667,9 +63226,11 @@ impl Client {
     ///the commit and is refused HostRevoked for its labels. An empty secretValues keeps the stored values of every kept secret set; any other
     ///must cover every variable the config names and writes every kept set again. Refused
     ///InvalidRequest, changing nothing, when the plan stops, secretValues is not empty and leaves out
-    ///a variable, or it is empty and a set the plan creates or updates needs values. A config that
-    ///creates, changes or deletes a trigger is refused OwnerRequired for a Member and Forbidden with
-    ///a turn token; each trigger it writes runs as the caller.
+    ///a variable, or it is empty and a set the plan creates or updates needs values. Returns
+    ///Conflict (409) on secret set overlap, a union over PersonaSecretLimit.UnionMembers, or a config
+    ///that uses secretSetName for a persona listing several sets. The detail names the persona.
+    ///Apply is person-only and refuses a turn with Forbidden (403). A config that creates, changes or deletes a
+    ///trigger is refused OwnerRequired for a Member; each trigger it writes runs as the caller.
     ///
     ///Sends a `POST` request to `/v1/tenant-config/apply`
     ///
@@ -62722,7 +63283,7 @@ impl Client {
     ///name repeats, a persona with a session that is not Failed is left out, a persona's harness differs, a host
     ///is not enrolled, a file digest or expiry value the config names is missing, a trigger names a
     ///persona the config lacks, or secretValues is not empty and leaves out a variable the config
-    ///names.
+    ///names. A config with secretSetName for a persona listing several sets fails the plan.
     ///
     ///Sends a `POST` request to `/v1/tenant-config/plan`
     ///
@@ -63647,7 +64208,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Names the tenant and principal the caller acts as, and the API origin that answered.
+    ///Names the tenant and principal the caller acts as, whether the caller is a person or a turn, and the API origin that answered.
     ///
     ///Sends a `GET` request to `/v1/whoami`
     ///
@@ -63825,7 +64386,10 @@ impl types::PersonaFileLimit {
     pub const INLINE_FILE_BYTES: i64 = 65536;
     pub const PERSONA_BYTES: i64 = 262144;
 }
+impl types::PersonaSecretLimit {
+    pub const UNION_MEMBERS: u16 = 900;
+}
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 53;
+    pub const VERSION: u16 = 54;
 }
