@@ -24,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 57;
+const TenantApiVersion = 58;
 
 namespace TenantApi {
 
@@ -2869,13 +2869,54 @@ model StartUnplaced {
   @maxItems(1000) hosts: Unplaceable[];
 }
 
+@doc("No host of the tenant can ever take this box. The start wrote nothing and armed no room wait.")
+model StartNeverPlaceable {
+  kind: "NeverPlaceable";
+  cause: NeverPlaceableCause;
+}
+
+@doc("Why no host can ever take the box.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "reason" })
+union NeverPlaceableCause {
+  NoHost: NeverPlaceableNoHost,
+  NotReleased: NeverPlaceableNotReleased,
+  NoArchitecture: NeverPlaceableNoArchitecture,
+  OverBudget: NeverPlaceableOverBudget,
+}
+
+@doc("The tenant has no host.")
+model NeverPlaceableNoHost {
+  reason: "NoHost";
+}
+
+@doc("The release carries no guest image for this harness version.")
+model NeverPlaceableNotReleased {
+  reason: "NotReleased";
+  image: ImageAvailability;
+}
+
+@doc("No host has an architecture the image is released for.")
+model NeverPlaceableNoArchitecture {
+  reason: "NoArchitecture";
+  image: ImageAvailability;
+}
+
+@doc("The box exceeds the admission budget of every host that carries the image. The budgets are the largest across those hosts.")
+model NeverPlaceableOverBudget {
+  reason: "OverBudget";
+  boxMemoryMib: int32;
+  boxDiskMib: int32;
+  memoryBudgetMib: int32;
+  diskBudgetMib: int32;
+}
+
 model StartConnectorDisconnected {
   kind: "ConnectorDisconnected";
   @maxItems(1000) names: ShortText[];
 }
 
 model StartHostPrebuildResult {
-  started: HostPrebuildStarted | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable;
+  started: HostPrebuildStarted | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable;
 }
 
 model GetPrebuildFailureResult {
@@ -2914,7 +2955,7 @@ model SecretSetUnionRefused {
 }
 
 model StartSessionResult {
-  started: SessionStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused | TurnCredentialRefused;
+  started: SessionStartedOk | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused | TurnCredentialRefused;
 }
 
 model SessionFromIssueStartedOk {
@@ -2923,7 +2964,7 @@ model SessionFromIssueStartedOk {
 }
 
 model StartSessionFromIssueResult {
-  started: SessionFromIssueStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused | TurnCredentialRefused;
+  started: SessionFromIssueStartedOk | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused | TurnCredentialRefused;
 }
 
 model TurnSentOk {

@@ -3642,8 +3642,7 @@
       "type": "string",
       "enum": [
         "Healthy",
-        "RateLimited",
-        "Deteriorated"
+        "RateLimited"
       ],
       "description": "The health a host reports of itself in its Heartbeat."
     },
@@ -14010,6 +14009,121 @@
         }
       }
     },
+    "TenantApi.NeverPlaceableCause": {
+      "type": "object",
+      "oneOf": [
+        {
+          "$ref": "#/components/schemas/TenantApi.NeverPlaceableNoHost"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.NeverPlaceableNotReleased"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.NeverPlaceableNoArchitecture"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.NeverPlaceableOverBudget"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "reason",
+        "mapping": {
+          "NoHost": "#/components/schemas/TenantApi.NeverPlaceableNoHost",
+          "NotReleased": "#/components/schemas/TenantApi.NeverPlaceableNotReleased",
+          "NoArchitecture": "#/components/schemas/TenantApi.NeverPlaceableNoArchitecture",
+          "OverBudget": "#/components/schemas/TenantApi.NeverPlaceableOverBudget"
+        }
+      },
+      "description": "Why no host can ever take the box."
+    },
+    "TenantApi.NeverPlaceableNoArchitecture": {
+      "type": "object",
+      "required": [
+        "reason",
+        "image"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "NoArchitecture"
+          ]
+        },
+        "image": {
+          "$ref": "#/components/schemas/TenantApi.ImageAvailability"
+        }
+      },
+      "description": "No host has an architecture the image is released for."
+    },
+    "TenantApi.NeverPlaceableNoHost": {
+      "type": "object",
+      "required": [
+        "reason"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "NoHost"
+          ]
+        }
+      },
+      "description": "The tenant has no host."
+    },
+    "TenantApi.NeverPlaceableNotReleased": {
+      "type": "object",
+      "required": [
+        "reason",
+        "image"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "NotReleased"
+          ]
+        },
+        "image": {
+          "$ref": "#/components/schemas/TenantApi.ImageAvailability"
+        }
+      },
+      "description": "The release carries no guest image for this harness version."
+    },
+    "TenantApi.NeverPlaceableOverBudget": {
+      "type": "object",
+      "required": [
+        "reason",
+        "boxMemoryMib",
+        "boxDiskMib",
+        "memoryBudgetMib",
+        "diskBudgetMib"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string",
+          "enum": [
+            "OverBudget"
+          ]
+        },
+        "boxMemoryMib": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "boxDiskMib": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "memoryBudgetMib": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "diskBudgetMib": {
+          "type": "integer",
+          "format": "int32"
+        }
+      },
+      "description": "The box exceeds the admission budget of every host that carries the image. The budgets are the largest across those hosts."
+    },
     "TenantApi.NewClaudeSetup": {
       "type": "object",
       "required": [
@@ -17876,6 +17990,9 @@
               "$ref": "#/components/schemas/TenantApi.StartUnplaced"
             },
             {
+              "$ref": "#/components/schemas/TenantApi.StartNeverPlaceable"
+            },
+            {
               "$ref": "#/components/schemas/TenantApi.StartConnectorDisconnected"
             },
             {
@@ -17884,6 +18001,25 @@
           ]
         }
       }
+    },
+    "TenantApi.StartNeverPlaceable": {
+      "type": "object",
+      "required": [
+        "kind",
+        "cause"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "NeverPlaceable"
+          ]
+        },
+        "cause": {
+          "$ref": "#/components/schemas/TenantApi.NeverPlaceableCause"
+        }
+      },
+      "description": "No host of the tenant can ever take this box. The start wrote nothing and armed no room wait."
     },
     "TenantApi.StartOpenRouterAuthorizationInput": {
       "type": "object",
@@ -18030,6 +18166,9 @@
               "$ref": "#/components/schemas/TenantApi.StartUnplaced"
             },
             {
+              "$ref": "#/components/schemas/TenantApi.StartNeverPlaceable"
+            },
+            {
               "$ref": "#/components/schemas/TenantApi.StartConnectorDisconnected"
             },
             {
@@ -18106,6 +18245,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.StartUnplaced"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.StartNeverPlaceable"
             },
             {
               "$ref": "#/components/schemas/TenantApi.StartConnectorDisconnected"
