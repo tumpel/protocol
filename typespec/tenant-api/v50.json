@@ -15006,106 +15006,6 @@
         }
       }
     },
-    "TenantApi.RecallDeliveredInput": {
-      "type": "object",
-      "required": [
-        "tenantId",
-        "connectorId",
-        "body",
-        "headers",
-        "now"
-      ],
-      "properties": {
-        "tenantId": {
-          "$ref": "#/components/schemas/EntityId"
-        },
-        "connectorId": {
-          "$ref": "#/components/schemas/EntityId"
-        },
-        "body": {
-          "type": "string",
-          "maxLength": 5333336,
-          "description": "The raw signed body in base64, up to 4,000,000 bytes before encoding."
-        },
-        "headers": {
-          "$ref": "#/components/schemas/TenantApi.RecallDeliveryHeaders"
-        },
-        "now": {
-          "type": "integer",
-          "format": "int64"
-        }
-      },
-      "description": "Verify a recall webhook against its registration, then catch up the connector's work events."
-    },
-    "TenantApi.RecallDeliveredRequest": {
-      "type": "object",
-      "required": [
-        "tenantApiVersion",
-        "operation",
-        "input"
-      ],
-      "properties": {
-        "tenantApiVersion": {
-          "$ref": "#/components/schemas/TenantApiProtocol"
-        },
-        "operation": {
-          "type": "string",
-          "enum": [
-            "recallDelivered"
-          ]
-        },
-        "input": {
-          "$ref": "#/components/schemas/TenantApi.RecallDeliveredInput"
-        }
-      }
-    },
-    "TenantApi.RecallDeliveredResult": {
-      "type": "object",
-      "required": [
-        "accepted"
-      ],
-      "properties": {
-        "accepted": {
-          "type": "boolean",
-          "description": "Whether the connector's registration verified the signature."
-        }
-      }
-    },
-    "TenantApi.RecallDeliveryHeaders": {
-      "type": "object",
-      "required": [
-        "webhookId",
-        "timestamp",
-        "signature"
-      ],
-      "properties": {
-        "webhookId": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/ShortText"
-            }
-          ],
-          "minLength": 1
-        },
-        "timestamp": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/ShortText"
-            }
-          ],
-          "minLength": 1
-        },
-        "signature": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/Token"
-            }
-          ],
-          "minLength": 1
-        }
-      },
-      "description": "The Standard Webhooks headers as received."
-    },
     "TenantApi.RecordPrebuildBuildingInput": {
       "type": "object",
       "required": [
@@ -18542,9 +18442,6 @@
           "$ref": "#/components/schemas/TenantApi.TriggerFiredRequest"
         },
         {
-          "$ref": "#/components/schemas/TenantApi.RecallDeliveredRequest"
-        },
-        {
           "$ref": "#/components/schemas/TenantApi.GetTurnFailureRequest"
         },
         {
@@ -18708,7 +18605,6 @@
           "updateTrigger": "#/components/schemas/TenantApi.UpdateTriggerRequest",
           "deleteTrigger": "#/components/schemas/TenantApi.DeleteTriggerRequest",
           "triggerFired": "#/components/schemas/TenantApi.TriggerFiredRequest",
-          "recallDelivered": "#/components/schemas/TenantApi.RecallDeliveredRequest",
           "getTurnFailure": "#/components/schemas/TenantApi.GetTurnFailureRequest",
           "listStopFailures": "#/components/schemas/TenantApi.ListStopFailuresRequest",
           "listSnapshots": "#/components/schemas/TenantApi.ListSnapshotsRequest",

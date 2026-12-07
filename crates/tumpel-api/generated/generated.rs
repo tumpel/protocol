@@ -69684,7 +69684,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 59;
+    pub const VERSION: u16 = 60;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;
