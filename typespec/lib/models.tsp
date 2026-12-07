@@ -75,7 +75,7 @@ scalar Sha256Digest extends string;
   ClaudeSetupBoxOffer, and versions 39 to 46 lack Welcome's holds and run the HostDropped check at
   Hello instead of the first Heartbeat after Welcome. Versions 39 to 47 lack PlanLimitReached and
   resetsAt on TurnFailed. Versions 39 to 48 lack tools on TurnOffer and the failure reasons
-  ToolsUnsupported and GuestFrameTooLarge.
+  ToolsUnsupported and GuestFrameTooLarge. Versions 39 to 49 lack the Deteriorated health.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -83,7 +83,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 49;
+const ChannelProtocolVersion = 50;
 
 @doc("""
   DigestsPerPart is the most chunks one SnapshotChunks, SnapshotPacks or RestoreChunks part names,
@@ -159,10 +159,10 @@ enum BoxRetention {
   @doc("The control plane snapshots the box and tears it down as soon as the turn ends; the session reads Stopped, and its next turn boots a fresh box from the snapshot.")
   Off: "Off",
 
-  @doc("The box stays paused until a person stops or archives the session. Idleness never tears it down and placement never evicts it.")
+  @doc("The box stays paused until a person stops or archives the session. Idleness never tears it down and placement never evicts it. A deteriorated host stops a running box without a snapshot.")
   Warm: "Warm",
 
-  @doc("The box stays paused until it has been idle for the turn offer's idleSeconds, when the host tears it down and reports BoxGone, or until placement evicts it sooner to free room for another session's turn, when the eviction snapshots the box when needed and tears it down; either way the session reads Stopped.")
+  @doc("The box stays paused until it has been idle for the turn offer's idleSeconds, when the host tears it down and reports BoxGone, or until placement evicts it sooner to free room for another session's turn, when the eviction snapshots the box when needed and tears it down; either way the session reads Stopped. A deteriorated host stops a running box without a snapshot, and stops an idle box early, losing a completed turn not yet in a snapshot.")
   Auto: "Auto",
 }
 
@@ -235,6 +235,9 @@ enum HostReportedHealth {
 
   @doc("The supervisor backs off after a rate refusal and refuses offers until a full window passes without one.")
   RateLimited: "RateLimited",
+
+  @doc("For 10 seconds at least one held: MemAvailable under 10% of MemTotal, swap-in above 1000 pages a second, memory PSI full avg10 above 5, or free disk under 10%. The host refuses offers and stops boxes until 60 seconds pass with none of them. A supervisor sends it only on channel 50 or later.")
+  Deteriorated: "Deteriorated",
 }
 
 @doc("""
@@ -375,9 +378,9 @@ union HostGuestProtocol {
 @doc("""
   The free disk of a host and the least it keeps free under new boxes, which a host sends on Hello
   and Heartbeat from channel 44. `diskAvailableMib` is f_bavail of the filesystem under the host's
-  dataDir, in MiB. The host keeps a headroom of max(total / 10, 8192) MiB free for active work: a
-  running turn fails BoxDiskFull when the free disk falls below it, and a restore stages against
-  it. Each box the host holds takes a growth allowance of min(boxDiskMib, 8192) MiB.
+  dataDir, in MiB. The host keeps a headroom of max(total / 10, 8192) MiB free for active work,
+  and a restore stages against it. A host stops boxes once its free disk stays under 10% of the
+  disk. Each box the host holds takes a growth allowance of min(boxDiskMib, 8192) MiB.
   `diskFloorMib` is max(16384, headroom + 8192). The host admits a new box only while its free
   disk, less the allowances of the boxes it holds and the new one, stays at or above
   `diskFloorMib`, on an empty host too, so a new box grows one allowance above the line where a
@@ -532,7 +535,7 @@ enum TurnFailureReason {
   @doc("The host has no box slot, memory or disk budget left for the box, and no paused box with its last turn in a snapshot can be evicted to make room; the detail names what ran out, what the host holds and what the box asked for.")
   PoolExhausted: "PoolExhausted",
 
-  @doc("The tenant has hosts but none is healthy: every host missed its heartbeat plus the grace period and counts as Degraded until a heartbeat or reconnect shows otherwise, so the turn was refused.")
+  @doc("The tenant has hosts but none is healthy: every host missed its heartbeat plus the grace period and counts as Degraded until a heartbeat or reconnect shows otherwise, so the turn was refused. A host also sends it when it refuses an offer, or stops a running turn and its box, because it deteriorated. The control plane keeps a refused Offered turn and offers it again when the host is Healthy. A stopped turn's work is lost, along with any earlier turn of the session not yet in a snapshot; the session restores from its latest snapshot, so send the turn again.")
   HostDegraded: "HostDegraded",
 
   SnapshotUnreadable: "SnapshotUnreadable",
@@ -544,7 +547,7 @@ enum TurnFailureReason {
   @doc("The boxes of the host together touched more memory than its budget, and the kernel killed a process of this turn's box; the detail names the budget, what the boxes held and the box size. A supervisor creates the frame only on a channel that negotiated 43 or later; the control plane accepts a stored frame replayed unchanged on any channel version it speaks.")
   HostOutOfMemory: "HostOutOfMemory",
 
-  @doc("The harness failed while the box's disk was full, or the host's free disk fell below its headroom during the turn or its restore. For a full box disk the detail names the box disk's size and free space, so the persona can ask for more boxDiskMib; for the host it names the host's free disk and its headroom. A turn the harness completed on a full box disk stays Completed and carries a warning instead.")
+  @doc("The harness failed while the box's disk was full, or the host's free disk was below its headroom when it restored the turn's box. For a full box disk the detail names the box disk's size and free space, so the persona can ask for more boxDiskMib; for the host it names the host's free disk and its headroom. A turn the harness completed on a full box disk stays Completed and carries a warning instead.")
   BoxDiskFull: "BoxDiskFull",
 
   @doc("The harness exited without printing a successful result, so the turn did not finish its work; the detail carries the tail of the harness's standard error.")
