@@ -1,7 +1,7 @@
 generate: generate-ts generate-rust
 
 generate-ts:
-    rm -rf build/.typespec build/schemas build/openapi build/api build/json-schema
+    rm -rf build/schemas build/openapi build/api build/json-schema
     typespec/node_modules/.bin/tsp compile typespec
     node typespec/npm-scripts/whole-numbers.mjs
     node typespec/npm-scripts/enum-names.mjs

@@ -14,7 +14,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: never
   SHIPPED: >-
-    typespec packages/api Makefile Cargo.toml Cargo.lock
+    typespec packages/api justfile Cargo.toml Cargo.lock
     crates/tumpel-api/Cargo.toml crates/tumpel-api/src crates/tumpel-api/generated crates/xtask/Cargo.toml crates/xtask/src/main.rs
 
 jobs:

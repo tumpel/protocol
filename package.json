@@ -15,17 +15,15 @@
     "fix": "biome check --write . && cargo fmt --all",
     "comments:check": "node npm-scripts/comments-check.mjs",
     "secrets:check": "node npm-scripts/secrets-check.mjs",
-    "preconventions:check": "just generate-ts",
     "conventions:check": "node typespec/npm-scripts/conventions.mjs && node typespec/npm-scripts/bounds.mjs",
     "typecheck": "tsc -p npm-scripts",
-    "preclippy": "just generate",
     "clippy": "cargo clippy --profile ci --workspace --all-targets -- -D warnings",
-    "prefmt:check": "just generate",
     "fmt:check": "cargo fmt --all --check",
     "precheck": "just generate",
     "check": "npm run lint && npm run comments:check && npm run secrets:check && npm run conventions:check && npm run typecheck && npm run clippy && npm run fmt:check",
     "pretest": "just generate",
     "test": "node --test --test-timeout=30000 npm-scripts/*.test.mjs && cargo test --profile ci --workspace",
+    "postinstall": "npm ci --prefix typespec --prefer-offline",
     "pack:check": "node npm-scripts/pack-check.mjs"
   },
   "devDependencies": {

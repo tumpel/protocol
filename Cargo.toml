@@ -36,6 +36,11 @@ unimplemented = "deny"
 [profile.ci]
 inherits = "release"
 debug = false
+lto = false
+codegen-units = 16
+incremental = false
+debug-assertions = true
+overflow-checks = true
 
 [profile.dev]
 debug = 0
