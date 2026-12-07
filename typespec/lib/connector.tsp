@@ -335,12 +335,12 @@ namespace V1 {
   @route("/connector-webhooks/{tenantId}/{connectorId}")
   interface ConnectorWebhookDeliveries {
     @doc("""
-      Takes one delivery, verifies its v1 HMAC-SHA256 signature over the raw body, and fires the
-      connector's triggers it matches: one turn to each targeted session, and one fresh session per
-      untargeted trigger. Answers 204 once every turn, start and receipt is committed, also for a
-      delivery seen before and one that matched nothing; a refused send answers 204 too, because its
-      receipt records the refusal. Refused InvalidRequest (400)
-      for a header out of bounds, ConnectorWebhookRefused (401) for a bad signature, a timestamp
+      Takes one delivery, verifies its v1 HMAC-SHA256 signature over the signed content
+      {webhook-id}.{webhook-timestamp}.{body}, with the raw body bytes, and fires the connector's
+      triggers it matches: one turn to each targeted session, and one fresh session per untargeted
+      trigger. Answers 204 once every turn, start and receipt is committed, also for a delivery seen
+      before and one that matched nothing; a refused send answers 204 too, because its receipt
+      records the refusal. Refused InvalidRequest (400) for a header out of bounds, ConnectorWebhookRefused (401) for a bad signature, a timestamp
       more than five minutes off or a delivery under a replaced credential, NotFound (404) for an
       unknown tenant or a connector without a webhook, BodyTooLarge (413) and RateLimited (429).
       """)
@@ -362,7 +362,9 @@ namespace V1 {
       @maxLength(1000)
       webhookSignature: string,
 
-      @body body: TriggerPayload,
+      @doc("The event as JSON. Its top-level type is the event name, such as answer.posted, and its data sits under data.")
+      @body
+      body: TriggerPayload,
     ): NoContentResponse | ProblemResponse;
   }
 }
