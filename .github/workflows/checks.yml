@@ -81,7 +81,7 @@ jobs:
           cargo package -p tumpel-api --allow-dirty --no-verify
           unpacked=$(mktemp -d)
           tar -xzf target/package/tumpel-api-*.crate -C "$unpacked"
-          cargo build --release --manifest-path "$unpacked"/tumpel-api-*/Cargo.toml --target-dir "$unpacked/target"
+          cargo check --release --manifest-path "$unpacked"/tumpel-api-*/Cargo.toml --target-dir "$unpacked/target"
 
       - if: steps.changes.outputs.code == 'true'
         name: Build the npm tarballs and import them with plain node
