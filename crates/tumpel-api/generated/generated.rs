@@ -3214,7 +3214,8 @@ pub mod types {
     ///Hello and Heartbeat, versions 39 to 44 lack boxMemoryMib and boxDiskMib on
     ///ClaudeSetupBoxOffer, and versions 39 to 46 lack Welcome's holds and run the HostDropped check at
     ///Hello instead of the first Heartbeat after Welcome. Versions 39 to 47 lack PlanLimitReached and
-    ///resetsAt on TurnFailed.
+    ///resetsAt on TurnFailed. Versions 39 to 48 lack tools on TurnOffer and the failure reasons
+    ///ToolsUnsupported and GuestFrameTooLarge.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ChannelProtocol(pub i32);
@@ -4513,6 +4514,20 @@ pub mod types {
             value.parse()
         }
     }
+    ///A verified tool zip pinned to the turn. The supervisor checks its size and digest before sending the bytes to the guest.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ChannelToolDownload {
+        pub digest: Sha256Digest,
+        #[serde(rename = "downloadExpiresAt")]
+        pub download_expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        #[serde(rename = "downloadUrl")]
+        pub download_url: HttpUrl,
+        pub name: ToolName,
+        #[serde(rename = "sizeBytes")]
+        pub size_bytes: ToolVersionSize,
+        #[serde(rename = "toolVersion")]
+        pub tool_version: ToolVersionNumber,
+    }
     ///Asks the host to end turn `turnId` at once, which the control plane already failed Cancelled. The
     ///host ends the harness and answers TurnFailed Cancelled with the turn's credential file, and the
     ///control plane keeps the reason and detail it recorded. The box is then a box after any turn, and the
@@ -5120,6 +5135,8 @@ pub mod types {
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
         pub snapshots: ::std::vec::Vec<ChannelSnapshotDownload>,
+        ///Tools in PATH order, empty when the turn uses none. Resends keep the pinned versions and digests and can renew the download URLs. The field is sent only on channel 49 or later.
+        pub tools: ::std::vec::Vec<ChannelToolDownload>,
         #[serde(rename = "turnId")]
         pub turn_id: EntityId,
         ///How long the claimed turn may run before the host fails it TurnTimedOut; the control plane's turnTotalBudgetSeconds.
@@ -12259,7 +12276,7 @@ pub mod types {
     }
     ///A guest protocol version, from Oldest, the oldest version the supervisor still speaks, to Version,
     ///the one this build's guest names in GuestHello; the supervisor fails a box whose guest speaks a
-    ///version outside it.
+    ///version outside it. Guest protocol 16 adds tools to the turn start.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct GuestProtocol(pub i32);
@@ -12309,6 +12326,80 @@ pub mod types {
         pub guest_protocol_oldest: ::std::num::NonZeroU32,
         #[serde(rename = "guestProtocolVersion")]
         pub guest_protocol_version: ::std::num::NonZeroU32,
+    }
+    ///A tool zip staged and verified by the supervisor.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct GuestTool {
+        ///The base64 zip bytes, up to ToolLimit.VersionBytes before encoding.
+        pub content: GuestToolContent,
+        pub digest: Sha256Digest,
+        pub name: ToolName,
+    }
+    ///The base64 zip bytes, up to ToolLimit.VersionBytes before encoding.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct GuestToolContent(::std::string::String);
+    impl GuestToolContent {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for GuestToolContent {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for GuestToolContent {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for GuestToolContent {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for GuestToolContent {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<GuestToolContent> for ::std::string::String {
+        fn from(value: GuestToolContent) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for GuestToolContent {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 349528usize {
+                return Err("GuestToolContent: longer than 349528 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for GuestToolContent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for GuestToolContent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for GuestToolContent {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
     }
     ///The host ends turn `turnId`: the guest reads its connection while a turn runs, kills the harness
     ///and every process it started, whatever the harness protocol, and sends TurnEnd Cancelled with the
@@ -12763,8 +12854,8 @@ pub mod types {
     ///credential in its environment and never writes them to disk or logs them. Before the harness
     ///starts it writes each of `files` under the harness home and deletes the files of an earlier
     ///set the new one leaves out. The guest keeps one harness process per box and starts it again,
-    ///continuing the conversation, only when the variables, the files or the model differ from the
-    ///ones it runs on, or the process has exited.
+    ///continuing the conversation, only when the variables, files, ordered tool names and digests, or
+    ///model differ from the ones it runs on, or the process has exited.
     ///Before the harness starts, a harness working directory that holds no repository gets a clone of
     ///`repository` at its default branch. Git reads GITHUB_TOKEN from the environment through a
     ///credential helper, so the token is never in the URL or on disk; a clone that fails, or runs past
@@ -12787,6 +12878,9 @@ pub mod types {
         pub prebuild_commit_sha: ::std::option::Option<GuestTurnStartPrebuildCommitSha>,
         pub prompt: Prompt,
         pub repository: RepositoryUrl,
+        ///Tools for the guest to extract and add to PATH in order. An omitted list means no tools. The host sends this field only to guests on protocol 16 or later.
+        #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub tools: ::std::vec::Vec<GuestTool>,
         #[serde(rename = "turnId")]
         pub turn_id: EntityId,
         ///The turn budget, the TurnOffer's turnSeconds, which the guest names to the harness beside the box's memory, disk and CPUs.
@@ -36401,6 +36495,8 @@ pub mod types {
         #[serde(rename = "personaFiles")]
         pub persona_files: ::std::vec::Vec<ChannelPersonaFileDownload>,
         pub snapshots: ::std::vec::Vec<ChannelSnapshotDownload>,
+        ///Tools in PATH order, empty when the turn uses none. Resends keep the pinned versions and digests and can renew the download URLs. The field is sent only on channel 49 or later.
+        pub tools: ::std::vec::Vec<ChannelToolDownload>,
     }
     ///`TenantApiOfferReadyKind`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -50808,6 +50904,8 @@ pub mod types {
         TurnTimedOut,
         TranscriptGap,
         PersonaFileUnreadable,
+        ToolsUnsupported,
+        GuestFrameTooLarge,
         RepositoryCloneFailed,
         HarnessReportedError,
         PlanLimitReached,
@@ -50849,6 +50947,8 @@ pub mod types {
                 Self::TurnTimedOut => f.write_str("TurnTimedOut"),
                 Self::TranscriptGap => f.write_str("TranscriptGap"),
                 Self::PersonaFileUnreadable => f.write_str("PersonaFileUnreadable"),
+                Self::ToolsUnsupported => f.write_str("ToolsUnsupported"),
+                Self::GuestFrameTooLarge => f.write_str("GuestFrameTooLarge"),
                 Self::RepositoryCloneFailed => f.write_str("RepositoryCloneFailed"),
                 Self::HarnessReportedError => f.write_str("HarnessReportedError"),
                 Self::PlanLimitReached => f.write_str("PlanLimitReached"),
@@ -50892,6 +50992,8 @@ pub mod types {
                 "TurnTimedOut" => Ok(Self::TurnTimedOut),
                 "TranscriptGap" => Ok(Self::TranscriptGap),
                 "PersonaFileUnreadable" => Ok(Self::PersonaFileUnreadable),
+                "ToolsUnsupported" => Ok(Self::ToolsUnsupported),
+                "GuestFrameTooLarge" => Ok(Self::GuestFrameTooLarge),
                 "RepositoryCloneFailed" => Ok(Self::RepositoryCloneFailed),
                 "HarnessReportedError" => Ok(Self::HarnessReportedError),
                 "PlanLimitReached" => Ok(Self::PlanLimitReached),
@@ -54637,6 +54739,15 @@ pub mod types {
     );
     fields_contain_unrecognised!(ChannelSupervisorUpdateStepReleaseVersion, 0);
     unrecognised_union!(ChannelSupervisorUpdateStepType, [], [SupervisorUpdateStep]);
+    fields_contain_unrecognised!(
+        ChannelToolDownload,
+        digest,
+        download_expires_at,
+        download_url,
+        name,
+        size_bytes,
+        tool_version
+    );
     fields_contain_unrecognised!(ChannelTurnCancel, turn_id, type_);
     unrecognised_union!(ChannelTurnCancelType, [], [TurnCancel]);
     fields_contain_unrecognised!(ChannelTurnClaim, box_id, turn_id, type_);
@@ -54692,6 +54803,7 @@ pub mod types {
         repository,
         session_id,
         snapshots,
+        tools,
         turn_id,
         turn_seconds,
         type_
@@ -55308,6 +55420,8 @@ pub mod types {
     fields_contain_unrecognised!(GuestPersonaFileContent, 0);
     fields_contain_unrecognised!(GuestProtocol, 0);
     fields_contain_unrecognised!(GuestProtocolRange, guest_protocol_oldest, guest_protocol_version);
+    fields_contain_unrecognised!(GuestTool, content, digest, name);
+    fields_contain_unrecognised!(GuestToolContent, 0);
     fields_contain_unrecognised!(GuestTurnCancel, turn_id, type_);
     unrecognised_union!(GuestTurnCancelType, [], [TurnCancel]);
     fields_contain_unrecognised!(
@@ -55355,6 +55469,7 @@ pub mod types {
         prebuild_commit_sha,
         prompt,
         repository,
+        tools,
         turn_id,
         turn_seconds,
         type_
@@ -57896,7 +58011,8 @@ pub mod types {
         kind,
         last_line_seq,
         persona_files,
-        snapshots
+        snapshots,
+        tools
     );
     unrecognised_union!(TenantApiOfferReadyKind, [], [Ready]);
     fields_contain_unrecognised!(TenantApiOfferWithdrawn, kind);
@@ -59600,6 +59716,8 @@ pub mod types {
             TurnTimedOut,
             TranscriptGap,
             PersonaFileUnreadable,
+            ToolsUnsupported,
+            GuestFrameTooLarge,
             RepositoryCloneFailed,
             HarnessReportedError,
             PlanLimitReached,
@@ -67574,7 +67692,7 @@ impl types::ChannelCloseCode {
 }
 impl types::ChannelProtocol {
     pub const OLDEST: u16 = 39;
-    pub const VERSION: u16 = 48;
+    pub const VERSION: u16 = 49;
 }
 impl types::ChunkExchange {
     pub const DIGESTS_PER_PART: u16 = 500;
@@ -67582,7 +67700,7 @@ impl types::ChunkExchange {
 }
 impl types::GuestProtocol {
     pub const OLDEST: u16 = 9;
-    pub const VERSION: u16 = 15;
+    pub const VERSION: u16 = 16;
 }
 impl types::PersonaFileLimit {
     pub const INLINE_FILE_BYTES: i64 = 65536;
@@ -67593,7 +67711,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 55;
+    pub const VERSION: u16 = 56;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

@@ -24,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 55;
+const TenantApiVersion = 56;
 
 namespace TenantApi {
 
@@ -3492,7 +3492,7 @@ model ListHostUsageResult {
 
 @doc("A turn offer as the control plane stores it, before it adds the parts minted at each send.")
 model StoredTurnOffer {
-  ...OmitProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "personaFiles" | "image" | "gitAuthorName" | "gitAuthorEmail">;
+  ...OmitProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "personaFiles" | "tools" | "image" | "gitAuthorName" | "gitAuthorEmail">;
 }
 
 model TurnHandoff {
@@ -3515,7 +3515,7 @@ model TurnMetricDimensionsResult {
 
 model OfferReady {
   kind: "Ready";
-  ...PickProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "personaFiles" | "image" | "gitAuthorName" | "gitAuthorEmail">;
+  ...PickProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "personaFiles" | "tools" | "image" | "gitAuthorName" | "gitAuthorEmail">;
 }
 
 model OfferWithdrawn {
