@@ -3352,7 +3352,7 @@ model TriggerNameTaken {
   kind: "NameTaken";
 }
 
-@doc("The tenant has no persona with the trigger's personaId.")
+@doc("The tenant has no persona with this personaId.")
 model TriggerPersonaNotFound {
   kind: "PersonaNotFound";
 }

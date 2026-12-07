@@ -20832,7 +20832,7 @@
           ]
         }
       },
-      "description": "The tenant has no persona with the trigger's personaId."
+      "description": "The tenant has no persona with this personaId."
     },
     "TenantApi.TriggerSendGone": {
       "type": "object",

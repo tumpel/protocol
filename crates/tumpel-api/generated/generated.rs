@@ -46510,7 +46510,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///The tenant has no persona with the trigger's personaId.
+    ///The tenant has no persona with this personaId.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiTriggerPersonaNotFound {
         pub kind: TenantApiTriggerPersonaNotFoundKind,
