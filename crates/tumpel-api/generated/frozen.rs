@@ -22,3 +22,12 @@ pub mod v45;
 #[allow(clippy::pedantic, clippy::unwrap_used, clippy::expect_used)]
 #[path = "frozen/v46.rs"]
 pub mod v46;
+#[allow(clippy::pedantic, clippy::unwrap_used, clippy::expect_used)]
+#[path = "frozen/v47.rs"]
+pub mod v47;
+#[allow(clippy::pedantic, clippy::unwrap_used, clippy::expect_used)]
+#[path = "frozen/v48.rs"]
+pub mod v48;
+#[allow(clippy::pedantic, clippy::unwrap_used, clippy::expect_used)]
+#[path = "frozen/v49.rs"]
+pub mod v49;

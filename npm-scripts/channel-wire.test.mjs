@@ -4,7 +4,12 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { ControlEnvelopeSchema, ControlFrameSchema, HostFrameSchema } from "../build/schemas/schemas.ts";
+import {
+  ControlEnvelopeSchema,
+  ControlFrameSchema,
+  HostEnvelopeSchema,
+  HostFrameSchema,
+} from "../build/schemas/schemas.ts";
 import { channelWindowPaths, raiseOldest, raiseVersion } from "../typespec/npm-scripts/channel-window.mjs";
 import { baselineLockTexts, LOCK_DIR_PATH } from "../typespec/npm-scripts/channel-wire-baseline.mjs";
 import {
@@ -464,4 +469,30 @@ test("a welcome decodes without holds on channel 46 and with an empty or filled 
     ...welcome,
     holds: [warm, running],
   });
+});
+
+test("a channel 47 hello decodes with and without the received cursor", () => {
+  const hello = {
+    type: "Hello",
+    hostId: "hst_01",
+    protocolVersion: 47,
+    supervisorVersion: "1.0.0",
+    signature: "c2lnbmF0dXJl",
+    boxCapacity: 2,
+    usage: {
+      loadAverage: 0.5,
+      memoryAvailableMib: 8192,
+      diskBudgetMib: 0,
+      diskHeldMib: 0,
+      memoryBudgetMib: 0,
+      memoryHeldMib: 0,
+    },
+    heldTurnIds: [],
+    diskAvailableMib: 20480,
+    diskFloorMib: 4096,
+    resendFrom: 3,
+  };
+  assert.deepEqual(HostEnvelopeSchema.parse(hello), hello);
+  assert.deepEqual(HostEnvelopeSchema.parse({ ...hello, received: 0 }), { ...hello, received: 0 });
+  assert.deepEqual(HostEnvelopeSchema.parse({ ...hello, received: 12 }), { ...hello, received: 12 });
 });

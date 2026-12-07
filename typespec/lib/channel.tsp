@@ -1,5 +1,6 @@
 import "./models.tsp";
 import "./claude-setup.tsp";
+import "./tool.tsp";
 
 namespace Tumpel.Channel;
 
@@ -35,6 +36,20 @@ enum CloseCode {
   each frame's effect, and only then answers Ack with its `seq`. The host acks control frames in
   every Heartbeat as well as in its frames. The `ack` of a control frame is the connection's
   cursor, the last host `seq` whose effect is stored, never the highest `seq` received.
+
+  A host's ack means received, not done. Hello's `received` acks control frames up to it. After a
+  Welcome that carries holds, the control plane replays each order that still has an unacked frame
+  at that frame's `seq`. It then sends again, under a new `seq` after its replayed frames, each
+  SnapshotRequest, TurnCancel and BoxTeardown it holds unanswered, only when none of that order's
+  frames is still unacked. So the host can receive one order twice. The host carries out each
+  `snapshotId`, cancelled `turnId` and torn-down `boxId` once, and runs each snapshot once. A
+  repeated SnapshotRequest whose `sessionId` slot runs a live box with its `boxId` and has no
+  snapshot pending, for a `snapshotId` whose SnapshotDone or SnapshotFailed the host holds unacked,
+  restores that snapshot as the box's pending one: the host neither runs nor answers it, because
+  the resent unacked frame is the answer, and that frame's Ack settles the box as a first answer
+  would. The host drops every other repeat of a SnapshotRequest it has queued, is running, holds
+  in its snapshot chain, or has answered in an unacked frame. A repeated TurnCancel or BoxTeardown
+  gets the same answer as the first.
   """)
 model Sequenced {
   seq: Sequence;
@@ -88,6 +103,14 @@ model Hello {
     """)
   @minValue(1)
   resendFrom: Sequence;
+
+  @doc("""
+    The `seq` of the last control frame the host saved as received, 0 before the first one. The
+    control plane takes it as an ack of every control frame up to it, as Sequenced describes. From
+    channel 47 the host always sends it, and the control plane closes a Hello without it, or with
+    one above its sent counter or below the host's last ack, with ProtocolError.
+    """)
+  received?: Sequence;
 }
 
 @doc("""
@@ -127,8 +150,8 @@ model BoxHold {
   idleSeconds: int32;
 
   @doc("""
-    Whether the session's latest stored snapshot holds its last completed turn. False means the box
-    holds a completed turn no snapshot holds, so BoxTeardown would fail BoxDirty.
+    Whether a stored snapshot holds the session's latest turn, whatever that turn's end state, or the
+    session has no turn. False means the box may hold work no snapshot holds, so BoxTeardown would fail BoxDirty.
     """)
   snapshotCurrent: boolean;
 
@@ -145,7 +168,7 @@ model BoxHoldTurn {
 
   @doc("""
     Whether the control plane sent a TurnCancel for the turn that the host has not answered with
-    TurnFailed; the control plane sends it again after Welcome.
+    TurnFailed; after Welcome the control plane delivers it again by the redelivery rule in Sequenced.
     """)
   cancelPending: boolean;
 }
@@ -292,21 +315,25 @@ model DispatchVariable {
 }
 
 @doc("""
-  The dispatch variables for one offer: every member of the persona's secret set, the credential for
+  The dispatch variables for one offer: the union of the persona's secret sets, the credential for
   the harness's provider under the variable its kind maps to and every other member under its own
-  name. The control plane decrypts them from the secret set each time it sends or resends a
+  name. The control plane decrypts them from their sets each time it sends or resends a
   TurnOffer, keeps no plaintext copy and records the variable names in an append-only handover log;
   `credentialHandoverId` names this handover in the supervisor's errors. `expiresAt`, the end of
   the turn's credential span (the longer of dispatchGrantTtlSeconds and turnOfferTtlSeconds plus
   turnImageFetchBudgetSeconds, from when the offer was sent), is when the supervisor stops handing
   the variables to a box and fails the turn DispatchCredentialExpired instead.
+
+  For a persona with tumpelMcp, the control plane adds TUMPEL_ENDPOINT, the session's API endpoint.
+  The guest exports TUMPEL_TOKEN_URL for the built-in tumpel connector's loopback token route.
+  Both values stay fixed for the session.
   """)
 model DispatchGrant {
   credentialHandoverId: EntityId;
   expiresAt: offsetDateTime;
   @maxItems(1000) variables: DispatchVariable[];
 
-  @doc("The secret set whose members built this credential. Absent on a prebuild offer.")
+  @doc("The secret set that holds the harness credential. Absent on a prebuild offer.")
   secretSetId?: EntityId;
 
   @doc("The harness arguments the catalog maps the credential to; they hold no secret. A grant without them gives the guest none.")
@@ -365,6 +392,12 @@ model PersonaFileDownload {
   downloadExpiresAt: offsetDateTime;
 }
 
+@doc("A verified tool zip pinned to the turn. The supervisor checks its size and digest before sending the bytes to the guest.")
+model ToolDownload {
+  name: ToolName;
+  ...PickProperties<ToolVersionReady, "toolVersion" | "digest" | "sizeBytes" | "downloadUrl" | "downloadExpiresAt">;
+}
+
 @doc("""
   The full guest image of the turn, from the current ReleaseManifest, for the session's harness version
   and the architecture the host enrolled with, offered while the release lacks a base image or a
@@ -393,8 +426,8 @@ model GuestImageDownload {
 
 @doc("""
   The base image of a layered boot, the current release's ReleaseBaseImage for the host's
-  architecture. `imageUrl`, `kernelUrl` and `manifestUrl` are presigned GETs of the ext4 image, the
-  kernel and the BaseImageManifest document stored under `imageDigest`, `kernelDigest` and
+  architecture. `imageUrl`, `kernelUrl` and `manifestUrl` are presigned GETs of the SquashFS image,
+  the kernel and the BaseImageManifest document stored under `imageDigest`, `kernelDigest` and
   `manifestDigest` in the release bucket.
   """)
 model BaseImageDownload {
@@ -469,6 +502,8 @@ model TurnOffer {
   lastLineSeq: Sequence;
   @maxItems(1) snapshots: SnapshotDownload[];
   @maxItems(100) personaFiles: PersonaFileDownload[];
+  @doc("Tools in PATH order, empty when the turn uses none. Resends keep the pinned versions and digests and can renew the download URLs. The field is sent only on channel 49 or later.")
+  @maxItems(4) tools: ToolDownload[];
   image: BootImage;
   gitAuthorName: DisplayName;
   gitAuthorEmail: EmailAddress;
@@ -586,7 +621,7 @@ model TurnComplete {
   lastLineSeq: Sequence;
   completedAt: offsetDateTime;
 
-  @doc("The turn's credential file as the harness rewrote it; the control plane stores it in place of the secret set's CredentialFile member.")
+  @doc("The turn's credential file as the harness rewrote it. The control plane stores it only if the set that supplied it still holds the member at the revision sent with the turn.")
   @minLength(1)
   credentialFile?: CredentialText;
 
@@ -611,7 +646,10 @@ model TurnFailed {
   detail: Detail;
   failedAt: offsetDateTime;
 
-  @doc("The turn's credential file as the harness rewrote it; the control plane stores it in place of the secret set's CredentialFile member.")
+  @doc("When the harness's plan usage window resets. A supervisor sets this only for PlanLimitReached.")
+  resetsAt?: offsetDateTime;
+
+  @doc("The turn's credential file as the harness rewrote it. The control plane stores it only if the set that supplied it still holds the member at the revision sent with the turn.")
   @minLength(1)
   credentialFile?: CredentialText;
 }

@@ -16,10 +16,10 @@ enum RepositoryCredentialSource {
   @doc("An installation access token of the stage's GitHub App, minted for the session's repository when the turn was offered.")
   GitHubApp: "GitHubApp",
 
-  @doc("The Variable member GITHUB_TOKEN of the persona's secret set; no installation of the tenant covers the session's repository.")
+  @doc("The Variable member GITHUB_TOKEN from the union of the persona's secret sets when no installation covers the repository. The set that holds it supplies the GitHub commit identity.")
   SecretSet: "SecretSet",
 
-  @doc("Neither: the tenant has no installation and the secret set no GITHUB_TOKEN, so the box clones without a credential.")
+  @doc("The tenant has no installation that covers the repository and the persona's sets hold no GITHUB_TOKEN, so the box clones without a credential.")
   None: "None",
 }
 

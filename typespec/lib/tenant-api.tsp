@@ -7,6 +7,7 @@ import "./notifications.tsp";
 import "./subscriptions.tsp";
 import "./triggers.tsp";
 import "./config.tsp";
+import "./tool.tsp";
 
 namespace Tumpel;
 
@@ -14,6 +15,8 @@ namespace Tumpel;
   The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always
   sends Version. Within a version only a new operation lands; every other change to an operation's
   input or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.
+  At version 53, createPersona, updatePersona, patchPersona, createSecretSet,
+  setSecretMember and removeSecretMember return TenantApiVersionUnsupported.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -21,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 50;
+const TenantApiVersion = 59;
 
 namespace TenantApi {
 
@@ -45,8 +48,11 @@ model StoredPersona {
   tenantId: EntityId;
   name: DisplayName;
   harness: Harness;
+  @doc("The first of the persona's secret sets by name.")
   secretSetId: EntityId;
+  @minItems(1) @maxItems(100) secretSetIds: EntityId[];
   @maxItems(100) connectorIds: EntityId[];
+  @maxItems(4) toolIds: EntityId[];
   @minValue(512) @maxValue(65536) boxMemoryMib?: int32;
   @minValue(32768) @maxValue(262144) boxDiskMib?: int32;
   boxRetention: BoxRetention;
@@ -59,8 +65,10 @@ model StoredPersona {
 @doc("What a persona edit writes. The harness is fixed at create.")
 model PersonaChange {
   name: DisplayName;
-  secretSetId: EntityId;
+  secretSetId?: EntityId;
+  @minItems(1) @maxItems(100) secretSetIds?: EntityId[];
   @maxItems(100) connectorIds: EntityId[];
+  @maxItems(4) toolIds?: EntityId[];
   @minValue(512) @maxValue(65536) boxMemoryMib: int32;
   @minValue(32768) @maxValue(262144) boxDiskMib: int32;
   boxRetention: BoxRetention;
@@ -70,7 +78,8 @@ model PersonaChange {
 
 @doc("What a persona create writes.")
 model PersonaWrite {
-  ...PersonaChange;
+  ...OmitProperties<PersonaChange, "secretSetId" | "secretSetIds">;
+  @minItems(1) @maxItems(100) secretSetIds: EntityId[];
   harness: Harness;
 }
 
@@ -85,14 +94,17 @@ model GetPersonaInput {
 
 model CreatePersonaInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   persona: PersonaWrite;
   now: int64;
 }
 
 model UpdatePersonaInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   personaId: EntityId;
   persona: PersonaChange;
+  role: PrincipalRole;
   now: int64;
 }
 
@@ -109,8 +121,10 @@ model StoredFileSet is StoredFile[];
 @doc("A persona patch, which the tenant Durable Object reads, merges and writes in one transaction, so a concurrent write never loses a field neither names.")
 model PatchPersonaInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   personaId: EntityId;
   patch: PersonaPatchChange;
+  role: PrincipalRole;
   now: int64;
 }
 
@@ -132,6 +146,89 @@ model PatchPersonaFilesInput {
 model DeletePersonaInput {
   tenantId: EntityId;
   personaId: EntityId;
+}
+
+model StoredToolNoActiveVersion is ToolNoActiveVersion;
+
+model StoredToolActiveVersion is ToolActiveVersion;
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union StoredTool {
+  NoActiveVersion: StoredToolNoActiveVersion,
+  ActiveVersion: StoredToolActiveVersion,
+}
+
+model StoredToolVersionPending {
+  state: "Pending";
+  toolVersion: ToolVersionNumber;
+  ...ToolVersionCreate;
+  uploadExpiresAt: offsetDateTime;
+}
+
+model StoredToolVersionReady {
+  state: "Ready";
+  toolVersion: ToolVersionNumber;
+  ...ToolVersionCreate;
+}
+
+model StoredToolVersionRefused {
+  state: "Refused";
+  toolVersion: ToolVersionNumber;
+  detail: Detail;
+}
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
+union StoredToolVersion {
+  Pending: StoredToolVersionPending,
+  Ready: StoredToolVersionReady,
+  Refused: StoredToolVersionRefused,
+}
+
+model CreateToolInput {
+  tenantId: EntityId;
+  tool: ToolCreate;
+  uploadExpiresAt: offsetDateTime;
+  now: int64;
+}
+
+model ListToolsInput {
+  tenantId: EntityId;
+  @maxItems(20) labels: HostLabel[];
+  @maxItems(20) tags: SessionTag[];
+}
+
+model GetToolInput {
+  tenantId: EntityId;
+  toolId: EntityId;
+}
+
+model PatchToolInput {
+  tenantId: EntityId;
+  toolId: EntityId;
+  updatedAt: int64;
+  patch: ToolPatch;
+  now: int64;
+}
+
+model CreateToolVersionInput {
+  tenantId: EntityId;
+  toolId: EntityId;
+  ...ToolVersionCreate;
+  uploadExpiresAt: offsetDateTime;
+  now: int64;
+}
+
+model ListToolVersionsInput {
+  tenantId: EntityId;
+  toolId: EntityId;
+}
+
+@doc("One bucket event. The tenant reads the object, verifies it and writes the terminal state.")
+model LandToolVersionInput {
+  tenantId: EntityId;
+  toolId: EntityId;
+  toolVersion: ToolVersionNumber;
+  digest: Sha256Digest;
 }
 
 model OpenInput {
@@ -165,6 +262,7 @@ model GitHubUser {
 
 model CreateSecretSetInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   secretSet: SecretSetCreate;
   githubUser: GitHubUser | null;
   now: int64;
@@ -189,6 +287,7 @@ model PatchSecretSetInput {
 
 model SetSecretMemberInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   secretSetId: EntityId;
   member: SecretValue;
   githubUser: GitHubUser | null;
@@ -197,6 +296,7 @@ model SetSecretMemberInput {
 
 model RemoveSecretMemberInput {
   tenantId: EntityId;
+  caller: RequestCaller;
   secretSetId: EntityId;
   name: ShortText;
   now: int64;
@@ -441,6 +541,20 @@ model OpenRouterAuthorizationDeadlineReachedInput {
 }
 
 model OpenRouterSecretSetsInput {}
+
+model StartMistralSignInInput {
+  tenantId: EntityId;
+  principalId: EntityId;
+  input: MistralSignInStart;
+  now: int64;
+}
+
+model GetMistralSignInInput {
+  tenantId: EntityId;
+  principalId: EntityId;
+  mistralSignInId: EntityId;
+  now: int64;
+}
 
 @doc("A host as the control plane stores it, without its supervisor update reports and protocol ranges.")
 model HostRecord {
@@ -1069,7 +1183,7 @@ model HostHeartbeatInput {
 
 @doc("""
   A host patch raised the host's memoryOversubscriptionPercent or diskOversubscriptionPercent. The
-  tenant Durable Object appends CapacityAvailable when something waits for room, then offers the
+  tenant Durable Object appends CapacityAvailable when a refused send waits for room, then offers the
   waiting turns and setup boxes on the host, reading the host's current percentages right before
   it decides and reserves.
   """)
@@ -1199,6 +1313,48 @@ model DeletePersonaRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "deletePersona";
   input: DeletePersonaInput;
+}
+
+model CreateToolRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "createTool";
+  input: CreateToolInput;
+}
+
+model ListToolsRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "listTools";
+  input: ListToolsInput;
+}
+
+model GetToolRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "getTool";
+  input: GetToolInput;
+}
+
+model PatchToolRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "patchTool";
+  input: PatchToolInput;
+}
+
+model CreateToolVersionRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "createToolVersion";
+  input: CreateToolVersionInput;
+}
+
+model ListToolVersionsRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "listToolVersions";
+  input: ListToolVersionsInput;
+}
+
+model LandToolVersionRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "landToolVersion";
+  input: LandToolVersionInput;
 }
 
 model OpenRequest {
@@ -1385,6 +1541,18 @@ model OpenRouterSecretSetsRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "openRouterSecretSets";
   input: OpenRouterSecretSetsInput;
+}
+
+model StartMistralSignInRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "startMistralSignIn";
+  input: StartMistralSignInInput;
+}
+
+model GetMistralSignInRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "getMistralSignIn";
+  input: GetMistralSignInInput;
 }
 
 model StartClaudeSetupRequest {
@@ -1871,6 +2039,13 @@ union TenantRequest {
   patchPersona: PatchPersonaRequest,
   patchPersonaFiles: PatchPersonaFilesRequest,
   deletePersona: DeletePersonaRequest,
+  createTool: CreateToolRequest,
+  listTools: ListToolsRequest,
+  getTool: GetToolRequest,
+  patchTool: PatchToolRequest,
+  createToolVersion: CreateToolVersionRequest,
+  listToolVersions: ListToolVersionsRequest,
+  landToolVersion: LandToolVersionRequest,
   open: OpenRequest,
   supervisorUpdate: SupervisorUpdateRequest,
   supervisorUpdates: SupervisorUpdatesRequest,
@@ -1902,6 +2077,8 @@ union TenantRequest {
   openRouterCallback: OpenRouterCallbackRequest,
   openRouterAuthorizationDeadlineReached: OpenRouterAuthorizationDeadlineReachedRequest,
   openRouterSecretSets: OpenRouterSecretSetsRequest,
+  startMistralSignIn: StartMistralSignInRequest,
+  getMistralSignIn: GetMistralSignInRequest,
   startClaudeSetup: StartClaudeSetupRequest,
   getClaudeSetup: GetClaudeSetupRequest,
   listClaudeSetups: ListClaudeSetupsRequest,
@@ -2046,16 +2223,43 @@ model GetPersonaResult {
   persona: StoredPersona | null;
 }
 
+union PersonaWriteRefusal {
+  Forbidden: "Forbidden",
+  Overlap: "SecretSetOverlap",
+  OverLimit: "UnionMembersOverLimit",
+  SecretSetIdsRequired: "SecretSetIdsRequired",
+}
+
+@doc("""
+  The caller answers Forbidden (403) for a refused set attachment and Conflict (409) for the other
+  reasons. Forbidden names the set and the session that owns it, or says a person owns it. An
+  overlap names the member, or the provider and both members, and both sets by name. A limit
+  refusal names the count, the limit and the persona's sets. SecretSetIdsRequired lists the
+  persona's sets and the caller's fix says to send secretSetIds. A duplicate persona name uses
+  WriteConflict.
+  """)
+model PersonaWriteRefused {
+  ok: false;
+  reason: PersonaWriteRefusal;
+  detail: Detail;
+}
+
 model CreatePersonaResult {
-  written: PersonaWritten | WriteConflict;
+  written: PersonaWritten | WriteConflict | PersonaWriteRefused;
+}
+
+@doc("A Member's write would change the stored toolIds. The tenant compares the lists in the write's transaction and changes nothing.")
+model PersonaToolsOwnerRequired {
+  ok: false;
+  reason: "ToolsOwnerRequired";
 }
 
 model UpdatePersonaResult {
-  written: PersonaUpdated | WriteConflict;
+  written: PersonaUpdated | WriteConflict | PersonaWriteRefused | PersonaToolsOwnerRequired;
 }
 
 model PatchPersonaResult {
-  written: PersonaUpdated | WriteConflict;
+  written: PersonaUpdated | WriteConflict | PersonaWriteRefused | PersonaToolsOwnerRequired;
 }
 
 @doc("The stored files no longer equal expectedFiles: another write changed them after the patch read them.")
@@ -2083,6 +2287,93 @@ model PersonaInUse {
 
 model DeletePersonaResult {
   deleted: PersonaDeleted | PersonaNotFound | PersonaInUse;
+}
+
+model ToolCreatedOk {
+  kind: "Created";
+  tool: StoredTool;
+  firstVersion: StoredToolVersion;
+}
+
+model ToolPatchedOk {
+  kind: "Patched";
+  tool: StoredTool;
+}
+
+model ToolVersionCreatedOk {
+  kind: "Created";
+  ...StoredToolVersionPending;
+}
+
+model ToolVersionLandedReady {
+  kind: "Landed";
+  ...StoredToolVersionReady;
+}
+
+model ToolVersionLandedRefused {
+  kind: "Landed";
+  ...StoredToolVersionRefused;
+}
+
+@doc("A duplicate or late event matched no Pending row. Nothing was written.")
+model ToolVersionNotPending {
+  kind: "NotPending";
+}
+
+model ToolNotFound {
+  kind: "NotFound";
+}
+
+model ToolNameTaken {
+  kind: "NameTaken";
+}
+
+model ToolStale {
+  kind: "Stale";
+}
+
+model ToolVersionNotFound {
+  kind: "VersionNotFound";
+}
+
+model ToolVersionNotReady {
+  kind: "VersionNotReady";
+}
+
+model ToolOverLimit {
+  kind: "OverLimit";
+  limit: ToolLimit;
+}
+
+model CreateToolResult {
+  created: ToolCreatedOk | ToolNameTaken | ToolOverLimit;
+}
+
+model ListToolsResult {
+  @maxItems(100) tools: StoredTool[];
+}
+
+model GetToolResult {
+  tool: StoredTool | null;
+}
+
+model PatchToolResult {
+  patched: ToolPatchedOk | ToolNotFound | ToolStale | ToolVersionNotFound | ToolVersionNotReady;
+}
+
+model CreateToolVersionResult {
+  created: ToolVersionCreatedOk | ToolNotFound | ToolOverLimit;
+}
+
+@maxItems(100)
+model StoredToolVersions is StoredToolVersion[];
+
+model ListToolVersionsResult {
+  versions: StoredToolVersions | ToolNotFound;
+}
+
+model LandToolVersionResult {
+  landed: ToolVersionLandedReady | ToolVersionLandedRefused | ToolVersionNotPending;
 }
 
   model OpenResult {}
@@ -2177,8 +2468,14 @@ model DeletePersonaResult {
     secretSet: SecretSet;
   }
 
+  @doc("The caller answers Forbidden (403). The detail names the set and the session that owns it, or says a person owns it.")
+  model SecretSetForbidden {
+    kind: "Forbidden";
+    detail: Detail;
+  }
+
   model SetSecretMemberResult {
-    set: SecretMemberWritten | SecretSetMissing | SecretSetConflict | SecretSetUnreadable;
+    set: SecretMemberWritten | SecretSetMissing | SecretSetConflict | SecretSetUnreadable | SecretSetForbidden;
   }
 
   model SecretMemberRemoved {
@@ -2191,7 +2488,7 @@ model DeletePersonaResult {
   }
 
   model RemoveSecretMemberResult {
-    removed: SecretMemberRemoved | SecretSetMissing | SecretMemberNotFound | SecretSetUnreadable;
+    removed: SecretMemberRemoved | SecretSetMissing | SecretMemberNotFound | SecretSetUnreadable | SecretSetForbidden;
   }
 
   model SecretSetDeleted {
@@ -2221,8 +2518,15 @@ model DeletePersonaResult {
     resource: UrlText;
   }
 
+  @doc("A persona refused the config apply. The caller answers Conflict (409) with the detail, which names the persona.")
+  model ConfigPersonaRefused {
+    kind: "PersonaRefused";
+    reason: SecretSetUnionRefusal | "SecretSetIdsRequired";
+    detail: Detail;
+  }
+
   model ApplyConfigResult {
-    applied: ConfigApplied | ConfigConflict | ConfigResourceDeleted;
+    applied: ConfigApplied | ConfigConflict | ConfigResourceDeleted | ConfigPersonaRefused;
   }
 
   model ListPinsResult {
@@ -2411,6 +2715,29 @@ model OpenRouterSecretSetsResult {
   @maxItems(10000) names: ShortText[];
 }
 
+model MistralSignInStartedOk {
+  kind: "Started";
+  signIn: MistralSignIn;
+}
+
+@doc("Mistral started no sign-in attempt; nothing was stored.")
+model MistralSignInUnavailable {
+  kind: "MistralUnavailable";
+}
+
+model StartMistralSignInResult {
+  started: MistralSignInStartedOk | AuthorizationNoSecretSet | AuthorizationOtherCredential | MistralSignInUnavailable;
+}
+
+model MistralSignInFound {
+  kind: "Found";
+  signIn: MistralSignIn;
+}
+
+model GetMistralSignInResult {
+  read: MistralSignInFound | AuthorizationNotFound;
+}
+
 model AuthorizationNotWaiting {
   kind: "NotWaiting";
   detail: Detail;
@@ -2480,10 +2807,18 @@ model UnplaceableNoConnectors {
   usage: ReportedHostUsage;
 }
 
+model UnplaceableNoTools {
+  kind: "Unplaceable";
+  host: HostRecord;
+  reason: "NoTools";
+  usage: ReportedHostUsage;
+}
+
 @doc("""
-  The host is under pressure, as HostDiskFree defines it. The start and send refusals answer
-  PoolExhausted, and a send to a session whose box is warm on the host is refused before its turn
-  exists. Pressure never fails a held turn, and running turns continue.
+  The host is under pressure, as HostDiskFree defines it. A send refusal answers PoolExhausted, and
+  a send to a session whose box is warm on the host is refused before its turn exists. A start that
+  some host can take once the pressure ends stays Queued. Pressure never fails a held turn, and
+  running turns continue.
   """)
 model UnplaceableUnderPressure {
   kind: "Unplaceable";
@@ -2503,6 +2838,7 @@ union Unplaceable {
   NoMemory: UnplaceableNoMemory,
   NoDisk: UnplaceableNoDisk,
   NoConnectors: UnplaceableNoConnectors,
+  NoTools: UnplaceableNoTools,
   UnderPressure: UnplaceableUnderPressure,
 }
 
@@ -2614,13 +2950,54 @@ model StartUnplaced {
   @maxItems(1000) hosts: Unplaceable[];
 }
 
+@doc("No host of the tenant can ever take this box. The start wrote nothing and armed no room wait.")
+model StartNeverPlaceable {
+  kind: "NeverPlaceable";
+  cause: NeverPlaceableCause;
+}
+
+@doc("Why no host can ever take the box.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "reason" })
+union NeverPlaceableCause {
+  NoHost: NeverPlaceableNoHost,
+  NotReleased: NeverPlaceableNotReleased,
+  NoArchitecture: NeverPlaceableNoArchitecture,
+  OverBudget: NeverPlaceableOverBudget,
+}
+
+@doc("The tenant has no host.")
+model NeverPlaceableNoHost {
+  reason: "NoHost";
+}
+
+@doc("The release carries no guest image for this harness version.")
+model NeverPlaceableNotReleased {
+  reason: "NotReleased";
+  image: ImageAvailability;
+}
+
+@doc("No host has an architecture the image is released for.")
+model NeverPlaceableNoArchitecture {
+  reason: "NoArchitecture";
+  image: ImageAvailability;
+}
+
+@doc("The box exceeds the admission budget of every host that carries the image. The budgets are the largest across those hosts.")
+model NeverPlaceableOverBudget {
+  reason: "OverBudget";
+  boxMemoryMib: int32;
+  boxDiskMib: int32;
+  memoryBudgetMib: int32;
+  diskBudgetMib: int32;
+}
+
 model StartConnectorDisconnected {
   kind: "ConnectorDisconnected";
   @maxItems(1000) names: ShortText[];
 }
 
 model StartHostPrebuildResult {
-  started: HostPrebuildStarted | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable;
+  started: HostPrebuildStarted | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable;
 }
 
 model GetPrebuildFailureResult {
@@ -2641,8 +3018,25 @@ model SessionStartedOk {
   started: StartedSession;
 }
 
+union SecretSetUnionRefusal {
+  Overlap: "SecretSetOverlap",
+  OverLimit: "UnionMembersOverLimit",
+}
+
+@doc("""
+  The union of the persona's sets repeats a member name or credential provider, or exceeds
+  PersonaSecretLimit.UnionMembers. The caller answers Conflict (409) with the detail. An overlap
+  names the member, or the provider and both members, and both sets by name. A limit refusal
+  names the count, the limit and the persona's sets.
+  """)
+model SecretSetUnionRefused {
+  kind: "SecretSetUnionRefused";
+  reason: SecretSetUnionRefusal;
+  detail: Detail;
+}
+
 model StartSessionResult {
-  started: SessionStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit;
+  started: SessionStartedOk | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused | TurnCredentialRefused;
 }
 
 model SessionFromIssueStartedOk {
@@ -2651,7 +3045,7 @@ model SessionFromIssueStartedOk {
 }
 
 model StartSessionFromIssueResult {
-  started: SessionFromIssueStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit;
+  started: SessionFromIssueStartedOk | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused | TurnCredentialRefused;
 }
 
 model TurnSentOk {
@@ -2718,14 +3112,20 @@ model ExpiredCredentialRefusal {
   expiresAt: ShortText;
 }
 
+model ToolVariableMissingCredentialRefusal {
+  kind: "ToolVariableMissing";
+  toolName: ToolName;
+  variableName: SecretName;
+}
+
 model TurnCredentialRefused {
   kind: "CredentialRefused";
   personaId: EntityId;
-  refusal: NoCredentialRefusal | NoModelCredentialRefusal | UnsupportedCredentialRefusal | ModelUnsupportedCredentialRefusal | ExpiredCredentialRefusal;
+  refusal: NoCredentialRefusal | NoModelCredentialRefusal | UnsupportedCredentialRefusal | ModelUnsupportedCredentialRefusal | ExpiredCredentialRefusal | ToolVariableMissingCredentialRefusal;
 }
 
 model SendTurnResult {
-  sent: TurnSentOk | StartDraining | TurnStranded | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionNotFound | SessionStopping | SessionArchivedState | SessionFailedState | TurnCredentialRefused;
+  sent: TurnSentOk | StartDraining | TurnStranded | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionNotFound | SessionStopping | SessionArchivedState | SessionFailedState | TurnCredentialRefused | SecretSetUnionRefused;
 }
 
 model SessionStoppingWith {
@@ -3082,7 +3482,7 @@ model TriggerDeliveryRepeated {
   sessionId: EntityId;
 }
 
-@doc("The start or send was refused and TriggerStartRefused appended with the refusal. The trigger stays, and so does its route.")
+@doc("The start or send was refused and TriggerStartRefused appended with the refusal. Secret set overlap and union limit refusals carry Conflict and the refusal detail. The trigger stays, and so does its route.")
 model TriggerStartRefusedOk {
   kind: "Refused";
   refusal: TriggerStartRefusal;
@@ -3166,9 +3566,25 @@ model TranscriptCursorResult {
   cursor: TranscriptChunk | TranscriptLines | null;
 }
 
-model HostHelloResult {}
+@doc("What the tenant answers a host Hello.")
+model HostHelloResult {
+  ...HostWakeDisk;
+}
 
-model HostHeartbeatResult {}
+@doc("What the tenant answers a host Heartbeat.")
+model HostHeartbeatResult {
+  ...HostWakeDisk;
+}
+
+alias HostWakeDisk = {
+  @doc("""
+    The least free disk, in MiB, at which a turn or start that waits for room would fit on the
+    host. The host forwards the first Heartbeat that reports at least that much free disk. Absent
+    when there is no threshold.
+    """)
+  @minValue(0)
+  wakeDiskAvailableMib?: int64;
+};
 
 model HostAdmissionRaisedResult {}
 
@@ -3203,7 +3619,7 @@ model ListHostUsageResult {
 
 @doc("A turn offer as the control plane stores it, before it adds the parts minted at each send.")
 model StoredTurnOffer {
-  ...OmitProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "personaFiles" | "image" | "gitAuthorName" | "gitAuthorEmail">;
+  ...OmitProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "personaFiles" | "tools" | "image" | "gitAuthorName" | "gitAuthorEmail">;
 }
 
 model TurnHandoff {
@@ -3226,7 +3642,7 @@ model TurnMetricDimensionsResult {
 
 model OfferReady {
   kind: "Ready";
-  ...PickProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "personaFiles" | "image" | "gitAuthorName" | "gitAuthorEmail">;
+  ...PickProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "personaFiles" | "tools" | "image" | "gitAuthorName" | "gitAuthorEmail">;
 }
 
 model OfferWithdrawn {

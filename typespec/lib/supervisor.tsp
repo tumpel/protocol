@@ -1,5 +1,6 @@
 import "./models.tsp";
 import "./channel.tsp";
+import "./tool.tsp";
 
 namespace Tumpel;
 
@@ -285,6 +286,15 @@ enum GuestHarnessProtocol {
     otherwise.
     """)
   GeminiStreamJson: "GeminiStreamJson",
+
+  @doc("""
+    Vibe with -p --output streaming: one process per turn. The guest starts the command with
+    --model and the turn's model on the session's first turn only, and with --continue instead from
+    the second turn on, writes the prompt to standard input and closes it. Every line on standard
+    output belongs to the turn, which ends when the process exits: Completed on status 0,
+    HarnessExited otherwise.
+    """)
+  VibeStreaming: "VibeStreaming",
 }
 
 @doc("""
@@ -421,13 +431,21 @@ model GuestPersonaFile {
   content: GuestPersonaFileContent;
 }
 
+@doc("A tool zip staged and verified by the supervisor.")
+model GuestTool {
+  name: ToolName;
+  digest: Sha256Digest;
+  @doc("The base64 zip bytes, up to ToolLimit.VersionBytes before encoding.")
+  @maxLength(349528) content: string;
+}
+
 @doc("""
   The host hands a turn to the guest. The guest starts the harness with every variable of the
   credential in its environment and never writes them to disk or logs them. Before the harness
   starts it writes each of `files` under the harness home and deletes the files of an earlier
   set the new one leaves out. The guest keeps one harness process per box and starts it again,
-  continuing the conversation, only when the variables, the files or the model differ from the
-  ones it runs on, or the process has exited.
+  continuing the conversation, only when the variables, files, ordered tool names and digests, or
+  model differ from the ones it runs on, or the process has exited.
   Before the harness starts, a harness working directory that holds no repository gets a clone of
   `repository` at its default branch. Git reads GITHUB_TOKEN from the environment through a
   credential helper, so the token is never in the URL or on disk; a clone that fails, or runs past
@@ -443,6 +461,8 @@ model GuestTurnStart {
   prompt: Prompt;
   credential: Channel.DispatchGrant;
   @maxItems(100) files: GuestPersonaFile[];
+  @doc("Tools for the guest to extract and add to PATH in order. An omitted list means no tools. The host sends this field only to guests on protocol 16 or later.")
+  @maxItems(4) tools?: GuestTool[];
   repository: RepositoryUrl;
   gitAuthorName: DisplayName;
   gitAuthorEmail: EmailAddress;
@@ -519,9 +539,15 @@ model GuestTurnEnd {
     What the harness reported the turn used, read from its lines: turn.tokens per TokenKind and,
     when the harness reported a cost the provider charges, turn.cost. A claude.quota.used point
     (unit %, kind Turn) reports how much of the Claude plan window the turn's credential had used
-    at its last reading, from 0 to 100. Its dimensions are window (QuotaWindow) and resetsAt
+    at its last reading, from 0 to 100. The guest reads Claude Code's `rate_limit_info.unifiedWindows`,
+    the top-level `rate_limit_info.rateLimitType` with its utilization and reset time, and
+    `api_error_params.rate_limit_info` on `usage_limit_reached` assistant lines, which report the
+    refused window at 100 percent. Its dimensions are window (QuotaWindow) and resetsAt
     (when that window resets, as an ISO 8601 time with an explicit offset). Empty when the harness
     reported no usage or quota readings. A guest older than guest protocol 11 sends no metrics.
+
+    A codex.quota.used point reports the Codex plan window's last reading with the same unit (%),
+    kind (Turn) and dimensions (window and resetsAt) as claude.quota.used.
     """)
   @maxItems(1000) metrics?: GuestMetric[];
 
@@ -533,6 +559,9 @@ model GuestTurnEnd {
     """)
   @minLength(1)
   warning?: Detail;
+
+  @doc("When the limiting plan window resets after the harness reports a plan usage limit. A guest older than guest protocol 15 leaves it out.")
+  planLimitResetsAt?: offsetDateTime;
 }
 
 @doc("""

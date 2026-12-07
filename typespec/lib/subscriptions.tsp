@@ -164,7 +164,7 @@ model EndedSubscription {
   tag at the moment of the event and holds no Active subscription itself. Each delivery turn holds
   the plan and the events after the cursor, one JSON line each, and works toward the goal.
   StartRefused also reaches the calling session's subscription or one whose crew tags the refused
-  session would carry. CapacityAvailable reaches a subscription with a pending room refusal.
+  session would carry. CapacityAvailable reaches a subscription with a pending room refusal of a send.
   """)
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
 union Subscription {

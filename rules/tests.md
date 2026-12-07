@@ -1,6 +1,6 @@
 # Tests
 
-1. Script tests use `node:test` in `npm-scripts/*.test.mjs` and run with `npm test`. Rust tests run with `cargo test --workspace`.
+1. Script tests use `node:test` in `npm-scripts/*.test.mjs` and run with `npm test`. Rust tests run with `cargo test --profile ci --workspace`.
 2. CI runs the full suite on every pull request.
 3. A test proves behaviour that is hard to get right without it: a parser, a limit, an ordering, a state machine.
 4. Every bug fix ships with a regression test that fails before the fix and passes after it.

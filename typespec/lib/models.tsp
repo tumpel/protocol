@@ -2,6 +2,7 @@ import "@typespec/openapi";
 import "@typespec/http";
 import "./triggers.tsp";
 import "./limits.tsp";
+import "./tool.tsp";
 
 using TypeSpec.Http;
 
@@ -72,7 +73,9 @@ scalar Sha256Digest extends string;
   failure reason HostOutOfMemory, versions 39 to 43 lack diskAvailableMib and diskFloorMib on
   Hello and Heartbeat, versions 39 to 44 lack boxMemoryMib and boxDiskMib on
   ClaudeSetupBoxOffer, and versions 39 to 46 lack Welcome's holds and run the HostDropped check at
-  Hello instead of the first Heartbeat after Welcome.
+  Hello instead of the first Heartbeat after Welcome. Versions 39 to 47 lack PlanLimitReached and
+  resetsAt on TurnFailed. Versions 39 to 48 lack tools on TurnOffer and the failure reasons
+  ToolsUnsupported and GuestFrameTooLarge. Versions 39 to 49 lack the Deteriorated health.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -80,7 +83,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 47;
+const ChannelProtocolVersion = 50;
 
 @doc("""
   DigestsPerPart is the most chunks one SnapshotChunks, SnapshotPacks or RestoreChunks part names,
@@ -98,7 +101,7 @@ const DigestsPerCheck = 100;
 @doc("""
   A guest protocol version, from Oldest, the oldest version the supervisor still speaks, to Version,
   the one this build's guest names in GuestHello; the supervisor fails a box whose guest speaks a
-  version outside it.
+  version outside it. Guest protocol 16 adds tools to the turn start.
   """)
 @minValue(GuestProtocolOldest)
 @maxValue(GuestProtocolVersion)
@@ -106,7 +109,7 @@ const DigestsPerCheck = 100;
 scalar GuestProtocol extends int32;
 
 const GuestProtocolOldest = 9;
-const GuestProtocolVersion = 14;
+const GuestProtocolVersion = 16;
 
 @doc("""
   The contract between the base image's stub init and the guest drive's init: the base writes it to
@@ -125,6 +128,11 @@ enum BaseLayout {
 enum PersonaFileLimit {
   InlineFileBytes: 65536,
   PersonaBytes: 262144,
+}
+
+@doc("The maximum number of members across a persona's secret sets, leaving room in the dispatch grant for fixed variables.")
+enum PersonaSecretLimit {
+  UnionMembers: 900,
 }
 
 @doc("""
@@ -151,10 +159,10 @@ enum BoxRetention {
   @doc("The control plane snapshots the box and tears it down as soon as the turn ends; the session reads Stopped, and its next turn boots a fresh box from the snapshot.")
   Off: "Off",
 
-  @doc("The box stays paused until a person stops or archives the session. Idleness never tears it down and placement never evicts it.")
+  @doc("The box stays paused until a person stops or archives the session. Idleness never tears it down and placement never evicts it. A deteriorated host stops a running box without a snapshot.")
   Warm: "Warm",
 
-  @doc("The box stays paused until it has been idle for the turn offer's idleSeconds, when the host tears it down and reports BoxGone, or until placement evicts it sooner to free room for another session's turn, when the eviction snapshots the box when needed and tears it down; either way the session reads Stopped.")
+  @doc("The box stays paused until it has been idle for the turn offer's idleSeconds, when the host tears it down and reports BoxGone, or until placement evicts it sooner to free room for another session's turn, when the eviction snapshots the box when needed and tears it down; either way the session reads Stopped. A deteriorated host stops a running box without a snapshot, and stops an idle box early, losing a completed turn not yet in a snapshot.")
   Auto: "Auto",
 }
 
@@ -227,6 +235,9 @@ enum HostReportedHealth {
 
   @doc("The supervisor backs off after a rate refusal and refuses offers until a full window passes without one.")
   RateLimited: "RateLimited",
+
+  @doc("For 10 seconds at least one held: MemAvailable under 10% of MemTotal, swap-in above 1000 pages a second, memory PSI full avg10 above 5, or free disk under 10%. The host refuses offers and stops boxes until 60 seconds pass with none of them. A supervisor sends it only on channel 50 or later.")
+  Deteriorated: "Deteriorated",
 }
 
 @doc("""
@@ -367,9 +378,9 @@ union HostGuestProtocol {
 @doc("""
   The free disk of a host and the least it keeps free under new boxes, which a host sends on Hello
   and Heartbeat from channel 44. `diskAvailableMib` is f_bavail of the filesystem under the host's
-  dataDir, in MiB. The host keeps a headroom of max(total / 10, 8192) MiB free for active work: a
-  running turn fails BoxDiskFull when the free disk falls below it, and a restore stages against
-  it. Each box the host holds takes a growth allowance of min(boxDiskMib, 8192) MiB.
+  dataDir, in MiB. The host keeps a headroom of max(total / 10, 8192) MiB free for active work,
+  and a restore stages against it. A host stops boxes once its free disk stays under 10% of the
+  disk. Each box the host holds takes a growth allowance of min(boxDiskMib, 8192) MiB.
   `diskFloorMib` is max(16384, headroom + 8192). The host admits a new box only while its free
   disk, less the allowances of the boxes it holds and the new one, stays at or above
   `diskFloorMib`, on an empty host too, so a new box grows one allowance above the line where a
@@ -462,6 +473,9 @@ enum EnrolmentTokenState {
 }
 
 enum SessionState {
+  @doc("A started session that no host can take yet. Its first turn is Offered, and the control plane places it on a host when room frees.")
+  Queued: "Queued",
+
   @doc("A turn of the session is offered to its host and not claimed yet.")
   Starting: "Starting",
 
@@ -507,6 +521,7 @@ enum TurnFailureReason {
 
   NoFirstOutput: "NoFirstOutput",
   HostOffline: "HostOffline",
+  @doc("The harness refused a credential, or the offer could not use the persona's credentials. The offer fails with this reason if the persona's secret sets overlap or exceed the union limit, or if a required tool variable is missing. For a missing variable, the detail names the tool and the variable.")
   CredentialRefused: "CredentialRefused",
 
   @doc("The dispatch credential of the offer expired before the turn reached a box.")
@@ -520,7 +535,7 @@ enum TurnFailureReason {
   @doc("The host has no box slot, memory or disk budget left for the box, and no paused box with its last turn in a snapshot can be evicted to make room; the detail names what ran out, what the host holds and what the box asked for.")
   PoolExhausted: "PoolExhausted",
 
-  @doc("The tenant has hosts but none is healthy: every host missed its heartbeat plus the grace period and counts as Degraded until a heartbeat or reconnect shows otherwise, so the turn was refused.")
+  @doc("The tenant has hosts but none is healthy: every host missed its heartbeat plus the grace period and counts as Degraded until a heartbeat or reconnect shows otherwise, so the turn was refused. A host also sends it when it refuses an offer, or stops a running turn and its box, because it deteriorated. The control plane keeps a refused Offered turn and offers it again when the host is Healthy. A stopped turn's work is lost, along with any earlier turn of the session not yet in a snapshot; the session restores from its latest snapshot, so send the turn again.")
   HostDegraded: "HostDegraded",
 
   SnapshotUnreadable: "SnapshotUnreadable",
@@ -532,7 +547,7 @@ enum TurnFailureReason {
   @doc("The boxes of the host together touched more memory than its budget, and the kernel killed a process of this turn's box; the detail names the budget, what the boxes held and the box size. A supervisor creates the frame only on a channel that negotiated 43 or later; the control plane accepts a stored frame replayed unchanged on any channel version it speaks.")
   HostOutOfMemory: "HostOutOfMemory",
 
-  @doc("The harness failed while the box's disk was full, or the host's free disk fell below its headroom during the turn or its restore. For a full box disk the detail names the box disk's size and free space, so the persona can ask for more boxDiskMib; for the host it names the host's free disk and its headroom. A turn the harness completed on a full box disk stays Completed and carries a warning instead.")
+  @doc("The harness failed while the box's disk was full, or the host's free disk was below its headroom when it restored the turn's box. For a full box disk the detail names the box disk's size and free space, so the persona can ask for more boxDiskMib; for the host it names the host's free disk and its headroom. A turn the harness completed on a full box disk stays Completed and carries a warning instead.")
   BoxDiskFull: "BoxDiskFull",
 
   @doc("The harness exited without printing a successful result, so the turn did not finish its work; the detail carries the tail of the harness's standard error.")
@@ -546,16 +561,25 @@ enum TurnFailureReason {
   @doc("A persona file could not be fetched from the store or did not match its digest.")
   PersonaFileUnreadable: "PersonaFileUnreadable",
 
-  @doc("The box could not clone the session's repository within the image's cloneSeconds; the detail carries what git reported and the persona's secret set.")
+  @doc("The turn needs tools and the host's channel or guest protocol cannot carry them. The detail names both versions.")
+  ToolsUnsupported: "ToolsUnsupported",
+
+  @doc("The guest start message would exceed the guest's frame budget. The control plane fails the turn before sending the offer.")
+  GuestFrameTooLarge: "GuestFrameTooLarge",
+
+  @doc("The box could not clone the session's repository within the image's cloneSeconds; the detail carries what git reported and names the set that supplied the repository credential when a set supplied it.")
   RepositoryCloneFailed: "RepositoryCloneFailed",
 
   @doc("The harness ended the turn with an error result other than a refused credential or exhausted credit, such as a model the provider does not serve; the detail carries what the harness reported.")
   HarnessReportedError: "HarnessReportedError",
 
+  @doc("The harness used up its plan usage window. Tumpel sends the turn again when the window resets. A supervisor sends PlanLimitReached only on a channel that negotiated 48 or later and sends HarnessReportedError on earlier versions. The control plane accepts a stored frame replayed unchanged on any channel version it speaks.")
+  PlanLimitReached: "PlanLimitReached",
+
   @doc("The harness reported that the provider's credit balance is too low. Add credits to the provider account before starting another turn.")
   CreditExhausted: "CreditExhausted",
 
-  @doc("The turn has no GitHub credential to clone, commit and push with when it is offered: GitHub did not mint an installation token for the session's repository, the secret set holds no GITHUB_TOKEN to take its place, or the GitHub user to commit as is unknown; the detail quotes GitHub where it answered and names the fix.")
+  @doc("The turn has no GitHub credential to clone, commit and push with when it is offered: GitHub did not mint an installation token for the session's repository, the persona's sets hold no GITHUB_TOKEN to take its place, or the GitHub user to commit as is unknown; the detail quotes GitHub where it answered and names the fix.")
   RepositoryTokenRefused: "RepositoryTokenRefused",
 
   @doc("The current release carries no guest image of the session's harness version for the architecture of the host the turn was offered to; the detail names both.")
@@ -983,8 +1007,6 @@ model SessionBase {
 
   @visibility(Lifecycle.Read) tenantId: EntityId;
   @visibility(Lifecycle.Read) principalId: EntityId;
-  @visibility(Lifecycle.Read) hostId: EntityId;
-  @visibility(Lifecycle.Read) boxId: EntityId;
   personaId: EntityId;
 
   @doc("A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.")
@@ -1041,44 +1063,63 @@ model SessionBase {
   @visibility(Lifecycle.Read) updatedAt: int64;
 }
 
+alias SessionPlacement = {
+  @visibility(Lifecycle.Read) hostId: EntityId;
+  @visibility(Lifecycle.Read) boxId: EntityId;
+};
+
+@doc("A started session that waits for room on a host. It has no host or box yet.")
+model QueuedSession {
+  ...SessionBase;
+  @visibility(Lifecycle.Read) state: SessionState.Queued;
+}
+
 model StartingSession {
   ...SessionBase;
+  ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Starting;
 }
 
 model IdleSession {
   ...SessionBase;
+  ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Idle;
 }
 
 model RunningSession {
   ...SessionBase;
+  ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Running;
 }
 
 model StoppingSession {
   ...SessionBase;
+  ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Stopping;
 }
 
 model StoppedSession {
   ...SessionBase;
+  ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Stopped;
 }
 
 model ArchivedSession {
   ...SessionBase;
+  ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Archived;
 }
 
 model FailedSession {
   ...SessionBase;
+  ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Failed;
 }
 
 @doc("A Starting, Running, Idle or Stopping session whose host is Degraded, read in place of its stored state until the host reports again.")
 model UnknownSession {
   ...SessionBase;
+  ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Unknown;
 
   @doc("When the session's host last sent a Hello or Heartbeat.")
@@ -1089,6 +1130,7 @@ model UnknownSession {
 @doc("A repository-scoped conversation with one harness and model. It outlives the boxes that run it. Its harness is its persona's, at the version the tenant pins.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
 union Session {
+  Queued: QueuedSession,
   Starting: StartingSession,
   Idle: IdleSession,
   Running: RunningSession,
@@ -1296,6 +1338,10 @@ model TurnFailure {
   detail: Detail;
 
   failedAt: offsetDateTime;
+
+  @doc("When Tumpel sends the turn again. Absent when no resend is pending.")
+  resendAt?: offsetDateTime;
+
   createdAt: int64;
 }
 
@@ -1443,8 +1489,8 @@ model HarnessCatalogEntry {
   @key harnessVersion: HarnessVersion;
   @doc("""
     The credentials the harness accepts, in order of preference: a `kind` of credential from a
-    `provider` that serves a model API the harness speaks. A turn gets the first one the secret set
-    holds under `variable`, beside its `fixed` variables; the session's model passes through.
+    `provider` that serves a model API the harness speaks. A turn gets the first one the persona's
+    sets hold under `variable`, beside its `fixed` variables; the session's model passes through.
     """)
   @minItems(1)
   @maxItems(1000) credentials: HarnessCredential[];
@@ -1470,6 +1516,7 @@ union InstallRecipe {
   Npm: NpmInstallRecipe,
   Archive: ArchiveInstallRecipe,
   Zip: ZipInstallRecipe,
+  UvTool: UvToolInstallRecipe,
 }
 
 @doc("The single native npm package the harness ships as; the build installs `<package>-linux-<arch>` at `packageVersion`.")
@@ -1493,6 +1540,30 @@ model ArchiveInstallRecipe {
 model ZipInstallRecipe {
   kind: "Zip";
   ...OmitProperties<ArchiveInstallRecipe, "kind">;
+}
+
+@doc("""
+  The Python package the harness ships as, installed with uv tool install from a pinned wheel per
+  architecture under a uv-managed Python; the build refuses a wheel whose sha256 differs and any
+  dependency that has no wheel for that Python.
+  """)
+model UvToolInstallRecipe {
+  kind: "UvTool";
+  @minLength(1) package: ShortText;
+  @minLength(1) packageVersion: ShortText;
+
+  @doc("The Python version uv installs the package under, such as 3.14.")
+  @minLength(1)
+  python: ShortText;
+
+  @minItems(1) @maxItems(100) wheels: UvToolWheel[];
+}
+
+@doc("The wheel of a uv tool harness version for one architecture.")
+model UvToolWheel {
+  architecture: HostArchitecture;
+  @minLength(1) url: UrlText;
+  sha256: Sha256Digest;
 }
 
 @doc("The release tarball or zip of a harness version for one architecture.")
@@ -1557,10 +1628,18 @@ enum TokenKind {
   CacheWrite: "CacheWrite",
 }
 
-@doc("The Claude plan limit window a claude.quota.used point reports, as its window dimension.")
+@doc("""
+  The Claude plan limit window a claude.quota.used point reports, as its window dimension.
+  Claude Code's `seven_day_opus` maps to `SevenDayOpus`, `seven_day_sonnet` to `SevenDaySonnet`,
+  `seven_day_overage_included` to `SevenDayOverageIncluded`, and `overage` to `Overage`.
+  """)
 enum QuotaWindow {
   FiveHour: "FiveHour",
   SevenDay: "SevenDay",
+  SevenDayOpus: "SevenDayOpus",
+  SevenDaySonnet: "SevenDaySonnet",
+  SevenDayOverageIncluded: "SevenDayOverageIncluded",
+  Overage: "Overage",
 }
 
 @doc("""
@@ -1576,7 +1655,7 @@ model HarnessCredential {
   @maxItems(64) arguments: Summary[];
   costBasis: CostBasis;
 
-  @doc("For a CredentialFile, the file under the harness home the guest writes it to, mode 0600, in place of the variable; the harness may rewrite it, and a changed file is stored back in the secret set at the end of the turn.")
+  @doc("For a CredentialFile, the file under the harness home the guest writes it to, mode 0600, in place of the variable. At turn end the control plane stores a changed file only if the set that supplied it still holds the member at the revision sent with the turn.")
   path?: PersonaFilePath;
 
   @doc("Which models the harness runs with this credential.")
@@ -1621,7 +1700,7 @@ model EffectiveHarnessVersion {
   pinned: boolean;
 }
 
-@doc("A persona's harness, its config files and the secret set its sessions run on.")
+@doc("A persona's harness, its config files and the secret sets its sessions run on.")
 model Persona {
   @key @visibility(Lifecycle.Read) personaId: EntityId;
   @visibility(Lifecycle.Read) tenantId: EntityId;
@@ -1631,11 +1710,25 @@ model Persona {
   @visibility(Lifecycle.Read, Lifecycle.Create)
   harness: Harness;
 
-  @doc("The secret set every session of the persona runs on; its members are all a turn's box receives.")
+  @doc("On reads, the first of the persona's secret sets by name. When a write sends both secretSetId and secretSetIds, secretSetId must appear in secretSetIds.")
+  @visibility(Lifecycle.Read, Lifecycle.Create)
   secretSetId: EntityId;
+
+  @doc("""
+    The persona's secret sets, each once. A repeated ID is refused InvalidRequest and another
+    tenant's ID is refused NotFound. A change applies from the next offer. A turn receives the union
+    of the sets, up to PersonaSecretLimit.UnionMembers members, with each member name and credential
+    provider appearing once. All sets have equal precedence. Overlap details name the member and
+    both sets.
+    """)
+  @visibility(Lifecycle.Read)
+  @minItems(1) @maxItems(100) secretSetIds: EntityId[];
 
   @doc("The connectors every session of the persona reaches, each once; a repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts; a later edit changes later sessions only.")
   @maxItems(100) connectorIds: EntityId[];
+
+  @doc("The tools in PATH order. A repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts.")
+  @visibility(Lifecycle.Read) @maxItems(4) toolIds: EntityId[];
 
   @doc("""
     The memory in MiB of each box the persona's sessions boot, from BoxMemoryLimit.MinMib up to

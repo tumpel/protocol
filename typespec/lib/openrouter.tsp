@@ -133,3 +133,108 @@ namespace V1 {
     getAuthorization(...OpenRouterAuthorizationPath): OpenRouterAuthorization | ProblemResponse;
   }
 }
+
+@doc("Why a Mistral sign-in ended Failed. The detail says which case and what fixes it.")
+enum MistralSignInFailureReason {
+  @doc("The attempt's expiresAt passed, or Mistral answered the poll that it expired.")
+  Expired: "Expired",
+
+  @doc("The person denied the sign-in on the Mistral page.")
+  Denied: "Denied",
+
+  @doc("Mistral minted a key and the secret set could not take it: the set was deleted or took another Mistral credential. The key is discarded; delete it in the Mistral console.")
+  KeyNotStored: "KeyNotStored",
+
+  @doc("A poll or the exchange failed, Mistral answered an unknown status or no key, the workspace cannot use Vibe, or the exchange ran past its time limit.")
+  Failed: "Failed",
+}
+
+model MistralSignInAwaiting {
+  state: "AwaitingSignIn";
+
+  @doc("Mistral's sign-in page for this attempt; the person opens it and approves the sign-in.")
+  signInUrl: HttpUrl;
+
+  @doc("When Mistral ends the attempt, or the sign-in fails Expired.")
+  expiresAt: offsetDateTime;
+}
+
+model MistralSignInExchanging {
+  state: "Exchanging";
+
+  @doc("When the exchange must have stored a key by, or the sign-in fails Failed.")
+  exchangeDueAt: offsetDateTime;
+}
+
+model MistralSignInCompleted {
+  state: "Completed";
+  completedAt: offsetDateTime;
+}
+
+model MistralSignInFailed {
+  state: "Failed";
+  reason: MistralSignInFailureReason;
+
+  @doc("What failed and what fixes it. Fixed text that never quotes Mistral's reply.")
+  detail: Detail;
+
+  failedAt: offsetDateTime;
+}
+
+@doc("Where a Mistral sign-in is: the sign-in link while it waits for the person, the exchange time limit while it fetches the key, the time once Completed, the reason once Failed.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
+union MistralSignInStatus {
+  AwaitingSignIn: MistralSignInAwaiting,
+  Exchanging: MistralSignInExchanging,
+  Completed: MistralSignInCompleted,
+  Failed: MistralSignInFailed,
+}
+
+@doc("""
+  One browser sign-in at Mistral with PKCE S256 that mints a Mistral API key and stores it in a
+  secret set as the ApiKey member MISTRAL_API_KEY for Mistral, with no expiry. Mistral sends no
+  browser back; each read of a waiting sign-in polls Mistral once and moves it forward. The
+  verifier, the exchange token and the key never appear in a response.
+  """)
+model MistralSignIn {
+  @key mistralSignInId: EntityId;
+  tenantId: EntityId;
+  principalId: EntityId;
+  secretSetId: EntityId;
+
+  status: MistralSignInStatus;
+  createdAt: int64;
+  updatedAt: int64;
+}
+
+@doc("Starts a Mistral sign-in for one secret set of the tenant.")
+model MistralSignInStart {
+  secretSetId: EntityId;
+}
+
+@doc("The Mistral sign-in a request names.")
+model MistralSignInPath {
+  @path mistralSignInId: EntityId;
+}
+
+namespace V1 {
+  @route("/mistral-connection")
+  interface MistralConnections {
+    @doc("""
+      Starts a sign-in that mints a Mistral API key for one secret set. Answers it AwaitingSignIn
+      with signInUrl; the person opens it and approves the sign-in, then getSignIn follows it. On
+      Completed the set holds the key as the ApiKey member MISTRAL_API_KEY for Mistral, replacing
+      that member and keeping every other one. Refused MistralUnavailable (502) when Mistral starts
+      no attempt, NotFound for a secret set the tenant does not own, Conflict when the set holds a
+      Mistral credential under another name, and OwnerRequired (403) for a Member.
+      """)
+    @route("/sign-in")
+    @post
+    signIn(@body body: MistralSignInStart): MistralSignIn | ProblemResponse;
+
+    @doc("Reads one Mistral sign-in the caller started and moves it forward: AwaitingSignIn until the person approves, Exchanging while the control plane fetches the key, Completed, or Failed with its reason. Never carries the key.")
+    @route("/sign-ins/{mistralSignInId}")
+    @get
+    getSignIn(...MistralSignInPath): MistralSignIn | ProblemResponse;
+  }
+}

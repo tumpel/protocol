@@ -418,7 +418,7 @@ pub mod types {
         pub token_endpoint_auth_methods_supported: ::std::vec::Vec<ShortText>,
     }
     ///What `npm run guest:image -- base` built, <imageDigest>.json in the base directory of the image
-    ///output next to <imageDigest>.ext4. `baseLayoutVersion` is the BaseLayout.Version the image
+    ///output next to its SquashFS file. `baseLayoutVersion` is the BaseLayout.Version the image
     ///writes to /etc/tumpel/base-layout; a guest drive of another version refuses to boot it.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct BaseImageManifest {
@@ -599,7 +599,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///Room on a host may have changed; placement decides whether a start fits. One signal answers every room refusal recorded since the previous signal.
+    ///Room on a host may have changed; placement decides whether a send fits. One signal answers every room refusal of a send recorded since the previous signal.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct CapacityAvailableEvent {
         ///PoolExhausted signals freed room; NoHostAvailable signals a host coming online.
@@ -650,7 +650,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///A room refusal code that a CapacityAvailable event answers.
+    ///A room refusal code of a turn send that a CapacityAvailable event answers.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum CapacityRefusalCode {
         PoolExhausted,
@@ -744,8 +744,8 @@ pub mod types {
         }
     }
     ///The base image of a layered boot, the current release's ReleaseBaseImage for the host's
-    ///architecture. `imageUrl`, `kernelUrl` and `manifestUrl` are presigned GETs of the ext4 image, the
-    ///kernel and the BaseImageManifest document stored under `imageDigest`, `kernelDigest` and
+    ///architecture. `imageUrl`, `kernelUrl` and `manifestUrl` are presigned GETs of the SquashFS image,
+    ///the kernel and the BaseImageManifest document stored under `imageDigest`, `kernelDigest` and
     ///`manifestDigest` in the release bucket.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBaseImageDownload {
@@ -894,8 +894,8 @@ pub mod types {
         pub idle_seconds: ::std::num::NonZeroU32,
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
-        ///Whether the session's latest stored snapshot holds its last completed turn. False means the box
-        ///holds a completed turn no snapshot holds, so BoxTeardown would fail BoxDirty.
+        ///Whether a stored snapshot holds the session's latest turn, whatever that turn's end state, or the
+        ///session has no turn. False means the box may hold work no snapshot holds, so BoxTeardown would fail BoxDirty.
         #[serde(rename = "snapshotCurrent")]
         pub snapshot_current: bool,
         ///The turn the box runs, left out when the box is paused.
@@ -906,7 +906,7 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBoxHoldTurn {
         ///Whether the control plane sent a TurnCancel for the turn that the host has not answered with
-        ///TurnFailed; the control plane sends it again after Welcome.
+        ///TurnFailed; after Welcome the control plane delivers it again by the redelivery rule in Sequenced.
         #[serde(rename = "cancelPending")]
         pub cancel_pending: bool,
         ///When the turn's budget ends; a host that adopts the turn fails it TurnTimedOut then.
@@ -1914,14 +1914,18 @@ pub mod types {
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
-    ///The dispatch variables for one offer: every member of the persona's secret set, the credential for
+    ///The dispatch variables for one offer: the union of the persona's secret sets, the credential for
     ///the harness's provider under the variable its kind maps to and every other member under its own
-    ///name. The control plane decrypts them from the secret set each time it sends or resends a
+    ///name. The control plane decrypts them from their sets each time it sends or resends a
     ///TurnOffer, keeps no plaintext copy and records the variable names in an append-only handover log;
     ///`credentialHandoverId` names this handover in the supervisor's errors. `expiresAt`, the end of
     ///the turn's credential span (the longer of dispatchGrantTtlSeconds and turnOfferTtlSeconds plus
     ///turnImageFetchBudgetSeconds, from when the offer was sent), is when the supervisor stops handing
     ///the variables to a box and fails the turn DispatchCredentialExpired instead.
+    ///
+    ///For a persona with tumpelMcp, the control plane adds TUMPEL_ENDPOINT, the session's API endpoint.
+    ///The guest exports TUMPEL_TOKEN_URL for the built-in tumpel connector's loopback token route.
+    ///Both values stay fixed for the session.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelDispatchGrant {
         ///The harness arguments the catalog maps the credential to; they hold no secret. A grant without them gives the guest none.
@@ -1935,7 +1939,7 @@ pub mod types {
         pub credential_handover_id: EntityId,
         #[serde(rename = "expiresAt")]
         pub expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
-        ///The secret set whose members built this credential. Absent on a prebuild offer.
+        ///The secret set that holds the harness credential. Absent on a prebuild offer.
         #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
         pub secret_set_id: ::std::option::Option<EntityId>,
         pub variables: ::std::vec::Vec<ChannelDispatchVariable>,
@@ -2633,6 +2637,12 @@ pub mod types {
         pub host_id: EntityId,
         #[serde(rename = "protocolVersion")]
         pub protocol_version: ::std::num::NonZeroU32,
+        ///The `seq` of the last control frame the host saved as received, 0 before the first one. The
+        ///control plane takes it as an ack of every control frame up to it, as Sequenced describes. From
+        ///channel 47 the host always sends it, and the control plane closes a Hello without it, or with
+        ///one above its sent counter or below the host's last ack, with ProtocolError.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub received: ::std::option::Option<Sequence>,
         #[serde(rename = "resendFrom")]
         pub resend_from: ::std::num::NonZeroU64,
         pub signature: ChannelHelloSignature,
@@ -3203,7 +3213,9 @@ pub mod types {
     ///failure reason HostOutOfMemory, versions 39 to 43 lack diskAvailableMib and diskFloorMib on
     ///Hello and Heartbeat, versions 39 to 44 lack boxMemoryMib and boxDiskMib on
     ///ClaudeSetupBoxOffer, and versions 39 to 46 lack Welcome's holds and run the HostDropped check at
-    ///Hello instead of the first Heartbeat after Welcome.
+    ///Hello instead of the first Heartbeat after Welcome. Versions 39 to 47 lack PlanLimitReached and
+    ///resetsAt on TurnFailed. Versions 39 to 48 lack tools on TurnOffer and the failure reasons
+    ///ToolsUnsupported and GuestFrameTooLarge. Versions 39 to 49 lack the Deteriorated health.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ChannelProtocol(pub i32);
@@ -3482,6 +3494,20 @@ pub mod types {
     ///each frame's effect, and only then answers Ack with its `seq`. The host acks control frames in
     ///every Heartbeat as well as in its frames. The `ack` of a control frame is the connection's
     ///cursor, the last host `seq` whose effect is stored, never the highest `seq` received.
+    ///
+    ///A host's ack means received, not done. Hello's `received` acks control frames up to it. After a
+    ///Welcome that carries holds, the control plane replays each order that still has an unacked frame
+    ///at that frame's `seq`. It then sends again, under a new `seq` after its replayed frames, each
+    ///SnapshotRequest, TurnCancel and BoxTeardown it holds unanswered, only when none of that order's
+    ///frames is still unacked. So the host can receive one order twice. The host carries out each
+    ///`snapshotId`, cancelled `turnId` and torn-down `boxId` once, and runs each snapshot once. A
+    ///repeated SnapshotRequest whose `sessionId` slot runs a live box with its `boxId` and has no
+    ///snapshot pending, for a `snapshotId` whose SnapshotDone or SnapshotFailed the host holds unacked,
+    ///restores that snapshot as the box's pending one: the host neither runs nor answers it, because
+    ///the resent unacked frame is the answer, and that frame's Ack settles the box as a first answer
+    ///would. The host drops every other repeat of a SnapshotRequest it has queued, is running, holds
+    ///in its snapshot chain, or has answered in an unacked frame. A repeated TurnCancel or BoxTeardown
+    ///gets the same answer as the first.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelSequenced {
         pub ack: Sequence,
@@ -4488,6 +4514,20 @@ pub mod types {
             value.parse()
         }
     }
+    ///A verified tool zip pinned to the turn. The supervisor checks its size and digest before sending the bytes to the guest.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ChannelToolDownload {
+        pub digest: Sha256Digest,
+        #[serde(rename = "downloadExpiresAt")]
+        pub download_expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        #[serde(rename = "downloadUrl")]
+        pub download_url: HttpUrl,
+        pub name: ToolName,
+        #[serde(rename = "sizeBytes")]
+        pub size_bytes: ToolVersionSize,
+        #[serde(rename = "toolVersion")]
+        pub tool_version: ToolVersionNumber,
+    }
     ///Asks the host to end turn `turnId` at once, which the control plane already failed Cancelled. The
     ///host ends the harness and answers TurnFailed Cancelled with the turn's credential file, and the
     ///control plane keeps the reason and detail it recorded. The box is then a box after any turn, and the
@@ -4648,7 +4688,7 @@ pub mod types {
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub warning: ::std::option::Option<ChannelTurnCompleteWarning>,
     }
-    ///The turn's credential file as the harness rewrote it; the control plane stores it in place of the secret set's CredentialFile member.
+    ///The turn's credential file as the harness rewrote it. The control plane stores it only if the set that supplied it still holds the member at the revision sent with the turn.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
     pub struct ChannelTurnCompleteCredentialFile(::std::string::String);
@@ -4831,12 +4871,15 @@ pub mod types {
         #[serde(rename = "failedAt")]
         pub failed_at: ::chrono::DateTime<::chrono::FixedOffset>,
         pub reason: TurnFailureReason,
+        ///When the harness's plan usage window resets. A supervisor sets this only for PlanLimitReached.
+        #[serde(rename = "resetsAt", skip_serializing_if = "::std::option::Option::is_none")]
+        pub resets_at: ::std::option::Option<::chrono::DateTime<::chrono::FixedOffset>>,
         #[serde(rename = "turnId")]
         pub turn_id: EntityId,
         #[serde(rename = "type")]
         pub type_: ChannelTurnFailedType,
     }
-    ///The turn's credential file as the harness rewrote it; the control plane stores it in place of the secret set's CredentialFile member.
+    ///The turn's credential file as the harness rewrote it. The control plane stores it only if the set that supplied it still holds the member at the revision sent with the turn.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
     pub struct ChannelTurnFailedCredentialFile(::std::string::String);
@@ -5092,6 +5135,8 @@ pub mod types {
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
         pub snapshots: ::std::vec::Vec<ChannelSnapshotDownload>,
+        ///Tools in PATH order, empty when the turn uses none. Resends keep the pinned versions and digests and can renew the download URLs. The field is sent only on channel 49 or later.
+        pub tools: ::std::vec::Vec<ChannelToolDownload>,
         #[serde(rename = "turnId")]
         pub turn_id: EntityId,
         ///How long the claimed turn may run before the host fails it TurnTimedOut; the control plane's turnTotalBudgetSeconds.
@@ -6169,6 +6214,13 @@ pub mod types {
     ///The CLI's sign-in, kept in an env file of TUMPEL_ENDPOINT and
     ///TUMPEL_TOKEN lines, readable by the user alone. An environment variable of the same name overrides
     ///its line. The token answers only the endpoint it was issued by.
+    ///
+    ///In a box with the built-in tumpel connector, TUMPEL_ENDPOINT names the session's API and
+    ///TUMPEL_TOKEN_URL names the guest forwarder's loopback token route. Both stay fixed for the
+    ///session. The CLI fetches the current turn's bearer from that route for each command. The route
+    ///refuses when no turn runs. The bearer acts in its tenant and session and expires when the turn
+    ///ends. The CLI refuses when both TUMPEL_TOKEN_URL and TUMPEL_TOKEN are set.
+    ///Use tumpel secret-set set-member --stdin to write a value from the box.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct CliCredentials {
         pub endpoint: HttpUrl,
@@ -6746,9 +6798,36 @@ pub mod types {
         pub host_id: EntityId,
         pub labels: ::std::vec::Vec<HostLabel>,
     }
-    ///A persona of the file. It names its harness, its secret set by the set's name in the same file, its connectors by the names the tenant gave them, and its files.
+    ///A persona of the file. It names its harness, its secret sets by name in the same file, its connectors by the names the tenant gave them, and its files. Export writes secretSetNames. A legacy secretSetName fails the plan for a persona listing several sets.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct ConfigPersona {
+    #[serde(untagged)]
+    pub enum ConfigPersona {
+        Name(ConfigPersonaWithSecretSetName),
+        Names(ConfigPersonaWithSecretSetNames),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<ConfigPersonaWithSecretSetName> for ConfigPersona {
+        fn from(value: ConfigPersonaWithSecretSetName) -> Self {
+            Self::Name(value)
+        }
+    }
+    impl ::std::convert::From<ConfigPersonaWithSecretSetNames> for ConfigPersona {
+        fn from(value: ConfigPersonaWithSecretSetNames) -> Self {
+            Self::Names(value)
+        }
+    }
+    ///One persona file: `path` is where the harness reads it, relative to its home in the box, and
+    ///`from` the local file whose bytes it holds. The config file never holds the bytes; apply reads
+    ///them and uploads the files whose digest changed.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ConfigPersonaFile {
+        pub from: LocalFilePath,
+        pub path: PersonaFilePath,
+    }
+    ///`ConfigPersonaWithSecretSetName`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(deny_unknown_fields)]
+    pub struct ConfigPersonaWithSecretSetName {
         ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
         ///out, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk
         ///budget, and a box already running keeps the disk it booted with.
@@ -6775,13 +6854,35 @@ pub mod types {
         #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
         pub tumpel_mcp: ::std::option::Option<bool>,
     }
-    ///One persona file: `path` is where the harness reads it, relative to its home in the box, and
-    ///`from` the local file whose bytes it holds. The config file never holds the bytes; apply reads
-    ///them and uploads the files whose digest changed.
+    ///`ConfigPersonaWithSecretSetNames`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct ConfigPersonaFile {
-        pub from: LocalFilePath,
-        pub path: PersonaFilePath,
+    #[serde(deny_unknown_fields)]
+    pub struct ConfigPersonaWithSecretSetNames {
+        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
+        ///out, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk
+        ///budget, and a box already running keeps the disk it booted with.
+        #[serde(rename = "boxDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub box_disk_mib: ::std::option::Option<i32>,
+        ///The memory in MiB of each box the persona's sessions boot, from BoxMemoryLimit.MinMib up to
+        ///BoxMemoryLimit.MaxMib; left out, the boxes get BoxMemoryLimit.DefaultMib. A session is placed only on a host
+        ///whose available memory holds it, and a box already running keeps the memory it booted with.
+        #[serde(rename = "boxMemoryMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub box_memory_mib: ::std::option::Option<i32>,
+        ///What happens to the box after each turn; left out, the persona's sessions get Auto.
+        #[serde(rename = "boxRetention", skip_serializing_if = "::std::option::Option::is_none")]
+        pub box_retention: ::std::option::Option<BoxRetention>,
+        ///The connectors of the persona, by name. The tenant creates and connects them; config apply never writes a connector or its credential, and fails the plan on a name the tenant has no connector for.
+        #[serde(rename = "connectorNames")]
+        pub connector_names: ::std::vec::Vec<DisplayName>,
+        pub files: ::std::vec::Vec<ConfigPersonaFile>,
+        ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
+        pub harness: Harness,
+        pub name: DisplayName,
+        #[serde(rename = "secretSetNames")]
+        pub secret_set_names: ::std::vec::Vec<DisplayName>,
+        ///Whether the persona's sessions reach the Tumpel MCP server; left out, false.
+        #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
+        pub tumpel_mcp: ::std::option::Option<bool>,
     }
     ///The changes that make the tenant match a config, in the order apply makes them.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -11402,6 +11503,7 @@ pub mod types {
         PromptOnStdin,
         CodexExecJson,
         GeminiStreamJson,
+        VibeStreaming,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -11414,6 +11516,7 @@ pub mod types {
                 Self::PromptOnStdin => f.write_str("PromptOnStdin"),
                 Self::CodexExecJson => f.write_str("CodexExecJson"),
                 Self::GeminiStreamJson => f.write_str("GeminiStreamJson"),
+                Self::VibeStreaming => f.write_str("VibeStreaming"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -11428,6 +11531,7 @@ pub mod types {
                 "PromptOnStdin" => Ok(Self::PromptOnStdin),
                 "CodexExecJson" => Ok(Self::CodexExecJson),
                 "GeminiStreamJson" => Ok(Self::GeminiStreamJson),
+                "VibeStreaming" => Ok(Self::VibeStreaming),
                 _ => Err("invalid value".into()),
             }
         }
@@ -12175,7 +12279,7 @@ pub mod types {
     }
     ///A guest protocol version, from Oldest, the oldest version the supervisor still speaks, to Version,
     ///the one this build's guest names in GuestHello; the supervisor fails a box whose guest speaks a
-    ///version outside it.
+    ///version outside it. Guest protocol 16 adds tools to the turn start.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct GuestProtocol(pub i32);
@@ -12225,6 +12329,80 @@ pub mod types {
         pub guest_protocol_oldest: ::std::num::NonZeroU32,
         #[serde(rename = "guestProtocolVersion")]
         pub guest_protocol_version: ::std::num::NonZeroU32,
+    }
+    ///A tool zip staged and verified by the supervisor.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct GuestTool {
+        ///The base64 zip bytes, up to ToolLimit.VersionBytes before encoding.
+        pub content: GuestToolContent,
+        pub digest: Sha256Digest,
+        pub name: ToolName,
+    }
+    ///The base64 zip bytes, up to ToolLimit.VersionBytes before encoding.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct GuestToolContent(::std::string::String);
+    impl GuestToolContent {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for GuestToolContent {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for GuestToolContent {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for GuestToolContent {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for GuestToolContent {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<GuestToolContent> for ::std::string::String {
+        fn from(value: GuestToolContent) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for GuestToolContent {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 349528usize {
+                return Err("GuestToolContent: longer than 349528 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for GuestToolContent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for GuestToolContent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for GuestToolContent {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
     }
     ///The host ends turn `turnId`: the guest reads its connection while a turn runs, kills the harness
     ///and every process it started, whatever the harness protocol, and sends TurnEnd Cancelled with the
@@ -12285,11 +12463,20 @@ pub mod types {
         ///What the harness reported the turn used, read from its lines: turn.tokens per TokenKind and,
         ///when the harness reported a cost the provider charges, turn.cost. A claude.quota.used point
         ///(unit %, kind Turn) reports how much of the Claude plan window the turn's credential had used
-        ///at its last reading, from 0 to 100. Its dimensions are window (QuotaWindow) and resetsAt
+        ///at its last reading, from 0 to 100. The guest reads Claude Code's `rate_limit_info.unifiedWindows`,
+        ///the top-level `rate_limit_info.rateLimitType` with its utilization and reset time, and
+        ///`api_error_params.rate_limit_info` on `usage_limit_reached` assistant lines, which report the
+        ///refused window at 100 percent. Its dimensions are window (QuotaWindow) and resetsAt
         ///(when that window resets, as an ISO 8601 time with an explicit offset). Empty when the harness
         ///reported no usage or quota readings. A guest older than guest protocol 11 sends no metrics.
+        ///
+        ///A codex.quota.used point reports the Codex plan window's last reading with the same unit (%),
+        ///kind (Turn) and dimensions (window and resetsAt) as claude.quota.used.
         #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub metrics: ::std::vec::Vec<GuestMetric>,
+        ///When the limiting plan window resets after the harness reports a plan usage limit. A guest older than guest protocol 15 leaves it out.
+        #[serde(rename = "planLimitResetsAt", skip_serializing_if = "::std::option::Option::is_none")]
+        pub plan_limit_resets_at: ::std::option::Option<::chrono::DateTime<::chrono::FixedOffset>>,
         pub reason: GuestTurnEndReason,
         #[serde(rename = "turnId")]
         pub turn_id: EntityId,
@@ -12670,8 +12857,8 @@ pub mod types {
     ///credential in its environment and never writes them to disk or logs them. Before the harness
     ///starts it writes each of `files` under the harness home and deletes the files of an earlier
     ///set the new one leaves out. The guest keeps one harness process per box and starts it again,
-    ///continuing the conversation, only when the variables, the files or the model differ from the
-    ///ones it runs on, or the process has exited.
+    ///continuing the conversation, only when the variables, files, ordered tool names and digests, or
+    ///model differ from the ones it runs on, or the process has exited.
     ///Before the harness starts, a harness working directory that holds no repository gets a clone of
     ///`repository` at its default branch. Git reads GITHUB_TOKEN from the environment through a
     ///credential helper, so the token is never in the URL or on disk; a clone that fails, or runs past
@@ -12694,6 +12881,9 @@ pub mod types {
         pub prebuild_commit_sha: ::std::option::Option<GuestTurnStartPrebuildCommitSha>,
         pub prompt: Prompt,
         pub repository: RepositoryUrl,
+        ///Tools for the guest to extract and add to PATH in order. An omitted list means no tools. The host sends this field only to guests on protocol 16 or later.
+        #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub tools: ::std::vec::Vec<GuestTool>,
         #[serde(rename = "turnId")]
         pub turn_id: EntityId,
         ///The turn budget, the TurnOffer's turnSeconds, which the guest names to the harness beside the box's memory, disk and CPUs.
@@ -12873,8 +13063,8 @@ pub mod types {
         #[serde(rename = "credentialChoice")]
         pub credential_choice: CredentialChoice,
         ///The credentials the harness accepts, in order of preference: a `kind` of credential from a
-        ///`provider` that serves a model API the harness speaks. A turn gets the first one the secret set
-        ///holds under `variable`, beside its `fixed` variables; the session's model passes through.
+        ///`provider` that serves a model API the harness speaks. A turn gets the first one the persona's
+        ///sets hold under `variable`, beside its `fixed` variables; the session's model passes through.
         pub credentials: ::std::vec::Vec<HarnessCredential>,
         ///Whether a turn send with a goal accepts a session on this harness.
         pub goals: bool,
@@ -12901,7 +13091,7 @@ pub mod types {
         ///Which models the harness runs with this credential.
         #[serde(rename = "modelSupport")]
         pub model_support: ModelSupport,
-        ///For a CredentialFile, the file under the harness home the guest writes it to, mode 0600, in place of the variable; the harness may rewrite it, and a changed file is stored back in the secret set at the end of the turn.
+        ///For a CredentialFile, the file under the harness home the guest writes it to, mode 0600, in place of the variable. At turn end the control plane stores a changed file only if the set that supplied it still holds the member at the revision sent with the turn.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub path: ::std::option::Option<PersonaFilePath>,
         pub provider: ModelProvider,
@@ -13478,9 +13668,9 @@ pub mod types {
     }
     ///The free disk of a host and the least it keeps free under new boxes, which a host sends on Hello
     ///and Heartbeat from channel 44. `diskAvailableMib` is f_bavail of the filesystem under the host's
-    ///dataDir, in MiB. The host keeps a headroom of max(total / 10, 8192) MiB free for active work: a
-    ///running turn fails BoxDiskFull when the free disk falls below it, and a restore stages against
-    ///it. Each box the host holds takes a growth allowance of min(boxDiskMib, 8192) MiB.
+    ///dataDir, in MiB. The host keeps a headroom of max(total / 10, 8192) MiB free for active work,
+    ///and a restore stages against it. A host stops boxes once its free disk stays under 10% of the
+    ///disk. Each box the host holds takes a growth allowance of min(boxDiskMib, 8192) MiB.
     ///`diskFloorMib` is max(16384, headroom + 8192). The host admits a new box only while its free
     ///disk, less the allowances of the boxes it holds and the new one, stays at or above
     ///`diskFloorMib`, on an empty host too, so a new box grows one allowance above the line where a
@@ -14122,6 +14312,7 @@ pub mod types {
     pub enum HostReportedHealth {
         Healthy,
         RateLimited,
+        Deteriorated,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -14130,6 +14321,7 @@ pub mod types {
             match *self {
                 Self::Healthy => f.write_str("Healthy"),
                 Self::RateLimited => f.write_str("RateLimited"),
+                Self::Deteriorated => f.write_str("Deteriorated"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -14140,6 +14332,7 @@ pub mod types {
             match value {
                 "Healthy" => Ok(Self::Healthy),
                 "RateLimited" => Ok(Self::RateLimited),
+                "Deteriorated" => Ok(Self::Deteriorated),
                 _ => Err("invalid value".into()),
             }
         }
@@ -14900,6 +15093,7 @@ pub mod types {
         NpmInstallRecipe(NpmInstallRecipe),
         ArchiveInstallRecipe(ArchiveInstallRecipe),
         ZipInstallRecipe(ZipInstallRecipe),
+        UvToolInstallRecipe(UvToolInstallRecipe),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<NpmInstallRecipe> for InstallRecipe {
@@ -14915,6 +15109,11 @@ pub mod types {
     impl ::std::convert::From<ZipInstallRecipe> for InstallRecipe {
         fn from(value: ZipInstallRecipe) -> Self {
             Self::ZipInstallRecipe(value)
+        }
+    }
+    impl ::std::convert::From<UvToolInstallRecipe> for InstallRecipe {
+        fn from(value: UvToolInstallRecipe) -> Self {
+            Self::UvToolInstallRecipe(value)
         }
     }
     ///An open invitation to join the tenant in a role. `principalId` is the owner who invited. It
@@ -16033,6 +16232,287 @@ pub mod types {
         #[serde(rename = "installCommand")]
         pub install_command: Detail,
         pub token: Token,
+    }
+    ///One browser sign-in at Mistral with PKCE S256 that mints a Mistral API key and stores it in a
+    ///secret set as the ApiKey member MISTRAL_API_KEY for Mistral, with no expiry. Mistral sends no
+    ///browser back; each read of a waiting sign-in polls Mistral once and moves it forward. The
+    ///verifier, the exchange token and the key never appear in a response.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct MistralSignIn {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        #[serde(rename = "mistralSignInId")]
+        pub mistral_sign_in_id: EntityId,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        #[serde(rename = "secretSetId")]
+        pub secret_set_id: EntityId,
+        pub status: MistralSignInStatus,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`MistralSignInAwaiting`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct MistralSignInAwaiting {
+        ///When Mistral ends the attempt, or the sign-in fails Expired.
+        #[serde(rename = "expiresAt")]
+        pub expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///Mistral's sign-in page for this attempt; the person opens it and approves the sign-in.
+        #[serde(rename = "signInUrl")]
+        pub sign_in_url: HttpUrl,
+        pub state: MistralSignInAwaitingState,
+    }
+    ///`MistralSignInAwaitingState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum MistralSignInAwaitingState {
+        AwaitingSignIn,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for MistralSignInAwaitingState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::AwaitingSignIn => f.write_str("AwaitingSignIn"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MistralSignInAwaitingState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "AwaitingSignIn" => Ok(Self::AwaitingSignIn),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MistralSignInAwaitingState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for MistralSignInAwaitingState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MistralSignInCompleted`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct MistralSignInCompleted {
+        #[serde(rename = "completedAt")]
+        pub completed_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        pub state: MistralSignInCompletedState,
+    }
+    ///`MistralSignInCompletedState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum MistralSignInCompletedState {
+        Completed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for MistralSignInCompletedState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Completed => f.write_str("Completed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MistralSignInCompletedState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Completed" => Ok(Self::Completed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MistralSignInCompletedState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for MistralSignInCompletedState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MistralSignInExchanging`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct MistralSignInExchanging {
+        ///When the exchange must have stored a key by, or the sign-in fails Failed.
+        #[serde(rename = "exchangeDueAt")]
+        pub exchange_due_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        pub state: MistralSignInExchangingState,
+    }
+    ///`MistralSignInExchangingState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum MistralSignInExchangingState {
+        Exchanging,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for MistralSignInExchangingState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Exchanging => f.write_str("Exchanging"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MistralSignInExchangingState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Exchanging" => Ok(Self::Exchanging),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MistralSignInExchangingState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for MistralSignInExchangingState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`MistralSignInFailed`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct MistralSignInFailed {
+        ///What failed and what fixes it. Fixed text that never quotes Mistral's reply.
+        pub detail: Detail,
+        #[serde(rename = "failedAt")]
+        pub failed_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        pub reason: MistralSignInFailureReason,
+        pub state: MistralSignInFailedState,
+    }
+    ///`MistralSignInFailedState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum MistralSignInFailedState {
+        Failed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for MistralSignInFailedState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Failed => f.write_str("Failed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MistralSignInFailedState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Failed" => Ok(Self::Failed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MistralSignInFailedState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for MistralSignInFailedState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Why a Mistral sign-in ended Failed. The detail says which case and what fixes it.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum MistralSignInFailureReason {
+        Expired,
+        Denied,
+        KeyNotStored,
+        Failed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for MistralSignInFailureReason {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Expired => f.write_str("Expired"),
+                Self::Denied => f.write_str("Denied"),
+                Self::KeyNotStored => f.write_str("KeyNotStored"),
+                Self::Failed => f.write_str("Failed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MistralSignInFailureReason {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Expired" => Ok(Self::Expired),
+                "Denied" => Ok(Self::Denied),
+                "KeyNotStored" => Ok(Self::KeyNotStored),
+                "Failed" => Ok(Self::Failed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MistralSignInFailureReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for MistralSignInFailureReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Starts a Mistral sign-in for one secret set of the tenant.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct MistralSignInStart {
+        #[serde(rename = "secretSetId")]
+        pub secret_set_id: EntityId,
+    }
+    ///Where a Mistral sign-in is: the sign-in link while it waits for the person, the exchange time limit while it fetches the key, the time once Completed, the reason once Failed.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum MistralSignInStatus {
+        Awaiting(MistralSignInAwaiting),
+        Exchanging(MistralSignInExchanging),
+        Completed(MistralSignInCompleted),
+        Failed(MistralSignInFailed),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<MistralSignInAwaiting> for MistralSignInStatus {
+        fn from(value: MistralSignInAwaiting) -> Self {
+            Self::Awaiting(value)
+        }
+    }
+    impl ::std::convert::From<MistralSignInExchanging> for MistralSignInStatus {
+        fn from(value: MistralSignInExchanging) -> Self {
+            Self::Exchanging(value)
+        }
+    }
+    impl ::std::convert::From<MistralSignInCompleted> for MistralSignInStatus {
+        fn from(value: MistralSignInCompleted) -> Self {
+            Self::Completed(value)
+        }
+    }
+    impl ::std::convert::From<MistralSignInFailed> for MistralSignInStatus {
+        fn from(value: MistralSignInFailed) -> Self {
+            Self::Failed(value)
+        }
     }
     ///`ModelName`
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -18182,7 +18662,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///A persona's harness, its config files and the secret set its sessions run on.
+    ///A persona's harness, its config files and the secret sets its sessions run on.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct Persona {
         ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
@@ -18210,11 +18690,21 @@ pub mod types {
         pub name: DisplayName,
         #[serde(rename = "personaId")]
         pub persona_id: EntityId,
-        ///The secret set every session of the persona runs on; its members are all a turn's box receives.
+        ///On reads, the first of the persona's secret sets by name. When a write sends both secretSetId and secretSetIds, secretSetId must appear in secretSetIds.
         #[serde(rename = "secretSetId")]
         pub secret_set_id: EntityId,
+        ///The persona's secret sets, each once. A repeated ID is refused InvalidRequest and another
+        ///tenant's ID is refused NotFound. A change applies from the next offer. A turn receives the union
+        ///of the sets, up to PersonaSecretLimit.UnionMembers members, with each member name and credential
+        ///provider appearing once. All sets have equal precedence. Overlap details name the member and
+        ///both sets.
+        #[serde(rename = "secretSetIds")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
+        ///The tools in PATH order. A repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts.
+        #[serde(rename = "toolIds")]
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         ///Whether every session of the persona reaches the Tumpel MCP server as the built-in connector `tumpel`, calling it with a token of its turn.
         #[serde(rename = "tumpelMcp")]
         pub tumpel_mcp: bool,
@@ -18246,9 +18736,15 @@ pub mod types {
         ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
         pub harness: Harness,
         pub name: DisplayName,
-        ///The secret set every session of the persona runs on; its members are all a turn's box receives.
+        ///On reads, the first of the persona's secret sets by name. When a write sends both secretSetId and secretSetIds, secretSetId must appear in secretSetIds.
         #[serde(rename = "secretSetId")]
         pub secret_set_id: EntityId,
+        ///The persona's whole list of secret sets. Left out, secretSetId names its only set.
+        #[serde(rename = "secretSetIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
+        ///The tools in PATH order. Left out, the persona has no tools.
+        #[serde(rename = "toolIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         ///Whether the persona's sessions reach the Tumpel MCP server; left out, false.
         #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
         pub tumpel_mcp: ::std::option::Option<bool>,
@@ -18673,11 +19169,21 @@ pub mod types {
         pub name: DisplayName,
         #[serde(rename = "personaId")]
         pub persona_id: EntityId,
-        ///The secret set every session of the persona runs on; its members are all a turn's box receives.
+        ///On reads, the first of the persona's secret sets by name. When a write sends both secretSetId and secretSetIds, secretSetId must appear in secretSetIds.
         #[serde(rename = "secretSetId")]
         pub secret_set_id: EntityId,
+        ///The persona's secret sets, each once. A repeated ID is refused InvalidRequest and another
+        ///tenant's ID is refused NotFound. A change applies from the next offer. A turn receives the union
+        ///of the sets, up to PersonaSecretLimit.UnionMembers members, with each member name and credential
+        ///provider appearing once. All sets have equal precedence. Overlap details name the member and
+        ///both sets.
+        #[serde(rename = "secretSetIds")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
+        ///The tools in PATH order. A repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts.
+        #[serde(rename = "toolIds")]
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         ///Whether every session of the persona reaches the Tumpel MCP server as the built-in connector `tumpel`, calling it with a token of its turn.
         #[serde(rename = "tumpelMcp")]
         pub tumpel_mcp: bool,
@@ -18704,7 +19210,7 @@ pub mod types {
             Self(value)
         }
     }
-    ///Changes the persona fields it names and leaves every other field, and every file, as it is. The harness is fixed at create, and files change through a file patch.
+    ///Changes the persona fields it names and keeps every other field and file. A patch with secretSetIds replaces the list. A patch with only secretSetId for a persona listing several sets returns Conflict (409), lists the sets and asks for secretSetIds. The harness is fixed at create, and files change through a file patch.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
     pub struct PersonaPatch {
         ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
@@ -18725,14 +19231,54 @@ pub mod types {
         pub connector_ids: ::std::vec::Vec<EntityId>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub name: ::std::option::Option<DisplayName>,
-        ///The secret set every session of the persona runs on; its members are all a turn's box receives.
+        ///The singleton secret set for a legacy write. When the patch sends both fields, secretSetId must appear in secretSetIds.
         #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
         pub secret_set_id: ::std::option::Option<EntityId>,
+        ///Replaces the persona's whole list of secret sets.
+        #[serde(rename = "secretSetIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
+        ///Replaces the tools in PATH order. Left out, the list stays as it is.
+        #[serde(rename = "toolIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         ///Whether the persona's sessions reach the Tumpel MCP server; left out, it stays as it is.
         #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
         pub tumpel_mcp: ::std::option::Option<bool>,
     }
-    ///Replaces the persona's name, secret set, connectors, box memory, box retention, Tumpel MCP and whole file set: a file the update leaves out is deleted, a box memory it leaves out goes back to BoxMemoryLimit.DefaultMib, a box retention it leaves out goes back to Auto, and a tumpelMcp it leaves out goes back to false. The harness is fixed at create.
+    ///The maximum number of members across a persona's secret sets, leaving room in the dispatch grant for fixed variables.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct PersonaSecretLimit(i64);
+    impl ::std::ops::Deref for PersonaSecretLimit {
+        type Target = i64;
+        fn deref(&self) -> &i64 {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<PersonaSecretLimit> for i64 {
+        fn from(value: PersonaSecretLimit) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::TryFrom<i64> for PersonaSecretLimit {
+        type Error = self::error::ConversionError;
+        fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if ![900_i64].contains(&value) {
+                Err("invalid value".into())
+            } else {
+                Ok(Self(value))
+            }
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for PersonaSecretLimit {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            Self::try_from(<i64>::deserialize(deserializer)?)
+                .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///Replaces the persona's name, connectors, box memory, box retention, Tumpel MCP and whole file set: a file the update leaves out is deleted, a box memory it leaves out goes back to BoxMemoryLimit.DefaultMib, a box retention it leaves out goes back to Auto, and a tumpelMcp it leaves out goes back to false. The harness is fixed at create.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct PersonaUpdate {
         ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
@@ -18753,9 +19299,15 @@ pub mod types {
         pub connector_ids: ::std::vec::Vec<EntityId>,
         pub files: ::std::vec::Vec<PersonaFileWrite>,
         pub name: DisplayName,
-        ///The secret set every session of the persona runs on; its members are all a turn's box receives.
-        #[serde(rename = "secretSetId")]
-        pub secret_set_id: EntityId,
+        ///The singleton secret set for a legacy write. When the write sends both fields, secretSetId must appear in secretSetIds. A write with only secretSetId for a persona listing several sets returns Conflict (409), lists the sets and asks for secretSetIds. Leave out both set fields to keep the list.
+        #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub secret_set_id: ::std::option::Option<EntityId>,
+        ///Replaces the persona's whole list of secret sets.
+        #[serde(rename = "secretSetIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
+        ///Replaces the tools in PATH order. Left out, the list stays as it is.
+        #[serde(rename = "toolIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         ///Whether the persona's sessions reach the Tumpel MCP server; left out, false.
         #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
         pub tumpel_mcp: ::std::option::Option<bool>,
@@ -20127,6 +20679,7 @@ pub mod types {
         HarnessNotInCatalog,
         NoCredential,
         CredentialExpired,
+        ToolVariableMissing,
         CredentialKindUnsupported,
         ModelUnsupported,
         TurnInFlight,
@@ -20181,7 +20734,9 @@ pub mod types {
         RateLimited,
         UsageLimitReached,
         TriggerLimitReached,
+        ToolLimitReached,
         AboveFreeTier,
+        MistralUnavailable,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -20204,6 +20759,7 @@ pub mod types {
                 Self::HarnessNotInCatalog => f.write_str("HarnessNotInCatalog"),
                 Self::NoCredential => f.write_str("NoCredential"),
                 Self::CredentialExpired => f.write_str("CredentialExpired"),
+                Self::ToolVariableMissing => f.write_str("ToolVariableMissing"),
                 Self::CredentialKindUnsupported => f.write_str("CredentialKindUnsupported"),
                 Self::ModelUnsupported => f.write_str("ModelUnsupported"),
                 Self::TurnInFlight => f.write_str("TurnInFlight"),
@@ -20258,7 +20814,9 @@ pub mod types {
                 Self::RateLimited => f.write_str("RateLimited"),
                 Self::UsageLimitReached => f.write_str("UsageLimitReached"),
                 Self::TriggerLimitReached => f.write_str("TriggerLimitReached"),
+                Self::ToolLimitReached => f.write_str("ToolLimitReached"),
                 Self::AboveFreeTier => f.write_str("AboveFreeTier"),
+                Self::MistralUnavailable => f.write_str("MistralUnavailable"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -20283,6 +20841,7 @@ pub mod types {
                 "HarnessNotInCatalog" => Ok(Self::HarnessNotInCatalog),
                 "NoCredential" => Ok(Self::NoCredential),
                 "CredentialExpired" => Ok(Self::CredentialExpired),
+                "ToolVariableMissing" => Ok(Self::ToolVariableMissing),
                 "CredentialKindUnsupported" => Ok(Self::CredentialKindUnsupported),
                 "ModelUnsupported" => Ok(Self::ModelUnsupported),
                 "TurnInFlight" => Ok(Self::TurnInFlight),
@@ -20337,7 +20896,9 @@ pub mod types {
                 "RateLimited" => Ok(Self::RateLimited),
                 "UsageLimitReached" => Ok(Self::UsageLimitReached),
                 "TriggerLimitReached" => Ok(Self::TriggerLimitReached),
+                "ToolLimitReached" => Ok(Self::ToolLimitReached),
                 "AboveFreeTier" => Ok(Self::AboveFreeTier),
+                "MistralUnavailable" => Ok(Self::MistralUnavailable),
                 _ => Err("invalid value".into()),
             }
         }
@@ -20913,11 +21474,109 @@ pub mod types {
             value.parse()
         }
     }
+    ///A started session that waits for room on a host. It has no host or box yet.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct QueuedSession {
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        ///The session's latest turn, with why it failed once it is Failed.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: Turn,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: QueuedSessionState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`QueuedSessionState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum QueuedSessionState {
+        Queued,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for QueuedSessionState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Queued => f.write_str("Queued"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for QueuedSessionState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Queued" => Ok(Self::Queued),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for QueuedSessionState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for QueuedSessionState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///The Claude plan limit window a claude.quota.used point reports, as its window dimension.
+    ///Claude Code's `seven_day_opus` maps to `SevenDayOpus`, `seven_day_sonnet` to `SevenDaySonnet`,
+    ///`seven_day_overage_included` to `SevenDayOverageIncluded`, and `overage` to `Overage`.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum QuotaWindow {
         FiveHour,
         SevenDay,
+        SevenDayOpus,
+        SevenDaySonnet,
+        SevenDayOverageIncluded,
+        Overage,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -20926,6 +21585,10 @@ pub mod types {
             match *self {
                 Self::FiveHour => f.write_str("FiveHour"),
                 Self::SevenDay => f.write_str("SevenDay"),
+                Self::SevenDayOpus => f.write_str("SevenDayOpus"),
+                Self::SevenDaySonnet => f.write_str("SevenDaySonnet"),
+                Self::SevenDayOverageIncluded => f.write_str("SevenDayOverageIncluded"),
+                Self::Overage => f.write_str("Overage"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -20936,6 +21599,10 @@ pub mod types {
             match value {
                 "FiveHour" => Ok(Self::FiveHour),
                 "SevenDay" => Ok(Self::SevenDay),
+                "SevenDayOpus" => Ok(Self::SevenDayOpus),
+                "SevenDaySonnet" => Ok(Self::SevenDaySonnet),
+                "SevenDayOverageIncluded" => Ok(Self::SevenDayOverageIncluded),
+                "Overage" => Ok(Self::Overage),
                 _ => Err("invalid value".into()),
             }
         }
@@ -21060,12 +21727,10 @@ pub mod types {
         }
     }
     ///The base image of an image release for one architecture: Ubuntu and the dev tools, with no
-    ///harness and no guest agent. The ext4 image and its BaseImageManifest document are stored under
+    ///harness and no guest agent, as a read-only SquashFS compressed with zstd that the box boots as
+    ///its root device. The SquashFS file and its BaseImageManifest document are stored under
     ///`images/base/<arch>/<digest>` by `imageDigest` and `manifestDigest`, the kernel under
-    ///`kernels/<arch>/<kernelDigest>`. The OCI image's blobs are stored under `oci/base/<arch>/<digest>`
-    ///and `ociDigest` names its manifest. The uncompressed layer is stored under
-    ///`images/base/<arch>/rootfs/<rootfsDigest>`, the diff_id the OCI config names, for a prebuild job
-    ///to load with docker import.
+    ///`kernels/<arch>/<kernelDigest>`.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ReleaseBaseImage {
         pub architecture: HostArchitecture,
@@ -21075,10 +21740,6 @@ pub mod types {
         pub kernel_digest: Sha256Digest,
         #[serde(rename = "manifestDigest")]
         pub manifest_digest: Sha256Digest,
-        #[serde(rename = "ociDigest")]
-        pub oci_digest: Sha256Digest,
-        #[serde(rename = "rootfsDigest")]
-        pub rootfs_digest: Sha256Digest,
     }
     ///One `tumpel` CLI binary of a release, an asset of the CLI release `cliVersion`. Releases carry
     ///amd64 only until an arm64 host passes the proof. The control plane redirects downloads to
@@ -22536,6 +23197,7 @@ pub mod types {
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum Session {
+        QueuedSession(QueuedSession),
         StartingSession(StartingSession),
         IdleSession(IdleSession),
         RunningSession(RunningSession),
@@ -22545,6 +23207,11 @@ pub mod types {
         FailedSession(FailedSession),
         UnknownSession(UnknownSession),
         Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<QueuedSession> for Session {
+        fn from(value: QueuedSession) -> Self {
+            Self::QueuedSession(value)
+        }
     }
     impl ::std::convert::From<StartingSession> for Session {
         fn from(value: StartingSession) -> Self {
@@ -22638,8 +23305,6 @@ pub mod types {
     ///The fields every session carries, whatever its state.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SessionBase {
-        #[serde(rename = "boxId")]
-        pub box_id: EntityId,
         ///What happens to the session's box after each turn, fixed when the session starts.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
@@ -22648,8 +23313,6 @@ pub mod types {
         pub harness: Harness,
         #[serde(rename = "harnessVersion")]
         pub harness_version: ShortText,
-        #[serde(rename = "hostId")]
-        pub host_id: EntityId,
         ///The session's latest turn, with why it failed once it is Failed.
         #[serde(rename = "lastTurn")]
         pub last_turn: Turn,
@@ -23232,6 +23895,7 @@ pub mod types {
     ///`SessionState`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum SessionState {
+        Queued,
         Starting,
         Idle,
         Running,
@@ -23246,6 +23910,7 @@ pub mod types {
     impl ::std::fmt::Display for SessionState {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             match *self {
+                Self::Queued => f.write_str("Queued"),
                 Self::Starting => f.write_str("Starting"),
                 Self::Idle => f.write_str("Idle"),
                 Self::Running => f.write_str("Running"),
@@ -23262,6 +23927,7 @@ pub mod types {
         type Err = self::error::ConversionError;
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
+                "Queued" => Ok(Self::Queued),
                 "Starting" => Ok(Self::Starting),
                 "Idle" => Ok(Self::Idle),
                 "Running" => Ok(Self::Running),
@@ -25426,7 +26092,7 @@ pub mod types {
     ///tag at the moment of the event and holds no Active subscription itself. Each delivery turn holds
     ///the plan and the events after the cursor, one JSON line each, and works toward the goal.
     ///StartRefused also reaches the calling session's subscription or one whose crew tags the refused
-    ///session would carry. CapacityAvailable reaches a subscription with a pending room refusal.
+    ///session would carry. CapacityAvailable reaches a subscription with a pending room refusal of a send.
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum Subscription {
@@ -28003,6 +28669,7 @@ pub mod types {
         Applied(TenantApiConfigApplied),
         Conflict(TenantApiConfigConflict),
         ResourceDeleted(TenantApiConfigResourceDeleted),
+        PersonaRefused(TenantApiConfigPersonaRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiConfigApplied> for TenantApiApplyConfigResultApplied {
@@ -28018,6 +28685,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiConfigResourceDeleted> for TenantApiApplyConfigResultApplied {
         fn from(value: TenantApiConfigResourceDeleted) -> Self {
             Self::ResourceDeleted(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiConfigPersonaRefused> for TenantApiApplyConfigResultApplied {
+        fn from(value: TenantApiConfigPersonaRefused) -> Self {
+            Self::PersonaRefused(value)
         }
     }
     ///`TenantApiArchiveSessionInput`
@@ -29135,6 +29807,93 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TenantApiConfigConflictKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///A persona refused the config apply. The caller answers Conflict (409) with the detail, which names the persona.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiConfigPersonaRefused {
+        pub detail: Detail,
+        pub kind: TenantApiConfigPersonaRefusedKind,
+        pub reason: TenantApiConfigPersonaRefusedReason,
+    }
+    ///`TenantApiConfigPersonaRefusedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiConfigPersonaRefusedKind {
+        PersonaRefused,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiConfigPersonaRefusedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::PersonaRefused => f.write_str("PersonaRefused"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiConfigPersonaRefusedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "PersonaRefused" => Ok(Self::PersonaRefused),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiConfigPersonaRefusedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiConfigPersonaRefusedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiConfigPersonaRefusedReason`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct TenantApiConfigPersonaRefusedReason {
+        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
+        pub subtype_0: ::std::option::Option<TenantApiSecretSetUnionRefusal>,
+        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
+        pub subtype_1: ::std::option::Option<TenantApiConfigPersonaRefusedReasonSubtype1>,
+    }
+    ///`TenantApiConfigPersonaRefusedReasonSubtype1`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiConfigPersonaRefusedReasonSubtype1 {
+        SecretSetIdsRequired,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiConfigPersonaRefusedReasonSubtype1 {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SecretSetIdsRequired => f.write_str("SecretSetIdsRequired"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiConfigPersonaRefusedReasonSubtype1 {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SecretSetIdsRequired" => Ok(Self::SecretSetIdsRequired),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiConfigPersonaRefusedReasonSubtype1 {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiConfigPersonaRefusedReasonSubtype1 {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -30597,6 +31356,7 @@ pub mod types {
     ///`TenantApiCreatePersonaInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiCreatePersonaInput {
+        pub caller: RequestCaller,
         pub now: i64,
         pub persona: TenantApiPersonaWrite,
         #[serde(rename = "tenantId")]
@@ -30658,6 +31418,7 @@ pub mod types {
     pub enum TenantApiCreatePersonaResultWritten {
         PersonaWritten(TenantApiPersonaWritten),
         WriteConflict(TenantApiWriteConflict),
+        PersonaWriteRefused(TenantApiPersonaWriteRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiPersonaWritten> for TenantApiCreatePersonaResultWritten {
@@ -30668,6 +31429,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiWriteConflict> for TenantApiCreatePersonaResultWritten {
         fn from(value: TenantApiWriteConflict) -> Self {
             Self::WriteConflict(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPersonaWriteRefused> for TenantApiCreatePersonaResultWritten {
+        fn from(value: TenantApiPersonaWriteRefused) -> Self {
+            Self::PersonaWriteRefused(value)
         }
     }
     ///`TenantApiCreatePersonaWrite`
@@ -30775,6 +31541,7 @@ pub mod types {
     ///`TenantApiCreateSecretSetInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiCreateSecretSetInput {
+        pub caller: RequestCaller,
         #[serde(rename = "githubUser", deserialize_with = "::std::option::Option::deserialize")]
         pub github_user: ::std::option::Option<TenantApiGitHubUser>,
         pub now: i64,
@@ -30990,6 +31757,178 @@ pub mod types {
     impl ::std::convert::From<TenantApiSubscriptionPersonaLacksTumpelMcp> for TenantApiCreateSubscriptionResultCreated {
         fn from(value: TenantApiSubscriptionPersonaLacksTumpelMcp) -> Self {
             Self::SubscriptionPersonaLacksTumpelMcp(value)
+        }
+    }
+    ///`TenantApiCreateToolInput`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiCreateToolInput {
+        pub now: i64,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        pub tool: ToolCreate,
+        #[serde(rename = "uploadExpiresAt")]
+        pub upload_expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+    }
+    ///`TenantApiCreateToolRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiCreateToolRequest {
+        pub input: TenantApiCreateToolInput,
+        pub operation: TenantApiCreateToolRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiCreateToolRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiCreateToolRequestOperation {
+        #[serde(rename = "createTool")]
+        CreateTool,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiCreateToolRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::CreateTool => f.write_str("createTool"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiCreateToolRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "createTool" => Ok(Self::CreateTool),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiCreateToolRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiCreateToolRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiCreateToolResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiCreateToolResult {
+        pub created: TenantApiCreateToolResultCreated,
+    }
+    ///`TenantApiCreateToolResultCreated`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiCreateToolResultCreated {
+        CreatedOk(TenantApiToolCreatedOk),
+        NameTaken(TenantApiToolNameTaken),
+        OverLimit(TenantApiToolOverLimit),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiToolCreatedOk> for TenantApiCreateToolResultCreated {
+        fn from(value: TenantApiToolCreatedOk) -> Self {
+            Self::CreatedOk(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiToolNameTaken> for TenantApiCreateToolResultCreated {
+        fn from(value: TenantApiToolNameTaken) -> Self {
+            Self::NameTaken(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiToolOverLimit> for TenantApiCreateToolResultCreated {
+        fn from(value: TenantApiToolOverLimit) -> Self {
+            Self::OverLimit(value)
+        }
+    }
+    ///`TenantApiCreateToolVersionInput`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiCreateToolVersionInput {
+        pub digest: Sha256Digest,
+        pub now: i64,
+        #[serde(rename = "sizeBytes")]
+        pub size_bytes: ToolVersionSize,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "toolId")]
+        pub tool_id: EntityId,
+        #[serde(rename = "uploadExpiresAt")]
+        pub upload_expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+    }
+    ///`TenantApiCreateToolVersionRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiCreateToolVersionRequest {
+        pub input: TenantApiCreateToolVersionInput,
+        pub operation: TenantApiCreateToolVersionRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiCreateToolVersionRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiCreateToolVersionRequestOperation {
+        #[serde(rename = "createToolVersion")]
+        CreateToolVersion,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiCreateToolVersionRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::CreateToolVersion => f.write_str("createToolVersion"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiCreateToolVersionRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "createToolVersion" => Ok(Self::CreateToolVersion),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiCreateToolVersionRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiCreateToolVersionRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiCreateToolVersionResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiCreateToolVersionResult {
+        pub created: TenantApiCreateToolVersionResultCreated,
+    }
+    ///`TenantApiCreateToolVersionResultCreated`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiCreateToolVersionResultCreated {
+        VersionCreatedOk(TenantApiToolVersionCreatedOk),
+        NotFound(TenantApiToolNotFound),
+        OverLimit(TenantApiToolOverLimit),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiToolVersionCreatedOk> for TenantApiCreateToolVersionResultCreated {
+        fn from(value: TenantApiToolVersionCreatedOk) -> Self {
+            Self::VersionCreatedOk(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiToolNotFound> for TenantApiCreateToolVersionResultCreated {
+        fn from(value: TenantApiToolNotFound) -> Self {
+            Self::NotFound(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiToolOverLimit> for TenantApiCreateToolVersionResultCreated {
+        fn from(value: TenantApiToolOverLimit) -> Self {
+            Self::OverLimit(value)
         }
     }
     ///`TenantApiCreateTriggerInput`
@@ -32620,6 +33559,85 @@ pub mod types {
         #[serde(deserialize_with = "::std::option::Option::deserialize")]
         pub connector: ::std::option::Option<Connector>,
     }
+    ///`TenantApiGetMistralSignInInput`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiGetMistralSignInInput {
+        #[serde(rename = "mistralSignInId")]
+        pub mistral_sign_in_id: EntityId,
+        pub now: i64,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`TenantApiGetMistralSignInRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiGetMistralSignInRequest {
+        pub input: TenantApiGetMistralSignInInput,
+        pub operation: TenantApiGetMistralSignInRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiGetMistralSignInRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiGetMistralSignInRequestOperation {
+        #[serde(rename = "getMistralSignIn")]
+        GetMistralSignIn,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiGetMistralSignInRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::GetMistralSignIn => f.write_str("getMistralSignIn"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiGetMistralSignInRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "getMistralSignIn" => Ok(Self::GetMistralSignIn),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiGetMistralSignInRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiGetMistralSignInRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiGetMistralSignInResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiGetMistralSignInResult {
+        pub read: TenantApiGetMistralSignInResultRead,
+    }
+    ///`TenantApiGetMistralSignInResultRead`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiGetMistralSignInResultRead {
+        MistralSignInFound(TenantApiMistralSignInFound),
+        AuthorizationNotFound(TenantApiAuthorizationNotFound),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiMistralSignInFound> for TenantApiGetMistralSignInResultRead {
+        fn from(value: TenantApiMistralSignInFound) -> Self {
+            Self::MistralSignInFound(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiAuthorizationNotFound> for TenantApiGetMistralSignInResultRead {
+        fn from(value: TenantApiAuthorizationNotFound) -> Self {
+            Self::AuthorizationNotFound(value)
+        }
+    }
     ///`TenantApiGetOpenRouterAuthorizationInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiGetOpenRouterAuthorizationInput {
@@ -33135,6 +34153,65 @@ pub mod types {
         #[serde(deserialize_with = "::std::option::Option::deserialize")]
         pub subscription: ::std::option::Option<Subscription>,
     }
+    ///`TenantApiGetToolInput`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiGetToolInput {
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "toolId")]
+        pub tool_id: EntityId,
+    }
+    ///`TenantApiGetToolRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiGetToolRequest {
+        pub input: TenantApiGetToolInput,
+        pub operation: TenantApiGetToolRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiGetToolRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiGetToolRequestOperation {
+        #[serde(rename = "getTool")]
+        GetTool,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiGetToolRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::GetTool => f.write_str("getTool"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiGetToolRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "getTool" => Ok(Self::GetTool),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiGetToolRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiGetToolRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiGetToolResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiGetToolResult {
+        #[serde(deserialize_with = "::std::option::Option::deserialize")]
+        pub tool: ::std::option::Option<TenantApiStoredTool>,
+    }
     ///`TenantApiGetTriggerInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiGetTriggerInput {
@@ -33439,7 +34516,7 @@ pub mod types {
         pub prebuild: ::std::option::Option<Prebuild>,
     }
     ///A host patch raised the host's memoryOversubscriptionPercent or diskOversubscriptionPercent. The
-    ///tenant Durable Object appends CapacityAvailable when something waits for room, then offers the
+    ///tenant Durable Object appends CapacityAvailable when a refused send waits for room, then offers the
     ///waiting turns and setup boxes on the host, reading the host's current percentages right before
     ///it decides and reserves.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -33706,29 +34783,17 @@ pub mod types {
             value.parse()
         }
     }
-    ///`TenantApiHostHeartbeatResult`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    #[serde(transparent)]
-    pub struct TenantApiHostHeartbeatResult(pub ::serde_json::Map<::std::string::String, ::serde_json::Value>);
-    impl ::std::ops::Deref for TenantApiHostHeartbeatResult {
-        type Target = ::serde_json::Map<::std::string::String, ::serde_json::Value>;
-        fn deref(&self) -> &::serde_json::Map<::std::string::String, ::serde_json::Value> {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<TenantApiHostHeartbeatResult>
-        for ::serde_json::Map<::std::string::String, ::serde_json::Value>
-    {
-        fn from(value: TenantApiHostHeartbeatResult) -> Self {
-            value.0
-        }
-    }
-    impl ::std::convert::From<::serde_json::Map<::std::string::String, ::serde_json::Value>>
-        for TenantApiHostHeartbeatResult
-    {
-        fn from(value: ::serde_json::Map<::std::string::String, ::serde_json::Value>) -> Self {
-            Self(value)
-        }
+    ///What the tenant answers a host Heartbeat.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct TenantApiHostHeartbeatResult {
+        ///The least free disk, in MiB, at which a turn or start that waits for room would fit on the
+        ///host. The host forwards the first Heartbeat that reports at least that much free disk. Absent
+        ///when there is no threshold.
+        #[serde(
+            rename = "wakeDiskAvailableMib",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub wake_disk_available_mib: ::std::option::Option<i64>,
     }
     ///`TenantApiHostHelloInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -33793,25 +34858,17 @@ pub mod types {
             value.parse()
         }
     }
-    ///`TenantApiHostHelloResult`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    #[serde(transparent)]
-    pub struct TenantApiHostHelloResult(pub ::serde_json::Map<::std::string::String, ::serde_json::Value>);
-    impl ::std::ops::Deref for TenantApiHostHelloResult {
-        type Target = ::serde_json::Map<::std::string::String, ::serde_json::Value>;
-        fn deref(&self) -> &::serde_json::Map<::std::string::String, ::serde_json::Value> {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<TenantApiHostHelloResult> for ::serde_json::Map<::std::string::String, ::serde_json::Value> {
-        fn from(value: TenantApiHostHelloResult) -> Self {
-            value.0
-        }
-    }
-    impl ::std::convert::From<::serde_json::Map<::std::string::String, ::serde_json::Value>> for TenantApiHostHelloResult {
-        fn from(value: ::serde_json::Map<::std::string::String, ::serde_json::Value>) -> Self {
-            Self(value)
-        }
+    ///What the tenant answers a host Hello.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct TenantApiHostHelloResult {
+        ///The least free disk, in MiB, at which a turn or start that waits for room would fit on the
+        ///host. The host forwards the first Heartbeat that reports at least that much free disk. Absent
+        ///when there is no threshold.
+        #[serde(
+            rename = "wakeDiskAvailableMib",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub wake_disk_available_mib: ::std::option::Option<i64>,
     }
     ///`TenantApiHostMessageInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -34253,6 +35310,91 @@ pub mod types {
         #[serde(rename = "issueNumber")]
         pub issue_number: GitHubIssueNumber,
         pub title: Summary,
+    }
+    ///One bucket event. The tenant reads the object, verifies it and writes the terminal state.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiLandToolVersionInput {
+        pub digest: Sha256Digest,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "toolId")]
+        pub tool_id: EntityId,
+        #[serde(rename = "toolVersion")]
+        pub tool_version: ToolVersionNumber,
+    }
+    ///`TenantApiLandToolVersionRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiLandToolVersionRequest {
+        pub input: TenantApiLandToolVersionInput,
+        pub operation: TenantApiLandToolVersionRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiLandToolVersionRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiLandToolVersionRequestOperation {
+        #[serde(rename = "landToolVersion")]
+        LandToolVersion,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiLandToolVersionRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::LandToolVersion => f.write_str("landToolVersion"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiLandToolVersionRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "landToolVersion" => Ok(Self::LandToolVersion),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiLandToolVersionRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiLandToolVersionRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiLandToolVersionResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiLandToolVersionResult {
+        pub landed: TenantApiLandToolVersionResultLanded,
+    }
+    ///`TenantApiLandToolVersionResultLanded`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiLandToolVersionResultLanded {
+        LandedReady(TenantApiToolVersionLandedReady),
+        LandedRefused(TenantApiToolVersionLandedRefused),
+        NotPending(TenantApiToolVersionNotPending),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiToolVersionLandedReady> for TenantApiLandToolVersionResultLanded {
+        fn from(value: TenantApiToolVersionLandedReady) -> Self {
+            Self::LandedReady(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiToolVersionLandedRefused> for TenantApiLandToolVersionResultLanded {
+        fn from(value: TenantApiToolVersionLandedRefused) -> Self {
+            Self::LandedRefused(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiToolVersionNotPending> for TenantApiLandToolVersionResultLanded {
+        fn from(value: TenantApiToolVersionNotPending) -> Self {
+            Self::NotPending(value)
+        }
     }
     ///`TenantApiListClaudeSetupsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -35235,6 +36377,140 @@ pub mod types {
     pub struct TenantApiListSubscriptionsResult {
         pub subscriptions: ::std::vec::Vec<Subscription>,
     }
+    ///`TenantApiListToolVersionsInput`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiListToolVersionsInput {
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "toolId")]
+        pub tool_id: EntityId,
+    }
+    ///`TenantApiListToolVersionsRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiListToolVersionsRequest {
+        pub input: TenantApiListToolVersionsInput,
+        pub operation: TenantApiListToolVersionsRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiListToolVersionsRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiListToolVersionsRequestOperation {
+        #[serde(rename = "listToolVersions")]
+        ListToolVersions,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiListToolVersionsRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::ListToolVersions => f.write_str("listToolVersions"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiListToolVersionsRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "listToolVersions" => Ok(Self::ListToolVersions),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiListToolVersionsRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiListToolVersionsRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiListToolVersionsResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiListToolVersionsResult {
+        pub versions: TenantApiListToolVersionsResultVersions,
+    }
+    ///`TenantApiListToolVersionsResultVersions`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiListToolVersionsResultVersions {
+        StoredToolVersions(TenantApiStoredToolVersions),
+        ToolNotFound(TenantApiToolNotFound),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiStoredToolVersions> for TenantApiListToolVersionsResultVersions {
+        fn from(value: TenantApiStoredToolVersions) -> Self {
+            Self::StoredToolVersions(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiToolNotFound> for TenantApiListToolVersionsResultVersions {
+        fn from(value: TenantApiToolNotFound) -> Self {
+            Self::ToolNotFound(value)
+        }
+    }
+    ///`TenantApiListToolsInput`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiListToolsInput {
+        pub labels: ::std::vec::Vec<HostLabel>,
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`TenantApiListToolsRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiListToolsRequest {
+        pub input: TenantApiListToolsInput,
+        pub operation: TenantApiListToolsRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiListToolsRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiListToolsRequestOperation {
+        #[serde(rename = "listTools")]
+        ListTools,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiListToolsRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::ListTools => f.write_str("listTools"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiListToolsRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "listTools" => Ok(Self::ListTools),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiListToolsRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiListToolsRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiListToolsResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiListToolsResult {
+        pub tools: ::std::vec::Vec<TenantApiStoredTool>,
+    }
     ///`TenantApiListTriggersInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListTriggersInput {
@@ -35406,6 +36682,133 @@ pub mod types {
     pub struct TenantApiListWebhookEndpointsResult {
         pub endpoints: ::std::vec::Vec<WebhookEndpoint>,
     }
+    ///`TenantApiMistralSignInFound`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiMistralSignInFound {
+        pub kind: TenantApiMistralSignInFoundKind,
+        #[serde(rename = "signIn")]
+        pub sign_in: MistralSignIn,
+    }
+    ///`TenantApiMistralSignInFoundKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiMistralSignInFoundKind {
+        Found,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiMistralSignInFoundKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Found => f.write_str("Found"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiMistralSignInFoundKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Found" => Ok(Self::Found),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiMistralSignInFoundKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiMistralSignInFoundKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiMistralSignInStartedOk`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiMistralSignInStartedOk {
+        pub kind: TenantApiMistralSignInStartedOkKind,
+        #[serde(rename = "signIn")]
+        pub sign_in: MistralSignIn,
+    }
+    ///`TenantApiMistralSignInStartedOkKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiMistralSignInStartedOkKind {
+        Started,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiMistralSignInStartedOkKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Started => f.write_str("Started"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiMistralSignInStartedOkKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Started" => Ok(Self::Started),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiMistralSignInStartedOkKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiMistralSignInStartedOkKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Mistral started no sign-in attempt; nothing was stored.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiMistralSignInUnavailable {
+        pub kind: TenantApiMistralSignInUnavailableKind,
+    }
+    ///`TenantApiMistralSignInUnavailableKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiMistralSignInUnavailableKind {
+        MistralUnavailable,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiMistralSignInUnavailableKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::MistralUnavailable => f.write_str("MistralUnavailable"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiMistralSignInUnavailableKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "MistralUnavailable" => Ok(Self::MistralUnavailable),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiMistralSignInUnavailableKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiMistralSignInUnavailableKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`TenantApiModelUnsupportedCredentialRefusal`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiModelUnsupportedCredentialRefusal {
@@ -35447,6 +36850,210 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TenantApiModelUnsupportedCredentialRefusalKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Why no host can ever take the box.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiNeverPlaceableCause {
+        NoHost(TenantApiNeverPlaceableNoHost),
+        NotReleased(TenantApiNeverPlaceableNotReleased),
+        NoArchitecture(TenantApiNeverPlaceableNoArchitecture),
+        OverBudget(TenantApiNeverPlaceableOverBudget),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiNeverPlaceableNoHost> for TenantApiNeverPlaceableCause {
+        fn from(value: TenantApiNeverPlaceableNoHost) -> Self {
+            Self::NoHost(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiNeverPlaceableNotReleased> for TenantApiNeverPlaceableCause {
+        fn from(value: TenantApiNeverPlaceableNotReleased) -> Self {
+            Self::NotReleased(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiNeverPlaceableNoArchitecture> for TenantApiNeverPlaceableCause {
+        fn from(value: TenantApiNeverPlaceableNoArchitecture) -> Self {
+            Self::NoArchitecture(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiNeverPlaceableOverBudget> for TenantApiNeverPlaceableCause {
+        fn from(value: TenantApiNeverPlaceableOverBudget) -> Self {
+            Self::OverBudget(value)
+        }
+    }
+    ///No host has an architecture the image is released for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiNeverPlaceableNoArchitecture {
+        pub image: TenantApiImageAvailability,
+        pub reason: TenantApiNeverPlaceableNoArchitectureReason,
+    }
+    ///`TenantApiNeverPlaceableNoArchitectureReason`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiNeverPlaceableNoArchitectureReason {
+        NoArchitecture,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiNeverPlaceableNoArchitectureReason {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NoArchitecture => f.write_str("NoArchitecture"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiNeverPlaceableNoArchitectureReason {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NoArchitecture" => Ok(Self::NoArchitecture),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiNeverPlaceableNoArchitectureReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiNeverPlaceableNoArchitectureReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The tenant has no host.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiNeverPlaceableNoHost {
+        pub reason: TenantApiNeverPlaceableNoHostReason,
+    }
+    ///`TenantApiNeverPlaceableNoHostReason`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiNeverPlaceableNoHostReason {
+        NoHost,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiNeverPlaceableNoHostReason {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NoHost => f.write_str("NoHost"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiNeverPlaceableNoHostReason {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NoHost" => Ok(Self::NoHost),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiNeverPlaceableNoHostReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiNeverPlaceableNoHostReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The release carries no guest image for this harness version.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiNeverPlaceableNotReleased {
+        pub image: TenantApiImageAvailability,
+        pub reason: TenantApiNeverPlaceableNotReleasedReason,
+    }
+    ///`TenantApiNeverPlaceableNotReleasedReason`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiNeverPlaceableNotReleasedReason {
+        NotReleased,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiNeverPlaceableNotReleasedReason {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NotReleased => f.write_str("NotReleased"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiNeverPlaceableNotReleasedReason {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NotReleased" => Ok(Self::NotReleased),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiNeverPlaceableNotReleasedReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiNeverPlaceableNotReleasedReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The box exceeds the admission budget of every host that carries the image. The budgets are the largest across those hosts.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiNeverPlaceableOverBudget {
+        #[serde(rename = "boxDiskMib")]
+        pub box_disk_mib: i32,
+        #[serde(rename = "boxMemoryMib")]
+        pub box_memory_mib: i32,
+        #[serde(rename = "diskBudgetMib")]
+        pub disk_budget_mib: i32,
+        #[serde(rename = "memoryBudgetMib")]
+        pub memory_budget_mib: i32,
+        pub reason: TenantApiNeverPlaceableOverBudgetReason,
+    }
+    ///`TenantApiNeverPlaceableOverBudgetReason`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiNeverPlaceableOverBudgetReason {
+        OverBudget,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiNeverPlaceableOverBudgetReason {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::OverBudget => f.write_str("OverBudget"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiNeverPlaceableOverBudgetReason {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "OverBudget" => Ok(Self::OverBudget),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiNeverPlaceableOverBudgetReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiNeverPlaceableOverBudgetReason {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -35588,6 +37195,8 @@ pub mod types {
         #[serde(rename = "personaFiles")]
         pub persona_files: ::std::vec::Vec<ChannelPersonaFileDownload>,
         pub snapshots: ::std::vec::Vec<ChannelSnapshotDownload>,
+        ///Tools in PATH order, empty when the turn uses none. Resends keep the pinned versions and digests and can renew the download URLs. The field is sent only on channel 49 or later.
+        pub tools: ::std::vec::Vec<ChannelToolDownload>,
     }
     ///`TenantApiOfferReadyKind`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -36288,10 +37897,12 @@ pub mod types {
     ///A persona patch, which the tenant Durable Object reads, merges and writes in one transaction, so a concurrent write never loses a field neither names.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiPatchPersonaInput {
+        pub caller: RequestCaller,
         pub now: i64,
         pub patch: TenantApiPersonaPatchChange,
         #[serde(rename = "personaId")]
         pub persona_id: EntityId,
+        pub role: PrincipalRole,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
@@ -36351,6 +37962,8 @@ pub mod types {
     pub enum TenantApiPatchPersonaResultWritten {
         PersonaUpdated(TenantApiPersonaUpdated),
         WriteConflict(TenantApiWriteConflict),
+        PersonaWriteRefused(TenantApiPersonaWriteRefused),
+        PersonaToolsOwnerRequired(TenantApiPersonaToolsOwnerRequired),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiPersonaUpdated> for TenantApiPatchPersonaResultWritten {
@@ -36361,6 +37974,16 @@ pub mod types {
     impl ::std::convert::From<TenantApiWriteConflict> for TenantApiPatchPersonaResultWritten {
         fn from(value: TenantApiWriteConflict) -> Self {
             Self::WriteConflict(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPersonaWriteRefused> for TenantApiPatchPersonaResultWritten {
+        fn from(value: TenantApiPersonaWriteRefused) -> Self {
+            Self::PersonaWriteRefused(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPersonaToolsOwnerRequired> for TenantApiPatchPersonaResultWritten {
+        fn from(value: TenantApiPersonaToolsOwnerRequired) -> Self {
+            Self::PersonaToolsOwnerRequired(value)
         }
     }
     ///A secret set patch, which the tenant Durable Object reads, merges and writes in one transaction, so a concurrent write never loses a member neither names.
@@ -36545,6 +38168,104 @@ pub mod types {
             Self::TagsOverLimit(value)
         }
     }
+    ///`TenantApiPatchToolInput`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPatchToolInput {
+        pub now: i64,
+        pub patch: ToolPatch,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "toolId")]
+        pub tool_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`TenantApiPatchToolRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPatchToolRequest {
+        pub input: TenantApiPatchToolInput,
+        pub operation: TenantApiPatchToolRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiPatchToolRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPatchToolRequestOperation {
+        #[serde(rename = "patchTool")]
+        PatchTool,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPatchToolRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::PatchTool => f.write_str("patchTool"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPatchToolRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "patchTool" => Ok(Self::PatchTool),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPatchToolRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPatchToolRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiPatchToolResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPatchToolResult {
+        pub patched: TenantApiPatchToolResultPatched,
+    }
+    ///`TenantApiPatchToolResultPatched`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiPatchToolResultPatched {
+        PatchedOk(TenantApiToolPatchedOk),
+        NotFound(TenantApiToolNotFound),
+        Stale(TenantApiToolStale),
+        VersionNotFound(TenantApiToolVersionNotFound),
+        VersionNotReady(TenantApiToolVersionNotReady),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiToolPatchedOk> for TenantApiPatchToolResultPatched {
+        fn from(value: TenantApiToolPatchedOk) -> Self {
+            Self::PatchedOk(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiToolNotFound> for TenantApiPatchToolResultPatched {
+        fn from(value: TenantApiToolNotFound) -> Self {
+            Self::NotFound(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiToolStale> for TenantApiPatchToolResultPatched {
+        fn from(value: TenantApiToolStale) -> Self {
+            Self::Stale(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiToolVersionNotFound> for TenantApiPatchToolResultPatched {
+        fn from(value: TenantApiToolVersionNotFound) -> Self {
+            Self::VersionNotFound(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiToolVersionNotReady> for TenantApiPatchToolResultPatched {
+        fn from(value: TenantApiToolVersionNotReady) -> Self {
+            Self::VersionNotReady(value)
+        }
+    }
     ///`TenantApiPauseSubscriptionInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiPauseSubscriptionInput {
@@ -36642,8 +38363,12 @@ pub mod types {
         pub connector_ids: ::std::vec::Vec<EntityId>,
         pub files: ::std::vec::Vec<TenantApiStoredFile>,
         pub name: DisplayName,
-        #[serde(rename = "secretSetId")]
-        pub secret_set_id: EntityId,
+        #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub secret_set_id: ::std::option::Option<EntityId>,
+        #[serde(rename = "secretSetIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
+        #[serde(rename = "toolIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tumpelMcp")]
         pub tumpel_mcp: bool,
     }
@@ -36830,8 +38555,54 @@ pub mod types {
         pub name: ::std::option::Option<DisplayName>,
         #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
         pub secret_set_id: ::std::option::Option<EntityId>,
+        #[serde(rename = "secretSetIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
+        #[serde(rename = "toolIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
         pub tumpel_mcp: ::std::option::Option<bool>,
+    }
+    ///A Member's write would change the stored toolIds. The tenant compares the lists in the write's transaction and changes nothing.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPersonaToolsOwnerRequired {
+        pub ok: bool,
+        pub reason: TenantApiPersonaToolsOwnerRequiredReason,
+    }
+    ///`TenantApiPersonaToolsOwnerRequiredReason`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPersonaToolsOwnerRequiredReason {
+        ToolsOwnerRequired,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPersonaToolsOwnerRequiredReason {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::ToolsOwnerRequired => f.write_str("ToolsOwnerRequired"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPersonaToolsOwnerRequiredReason {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "ToolsOwnerRequired" => Ok(Self::ToolsOwnerRequired),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPersonaToolsOwnerRequiredReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPersonaToolsOwnerRequiredReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
     }
     ///`TenantApiPersonaUpdated`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -36855,10 +38626,69 @@ pub mod types {
         pub files: ::std::vec::Vec<TenantApiStoredFile>,
         pub harness: Harness,
         pub name: DisplayName,
-        #[serde(rename = "secretSetId")]
-        pub secret_set_id: EntityId,
+        #[serde(rename = "secretSetIds")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
+        #[serde(rename = "toolIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tumpelMcp")]
         pub tumpel_mcp: bool,
+    }
+    ///`TenantApiPersonaWriteRefusal`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPersonaWriteRefusal {
+        Forbidden,
+        SecretSetOverlap,
+        UnionMembersOverLimit,
+        SecretSetIdsRequired,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPersonaWriteRefusal {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Forbidden => f.write_str("Forbidden"),
+                Self::SecretSetOverlap => f.write_str("SecretSetOverlap"),
+                Self::UnionMembersOverLimit => f.write_str("UnionMembersOverLimit"),
+                Self::SecretSetIdsRequired => f.write_str("SecretSetIdsRequired"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPersonaWriteRefusal {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Forbidden" => Ok(Self::Forbidden),
+                "SecretSetOverlap" => Ok(Self::SecretSetOverlap),
+                "UnionMembersOverLimit" => Ok(Self::UnionMembersOverLimit),
+                "SecretSetIdsRequired" => Ok(Self::SecretSetIdsRequired),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPersonaWriteRefusal {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPersonaWriteRefusal {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The caller answers Forbidden (403) for a refused set attachment and Conflict (409) for the other
+    ///reasons. Forbidden names the set and the session that owns it, or says a person owns it. An
+    ///overlap names the member, or the provider and both members, and both sets by name. A limit
+    ///refusal names the count, the limit and the persona's sets. SecretSetIdsRequired lists the
+    ///persona's sets and the caller's fix says to send secretSetIds. A duplicate persona name uses
+    ///WriteConflict.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPersonaWriteRefused {
+        pub detail: Detail,
+        pub ok: bool,
+        pub reason: TenantApiPersonaWriteRefusal,
     }
     ///`TenantApiPersonaWritten`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -37398,6 +39228,8 @@ pub mod types {
     ///The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always
     ///sends Version. Within a version only a new operation lands; every other change to an operation's
     ///input or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.
+    ///At version 53, createPersona, updatePersona, patchPersona, createSecretSet,
+    ///setSecretMember and removeSecretMember return TenantApiVersionUnsupported.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct TenantApiProtocol(pub ::std::num::NonZeroU32);
@@ -38239,6 +40071,7 @@ pub mod types {
     ///`TenantApiRemoveSecretMemberInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiRemoveSecretMemberInput {
+        pub caller: RequestCaller,
         pub name: ShortText,
         pub now: i64,
         #[serde(rename = "secretSetId")]
@@ -38304,6 +40137,7 @@ pub mod types {
         SetMissing(TenantApiSecretSetMissing),
         MemberNotFound(TenantApiSecretMemberNotFound),
         SetUnreadable(TenantApiSecretSetUnreadable),
+        SetForbidden(TenantApiSecretSetForbidden),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiSecretMemberRemoved> for TenantApiRemoveSecretMemberResultRemoved {
@@ -38324,6 +40158,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiSecretSetUnreadable> for TenantApiRemoveSecretMemberResultRemoved {
         fn from(value: TenantApiSecretSetUnreadable) -> Self {
             Self::SetUnreadable(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetForbidden> for TenantApiRemoveSecretMemberResultRemoved {
+        fn from(value: TenantApiSecretSetForbidden) -> Self {
+            Self::SetForbidden(value)
         }
     }
     ///`TenantApiRenameConnectorInput`
@@ -38979,6 +40818,48 @@ pub mod types {
             value.parse()
         }
     }
+    ///The caller answers Forbidden (403). The detail names the set and the session that owns it, or says a person owns it.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiSecretSetForbidden {
+        pub detail: Detail,
+        pub kind: TenantApiSecretSetForbiddenKind,
+    }
+    ///`TenantApiSecretSetForbiddenKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiSecretSetForbiddenKind {
+        Forbidden,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiSecretSetForbiddenKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Forbidden => f.write_str("Forbidden"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiSecretSetForbiddenKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Forbidden" => Ok(Self::Forbidden),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiSecretSetForbiddenKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiSecretSetForbiddenKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`TenantApiSecretSetFound`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiSecretSetFound {
@@ -39231,6 +41112,91 @@ pub mod types {
             value.parse()
         }
     }
+    ///`TenantApiSecretSetUnionRefusal`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiSecretSetUnionRefusal {
+        SecretSetOverlap,
+        UnionMembersOverLimit,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiSecretSetUnionRefusal {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SecretSetOverlap => f.write_str("SecretSetOverlap"),
+                Self::UnionMembersOverLimit => f.write_str("UnionMembersOverLimit"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiSecretSetUnionRefusal {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SecretSetOverlap" => Ok(Self::SecretSetOverlap),
+                "UnionMembersOverLimit" => Ok(Self::UnionMembersOverLimit),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiSecretSetUnionRefusal {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiSecretSetUnionRefusal {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The union of the persona's sets repeats a member name or credential provider, or exceeds
+    ///PersonaSecretLimit.UnionMembers. The caller answers Conflict (409) with the detail. An overlap
+    ///names the member, or the provider and both members, and both sets by name. A limit refusal
+    ///names the count, the limit and the persona's sets.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiSecretSetUnionRefused {
+        pub detail: Detail,
+        pub kind: TenantApiSecretSetUnionRefusedKind,
+        pub reason: TenantApiSecretSetUnionRefusal,
+    }
+    ///`TenantApiSecretSetUnionRefusedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiSecretSetUnionRefusedKind {
+        SecretSetUnionRefused,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiSecretSetUnionRefusedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SecretSetUnionRefused => f.write_str("SecretSetUnionRefused"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiSecretSetUnionRefusedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SecretSetUnionRefused" => Ok(Self::SecretSetUnionRefused),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiSecretSetUnionRefusedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiSecretSetUnionRefusedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///A stored member no longer matches its kind, so the set cannot be read.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiSecretSetUnreadable {
@@ -39447,6 +41413,7 @@ pub mod types {
         SessionArchivedState(TenantApiSessionArchivedState),
         SessionFailedState(TenantApiSessionFailedState),
         TurnCredentialRefused(TenantApiTurnCredentialRefused),
+        SecretSetUnionRefused(TenantApiSecretSetUnionRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiTurnSentOk> for TenantApiSendTurnResultSent {
@@ -39502,6 +41469,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiTurnCredentialRefused> for TenantApiSendTurnResultSent {
         fn from(value: TenantApiTurnCredentialRefused) -> Self {
             Self::TurnCredentialRefused(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetUnionRefused> for TenantApiSendTurnResultSent {
+        fn from(value: TenantApiSecretSetUnionRefused) -> Self {
+            Self::SecretSetUnionRefused(value)
         }
     }
     ///`TenantApiServeConnectorTokenInput`
@@ -40244,6 +42216,7 @@ pub mod types {
     ///`TenantApiSetSecretMemberInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiSetSecretMemberInput {
+        pub caller: RequestCaller,
         #[serde(rename = "githubUser", deserialize_with = "::std::option::Option::deserialize")]
         pub github_user: ::std::option::Option<TenantApiGitHubUser>,
         pub member: SecretValue,
@@ -40311,6 +42284,7 @@ pub mod types {
         SetMissing(TenantApiSecretSetMissing),
         SetConflict(TenantApiSecretSetConflict),
         SetUnreadable(TenantApiSecretSetUnreadable),
+        SetForbidden(TenantApiSecretSetForbidden),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiSecretMemberWritten> for TenantApiSetSecretMemberResultSet {
@@ -40331,6 +42305,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiSecretSetUnreadable> for TenantApiSetSecretMemberResultSet {
         fn from(value: TenantApiSecretSetUnreadable) -> Self {
             Self::SetUnreadable(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetForbidden> for TenantApiSetSecretMemberResultSet {
+        fn from(value: TenantApiSecretSetForbidden) -> Self {
+            Self::SetForbidden(value)
         }
     }
     ///`TenantApiSetSessionTagsInput`
@@ -40937,6 +42916,7 @@ pub mod types {
         HostPrebuildStarted(TenantApiHostPrebuildStarted),
         StartDraining(TenantApiStartDraining),
         StartUnplaced(TenantApiStartUnplaced),
+        StartNeverPlaceable(TenantApiStartNeverPlaceable),
         StartConnectorDisconnected(TenantApiStartConnectorDisconnected),
         ClaudeSetupReleaseUnreadable(TenantApiClaudeSetupReleaseUnreadable),
         Unrecognised(::serde_json::Value),
@@ -40956,6 +42936,11 @@ pub mod types {
             Self::StartUnplaced(value)
         }
     }
+    impl ::std::convert::From<TenantApiStartNeverPlaceable> for TenantApiStartHostPrebuildResultStarted {
+        fn from(value: TenantApiStartNeverPlaceable) -> Self {
+            Self::StartNeverPlaceable(value)
+        }
+    }
     impl ::std::convert::From<TenantApiStartConnectorDisconnected> for TenantApiStartHostPrebuildResultStarted {
         fn from(value: TenantApiStartConnectorDisconnected) -> Self {
             Self::StartConnectorDisconnected(value)
@@ -40964,6 +42949,138 @@ pub mod types {
     impl ::std::convert::From<TenantApiClaudeSetupReleaseUnreadable> for TenantApiStartHostPrebuildResultStarted {
         fn from(value: TenantApiClaudeSetupReleaseUnreadable) -> Self {
             Self::ClaudeSetupReleaseUnreadable(value)
+        }
+    }
+    ///`TenantApiStartMistralSignInInput`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiStartMistralSignInInput {
+        pub input: MistralSignInStart,
+        pub now: i64,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`TenantApiStartMistralSignInRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiStartMistralSignInRequest {
+        pub input: TenantApiStartMistralSignInInput,
+        pub operation: TenantApiStartMistralSignInRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiStartMistralSignInRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiStartMistralSignInRequestOperation {
+        #[serde(rename = "startMistralSignIn")]
+        StartMistralSignIn,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiStartMistralSignInRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::StartMistralSignIn => f.write_str("startMistralSignIn"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiStartMistralSignInRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "startMistralSignIn" => Ok(Self::StartMistralSignIn),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiStartMistralSignInRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiStartMistralSignInRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiStartMistralSignInResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiStartMistralSignInResult {
+        pub started: TenantApiStartMistralSignInResultStarted,
+    }
+    ///`TenantApiStartMistralSignInResultStarted`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiStartMistralSignInResultStarted {
+        MistralSignInStartedOk(TenantApiMistralSignInStartedOk),
+        AuthorizationNoSecretSet(TenantApiAuthorizationNoSecretSet),
+        AuthorizationOtherCredential(TenantApiAuthorizationOtherCredential),
+        MistralSignInUnavailable(TenantApiMistralSignInUnavailable),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiMistralSignInStartedOk> for TenantApiStartMistralSignInResultStarted {
+        fn from(value: TenantApiMistralSignInStartedOk) -> Self {
+            Self::MistralSignInStartedOk(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiAuthorizationNoSecretSet> for TenantApiStartMistralSignInResultStarted {
+        fn from(value: TenantApiAuthorizationNoSecretSet) -> Self {
+            Self::AuthorizationNoSecretSet(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiAuthorizationOtherCredential> for TenantApiStartMistralSignInResultStarted {
+        fn from(value: TenantApiAuthorizationOtherCredential) -> Self {
+            Self::AuthorizationOtherCredential(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiMistralSignInUnavailable> for TenantApiStartMistralSignInResultStarted {
+        fn from(value: TenantApiMistralSignInUnavailable) -> Self {
+            Self::MistralSignInUnavailable(value)
+        }
+    }
+    ///No host of the tenant can ever take this box. The start wrote nothing and armed no room wait.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiStartNeverPlaceable {
+        pub cause: TenantApiNeverPlaceableCause,
+        pub kind: TenantApiStartNeverPlaceableKind,
+    }
+    ///`TenantApiStartNeverPlaceableKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiStartNeverPlaceableKind {
+        NeverPlaceable,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiStartNeverPlaceableKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NeverPlaceable => f.write_str("NeverPlaceable"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiStartNeverPlaceableKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NeverPlaceable" => Ok(Self::NeverPlaceable),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiStartNeverPlaceableKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiStartNeverPlaceableKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
         }
     }
     ///`TenantApiStartOpenRouterAuthorizationInput`
@@ -41161,9 +43278,12 @@ pub mod types {
         SessionFromIssueStartedOk(TenantApiSessionFromIssueStartedOk),
         StartDraining(TenantApiStartDraining),
         StartUnplaced(TenantApiStartUnplaced),
+        StartNeverPlaceable(TenantApiStartNeverPlaceable),
         StartConnectorDisconnected(TenantApiStartConnectorDisconnected),
         ClaudeSetupReleaseUnreadable(TenantApiClaudeSetupReleaseUnreadable),
         SessionTagsOverLimit(TenantApiSessionTagsOverLimit),
+        SecretSetUnionRefused(TenantApiSecretSetUnionRefused),
+        TurnCredentialRefused(TenantApiTurnCredentialRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiSessionFromIssueStartedOk> for TenantApiStartSessionFromIssueResultStarted {
@@ -41181,6 +43301,11 @@ pub mod types {
             Self::StartUnplaced(value)
         }
     }
+    impl ::std::convert::From<TenantApiStartNeverPlaceable> for TenantApiStartSessionFromIssueResultStarted {
+        fn from(value: TenantApiStartNeverPlaceable) -> Self {
+            Self::StartNeverPlaceable(value)
+        }
+    }
     impl ::std::convert::From<TenantApiStartConnectorDisconnected> for TenantApiStartSessionFromIssueResultStarted {
         fn from(value: TenantApiStartConnectorDisconnected) -> Self {
             Self::StartConnectorDisconnected(value)
@@ -41194,6 +43319,16 @@ pub mod types {
     impl ::std::convert::From<TenantApiSessionTagsOverLimit> for TenantApiStartSessionFromIssueResultStarted {
         fn from(value: TenantApiSessionTagsOverLimit) -> Self {
             Self::SessionTagsOverLimit(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetUnionRefused> for TenantApiStartSessionFromIssueResultStarted {
+        fn from(value: TenantApiSecretSetUnionRefused) -> Self {
+            Self::SecretSetUnionRefused(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiTurnCredentialRefused> for TenantApiStartSessionFromIssueResultStarted {
+        fn from(value: TenantApiTurnCredentialRefused) -> Self {
+            Self::TurnCredentialRefused(value)
         }
     }
     ///`TenantApiStartSessionInput`
@@ -41261,9 +43396,12 @@ pub mod types {
         SessionStartedOk(TenantApiSessionStartedOk),
         StartDraining(TenantApiStartDraining),
         StartUnplaced(TenantApiStartUnplaced),
+        StartNeverPlaceable(TenantApiStartNeverPlaceable),
         StartConnectorDisconnected(TenantApiStartConnectorDisconnected),
         ClaudeSetupReleaseUnreadable(TenantApiClaudeSetupReleaseUnreadable),
         SessionTagsOverLimit(TenantApiSessionTagsOverLimit),
+        SecretSetUnionRefused(TenantApiSecretSetUnionRefused),
+        TurnCredentialRefused(TenantApiTurnCredentialRefused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiSessionStartedOk> for TenantApiStartSessionResultStarted {
@@ -41281,6 +43419,11 @@ pub mod types {
             Self::StartUnplaced(value)
         }
     }
+    impl ::std::convert::From<TenantApiStartNeverPlaceable> for TenantApiStartSessionResultStarted {
+        fn from(value: TenantApiStartNeverPlaceable) -> Self {
+            Self::StartNeverPlaceable(value)
+        }
+    }
     impl ::std::convert::From<TenantApiStartConnectorDisconnected> for TenantApiStartSessionResultStarted {
         fn from(value: TenantApiStartConnectorDisconnected) -> Self {
             Self::StartConnectorDisconnected(value)
@@ -41294,6 +43437,16 @@ pub mod types {
     impl ::std::convert::From<TenantApiSessionTagsOverLimit> for TenantApiStartSessionResultStarted {
         fn from(value: TenantApiSessionTagsOverLimit) -> Self {
             Self::SessionTagsOverLimit(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetUnionRefused> for TenantApiStartSessionResultStarted {
+        fn from(value: TenantApiSecretSetUnionRefused) -> Self {
+            Self::SecretSetUnionRefused(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiTurnCredentialRefused> for TenantApiStartSessionResultStarted {
+        fn from(value: TenantApiTurnCredentialRefused) -> Self {
+            Self::TurnCredentialRefused(value)
         }
     }
     ///`TenantApiStartUnplaced`
@@ -41841,14 +43994,325 @@ pub mod types {
         pub name: DisplayName,
         #[serde(rename = "personaId")]
         pub persona_id: EntityId,
+        ///The first of the persona's secret sets by name.
         #[serde(rename = "secretSetId")]
         pub secret_set_id: EntityId,
+        #[serde(rename = "secretSetIds")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
+        #[serde(rename = "toolIds")]
+        pub tool_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "tumpelMcp")]
         pub tumpel_mcp: bool,
         #[serde(rename = "updatedAt")]
         pub updated_at: i64,
+    }
+    ///`TenantApiStoredTool`
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiStoredTool {
+        NoActiveVersion(TenantApiStoredToolNoActiveVersion),
+        ActiveVersion(TenantApiStoredToolActiveVersion),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiStoredToolNoActiveVersion> for TenantApiStoredTool {
+        fn from(value: TenantApiStoredToolNoActiveVersion) -> Self {
+            Self::NoActiveVersion(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiStoredToolActiveVersion> for TenantApiStoredTool {
+        fn from(value: TenantApiStoredToolActiveVersion) -> Self {
+            Self::ActiveVersion(value)
+        }
+    }
+    ///`TenantApiStoredToolActiveVersion`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiStoredToolActiveVersion {
+        pub kind: TenantApiStoredToolActiveVersionKind,
+        pub labels: ::std::vec::Vec<HostLabel>,
+        pub name: ToolName,
+        pub summary: ToolSummary,
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "toolId")]
+        pub tool_id: EntityId,
+        #[serde(rename = "toolVersion")]
+        pub tool_version: ToolVersionNumber,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+        ///Names the variables the tool requires. The tool inherits the harness environment.
+        #[serde(rename = "variableNames")]
+        pub variable_names: ::std::vec::Vec<SecretName>,
+    }
+    ///`TenantApiStoredToolActiveVersionKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiStoredToolActiveVersionKind {
+        ActiveVersion,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiStoredToolActiveVersionKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::ActiveVersion => f.write_str("ActiveVersion"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiStoredToolActiveVersionKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "ActiveVersion" => Ok(Self::ActiveVersion),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiStoredToolActiveVersionKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiStoredToolActiveVersionKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiStoredToolNoActiveVersion`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiStoredToolNoActiveVersion {
+        pub kind: TenantApiStoredToolNoActiveVersionKind,
+        pub labels: ::std::vec::Vec<HostLabel>,
+        pub name: ToolName,
+        pub summary: ToolSummary,
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "toolId")]
+        pub tool_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+        ///Names the variables the tool requires. The tool inherits the harness environment.
+        #[serde(rename = "variableNames")]
+        pub variable_names: ::std::vec::Vec<SecretName>,
+    }
+    ///`TenantApiStoredToolNoActiveVersionKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiStoredToolNoActiveVersionKind {
+        NoActiveVersion,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiStoredToolNoActiveVersionKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NoActiveVersion => f.write_str("NoActiveVersion"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiStoredToolNoActiveVersionKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NoActiveVersion" => Ok(Self::NoActiveVersion),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiStoredToolNoActiveVersionKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiStoredToolNoActiveVersionKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiStoredToolVersion`
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiStoredToolVersion {
+        Pending(TenantApiStoredToolVersionPending),
+        Ready(TenantApiStoredToolVersionReady),
+        Refused(TenantApiStoredToolVersionRefused),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiStoredToolVersionPending> for TenantApiStoredToolVersion {
+        fn from(value: TenantApiStoredToolVersionPending) -> Self {
+            Self::Pending(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiStoredToolVersionReady> for TenantApiStoredToolVersion {
+        fn from(value: TenantApiStoredToolVersionReady) -> Self {
+            Self::Ready(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiStoredToolVersionRefused> for TenantApiStoredToolVersion {
+        fn from(value: TenantApiStoredToolVersionRefused) -> Self {
+            Self::Refused(value)
+        }
+    }
+    ///`TenantApiStoredToolVersionPending`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiStoredToolVersionPending {
+        pub digest: Sha256Digest,
+        #[serde(rename = "sizeBytes")]
+        pub size_bytes: ToolVersionSize,
+        pub state: TenantApiStoredToolVersionPendingState,
+        #[serde(rename = "toolVersion")]
+        pub tool_version: ToolVersionNumber,
+        #[serde(rename = "uploadExpiresAt")]
+        pub upload_expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+    }
+    ///`TenantApiStoredToolVersionPendingState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiStoredToolVersionPendingState {
+        Pending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiStoredToolVersionPendingState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Pending => f.write_str("Pending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiStoredToolVersionPendingState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Pending" => Ok(Self::Pending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiStoredToolVersionPendingState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiStoredToolVersionPendingState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiStoredToolVersionReady`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiStoredToolVersionReady {
+        pub digest: Sha256Digest,
+        #[serde(rename = "sizeBytes")]
+        pub size_bytes: ToolVersionSize,
+        pub state: TenantApiStoredToolVersionReadyState,
+        #[serde(rename = "toolVersion")]
+        pub tool_version: ToolVersionNumber,
+    }
+    ///`TenantApiStoredToolVersionReadyState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiStoredToolVersionReadyState {
+        Ready,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiStoredToolVersionReadyState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Ready => f.write_str("Ready"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiStoredToolVersionReadyState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Ready" => Ok(Self::Ready),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiStoredToolVersionReadyState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiStoredToolVersionReadyState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiStoredToolVersionRefused`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiStoredToolVersionRefused {
+        pub detail: Detail,
+        pub state: TenantApiStoredToolVersionRefusedState,
+        #[serde(rename = "toolVersion")]
+        pub tool_version: ToolVersionNumber,
+    }
+    ///`TenantApiStoredToolVersionRefusedState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiStoredToolVersionRefusedState {
+        Refused,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiStoredToolVersionRefusedState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Refused => f.write_str("Refused"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiStoredToolVersionRefusedState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Refused" => Ok(Self::Refused),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiStoredToolVersionRefusedState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiStoredToolVersionRefusedState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiStoredToolVersions`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct TenantApiStoredToolVersions(pub ::std::vec::Vec<TenantApiStoredToolVersion>);
+    impl ::std::ops::Deref for TenantApiStoredToolVersions {
+        type Target = ::std::vec::Vec<TenantApiStoredToolVersion>;
+        fn deref(&self) -> &::std::vec::Vec<TenantApiStoredToolVersion> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<TenantApiStoredToolVersions> for ::std::vec::Vec<TenantApiStoredToolVersion> {
+        fn from(value: TenantApiStoredToolVersions) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::vec::Vec<TenantApiStoredToolVersion>> for TenantApiStoredToolVersions {
+        fn from(value: ::std::vec::Vec<TenantApiStoredToolVersion>) -> Self {
+            Self(value)
+        }
     }
     ///A turn offer as the control plane stores it, before it adds the parts minted at each send.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -42831,6 +45295,13 @@ pub mod types {
         PatchPersonaRequest(TenantApiPatchPersonaRequest),
         PatchPersonaFilesRequest(TenantApiPatchPersonaFilesRequest),
         DeletePersonaRequest(TenantApiDeletePersonaRequest),
+        CreateToolRequest(TenantApiCreateToolRequest),
+        ListToolsRequest(TenantApiListToolsRequest),
+        GetToolRequest(TenantApiGetToolRequest),
+        PatchToolRequest(TenantApiPatchToolRequest),
+        CreateToolVersionRequest(TenantApiCreateToolVersionRequest),
+        ListToolVersionsRequest(TenantApiListToolVersionsRequest),
+        LandToolVersionRequest(TenantApiLandToolVersionRequest),
         OpenRequest(TenantApiOpenRequest),
         SupervisorUpdateRequest(TenantApiSupervisorUpdateRequest),
         SupervisorUpdatesRequest(TenantApiSupervisorUpdatesRequest),
@@ -42862,6 +45333,8 @@ pub mod types {
         OpenRouterCallbackRequest(TenantApiOpenRouterCallbackRequest),
         OpenRouterAuthorizationDeadlineReachedRequest(TenantApiOpenRouterAuthorizationDeadlineReachedRequest),
         OpenRouterSecretSetsRequest(TenantApiOpenRouterSecretSetsRequest),
+        StartMistralSignInRequest(TenantApiStartMistralSignInRequest),
+        GetMistralSignInRequest(TenantApiGetMistralSignInRequest),
         StartClaudeSetupRequest(TenantApiStartClaudeSetupRequest),
         GetClaudeSetupRequest(TenantApiGetClaudeSetupRequest),
         ListClaudeSetupsRequest(TenantApiListClaudeSetupsRequest),
@@ -42978,6 +45451,41 @@ pub mod types {
     impl ::std::convert::From<TenantApiDeletePersonaRequest> for TenantApiTenantRequest {
         fn from(value: TenantApiDeletePersonaRequest) -> Self {
             Self::DeletePersonaRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiCreateToolRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiCreateToolRequest) -> Self {
+            Self::CreateToolRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiListToolsRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiListToolsRequest) -> Self {
+            Self::ListToolsRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiGetToolRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiGetToolRequest) -> Self {
+            Self::GetToolRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPatchToolRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiPatchToolRequest) -> Self {
+            Self::PatchToolRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiCreateToolVersionRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiCreateToolVersionRequest) -> Self {
+            Self::CreateToolVersionRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiListToolVersionsRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiListToolVersionsRequest) -> Self {
+            Self::ListToolVersionsRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiLandToolVersionRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiLandToolVersionRequest) -> Self {
+            Self::LandToolVersionRequest(value)
         }
     }
     impl ::std::convert::From<TenantApiOpenRequest> for TenantApiTenantRequest {
@@ -43133,6 +45641,16 @@ pub mod types {
     impl ::std::convert::From<TenantApiOpenRouterSecretSetsRequest> for TenantApiTenantRequest {
         fn from(value: TenantApiOpenRouterSecretSetsRequest) -> Self {
             Self::OpenRouterSecretSetsRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiStartMistralSignInRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiStartMistralSignInRequest) -> Self {
+            Self::StartMistralSignInRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiGetMistralSignInRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiGetMistralSignInRequest) -> Self {
+            Self::GetMistralSignInRequest(value)
         }
     }
     impl ::std::convert::From<TenantApiStartClaudeSetupRequest> for TenantApiTenantRequest {
@@ -43578,6 +46096,674 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TenantApiTenantRequestInvalidRefusal {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiToolCreatedOk`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiToolCreatedOk {
+        #[serde(rename = "firstVersion")]
+        pub first_version: TenantApiStoredToolVersion,
+        pub kind: TenantApiToolCreatedOkKind,
+        pub tool: TenantApiStoredTool,
+    }
+    ///`TenantApiToolCreatedOkKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiToolCreatedOkKind {
+        Created,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiToolCreatedOkKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Created => f.write_str("Created"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiToolCreatedOkKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Created" => Ok(Self::Created),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiToolCreatedOkKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiToolCreatedOkKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiToolNameTaken`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiToolNameTaken {
+        pub kind: TenantApiToolNameTakenKind,
+    }
+    ///`TenantApiToolNameTakenKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiToolNameTakenKind {
+        NameTaken,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiToolNameTakenKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NameTaken => f.write_str("NameTaken"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiToolNameTakenKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NameTaken" => Ok(Self::NameTaken),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiToolNameTakenKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiToolNameTakenKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiToolNotFound`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiToolNotFound {
+        pub kind: TenantApiToolNotFoundKind,
+    }
+    ///`TenantApiToolNotFoundKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiToolNotFoundKind {
+        NotFound,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiToolNotFoundKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NotFound => f.write_str("NotFound"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiToolNotFoundKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NotFound" => Ok(Self::NotFound),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiToolNotFoundKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiToolNotFoundKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiToolOverLimit`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiToolOverLimit {
+        pub kind: TenantApiToolOverLimitKind,
+        pub limit: ToolLimit,
+    }
+    ///`TenantApiToolOverLimitKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiToolOverLimitKind {
+        OverLimit,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiToolOverLimitKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::OverLimit => f.write_str("OverLimit"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiToolOverLimitKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "OverLimit" => Ok(Self::OverLimit),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiToolOverLimitKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiToolOverLimitKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiToolPatchedOk`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiToolPatchedOk {
+        pub kind: TenantApiToolPatchedOkKind,
+        pub tool: TenantApiStoredTool,
+    }
+    ///`TenantApiToolPatchedOkKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiToolPatchedOkKind {
+        Patched,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiToolPatchedOkKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Patched => f.write_str("Patched"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiToolPatchedOkKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Patched" => Ok(Self::Patched),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiToolPatchedOkKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiToolPatchedOkKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiToolStale`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiToolStale {
+        pub kind: TenantApiToolStaleKind,
+    }
+    ///`TenantApiToolStaleKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiToolStaleKind {
+        Stale,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiToolStaleKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Stale => f.write_str("Stale"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiToolStaleKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Stale" => Ok(Self::Stale),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiToolStaleKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiToolStaleKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiToolVariableMissingCredentialRefusal`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiToolVariableMissingCredentialRefusal {
+        pub kind: TenantApiToolVariableMissingCredentialRefusalKind,
+        #[serde(rename = "toolName")]
+        pub tool_name: ToolName,
+        #[serde(rename = "variableName")]
+        pub variable_name: SecretName,
+    }
+    ///`TenantApiToolVariableMissingCredentialRefusalKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiToolVariableMissingCredentialRefusalKind {
+        ToolVariableMissing,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiToolVariableMissingCredentialRefusalKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::ToolVariableMissing => f.write_str("ToolVariableMissing"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiToolVariableMissingCredentialRefusalKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "ToolVariableMissing" => Ok(Self::ToolVariableMissing),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiToolVariableMissingCredentialRefusalKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiToolVariableMissingCredentialRefusalKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiToolVersionCreatedOk`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiToolVersionCreatedOk {
+        pub digest: Sha256Digest,
+        pub kind: TenantApiToolVersionCreatedOkKind,
+        #[serde(rename = "sizeBytes")]
+        pub size_bytes: ToolVersionSize,
+        pub state: TenantApiToolVersionCreatedOkState,
+        #[serde(rename = "toolVersion")]
+        pub tool_version: ToolVersionNumber,
+        #[serde(rename = "uploadExpiresAt")]
+        pub upload_expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+    }
+    ///`TenantApiToolVersionCreatedOkKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiToolVersionCreatedOkKind {
+        Created,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiToolVersionCreatedOkKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Created => f.write_str("Created"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiToolVersionCreatedOkKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Created" => Ok(Self::Created),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiToolVersionCreatedOkKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiToolVersionCreatedOkKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiToolVersionCreatedOkState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiToolVersionCreatedOkState {
+        Pending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiToolVersionCreatedOkState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Pending => f.write_str("Pending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiToolVersionCreatedOkState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Pending" => Ok(Self::Pending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiToolVersionCreatedOkState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiToolVersionCreatedOkState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiToolVersionLandedReady`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiToolVersionLandedReady {
+        pub digest: Sha256Digest,
+        pub kind: TenantApiToolVersionLandedReadyKind,
+        #[serde(rename = "sizeBytes")]
+        pub size_bytes: ToolVersionSize,
+        pub state: TenantApiToolVersionLandedReadyState,
+        #[serde(rename = "toolVersion")]
+        pub tool_version: ToolVersionNumber,
+    }
+    ///`TenantApiToolVersionLandedReadyKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiToolVersionLandedReadyKind {
+        Landed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiToolVersionLandedReadyKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Landed => f.write_str("Landed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiToolVersionLandedReadyKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Landed" => Ok(Self::Landed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiToolVersionLandedReadyKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiToolVersionLandedReadyKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiToolVersionLandedReadyState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiToolVersionLandedReadyState {
+        Ready,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiToolVersionLandedReadyState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Ready => f.write_str("Ready"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiToolVersionLandedReadyState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Ready" => Ok(Self::Ready),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiToolVersionLandedReadyState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiToolVersionLandedReadyState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiToolVersionLandedRefused`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiToolVersionLandedRefused {
+        pub detail: Detail,
+        pub kind: TenantApiToolVersionLandedRefusedKind,
+        pub state: TenantApiToolVersionLandedRefusedState,
+        #[serde(rename = "toolVersion")]
+        pub tool_version: ToolVersionNumber,
+    }
+    ///`TenantApiToolVersionLandedRefusedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiToolVersionLandedRefusedKind {
+        Landed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiToolVersionLandedRefusedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Landed => f.write_str("Landed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiToolVersionLandedRefusedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Landed" => Ok(Self::Landed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiToolVersionLandedRefusedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiToolVersionLandedRefusedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiToolVersionLandedRefusedState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiToolVersionLandedRefusedState {
+        Refused,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiToolVersionLandedRefusedState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Refused => f.write_str("Refused"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiToolVersionLandedRefusedState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Refused" => Ok(Self::Refused),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiToolVersionLandedRefusedState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiToolVersionLandedRefusedState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiToolVersionNotFound`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiToolVersionNotFound {
+        pub kind: TenantApiToolVersionNotFoundKind,
+    }
+    ///`TenantApiToolVersionNotFoundKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiToolVersionNotFoundKind {
+        VersionNotFound,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiToolVersionNotFoundKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::VersionNotFound => f.write_str("VersionNotFound"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiToolVersionNotFoundKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "VersionNotFound" => Ok(Self::VersionNotFound),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiToolVersionNotFoundKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiToolVersionNotFoundKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///A duplicate or late event matched no Pending row. Nothing was written.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiToolVersionNotPending {
+        pub kind: TenantApiToolVersionNotPendingKind,
+    }
+    ///`TenantApiToolVersionNotPendingKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiToolVersionNotPendingKind {
+        NotPending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiToolVersionNotPendingKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NotPending => f.write_str("NotPending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiToolVersionNotPendingKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NotPending" => Ok(Self::NotPending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiToolVersionNotPendingKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiToolVersionNotPendingKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiToolVersionNotReady`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiToolVersionNotReady {
+        pub kind: TenantApiToolVersionNotReadyKind,
+    }
+    ///`TenantApiToolVersionNotReadyKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiToolVersionNotReadyKind {
+        VersionNotReady,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiToolVersionNotReadyKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::VersionNotReady => f.write_str("VersionNotReady"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiToolVersionNotReadyKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "VersionNotReady" => Ok(Self::VersionNotReady),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiToolVersionNotReadyKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiToolVersionNotReadyKind {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -44346,7 +47532,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///The start or send was refused and TriggerStartRefused appended with the refusal. The trigger stays, and so does its route.
+    ///The start or send was refused and TriggerStartRefused appended with the refusal. Secret set overlap and union limit refusals carry Conflict and the refusal detail. The trigger stays, and so does its route.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiTriggerStartRefusedOk {
         pub kind: TenantApiTriggerStartRefusedOkKind,
@@ -44611,6 +47797,7 @@ pub mod types {
         UnsupportedCredentialRefusal(TenantApiUnsupportedCredentialRefusal),
         ModelUnsupportedCredentialRefusal(TenantApiModelUnsupportedCredentialRefusal),
         ExpiredCredentialRefusal(TenantApiExpiredCredentialRefusal),
+        ToolVariableMissingCredentialRefusal(TenantApiToolVariableMissingCredentialRefusal),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiNoCredentialRefusal> for TenantApiTurnCredentialRefusedRefusal {
@@ -44636,6 +47823,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiExpiredCredentialRefusal> for TenantApiTurnCredentialRefusedRefusal {
         fn from(value: TenantApiExpiredCredentialRefusal) -> Self {
             Self::ExpiredCredentialRefusal(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiToolVariableMissingCredentialRefusal> for TenantApiTurnCredentialRefusedRefusal {
+        fn from(value: TenantApiToolVariableMissingCredentialRefusal) -> Self {
+            Self::ToolVariableMissingCredentialRefusal(value)
         }
     }
     ///`TenantApiTurnDeadline`
@@ -45189,6 +48381,7 @@ pub mod types {
         NoMemory(TenantApiUnplaceableNoMemory),
         NoDisk(TenantApiUnplaceableNoDisk),
         NoConnectors(TenantApiUnplaceableNoConnectors),
+        NoTools(TenantApiUnplaceableNoTools),
         UnderPressure(TenantApiUnplaceableUnderPressure),
         Unrecognised(::serde_json::Value),
     }
@@ -45230,6 +48423,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiUnplaceableNoConnectors> for TenantApiUnplaceable {
         fn from(value: TenantApiUnplaceableNoConnectors) -> Self {
             Self::NoConnectors(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiUnplaceableNoTools> for TenantApiUnplaceable {
+        fn from(value: TenantApiUnplaceableNoTools) -> Self {
+            Self::NoTools(value)
         }
     }
     impl ::std::convert::From<TenantApiUnplaceableUnderPressure> for TenantApiUnplaceable {
@@ -45723,6 +48921,86 @@ pub mod types {
             value.parse()
         }
     }
+    ///`TenantApiUnplaceableNoTools`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiUnplaceableNoTools {
+        pub host: TenantApiHostRecord,
+        pub kind: TenantApiUnplaceableNoToolsKind,
+        pub reason: TenantApiUnplaceableNoToolsReason,
+        pub usage: ReportedHostUsage,
+    }
+    ///`TenantApiUnplaceableNoToolsKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiUnplaceableNoToolsKind {
+        Unplaceable,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiUnplaceableNoToolsKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Unplaceable => f.write_str("Unplaceable"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiUnplaceableNoToolsKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Unplaceable" => Ok(Self::Unplaceable),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiUnplaceableNoToolsKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiUnplaceableNoToolsKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiUnplaceableNoToolsReason`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiUnplaceableNoToolsReason {
+        NoTools,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiUnplaceableNoToolsReason {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NoTools => f.write_str("NoTools"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiUnplaceableNoToolsReason {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NoTools" => Ok(Self::NoTools),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiUnplaceableNoToolsReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiUnplaceableNoToolsReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///The host reports itself rate limited, so it takes no new work until it reports Healthy again.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiUnplaceableNotHealthy {
@@ -45881,9 +49159,10 @@ pub mod types {
             value.parse()
         }
     }
-    ///The host is under pressure, as HostDiskFree defines it. The start and send refusals answer
-    ///PoolExhausted, and a send to a session whose box is warm on the host is refused before its turn
-    ///exists. Pressure never fails a held turn, and running turns continue.
+    ///The host is under pressure, as HostDiskFree defines it. A send refusal answers PoolExhausted, and
+    ///a send to a session whose box is warm on the host is refused before its turn exists. A start that
+    ///some host can take once the pressure ends stays Queued. Pressure never fails a held turn, and
+    ///running turns continue.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiUnplaceableUnderPressure {
         pub host: TenantApiHostRecord,
@@ -46011,10 +49290,12 @@ pub mod types {
     ///`TenantApiUpdatePersonaInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiUpdatePersonaInput {
+        pub caller: RequestCaller,
         pub now: i64,
         pub persona: TenantApiPersonaChange,
         #[serde(rename = "personaId")]
         pub persona_id: EntityId,
+        pub role: PrincipalRole,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
@@ -46074,6 +49355,8 @@ pub mod types {
     pub enum TenantApiUpdatePersonaResultWritten {
         PersonaUpdated(TenantApiPersonaUpdated),
         WriteConflict(TenantApiWriteConflict),
+        PersonaWriteRefused(TenantApiPersonaWriteRefused),
+        PersonaToolsOwnerRequired(TenantApiPersonaToolsOwnerRequired),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiPersonaUpdated> for TenantApiUpdatePersonaResultWritten {
@@ -46084,6 +49367,16 @@ pub mod types {
     impl ::std::convert::From<TenantApiWriteConflict> for TenantApiUpdatePersonaResultWritten {
         fn from(value: TenantApiWriteConflict) -> Self {
             Self::WriteConflict(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPersonaWriteRefused> for TenantApiUpdatePersonaResultWritten {
+        fn from(value: TenantApiPersonaWriteRefused) -> Self {
+            Self::PersonaWriteRefused(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPersonaToolsOwnerRequired> for TenantApiUpdatePersonaResultWritten {
+        fn from(value: TenantApiPersonaToolsOwnerRequired) -> Self {
+            Self::PersonaToolsOwnerRequired(value)
         }
     }
     ///`TenantApiUpdatePersonaWrite`
@@ -46481,7 +49774,7 @@ pub mod types {
     ///A tenant's whole configuration, kept in one JSON file under version control. `tumpel config
     ///plan` and `apply` make the tenant match it: a persona, secret set or pin the file leaves out is
     ///deleted, and an enrolled host the file leaves out loses its labels. Personas and secret sets are
-    ///matched by name, pins by harness and hosts by hostId; a persona names its secret set by name.
+    ///matched by name, pins by harness and hosts by hostId; a persona names its secret sets by name.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantConfig {
         #[serde(rename = "harnessPins")]
@@ -47098,6 +50391,740 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TokenKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`Tool`
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum Tool {
+        NoActiveVersion(ToolNoActiveVersion),
+        ActiveVersion(ToolActiveVersion),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<ToolNoActiveVersion> for Tool {
+        fn from(value: ToolNoActiveVersion) -> Self {
+            Self::NoActiveVersion(value)
+        }
+    }
+    impl ::std::convert::From<ToolActiveVersion> for Tool {
+        fn from(value: ToolActiveVersion) -> Self {
+            Self::ActiveVersion(value)
+        }
+    }
+    ///`ToolActiveVersion`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ToolActiveVersion {
+        pub kind: ToolActiveVersionKind,
+        pub labels: ::std::vec::Vec<HostLabel>,
+        pub name: ToolName,
+        pub summary: ToolSummary,
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "toolId")]
+        pub tool_id: EntityId,
+        #[serde(rename = "toolVersion")]
+        pub tool_version: ToolVersionNumber,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+        ///Names the variables the tool requires. The tool inherits the harness environment.
+        #[serde(rename = "variableNames")]
+        pub variable_names: ::std::vec::Vec<SecretName>,
+    }
+    ///`ToolActiveVersionKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ToolActiveVersionKind {
+        ActiveVersion,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ToolActiveVersionKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::ActiveVersion => f.write_str("ActiveVersion"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ToolActiveVersionKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "ActiveVersion" => Ok(Self::ActiveVersion),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ToolActiveVersionKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ToolActiveVersionKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`ToolCreate`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ToolCreate {
+        pub digest: Sha256Digest,
+        pub labels: ::std::vec::Vec<HostLabel>,
+        pub name: ToolName,
+        #[serde(rename = "sizeBytes")]
+        pub size_bytes: ToolVersionSize,
+        pub summary: ToolSummary,
+        pub tags: ::std::vec::Vec<SessionTag>,
+        ///Names the variables the tool requires. The tool inherits the harness environment.
+        #[serde(rename = "variableNames")]
+        pub variable_names: ::std::vec::Vec<SecretName>,
+    }
+    ///`ToolFields`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ToolFields {
+        pub labels: ::std::vec::Vec<HostLabel>,
+        pub name: ToolName,
+        pub summary: ToolSummary,
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "toolId")]
+        pub tool_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+        ///Names the variables the tool requires. The tool inherits the harness environment.
+        #[serde(rename = "variableNames")]
+        pub variable_names: ::std::vec::Vec<SecretName>,
+    }
+    ///The tenant's tool, version, zip and persona limits.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct ToolLimit(i64);
+    impl ::std::ops::Deref for ToolLimit {
+        type Target = i64;
+        fn deref(&self) -> &i64 {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<ToolLimit> for i64 {
+        fn from(value: ToolLimit) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::TryFrom<i64> for ToolLimit {
+        type Error = self::error::ConversionError;
+        fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if ![262144_i64, 4_i64, 8388608_i64, 1000_i64, 100_i64, 100_i64].contains(&value) {
+                Err("invalid value".into())
+            } else {
+                Ok(Self(value))
+            }
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for ToolLimit {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            Self::try_from(<i64>::deserialize(deserializer)?)
+                .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///The tenant's tools, up to ToolLimit.ToolsPerTenant.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct ToolList(pub ::std::vec::Vec<Tool>);
+    impl ::std::ops::Deref for ToolList {
+        type Target = ::std::vec::Vec<Tool>;
+        fn deref(&self) -> &::std::vec::Vec<Tool> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<ToolList> for ::std::vec::Vec<Tool> {
+        fn from(value: ToolList) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::vec::Vec<Tool>> for ToolList {
+        fn from(value: ::std::vec::Vec<Tool>) -> Self {
+            Self(value)
+        }
+    }
+    ///A tool's name, unique in the tenant.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct ToolName(::std::string::String);
+    impl ToolName {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for ToolName {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for ToolName {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for ToolName {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for ToolName {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<ToolName> for ::std::string::String {
+        fn from(value: ToolName) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for ToolName {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 32usize {
+                return Err("ToolName: longer than 32 characters".into());
+            }
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
+                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[a-z0-9]+(-[a-z0-9]+)*$").unwrap());
+            if PATTERN.find(value).is_none() {
+                return Err("ToolName: doesn't match pattern \"^[a-z0-9]+(-[a-z0-9]+)*$\"".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ToolName {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ToolName {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for ToolName {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`ToolNoActiveVersion`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ToolNoActiveVersion {
+        pub kind: ToolNoActiveVersionKind,
+        pub labels: ::std::vec::Vec<HostLabel>,
+        pub name: ToolName,
+        pub summary: ToolSummary,
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "toolId")]
+        pub tool_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+        ///Names the variables the tool requires. The tool inherits the harness environment.
+        #[serde(rename = "variableNames")]
+        pub variable_names: ::std::vec::Vec<SecretName>,
+    }
+    ///`ToolNoActiveVersionKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ToolNoActiveVersionKind {
+        NoActiveVersion,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ToolNoActiveVersionKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NoActiveVersion => f.write_str("NoActiveVersion"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ToolNoActiveVersionKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NoActiveVersion" => Ok(Self::NoActiveVersion),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ToolNoActiveVersionKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ToolNoActiveVersionKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The template for adding optional properties.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct ToolPatch {
+        #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub labels: ::std::vec::Vec<HostLabel>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub summary: ::std::option::Option<ToolSummary>,
+        #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "toolVersion", skip_serializing_if = "::std::option::Option::is_none")]
+        pub tool_version: ::std::option::Option<ToolVersionNumber>,
+        ///Names the variables the tool requires. The tool inherits the harness environment.
+        #[serde(rename = "variableNames", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub variable_names: ::std::vec::Vec<SecretName>,
+    }
+    ///`ToolSummary`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct ToolSummary(::std::string::String);
+    impl ToolSummary {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for ToolSummary {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for ToolSummary {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for ToolSummary {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for ToolSummary {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<ToolSummary> for ::std::string::String {
+        fn from(value: ToolSummary) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for ToolSummary {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 200usize {
+                return Err("ToolSummary: longer than 200 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ToolSummary {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ToolSummary {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for ToolSummary {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`ToolVersion`
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum ToolVersion {
+        Pending(ToolVersionPending),
+        Ready(ToolVersionReady),
+        Refused(ToolVersionRefused),
+        Expired(ToolVersionExpired),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<ToolVersionPending> for ToolVersion {
+        fn from(value: ToolVersionPending) -> Self {
+            Self::Pending(value)
+        }
+    }
+    impl ::std::convert::From<ToolVersionReady> for ToolVersion {
+        fn from(value: ToolVersionReady) -> Self {
+            Self::Ready(value)
+        }
+    }
+    impl ::std::convert::From<ToolVersionRefused> for ToolVersion {
+        fn from(value: ToolVersionRefused) -> Self {
+            Self::Refused(value)
+        }
+    }
+    impl ::std::convert::From<ToolVersionExpired> for ToolVersion {
+        fn from(value: ToolVersionExpired) -> Self {
+            Self::Expired(value)
+        }
+    }
+    ///The template for picking properties.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ToolVersionCreate {
+        pub digest: Sha256Digest,
+        #[serde(rename = "sizeBytes")]
+        pub size_bytes: ToolVersionSize,
+    }
+    ///A pending version whose upload deadline has passed.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ToolVersionExpired {
+        pub kind: ToolVersionExpiredKind,
+        #[serde(rename = "toolVersion")]
+        pub tool_version: ToolVersionNumber,
+    }
+    ///`ToolVersionExpiredKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ToolVersionExpiredKind {
+        Expired,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ToolVersionExpiredKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Expired => f.write_str("Expired"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ToolVersionExpiredKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Expired" => Ok(Self::Expired),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ToolVersionExpiredKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ToolVersionExpiredKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///A tool's versions, up to ToolLimit.VersionsPerTool.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct ToolVersionList(pub ::std::vec::Vec<ToolVersion>);
+    impl ::std::ops::Deref for ToolVersionList {
+        type Target = ::std::vec::Vec<ToolVersion>;
+        fn deref(&self) -> &::std::vec::Vec<ToolVersion> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<ToolVersionList> for ::std::vec::Vec<ToolVersion> {
+        fn from(value: ToolVersionList) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::vec::Vec<ToolVersion>> for ToolVersionList {
+        fn from(value: ::std::vec::Vec<ToolVersion>) -> Self {
+            Self(value)
+        }
+    }
+    ///`ToolVersionNumber`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct ToolVersionNumber(pub ::std::num::NonZeroU32);
+    impl ::std::ops::Deref for ToolVersionNumber {
+        type Target = ::std::num::NonZeroU32;
+        fn deref(&self) -> &::std::num::NonZeroU32 {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<ToolVersionNumber> for ::std::num::NonZeroU32 {
+        fn from(value: ToolVersionNumber) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::num::NonZeroU32> for ToolVersionNumber {
+        fn from(value: ::std::num::NonZeroU32) -> Self {
+            Self(value)
+        }
+    }
+    impl ::std::fmt::Display for ToolVersionNumber {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            self.0.fmt(f)
+        }
+    }
+    impl ::std::str::FromStr for ToolVersionNumber {
+        type Err = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
+        fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+            Ok(Self(value.parse()?))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ToolVersionNumber {
+        type Error = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
+        fn try_from(value: &str) -> ::std::result::Result<Self, Self::Error> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<String> for ToolVersionNumber {
+        type Error = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
+        fn try_from(value: String) -> ::std::result::Result<Self, Self::Error> {
+            value.parse()
+        }
+    }
+    ///`ToolVersionPending`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ToolVersionPending {
+        pub kind: ToolVersionPendingKind,
+        #[serde(rename = "toolVersion")]
+        pub tool_version: ToolVersionNumber,
+        #[serde(rename = "uploadExpiresAt")]
+        pub upload_expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+    }
+    ///`ToolVersionPendingKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ToolVersionPendingKind {
+        Pending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ToolVersionPendingKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Pending => f.write_str("Pending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ToolVersionPendingKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Pending" => Ok(Self::Pending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ToolVersionPendingKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ToolVersionPendingKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`ToolVersionReady`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ToolVersionReady {
+        pub digest: Sha256Digest,
+        #[serde(rename = "downloadExpiresAt")]
+        pub download_expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        #[serde(rename = "downloadUrl")]
+        pub download_url: HttpUrl,
+        pub kind: ToolVersionReadyKind,
+        #[serde(rename = "sizeBytes")]
+        pub size_bytes: ToolVersionSize,
+        #[serde(rename = "toolVersion")]
+        pub tool_version: ToolVersionNumber,
+    }
+    ///`ToolVersionReadyKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ToolVersionReadyKind {
+        Ready,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ToolVersionReadyKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Ready => f.write_str("Ready"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ToolVersionReadyKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Ready" => Ok(Self::Ready),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ToolVersionReadyKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ToolVersionReadyKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`ToolVersionRefused`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ToolVersionRefused {
+        ///The zip rule the version broke.
+        pub detail: Detail,
+        pub kind: ToolVersionRefusedKind,
+        #[serde(rename = "toolVersion")]
+        pub tool_version: ToolVersionNumber,
+    }
+    ///`ToolVersionRefusedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ToolVersionRefusedKind {
+        Refused,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ToolVersionRefusedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Refused => f.write_str("Refused"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ToolVersionRefusedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Refused" => Ok(Self::Refused),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ToolVersionRefusedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ToolVersionRefusedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The zip size in bytes, at most ToolLimit.VersionBytes.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct ToolVersionSize(pub ::std::num::NonZeroU64);
+    impl ::std::ops::Deref for ToolVersionSize {
+        type Target = ::std::num::NonZeroU64;
+        fn deref(&self) -> &::std::num::NonZeroU64 {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<ToolVersionSize> for ::std::num::NonZeroU64 {
+        fn from(value: ToolVersionSize) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::num::NonZeroU64> for ToolVersionSize {
+        fn from(value: ::std::num::NonZeroU64) -> Self {
+            Self(value)
+        }
+    }
+    impl ::std::fmt::Display for ToolVersionSize {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            self.0.fmt(f)
+        }
+    }
+    impl ::std::str::FromStr for ToolVersionSize {
+        type Err = <::std::num::NonZeroU64 as ::std::str::FromStr>::Err;
+        fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+            Ok(Self(value.parse()?))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ToolVersionSize {
+        type Error = <::std::num::NonZeroU64 as ::std::str::FromStr>::Err;
+        fn try_from(value: &str) -> ::std::result::Result<Self, Self::Error> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<String> for ToolVersionSize {
+        type Error = <::std::num::NonZeroU64 as ::std::str::FromStr>::Err;
+        fn try_from(value: String) -> ::std::result::Result<Self, Self::Error> {
+            value.parse()
+        }
+    }
+    ///The pending version and its presigned PUT, valid for 900 seconds. Send the declared content-length and the base64 SHA-256 digest as x-amz-checksum-sha256.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ToolVersionUpload {
+        pub kind: ToolVersionUploadKind,
+        #[serde(rename = "toolId")]
+        pub tool_id: EntityId,
+        #[serde(rename = "toolVersion")]
+        pub tool_version: ToolVersionNumber,
+        #[serde(rename = "uploadExpiresAt")]
+        pub upload_expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        #[serde(rename = "uploadUrl")]
+        pub upload_url: HttpUrl,
+    }
+    ///`ToolVersionUploadKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ToolVersionUploadKind {
+        Pending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ToolVersionUploadKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Pending => f.write_str("Pending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ToolVersionUploadKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Pending" => Ok(Self::Pending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ToolVersionUploadKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ToolVersionUploadKind {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -48057,6 +52084,9 @@ pub mod types {
         #[serde(rename = "failedAt")]
         pub failed_at: ::chrono::DateTime<::chrono::FixedOffset>,
         pub reason: TurnFailureReason,
+        ///When Tumpel sends the turn again. Absent when no resend is pending.
+        #[serde(rename = "resendAt", skip_serializing_if = "::std::option::Option::is_none")]
+        pub resend_at: ::std::option::Option<::chrono::DateTime<::chrono::FixedOffset>>,
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
         #[serde(rename = "tenantId")]
@@ -48086,8 +52116,11 @@ pub mod types {
         TurnTimedOut,
         TranscriptGap,
         PersonaFileUnreadable,
+        ToolsUnsupported,
+        GuestFrameTooLarge,
         RepositoryCloneFailed,
         HarnessReportedError,
+        PlanLimitReached,
         CreditExhausted,
         RepositoryTokenRefused,
         ImageNotReleased,
@@ -48126,8 +52159,11 @@ pub mod types {
                 Self::TurnTimedOut => f.write_str("TurnTimedOut"),
                 Self::TranscriptGap => f.write_str("TranscriptGap"),
                 Self::PersonaFileUnreadable => f.write_str("PersonaFileUnreadable"),
+                Self::ToolsUnsupported => f.write_str("ToolsUnsupported"),
+                Self::GuestFrameTooLarge => f.write_str("GuestFrameTooLarge"),
                 Self::RepositoryCloneFailed => f.write_str("RepositoryCloneFailed"),
                 Self::HarnessReportedError => f.write_str("HarnessReportedError"),
+                Self::PlanLimitReached => f.write_str("PlanLimitReached"),
                 Self::CreditExhausted => f.write_str("CreditExhausted"),
                 Self::RepositoryTokenRefused => f.write_str("RepositoryTokenRefused"),
                 Self::ImageNotReleased => f.write_str("ImageNotReleased"),
@@ -48168,8 +52204,11 @@ pub mod types {
                 "TurnTimedOut" => Ok(Self::TurnTimedOut),
                 "TranscriptGap" => Ok(Self::TranscriptGap),
                 "PersonaFileUnreadable" => Ok(Self::PersonaFileUnreadable),
+                "ToolsUnsupported" => Ok(Self::ToolsUnsupported),
+                "GuestFrameTooLarge" => Ok(Self::GuestFrameTooLarge),
                 "RepositoryCloneFailed" => Ok(Self::RepositoryCloneFailed),
                 "HarnessReportedError" => Ok(Self::HarnessReportedError),
+                "PlanLimitReached" => Ok(Self::PlanLimitReached),
                 "CreditExhausted" => Ok(Self::CreditExhausted),
                 "RepositoryTokenRefused" => Ok(Self::RepositoryTokenRefused),
                 "ImageNotReleased" => Ok(Self::ImageNotReleased),
@@ -48811,6 +52850,337 @@ pub mod types {
             value.parse()
         }
     }
+    ///The Python package the harness ships as, installed with uv tool install from a pinned wheel per
+    ///architecture under a uv-managed Python; the build refuses a wheel whose sha256 differs and any
+    ///dependency that has no wheel for that Python.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct UvToolInstallRecipe {
+        pub kind: UvToolInstallRecipeKind,
+        pub package: UvToolInstallRecipePackage,
+        #[serde(rename = "packageVersion")]
+        pub package_version: UvToolInstallRecipePackageVersion,
+        pub python: UvToolInstallRecipePython,
+        pub wheels: ::std::vec::Vec<UvToolWheel>,
+    }
+    ///`UvToolInstallRecipeKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum UvToolInstallRecipeKind {
+        UvTool,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for UvToolInstallRecipeKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::UvTool => f.write_str("UvTool"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for UvToolInstallRecipeKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "UvTool" => Ok(Self::UvTool),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for UvToolInstallRecipeKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for UvToolInstallRecipeKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`UvToolInstallRecipePackage`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct UvToolInstallRecipePackage(::std::string::String);
+    impl UvToolInstallRecipePackage {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for UvToolInstallRecipePackage {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for UvToolInstallRecipePackage {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for UvToolInstallRecipePackage {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for UvToolInstallRecipePackage {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<UvToolInstallRecipePackage> for ::std::string::String {
+        fn from(value: UvToolInstallRecipePackage) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for UvToolInstallRecipePackage {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 256usize {
+                return Err("UvToolInstallRecipePackage: longer than 256 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("UvToolInstallRecipePackage: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for UvToolInstallRecipePackage {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for UvToolInstallRecipePackage {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for UvToolInstallRecipePackage {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`UvToolInstallRecipePackageVersion`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct UvToolInstallRecipePackageVersion(::std::string::String);
+    impl UvToolInstallRecipePackageVersion {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for UvToolInstallRecipePackageVersion {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for UvToolInstallRecipePackageVersion {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for UvToolInstallRecipePackageVersion {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for UvToolInstallRecipePackageVersion {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<UvToolInstallRecipePackageVersion> for ::std::string::String {
+        fn from(value: UvToolInstallRecipePackageVersion) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for UvToolInstallRecipePackageVersion {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 256usize {
+                return Err("UvToolInstallRecipePackageVersion: longer than 256 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("UvToolInstallRecipePackageVersion: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for UvToolInstallRecipePackageVersion {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for UvToolInstallRecipePackageVersion {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for UvToolInstallRecipePackageVersion {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///The Python version uv installs the package under, such as 3.14.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct UvToolInstallRecipePython(::std::string::String);
+    impl UvToolInstallRecipePython {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for UvToolInstallRecipePython {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for UvToolInstallRecipePython {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for UvToolInstallRecipePython {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for UvToolInstallRecipePython {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<UvToolInstallRecipePython> for ::std::string::String {
+        fn from(value: UvToolInstallRecipePython) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for UvToolInstallRecipePython {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 256usize {
+                return Err("UvToolInstallRecipePython: longer than 256 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("UvToolInstallRecipePython: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for UvToolInstallRecipePython {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for UvToolInstallRecipePython {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for UvToolInstallRecipePython {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///The wheel of a uv tool harness version for one architecture.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct UvToolWheel {
+        pub architecture: HostArchitecture,
+        pub sha256: Sha256Digest,
+        pub url: UvToolWheelUrl,
+    }
+    ///`UvToolWheelUrl`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct UvToolWheelUrl(::std::string::String);
+    impl UvToolWheelUrl {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for UvToolWheelUrl {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for UvToolWheelUrl {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for UvToolWheelUrl {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for UvToolWheelUrl {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<UvToolWheelUrl> for ::std::string::String {
+        fn from(value: UvToolWheelUrl) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for UvToolWheelUrl {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 4096usize {
+                return Err("UvToolWheelUrl: longer than 4096 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("UvToolWheelUrl: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for UvToolWheelUrl {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for UvToolWheelUrl {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for UvToolWheelUrl {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
     ///`WebhookDelivering`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct WebhookDelivering {
@@ -49173,9 +53543,10 @@ pub mod types {
         pub principal: Principal,
         pub tenant: Tenant,
     }
-    ///The tenant and principal the caller acts as, and the origin of the API that answered, which every path of the API is relative to.
+    ///The tenant and principal the caller acts as, whether the caller is a person or a turn, and the origin of the API that answered.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct WhoamiWithEndpoint {
+        pub caller: RequestCaller,
         pub endpoint: HttpUrl,
         pub principal: Principal,
         pub tenant: Tenant,
@@ -49902,6 +54273,37 @@ pub mod types {
                 Some("Zip") => Self::ZipInstallRecipe(
                     ::serde_json::from_value::<ZipInstallRecipe>(value.clone()).map_err(::serde::de::Error::custom)?,
                 ),
+                Some("UvTool") => Self::UvToolInstallRecipe(
+                    ::serde_json::from_value::<UvToolInstallRecipe>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for MistralSignInStatus {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("state").and_then(::serde_json::Value::as_str) {
+                Some("AwaitingSignIn") => Self::Awaiting(
+                    ::serde_json::from_value::<MistralSignInAwaiting>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Exchanging") => Self::Exchanging(
+                    ::serde_json::from_value::<MistralSignInExchanging>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Completed") => Self::Completed(
+                    ::serde_json::from_value::<MistralSignInCompleted>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Failed") => Self::Failed(
+                    ::serde_json::from_value::<MistralSignInFailed>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 _ => Self::Unrecognised(value),
             })
         }
@@ -50177,6 +54579,9 @@ pub mod types {
         {
             let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
             Ok(match value.get("state").and_then(::serde_json::Value::as_str) {
+                Some("Queued") => Self::QueuedSession(
+                    ::serde_json::from_value::<QueuedSession>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
                 Some("Starting") => Self::StartingSession(
                     ::serde_json::from_value::<StartingSession>(value.clone()).map_err(::serde::de::Error::custom)?,
                 ),
@@ -50535,6 +54940,33 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiNeverPlaceableCause {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("reason").and_then(::serde_json::Value::as_str) {
+                Some("NoHost") => Self::NoHost(
+                    ::serde_json::from_value::<TenantApiNeverPlaceableNoHost>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotReleased") => Self::NotReleased(
+                    ::serde_json::from_value::<TenantApiNeverPlaceableNotReleased>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NoArchitecture") => Self::NoArchitecture(
+                    ::serde_json::from_value::<TenantApiNeverPlaceableNoArchitecture>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("OverBudget") => Self::OverBudget(
+                    ::serde_json::from_value::<TenantApiNeverPlaceableOverBudget>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for TenantApiRecordSendRefusalResult {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -50567,6 +54999,48 @@ pub mod types {
                 ),
                 Some("TagsOverLimit") => Self::SessionTagsOverLimit(
                     ::serde_json::from_value::<TenantApiSessionTagsOverLimit>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiStoredTool {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("NoActiveVersion") => Self::NoActiveVersion(
+                    ::serde_json::from_value::<TenantApiStoredToolNoActiveVersion>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ActiveVersion") => Self::ActiveVersion(
+                    ::serde_json::from_value::<TenantApiStoredToolActiveVersion>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiStoredToolVersion {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("state").and_then(::serde_json::Value::as_str) {
+                Some("Pending") => Self::Pending(
+                    ::serde_json::from_value::<TenantApiStoredToolVersionPending>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Ready") => Self::Ready(
+                    ::serde_json::from_value::<TenantApiStoredToolVersionReady>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Refused") => Self::Refused(
+                    ::serde_json::from_value::<TenantApiStoredToolVersionRefused>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -50633,6 +55107,34 @@ pub mod types {
                 ),
                 Some("deletePersona") => Self::DeletePersonaRequest(
                     ::serde_json::from_value::<TenantApiDeletePersonaRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("createTool") => Self::CreateToolRequest(
+                    ::serde_json::from_value::<TenantApiCreateToolRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("listTools") => Self::ListToolsRequest(
+                    ::serde_json::from_value::<TenantApiListToolsRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("getTool") => Self::GetToolRequest(
+                    ::serde_json::from_value::<TenantApiGetToolRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("patchTool") => Self::PatchToolRequest(
+                    ::serde_json::from_value::<TenantApiPatchToolRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("createToolVersion") => Self::CreateToolVersionRequest(
+                    ::serde_json::from_value::<TenantApiCreateToolVersionRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("listToolVersions") => Self::ListToolVersionsRequest(
+                    ::serde_json::from_value::<TenantApiListToolVersionsRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("landToolVersion") => Self::LandToolVersionRequest(
+                    ::serde_json::from_value::<TenantApiLandToolVersionRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 Some("open") => Self::OpenRequest(
@@ -50757,6 +55259,14 @@ pub mod types {
                 ),
                 Some("openRouterSecretSets") => Self::OpenRouterSecretSetsRequest(
                     ::serde_json::from_value::<TenantApiOpenRouterSecretSetsRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("startMistralSignIn") => Self::StartMistralSignInRequest(
+                    ::serde_json::from_value::<TenantApiStartMistralSignInRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("getMistralSignIn") => Self::GetMistralSignInRequest(
+                    ::serde_json::from_value::<TenantApiGetMistralSignInRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 Some("startClaudeSetup") => Self::StartClaudeSetupRequest(
@@ -51126,6 +55636,10 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiUnplaceableNoConnectors>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("NoTools") => Self::NoTools(
+                    ::serde_json::from_value::<TenantApiUnplaceableNoTools>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 Some("UnderPressure") => Self::UnderPressure(
                     ::serde_json::from_value::<TenantApiUnplaceableUnderPressure>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
@@ -51208,6 +55722,50 @@ pub mod types {
                 ),
                 Some("UsageLimitReached") => Self::UsageLimitReachedEvent(
                     ::serde_json::from_value::<UsageLimitReachedEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for Tool {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("NoActiveVersion") => Self::NoActiveVersion(
+                    ::serde_json::from_value::<ToolNoActiveVersion>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ActiveVersion") => Self::ActiveVersion(
+                    ::serde_json::from_value::<ToolActiveVersion>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for ToolVersion {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Pending") => Self::Pending(
+                    ::serde_json::from_value::<ToolVersionPending>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Ready") => Self::Ready(
+                    ::serde_json::from_value::<ToolVersionReady>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Refused") => Self::Refused(
+                    ::serde_json::from_value::<ToolVersionRefused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Expired") => Self::Expired(
+                    ::serde_json::from_value::<ToolVersionExpired>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -51600,6 +56158,7 @@ pub mod types {
         held_turn_ids,
         host_id,
         protocol_version,
+        received,
         resend_from,
         signature,
         supervisor_version,
@@ -51793,6 +56352,15 @@ pub mod types {
     );
     fields_contain_unrecognised!(ChannelSupervisorUpdateStepReleaseVersion, 0);
     unrecognised_union!(ChannelSupervisorUpdateStepType, [], [SupervisorUpdateStep]);
+    fields_contain_unrecognised!(
+        ChannelToolDownload,
+        digest,
+        download_expires_at,
+        download_url,
+        name,
+        size_bytes,
+        tool_version
+    );
     fields_contain_unrecognised!(ChannelTurnCancel, turn_id, type_);
     unrecognised_union!(ChannelTurnCancelType, [], [TurnCancel]);
     fields_contain_unrecognised!(ChannelTurnClaim, box_id, turn_id, type_);
@@ -51817,6 +56385,7 @@ pub mod types {
         detail,
         failed_at,
         reason,
+        resets_at,
         turn_id,
         type_
     );
@@ -51847,6 +56416,7 @@ pub mod types {
         repository,
         session_id,
         snapshots,
+        tools,
         turn_id,
         turn_seconds,
         type_
@@ -51972,8 +56542,10 @@ pub mod types {
     fields_contain_unrecognised!(ConfigFileDigest, digest, from, size_bytes);
     unrecognised_union!(ConfigFileWrite, [InlineConfigFile, StoredConfigFile], []);
     fields_contain_unrecognised!(ConfigHost, host_id, labels);
+    unrecognised_union!(ConfigPersona, [Name, Names], []);
+    fields_contain_unrecognised!(ConfigPersonaFile, from, path);
     fields_contain_unrecognised!(
-        ConfigPersona,
+        ConfigPersonaWithSecretSetName,
         box_disk_mib,
         box_memory_mib,
         box_retention,
@@ -51984,7 +56556,18 @@ pub mod types {
         secret_set_name,
         tumpel_mcp
     );
-    fields_contain_unrecognised!(ConfigPersonaFile, from, path);
+    fields_contain_unrecognised!(
+        ConfigPersonaWithSecretSetNames,
+        box_disk_mib,
+        box_memory_mib,
+        box_retention,
+        connector_names,
+        files,
+        harness,
+        name,
+        secret_set_names,
+        tumpel_mcp
+    );
     fields_contain_unrecognised!(ConfigPlan, changes);
     unrecognised_union!(ConfigResource, [], [Persona, SecretSet, HarnessPin, Host, Trigger]);
     unrecognised_union!(ConfigSecret, [SecretVariable, ApiKey, SubscriptionToken], []);
@@ -52396,7 +56979,8 @@ pub mod types {
             ShellLines,
             PromptOnStdin,
             CodexExecJson,
-            GeminiStreamJson
+            GeminiStreamJson,
+            VibeStreaming
         ]
     );
     fields_contain_unrecognised!(GuestHarnessWorkingDirectory, 0);
@@ -52450,6 +57034,8 @@ pub mod types {
     fields_contain_unrecognised!(GuestPersonaFileContent, 0);
     fields_contain_unrecognised!(GuestProtocol, 0);
     fields_contain_unrecognised!(GuestProtocolRange, guest_protocol_oldest, guest_protocol_version);
+    fields_contain_unrecognised!(GuestTool, content, digest, name);
+    fields_contain_unrecognised!(GuestToolContent, 0);
     fields_contain_unrecognised!(GuestTurnCancel, turn_id, type_);
     unrecognised_union!(GuestTurnCancelType, [], [TurnCancel]);
     fields_contain_unrecognised!(
@@ -52458,6 +57044,7 @@ pub mod types {
         detail,
         last_line_seq,
         metrics,
+        plan_limit_resets_at,
         reason,
         turn_id,
         type_,
@@ -52496,6 +57083,7 @@ pub mod types {
         prebuild_commit_sha,
         prompt,
         repository,
+        tools,
         turn_id,
         turn_seconds,
         type_
@@ -52611,7 +57199,7 @@ pub mod types {
     fields_contain_unrecognised!(HostProjection, negotiated_channel_protocol, usage);
     fields_contain_unrecognised!(HostProtocolNotReported, state);
     unrecognised_union!(HostProtocolNotReportedState, [], [NotReported]);
-    unrecognised_union!(HostReportedHealth, [], [Healthy, RateLimited]);
+    unrecognised_union!(HostReportedHealth, [], [Healthy, RateLimited, Deteriorated]);
     unrecognised_union!(HostState, [], [Enrolled, Online, Offline, Revoked]);
     fields_contain_unrecognised!(
         HostUsage,
@@ -52694,7 +57282,12 @@ pub mod types {
     fields_contain_unrecognised!(InstallArchiveUrl, 0);
     unrecognised_union!(
         InstallRecipe,
-        [NpmInstallRecipe, ArchiveInstallRecipe, ZipInstallRecipe],
+        [
+            NpmInstallRecipe,
+            ArchiveInstallRecipe,
+            ZipInstallRecipe,
+            UvToolInstallRecipe
+        ],
         []
     );
     fields_contain_unrecognised!(
@@ -52741,6 +57334,27 @@ pub mod types {
     fields_contain_unrecognised!(MetricTurnPage, cursor, finished, points);
     fields_contain_unrecognised!(MetricTurnPoint, at, dimensions, session_id, turn_id, value);
     fields_contain_unrecognised!(MintedEnrolmentToken, enrolment_token, install_command, token);
+    fields_contain_unrecognised!(
+        MistralSignIn,
+        created_at,
+        mistral_sign_in_id,
+        principal_id,
+        secret_set_id,
+        status,
+        tenant_id,
+        updated_at
+    );
+    fields_contain_unrecognised!(MistralSignInAwaiting, expires_at, sign_in_url, state);
+    unrecognised_union!(MistralSignInAwaitingState, [], [AwaitingSignIn]);
+    fields_contain_unrecognised!(MistralSignInCompleted, completed_at, state);
+    unrecognised_union!(MistralSignInCompletedState, [], [Completed]);
+    fields_contain_unrecognised!(MistralSignInExchanging, exchange_due_at, state);
+    unrecognised_union!(MistralSignInExchangingState, [], [Exchanging]);
+    fields_contain_unrecognised!(MistralSignInFailed, detail, failed_at, reason, state);
+    unrecognised_union!(MistralSignInFailedState, [], [Failed]);
+    unrecognised_union!(MistralSignInFailureReason, [], [Expired, Denied, KeyNotStored, Failed]);
+    fields_contain_unrecognised!(MistralSignInStart, secret_set_id);
+    unrecognised_union!(MistralSignInStatus, [Awaiting, Exchanging, Completed, Failed], []);
     fields_contain_unrecognised!(ModelName, 0);
     unrecognised_union!(ModelProvider, [], [Anthropic, OpenAi, Mistral, Google, OpenRouter]);
     unrecognised_union!(ModelSupport, [Listed, ProviderChecked], []);
@@ -52996,7 +57610,9 @@ pub mod types {
         name,
         persona_id,
         secret_set_id,
+        secret_set_ids,
         tenant_id,
+        tool_ids,
         tumpel_mcp,
         updated_at
     );
@@ -53010,6 +57626,8 @@ pub mod types {
         harness,
         name,
         secret_set_id,
+        secret_set_ids,
+        tool_ids,
         tumpel_mcp
     );
     unrecognised_union!(PersonaFile, [InlinePersonaFileRead, StoredPersonaFileRead], []);
@@ -53040,7 +57658,9 @@ pub mod types {
         name,
         persona_id,
         secret_set_id,
+        secret_set_ids,
         tenant_id,
+        tool_ids,
         tumpel_mcp,
         updated_at
     );
@@ -53053,8 +57673,11 @@ pub mod types {
         connector_ids,
         name,
         secret_set_id,
+        secret_set_ids,
+        tool_ids,
         tumpel_mcp
     );
+    fields_contain_unrecognised!(PersonaSecretLimit, 0);
     fields_contain_unrecognised!(
         PersonaUpdate,
         box_disk_mib,
@@ -53064,6 +57687,8 @@ pub mod types {
         files,
         name,
         secret_set_id,
+        secret_set_ids,
+        tool_ids,
         tumpel_mcp
     );
     fields_contain_unrecognised!(
@@ -53231,6 +57856,7 @@ pub mod types {
             HarnessNotInCatalog,
             NoCredential,
             CredentialExpired,
+            ToolVariableMissing,
             CredentialKindUnsupported,
             ModelUnsupported,
             TurnInFlight,
@@ -53285,7 +57911,9 @@ pub mod types {
             RateLimited,
             UsageLimitReached,
             TriggerLimitReached,
-            AboveFreeTier
+            ToolLimitReached,
+            AboveFreeTier,
+            MistralUnavailable
         ]
     );
     fields_contain_unrecognised!(Prompt, 0);
@@ -53318,7 +57946,44 @@ pub mod types {
     fields_contain_unrecognised!(PushSubscriptionKeysP256dh, 0);
     fields_contain_unrecognised!(PutPersonaFilePatch, file, kind);
     unrecognised_union!(PutPersonaFilePatchKind, [], [Put]);
-    unrecognised_union!(QuotaWindow, [], [FiveHour, SevenDay]);
+    fields_contain_unrecognised!(
+        QueuedSession,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(QueuedSessionState, [], [Queued]);
+    unrecognised_union!(
+        QuotaWindow,
+        [],
+        [
+            FiveHour,
+            SevenDay,
+            SevenDayOpus,
+            SevenDaySonnet,
+            SevenDayOverageIncluded,
+            Overage
+        ]
+    );
     fields_contain_unrecognised!(RawTranscriptPage, cursor, finished, form, lines, session_state);
     unrecognised_union!(RawTranscriptPageForm, [], [Raw]);
     fields_contain_unrecognised!(RecallWakeRefusal, code, detail);
@@ -53339,9 +58004,7 @@ pub mod types {
         architecture,
         image_digest,
         kernel_digest,
-        manifest_digest,
-        oci_digest,
-        rootfs_digest
+        manifest_digest
     );
     fields_contain_unrecognised!(ReleaseCli, architecture, cli_version, download_url, sha256, size_bytes);
     fields_contain_unrecognised!(ReleaseCliCliVersion, 0);
@@ -53511,6 +58174,7 @@ pub mod types {
     unrecognised_union!(
         Session,
         [
+            QueuedSession,
             StartingSession,
             IdleSession,
             RunningSession,
@@ -53526,12 +58190,10 @@ pub mod types {
     unrecognised_union!(SessionArchivedEventEvent, [], [SessionArchived]);
     fields_contain_unrecognised!(
         SessionBase,
-        box_id,
         box_retention,
         created_at,
         harness,
         harness_version,
-        host_id,
         last_turn,
         last_turn_at,
         last_turn_id,
@@ -53599,7 +58261,7 @@ pub mod types {
     unrecognised_union!(
         SessionState,
         [],
-        [Starting, Idle, Running, Stopping, Stopped, Archived, Failed, Unknown]
+        [Queued, Starting, Idle, Running, Stopping, Stopped, Archived, Failed, Unknown]
     );
     fields_contain_unrecognised!(SessionStoppedEvent, created_at, event, event_id, session_id, tenant_id);
     unrecognised_union!(SessionStoppedEventEvent, [], [SessionStopped]);
@@ -54151,7 +58813,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiApplyConfigResult, applied);
     unrecognised_union!(
         TenantApiApplyConfigResultApplied,
-        [Applied, Conflict, ResourceDeleted],
+        [Applied, Conflict, ResourceDeleted, PersonaRefused],
         []
     );
     fields_contain_unrecognised!(TenantApiArchiveSessionInput, now, session_id, tenant_id);
@@ -54262,6 +58924,10 @@ pub mod types {
     unrecognised_union!(TenantApiConfigAppliedKind, [], [Applied]);
     fields_contain_unrecognised!(TenantApiConfigConflict, constraint, kind);
     unrecognised_union!(TenantApiConfigConflictKind, [], [Conflict]);
+    fields_contain_unrecognised!(TenantApiConfigPersonaRefused, detail, kind, reason);
+    unrecognised_union!(TenantApiConfigPersonaRefusedKind, [], [PersonaRefused]);
+    fields_contain_unrecognised!(TenantApiConfigPersonaRefusedReason, subtype_0, subtype_1);
+    unrecognised_union!(TenantApiConfigPersonaRefusedReasonSubtype1, [], [SecretSetIdsRequired]);
     fields_contain_unrecognised!(TenantApiConfigResourceDeleted, kind, resource);
     unrecognised_union!(TenantApiConfigResourceDeletedKind, [], [Deleted]);
     unrecognised_union!(
@@ -54364,11 +59030,15 @@ pub mod types {
         [WrittenOk, NotFound, NameTaken, Changed],
         []
     );
-    fields_contain_unrecognised!(TenantApiCreatePersonaInput, now, persona, tenant_id);
+    fields_contain_unrecognised!(TenantApiCreatePersonaInput, caller, now, persona, tenant_id);
     fields_contain_unrecognised!(TenantApiCreatePersonaRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiCreatePersonaRequestOperation, [], [CreatePersona]);
     fields_contain_unrecognised!(TenantApiCreatePersonaResult, written);
-    unrecognised_union!(TenantApiCreatePersonaResultWritten, [PersonaWritten, WriteConflict], []);
+    unrecognised_union!(
+        TenantApiCreatePersonaResultWritten,
+        [PersonaWritten, WriteConflict, PersonaWriteRefused],
+        []
+    );
     fields_contain_unrecognised!(TenantApiCreatePersonaWrite, kind, persona);
     unrecognised_union!(TenantApiCreatePersonaWriteKind, [], [CreatePersona]);
     fields_contain_unrecognised!(
@@ -54390,7 +59060,14 @@ pub mod types {
         [CreatePushSubscription]
     );
     fields_contain_unrecognised!(TenantApiCreatePushSubscriptionResult, subscription);
-    fields_contain_unrecognised!(TenantApiCreateSecretSetInput, github_user, now, secret_set, tenant_id);
+    fields_contain_unrecognised!(
+        TenantApiCreateSecretSetInput,
+        caller,
+        github_user,
+        now,
+        secret_set,
+        tenant_id
+    );
     fields_contain_unrecognised!(TenantApiCreateSecretSetRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiCreateSecretSetRequestOperation, [], [CreateSecretSet]);
     fields_contain_unrecognised!(TenantApiCreateSecretSetResult, written);
@@ -54420,6 +59097,28 @@ pub mod types {
             SessionFailedState,
             SubscriptionPersonaLacksTumpelMcp
         ],
+        []
+    );
+    fields_contain_unrecognised!(TenantApiCreateToolInput, now, tenant_id, tool, upload_expires_at);
+    fields_contain_unrecognised!(TenantApiCreateToolRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiCreateToolRequestOperation, [], [CreateTool]);
+    fields_contain_unrecognised!(TenantApiCreateToolResult, created);
+    unrecognised_union!(TenantApiCreateToolResultCreated, [CreatedOk, NameTaken, OverLimit], []);
+    fields_contain_unrecognised!(
+        TenantApiCreateToolVersionInput,
+        digest,
+        now,
+        size_bytes,
+        tenant_id,
+        tool_id,
+        upload_expires_at
+    );
+    fields_contain_unrecognised!(TenantApiCreateToolVersionRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiCreateToolVersionRequestOperation, [], [CreateToolVersion]);
+    fields_contain_unrecognised!(TenantApiCreateToolVersionResult, created);
+    unrecognised_union!(
+        TenantApiCreateToolVersionResultCreated,
+        [VersionCreatedOk, NotFound, OverLimit],
         []
     );
     fields_contain_unrecognised!(TenantApiCreateTriggerInput, now, principal_id, tenant_id, trigger);
@@ -54580,6 +59279,21 @@ pub mod types {
     unrecognised_union!(TenantApiGetConnectorRequestOperation, [], [GetConnector]);
     fields_contain_unrecognised!(TenantApiGetConnectorResult, connector);
     fields_contain_unrecognised!(
+        TenantApiGetMistralSignInInput,
+        mistral_sign_in_id,
+        now,
+        principal_id,
+        tenant_id
+    );
+    fields_contain_unrecognised!(TenantApiGetMistralSignInRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiGetMistralSignInRequestOperation, [], [GetMistralSignIn]);
+    fields_contain_unrecognised!(TenantApiGetMistralSignInResult, read);
+    unrecognised_union!(
+        TenantApiGetMistralSignInResultRead,
+        [MistralSignInFound, AuthorizationNotFound],
+        []
+    );
+    fields_contain_unrecognised!(
         TenantApiGetOpenRouterAuthorizationInput,
         open_router_authorization_id,
         principal_id,
@@ -54631,6 +59345,10 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiGetSubscriptionRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiGetSubscriptionRequestOperation, [], [GetSubscription]);
     fields_contain_unrecognised!(TenantApiGetSubscriptionResult, subscription);
+    fields_contain_unrecognised!(TenantApiGetToolInput, tenant_id, tool_id);
+    fields_contain_unrecognised!(TenantApiGetToolRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiGetToolRequestOperation, [], [GetTool]);
+    fields_contain_unrecognised!(TenantApiGetToolResult, tool);
     fields_contain_unrecognised!(TenantApiGetTriggerInput, tenant_id, trigger_id);
     fields_contain_unrecognised!(TenantApiGetTriggerRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiGetTriggerRequestOperation, [], [GetTrigger]);
@@ -54683,7 +59401,7 @@ pub mod types {
     );
     fields_contain_unrecognised!(TenantApiHostHeartbeatRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiHostHeartbeatRequestOperation, [], [HostHeartbeat]);
-    fields_contain_unrecognised!(TenantApiHostHeartbeatResult, 0);
+    fields_contain_unrecognised!(TenantApiHostHeartbeatResult, wake_disk_available_mib);
     fields_contain_unrecognised!(
         TenantApiHostHelloInput,
         box_capacity,
@@ -54697,7 +59415,7 @@ pub mod types {
     );
     fields_contain_unrecognised!(TenantApiHostHelloRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiHostHelloRequestOperation, [], [HostHello]);
-    fields_contain_unrecognised!(TenantApiHostHelloResult, 0);
+    fields_contain_unrecognised!(TenantApiHostHelloResult, wake_disk_available_mib);
     fields_contain_unrecognised!(TenantApiHostMessageInput, host_id, message, tenant_id);
     unrecognised_union!(
         TenantApiHostMessageInputMessage,
@@ -54766,6 +59484,15 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiHostRecordSupervisorVersion, 0);
     fields_contain_unrecognised!(TenantApiImageAvailability, architectures, harness, harness_version);
     fields_contain_unrecognised!(TenantApiIssueOfSession, branch, html_url, issue_number, title);
+    fields_contain_unrecognised!(TenantApiLandToolVersionInput, digest, tenant_id, tool_id, tool_version);
+    fields_contain_unrecognised!(TenantApiLandToolVersionRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiLandToolVersionRequestOperation, [], [LandToolVersion]);
+    fields_contain_unrecognised!(TenantApiLandToolVersionResult, landed);
+    unrecognised_union!(
+        TenantApiLandToolVersionResultLanded,
+        [LandedReady, LandedRefused, NotPending],
+        []
+    );
     fields_contain_unrecognised!(TenantApiListClaudeSetupsInput, now, secret_set_id, tenant_id);
     fields_contain_unrecognised!(TenantApiListClaudeSetupsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListClaudeSetupsRequestOperation, [], [ListClaudeSetups]);
@@ -54862,6 +59589,19 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiListSubscriptionsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListSubscriptionsRequestOperation, [], [ListSubscriptions]);
     fields_contain_unrecognised!(TenantApiListSubscriptionsResult, subscriptions);
+    fields_contain_unrecognised!(TenantApiListToolVersionsInput, tenant_id, tool_id);
+    fields_contain_unrecognised!(TenantApiListToolVersionsRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiListToolVersionsRequestOperation, [], [ListToolVersions]);
+    fields_contain_unrecognised!(TenantApiListToolVersionsResult, versions);
+    unrecognised_union!(
+        TenantApiListToolVersionsResultVersions,
+        [StoredToolVersions, ToolNotFound],
+        []
+    );
+    fields_contain_unrecognised!(TenantApiListToolsInput, labels, tags, tenant_id);
+    fields_contain_unrecognised!(TenantApiListToolsRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiListToolsRequestOperation, [], [ListTools]);
+    fields_contain_unrecognised!(TenantApiListToolsResult, tools);
     fields_contain_unrecognised!(TenantApiListTriggersInput, tenant_id);
     fields_contain_unrecognised!(TenantApiListTriggersRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListTriggersRequestOperation, [], [ListTriggers]);
@@ -54883,6 +59623,12 @@ pub mod types {
         [ListWebhookEndpoints]
     );
     fields_contain_unrecognised!(TenantApiListWebhookEndpointsResult, endpoints);
+    fields_contain_unrecognised!(TenantApiMistralSignInFound, kind, sign_in);
+    unrecognised_union!(TenantApiMistralSignInFoundKind, [], [Found]);
+    fields_contain_unrecognised!(TenantApiMistralSignInStartedOk, kind, sign_in);
+    unrecognised_union!(TenantApiMistralSignInStartedOkKind, [], [Started]);
+    fields_contain_unrecognised!(TenantApiMistralSignInUnavailable, kind);
+    unrecognised_union!(TenantApiMistralSignInUnavailableKind, [], [MistralUnavailable]);
     fields_contain_unrecognised!(
         TenantApiModelUnsupportedCredentialRefusal,
         allowed,
@@ -54892,6 +59638,26 @@ pub mod types {
         name
     );
     unrecognised_union!(TenantApiModelUnsupportedCredentialRefusalKind, [], [ModelUnsupported]);
+    unrecognised_union!(
+        TenantApiNeverPlaceableCause,
+        [NoHost, NotReleased, NoArchitecture, OverBudget],
+        []
+    );
+    fields_contain_unrecognised!(TenantApiNeverPlaceableNoArchitecture, image, reason);
+    unrecognised_union!(TenantApiNeverPlaceableNoArchitectureReason, [], [NoArchitecture]);
+    fields_contain_unrecognised!(TenantApiNeverPlaceableNoHost, reason);
+    unrecognised_union!(TenantApiNeverPlaceableNoHostReason, [], [NoHost]);
+    fields_contain_unrecognised!(TenantApiNeverPlaceableNotReleased, image, reason);
+    unrecognised_union!(TenantApiNeverPlaceableNotReleasedReason, [], [NotReleased]);
+    fields_contain_unrecognised!(
+        TenantApiNeverPlaceableOverBudget,
+        box_disk_mib,
+        box_memory_mib,
+        disk_budget_mib,
+        memory_budget_mib,
+        reason
+    );
+    unrecognised_union!(TenantApiNeverPlaceableOverBudgetReason, [], [OverBudget]);
     fields_contain_unrecognised!(
         TenantApiNewClaudeSetup,
         endpoint,
@@ -54925,7 +59691,8 @@ pub mod types {
         kind,
         last_line_seq,
         persona_files,
-        snapshots
+        snapshots,
+        tools
     );
     unrecognised_union!(TenantApiOfferReadyKind, [], [Ready]);
     fields_contain_unrecognised!(TenantApiOfferWithdrawn, kind);
@@ -55003,11 +59770,28 @@ pub mod types {
     unrecognised_union!(TenantApiPatchPersonaFilesRequestOperation, [], [PatchPersonaFiles]);
     fields_contain_unrecognised!(TenantApiPatchPersonaFilesResult, written);
     unrecognised_union!(TenantApiPatchPersonaFilesResultWritten, [Updated, FilesChanged], []);
-    fields_contain_unrecognised!(TenantApiPatchPersonaInput, now, patch, persona_id, tenant_id);
+    fields_contain_unrecognised!(
+        TenantApiPatchPersonaInput,
+        caller,
+        now,
+        patch,
+        persona_id,
+        role,
+        tenant_id
+    );
     fields_contain_unrecognised!(TenantApiPatchPersonaRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiPatchPersonaRequestOperation, [], [PatchPersona]);
     fields_contain_unrecognised!(TenantApiPatchPersonaResult, written);
-    unrecognised_union!(TenantApiPatchPersonaResultWritten, [PersonaUpdated, WriteConflict], []);
+    unrecognised_union!(
+        TenantApiPatchPersonaResultWritten,
+        [
+            PersonaUpdated,
+            WriteConflict,
+            PersonaWriteRefused,
+            PersonaToolsOwnerRequired
+        ],
+        []
+    );
     fields_contain_unrecognised!(
         TenantApiPatchSecretSetInput,
         github_user,
@@ -55031,6 +59815,15 @@ pub mod types {
     unrecognised_union!(
         TenantApiPatchSessionTagsResultTagged,
         [Tagged, NotFound, TagsOverLimit],
+        []
+    );
+    fields_contain_unrecognised!(TenantApiPatchToolInput, now, patch, tenant_id, tool_id, updated_at);
+    fields_contain_unrecognised!(TenantApiPatchToolRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiPatchToolRequestOperation, [], [PatchTool]);
+    fields_contain_unrecognised!(TenantApiPatchToolResult, patched);
+    unrecognised_union!(
+        TenantApiPatchToolResultPatched,
+        [PatchedOk, NotFound, Stale, VersionNotFound, VersionNotReady],
         []
     );
     fields_contain_unrecognised!(
@@ -55057,6 +59850,8 @@ pub mod types {
         files,
         name,
         secret_set_id,
+        secret_set_ids,
+        tool_ids,
         tumpel_mcp
     );
     fields_contain_unrecognised!(TenantApiPersonaDeleted, kind);
@@ -55076,8 +59871,12 @@ pub mod types {
         files,
         name,
         secret_set_id,
+        secret_set_ids,
+        tool_ids,
         tumpel_mcp
     );
+    fields_contain_unrecognised!(TenantApiPersonaToolsOwnerRequired, ok, reason);
+    unrecognised_union!(TenantApiPersonaToolsOwnerRequiredReason, [], [ToolsOwnerRequired]);
     fields_contain_unrecognised!(TenantApiPersonaUpdated, ok, value);
     fields_contain_unrecognised!(
         TenantApiPersonaWrite,
@@ -55088,9 +59887,16 @@ pub mod types {
         files,
         harness,
         name,
-        secret_set_id,
+        secret_set_ids,
+        tool_ids,
         tumpel_mcp
     );
+    unrecognised_union!(
+        TenantApiPersonaWriteRefusal,
+        [],
+        [Forbidden, SecretSetOverlap, UnionMembersOverLimit, SecretSetIdsRequired]
+    );
+    fields_contain_unrecognised!(TenantApiPersonaWriteRefused, detail, ok, reason);
     fields_contain_unrecognised!(TenantApiPersonaWritten, ok, value);
     fields_contain_unrecognised!(TenantApiPinInput, now, pin);
     fields_contain_unrecognised!(TenantApiPinRequest, input, operation, tenant_api_version);
@@ -55218,13 +60024,20 @@ pub mod types {
         [StartRefusalRecorded, SessionTagsOverLimit],
         []
     );
-    fields_contain_unrecognised!(TenantApiRemoveSecretMemberInput, name, now, secret_set_id, tenant_id);
+    fields_contain_unrecognised!(
+        TenantApiRemoveSecretMemberInput,
+        caller,
+        name,
+        now,
+        secret_set_id,
+        tenant_id
+    );
     fields_contain_unrecognised!(TenantApiRemoveSecretMemberRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiRemoveSecretMemberRequestOperation, [], [RemoveSecretMember]);
     fields_contain_unrecognised!(TenantApiRemoveSecretMemberResult, removed);
     unrecognised_union!(
         TenantApiRemoveSecretMemberResultRemoved,
-        [MemberRemoved, SetMissing, MemberNotFound, SetUnreadable],
+        [MemberRemoved, SetMissing, MemberNotFound, SetUnreadable, SetForbidden],
         []
     );
     fields_contain_unrecognised!(
@@ -55298,6 +60111,8 @@ pub mod types {
     unrecognised_union!(TenantApiSecretSetConflictKind, [], [Conflict]);
     fields_contain_unrecognised!(TenantApiSecretSetDeleted, kind);
     unrecognised_union!(TenantApiSecretSetDeletedKind, [], [Deleted]);
+    fields_contain_unrecognised!(TenantApiSecretSetForbidden, detail, kind);
+    unrecognised_union!(TenantApiSecretSetForbiddenKind, [], [Forbidden]);
     fields_contain_unrecognised!(TenantApiSecretSetFound, kind, secret_set);
     unrecognised_union!(TenantApiSecretSetFoundKind, [], [Found]);
     fields_contain_unrecognised!(TenantApiSecretSetInUse, kind, personas);
@@ -55310,6 +60125,13 @@ pub mod types {
     unrecognised_union!(TenantApiSecretSetNotFoundKind, [], [NotFound]);
     fields_contain_unrecognised!(TenantApiSecretSetUncheckedToken, kind, source);
     unrecognised_union!(TenantApiSecretSetUncheckedTokenKind, [], [UncheckedToken]);
+    unrecognised_union!(
+        TenantApiSecretSetUnionRefusal,
+        [],
+        [SecretSetOverlap, UnionMembersOverLimit]
+    );
+    fields_contain_unrecognised!(TenantApiSecretSetUnionRefused, detail, kind, reason);
+    unrecognised_union!(TenantApiSecretSetUnionRefusedKind, [], [SecretSetUnionRefused]);
     fields_contain_unrecognised!(TenantApiSecretSetUnreadable, detail, kind, member, name, secret_set_id);
     unrecognised_union!(TenantApiSecretSetUnreadableKind, [], [Unreadable]);
     fields_contain_unrecognised!(TenantApiSecretSetUpdated, kind, secret_set);
@@ -55334,7 +60156,8 @@ pub mod types {
             SessionStopping,
             SessionArchivedState,
             SessionFailedState,
-            TurnCredentialRefused
+            TurnCredentialRefused,
+            SecretSetUnionRefused
         ],
         []
     );
@@ -55406,6 +60229,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiSetLimitsResult, limits);
     fields_contain_unrecognised!(
         TenantApiSetSecretMemberInput,
+        caller,
         github_user,
         member,
         now,
@@ -55417,7 +60241,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiSetSecretMemberResult, set);
     unrecognised_union!(
         TenantApiSetSecretMemberResultSet,
-        [MemberWritten, SetMissing, SetConflict, SetUnreadable],
+        [MemberWritten, SetMissing, SetConflict, SetUnreadable, SetForbidden],
         []
     );
     fields_contain_unrecognised!(TenantApiSetSessionTagsInput, now, session_id, tags, tenant_id);
@@ -55527,11 +60351,28 @@ pub mod types {
             HostPrebuildStarted,
             StartDraining,
             StartUnplaced,
+            StartNeverPlaceable,
             StartConnectorDisconnected,
             ClaudeSetupReleaseUnreadable
         ],
         []
     );
+    fields_contain_unrecognised!(TenantApiStartMistralSignInInput, input, now, principal_id, tenant_id);
+    fields_contain_unrecognised!(TenantApiStartMistralSignInRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiStartMistralSignInRequestOperation, [], [StartMistralSignIn]);
+    fields_contain_unrecognised!(TenantApiStartMistralSignInResult, started);
+    unrecognised_union!(
+        TenantApiStartMistralSignInResultStarted,
+        [
+            MistralSignInStartedOk,
+            AuthorizationNoSecretSet,
+            AuthorizationOtherCredential,
+            MistralSignInUnavailable
+        ],
+        []
+    );
+    fields_contain_unrecognised!(TenantApiStartNeverPlaceable, cause, kind);
+    unrecognised_union!(TenantApiStartNeverPlaceableKind, [], [NeverPlaceable]);
     fields_contain_unrecognised!(
         TenantApiStartOpenRouterAuthorizationInput,
         input,
@@ -55581,9 +60422,12 @@ pub mod types {
             SessionFromIssueStartedOk,
             StartDraining,
             StartUnplaced,
+            StartNeverPlaceable,
             StartConnectorDisconnected,
             ClaudeSetupReleaseUnreadable,
-            SessionTagsOverLimit
+            SessionTagsOverLimit,
+            SecretSetUnionRefused,
+            TurnCredentialRefused
         ],
         []
     );
@@ -55597,9 +60441,12 @@ pub mod types {
             SessionStartedOk,
             StartDraining,
             StartUnplaced,
+            StartNeverPlaceable,
             StartConnectorDisconnected,
             ClaudeSetupReleaseUnreadable,
-            SessionTagsOverLimit
+            SessionTagsOverLimit,
+            SecretSetUnionRefused,
+            TurnCredentialRefused
         ],
         []
     );
@@ -55663,10 +60510,53 @@ pub mod types {
         name,
         persona_id,
         secret_set_id,
+        secret_set_ids,
         tenant_id,
+        tool_ids,
         tumpel_mcp,
         updated_at
     );
+    unrecognised_union!(TenantApiStoredTool, [NoActiveVersion, ActiveVersion], []);
+    fields_contain_unrecognised!(
+        TenantApiStoredToolActiveVersion,
+        kind,
+        labels,
+        name,
+        summary,
+        tags,
+        tool_id,
+        tool_version,
+        updated_at,
+        variable_names
+    );
+    unrecognised_union!(TenantApiStoredToolActiveVersionKind, [], [ActiveVersion]);
+    fields_contain_unrecognised!(
+        TenantApiStoredToolNoActiveVersion,
+        kind,
+        labels,
+        name,
+        summary,
+        tags,
+        tool_id,
+        updated_at,
+        variable_names
+    );
+    unrecognised_union!(TenantApiStoredToolNoActiveVersionKind, [], [NoActiveVersion]);
+    unrecognised_union!(TenantApiStoredToolVersion, [Pending, Ready, Refused], []);
+    fields_contain_unrecognised!(
+        TenantApiStoredToolVersionPending,
+        digest,
+        size_bytes,
+        state,
+        tool_version,
+        upload_expires_at
+    );
+    unrecognised_union!(TenantApiStoredToolVersionPendingState, [], [Pending]);
+    fields_contain_unrecognised!(TenantApiStoredToolVersionReady, digest, size_bytes, state, tool_version);
+    unrecognised_union!(TenantApiStoredToolVersionReadyState, [], [Ready]);
+    fields_contain_unrecognised!(TenantApiStoredToolVersionRefused, detail, state, tool_version);
+    unrecognised_union!(TenantApiStoredToolVersionRefusedState, [], [Refused]);
+    fields_contain_unrecognised!(TenantApiStoredToolVersions, 0);
     fields_contain_unrecognised!(
         TenantApiStoredTurnOffer,
         box_disk_mib,
@@ -55797,6 +60687,13 @@ pub mod types {
             PatchPersonaRequest,
             PatchPersonaFilesRequest,
             DeletePersonaRequest,
+            CreateToolRequest,
+            ListToolsRequest,
+            GetToolRequest,
+            PatchToolRequest,
+            CreateToolVersionRequest,
+            ListToolVersionsRequest,
+            LandToolVersionRequest,
             OpenRequest,
             SupervisorUpdateRequest,
             SupervisorUpdatesRequest,
@@ -55828,6 +60725,8 @@ pub mod types {
             OpenRouterCallbackRequest,
             OpenRouterAuthorizationDeadlineReachedRequest,
             OpenRouterSecretSetsRequest,
+            StartMistralSignInRequest,
+            GetMistralSignInRequest,
             StartClaudeSetupRequest,
             GetClaudeSetupRequest,
             ListClaudeSetupsRequest,
@@ -55914,6 +60813,59 @@ pub mod types {
     );
     fields_contain_unrecognised!(TenantApiTenantRequestInvalid, issues, operation, refusal);
     unrecognised_union!(TenantApiTenantRequestInvalidRefusal, [], [TenantRequestInvalid]);
+    fields_contain_unrecognised!(TenantApiToolCreatedOk, first_version, kind, tool);
+    unrecognised_union!(TenantApiToolCreatedOkKind, [], [Created]);
+    fields_contain_unrecognised!(TenantApiToolNameTaken, kind);
+    unrecognised_union!(TenantApiToolNameTakenKind, [], [NameTaken]);
+    fields_contain_unrecognised!(TenantApiToolNotFound, kind);
+    unrecognised_union!(TenantApiToolNotFoundKind, [], [NotFound]);
+    fields_contain_unrecognised!(TenantApiToolOverLimit, kind, limit);
+    unrecognised_union!(TenantApiToolOverLimitKind, [], [OverLimit]);
+    fields_contain_unrecognised!(TenantApiToolPatchedOk, kind, tool);
+    unrecognised_union!(TenantApiToolPatchedOkKind, [], [Patched]);
+    fields_contain_unrecognised!(TenantApiToolStale, kind);
+    unrecognised_union!(TenantApiToolStaleKind, [], [Stale]);
+    fields_contain_unrecognised!(
+        TenantApiToolVariableMissingCredentialRefusal,
+        kind,
+        tool_name,
+        variable_name
+    );
+    unrecognised_union!(
+        TenantApiToolVariableMissingCredentialRefusalKind,
+        [],
+        [ToolVariableMissing]
+    );
+    fields_contain_unrecognised!(
+        TenantApiToolVersionCreatedOk,
+        digest,
+        kind,
+        size_bytes,
+        state,
+        tool_version,
+        upload_expires_at
+    );
+    unrecognised_union!(TenantApiToolVersionCreatedOkKind, [], [Created]);
+    unrecognised_union!(TenantApiToolVersionCreatedOkState, [], [Pending]);
+    fields_contain_unrecognised!(
+        TenantApiToolVersionLandedReady,
+        digest,
+        kind,
+        size_bytes,
+        state,
+        tool_version
+    );
+    unrecognised_union!(TenantApiToolVersionLandedReadyKind, [], [Landed]);
+    unrecognised_union!(TenantApiToolVersionLandedReadyState, [], [Ready]);
+    fields_contain_unrecognised!(TenantApiToolVersionLandedRefused, detail, kind, state, tool_version);
+    unrecognised_union!(TenantApiToolVersionLandedRefusedKind, [], [Landed]);
+    unrecognised_union!(TenantApiToolVersionLandedRefusedState, [], [Refused]);
+    fields_contain_unrecognised!(TenantApiToolVersionNotFound, kind);
+    unrecognised_union!(TenantApiToolVersionNotFoundKind, [], [VersionNotFound]);
+    fields_contain_unrecognised!(TenantApiToolVersionNotPending, kind);
+    unrecognised_union!(TenantApiToolVersionNotPendingKind, [], [NotPending]);
+    fields_contain_unrecognised!(TenantApiToolVersionNotReady, kind);
+    unrecognised_union!(TenantApiToolVersionNotReadyKind, [], [VersionNotReady]);
     fields_contain_unrecognised!(
         TenantApiTranscriptChunk,
         harness,
@@ -56005,7 +60957,8 @@ pub mod types {
             NoModelCredentialRefusal,
             UnsupportedCredentialRefusal,
             ModelUnsupportedCredentialRefusal,
-            ExpiredCredentialRefusal
+            ExpiredCredentialRefusal,
+            ToolVariableMissingCredentialRefusal
         ],
         []
     );
@@ -56059,6 +61012,7 @@ pub mod types {
             NoMemory,
             NoDisk,
             NoConnectors,
+            NoTools,
             UnderPressure
         ],
         []
@@ -56088,6 +61042,9 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiUnplaceableNoMemory, box_memory_mib, host, kind, reason, usage);
     unrecognised_union!(TenantApiUnplaceableNoMemoryKind, [], [Unplaceable]);
     unrecognised_union!(TenantApiUnplaceableNoMemoryReason, [], [NoMemory]);
+    fields_contain_unrecognised!(TenantApiUnplaceableNoTools, host, kind, reason, usage);
+    unrecognised_union!(TenantApiUnplaceableNoToolsKind, [], [Unplaceable]);
+    unrecognised_union!(TenantApiUnplaceableNoToolsReason, [], [NoTools]);
     fields_contain_unrecognised!(TenantApiUnplaceableNotHealthy, host, kind, reason);
     unrecognised_union!(TenantApiUnplaceableNotHealthyKind, [], [Unplaceable]);
     unrecognised_union!(TenantApiUnplaceableNotHealthyReason, [], [NotHealthy]);
@@ -56105,11 +61062,28 @@ pub mod types {
         supported
     );
     unrecognised_union!(TenantApiUnsupportedCredentialRefusalKind, [], [Unsupported]);
-    fields_contain_unrecognised!(TenantApiUpdatePersonaInput, now, persona, persona_id, tenant_id);
+    fields_contain_unrecognised!(
+        TenantApiUpdatePersonaInput,
+        caller,
+        now,
+        persona,
+        persona_id,
+        role,
+        tenant_id
+    );
     fields_contain_unrecognised!(TenantApiUpdatePersonaRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiUpdatePersonaRequestOperation, [], [UpdatePersona]);
     fields_contain_unrecognised!(TenantApiUpdatePersonaResult, written);
-    unrecognised_union!(TenantApiUpdatePersonaResultWritten, [PersonaUpdated, WriteConflict], []);
+    unrecognised_union!(
+        TenantApiUpdatePersonaResultWritten,
+        [
+            PersonaUpdated,
+            WriteConflict,
+            PersonaWriteRefused,
+            PersonaToolsOwnerRequired
+        ],
+        []
+    );
     fields_contain_unrecognised!(TenantApiUpdatePersonaWrite, kind, persona, persona_id);
     unrecognised_union!(TenantApiUpdatePersonaWriteKind, [], [UpdatePersona]);
     fields_contain_unrecognised!(
@@ -56255,6 +61229,87 @@ pub mod types {
     unrecognised_union!(TenantUsageWindow, [], [Minute, Hour, Day]);
     fields_contain_unrecognised!(Token, 0);
     unrecognised_union!(TokenKind, [], [Input, Output, CacheRead, CacheWrite]);
+    unrecognised_union!(Tool, [NoActiveVersion, ActiveVersion], []);
+    fields_contain_unrecognised!(
+        ToolActiveVersion,
+        kind,
+        labels,
+        name,
+        summary,
+        tags,
+        tool_id,
+        tool_version,
+        updated_at,
+        variable_names
+    );
+    unrecognised_union!(ToolActiveVersionKind, [], [ActiveVersion]);
+    fields_contain_unrecognised!(
+        ToolCreate,
+        digest,
+        labels,
+        name,
+        size_bytes,
+        summary,
+        tags,
+        variable_names
+    );
+    fields_contain_unrecognised!(
+        ToolFields,
+        labels,
+        name,
+        summary,
+        tags,
+        tool_id,
+        updated_at,
+        variable_names
+    );
+    fields_contain_unrecognised!(ToolLimit, 0);
+    fields_contain_unrecognised!(ToolList, 0);
+    fields_contain_unrecognised!(ToolName, 0);
+    fields_contain_unrecognised!(
+        ToolNoActiveVersion,
+        kind,
+        labels,
+        name,
+        summary,
+        tags,
+        tool_id,
+        updated_at,
+        variable_names
+    );
+    unrecognised_union!(ToolNoActiveVersionKind, [], [NoActiveVersion]);
+    fields_contain_unrecognised!(ToolPatch, labels, summary, tags, tool_version, variable_names);
+    fields_contain_unrecognised!(ToolSummary, 0);
+    unrecognised_union!(ToolVersion, [Pending, Ready, Refused, Expired], []);
+    fields_contain_unrecognised!(ToolVersionCreate, digest, size_bytes);
+    fields_contain_unrecognised!(ToolVersionExpired, kind, tool_version);
+    unrecognised_union!(ToolVersionExpiredKind, [], [Expired]);
+    fields_contain_unrecognised!(ToolVersionList, 0);
+    fields_contain_unrecognised!(ToolVersionNumber, 0);
+    fields_contain_unrecognised!(ToolVersionPending, kind, tool_version, upload_expires_at);
+    unrecognised_union!(ToolVersionPendingKind, [], [Pending]);
+    fields_contain_unrecognised!(
+        ToolVersionReady,
+        digest,
+        download_expires_at,
+        download_url,
+        kind,
+        size_bytes,
+        tool_version
+    );
+    unrecognised_union!(ToolVersionReadyKind, [], [Ready]);
+    fields_contain_unrecognised!(ToolVersionRefused, detail, kind, tool_version);
+    unrecognised_union!(ToolVersionRefusedKind, [], [Refused]);
+    fields_contain_unrecognised!(ToolVersionSize, 0);
+    fields_contain_unrecognised!(
+        ToolVersionUpload,
+        kind,
+        tool_id,
+        tool_version,
+        upload_expires_at,
+        upload_url
+    );
+    unrecognised_union!(ToolVersionUploadKind, [], [Pending]);
     unrecognised_union!(Toolchain, [], [Node, Rust, Python]);
     fields_contain_unrecognised!(TranscriptAppended, after, event, page, session_id, turn_id);
     unrecognised_union!(TranscriptAppendedEvent, [], [TranscriptAppended]);
@@ -56351,6 +61406,7 @@ pub mod types {
         detail,
         failed_at,
         reason,
+        resend_at,
         session_id,
         tenant_id,
         turn_id
@@ -56378,8 +61434,11 @@ pub mod types {
             TurnTimedOut,
             TranscriptGap,
             PersonaFileUnreadable,
+            ToolsUnsupported,
+            GuestFrameTooLarge,
             RepositoryCloneFailed,
             HarnessReportedError,
+            PlanLimitReached,
             CreditExhausted,
             RepositoryTokenRefused,
             ImageNotReleased,
@@ -56490,6 +61549,13 @@ pub mod types {
         window
     );
     unrecognised_union!(UsageNearLimitEventEvent, [], [UsageNearLimit]);
+    fields_contain_unrecognised!(UvToolInstallRecipe, kind, package, package_version, python, wheels);
+    unrecognised_union!(UvToolInstallRecipeKind, [], [UvTool]);
+    fields_contain_unrecognised!(UvToolInstallRecipePackage, 0);
+    fields_contain_unrecognised!(UvToolInstallRecipePackageVersion, 0);
+    fields_contain_unrecognised!(UvToolInstallRecipePython, 0);
+    fields_contain_unrecognised!(UvToolWheel, architecture, sha256, url);
+    fields_contain_unrecognised!(UvToolWheelUrl, 0);
     fields_contain_unrecognised!(WebhookDelivering, delivery);
     unrecognised_union!(WebhookDeliveringDelivery, [], [Delivering]);
     unrecognised_union!(WebhookDelivery, [], [Delivering, Failing]);
@@ -56511,7 +61577,7 @@ pub mod types {
     fields_contain_unrecognised!(WebhookSigningKeyPublicKey, 0);
     fields_contain_unrecognised!(WebhookUrl, 0);
     fields_contain_unrecognised!(Whoami, principal, tenant);
-    fields_contain_unrecognised!(WhoamiWithEndpoint, endpoint, principal, tenant);
+    fields_contain_unrecognised!(WhoamiWithEndpoint, caller, endpoint, principal, tenant);
     fields_contain_unrecognised!(ZipInstallRecipe, archives, kind, strip_components);
     unrecognised_union!(ZipInstallRecipeKind, [], [Zip]);
 }
@@ -56855,6 +61921,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57016,6 +62083,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57075,6 +62143,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57125,6 +62194,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57179,6 +62249,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57235,6 +62306,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57280,6 +62352,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57325,6 +62398,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57375,6 +62449,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57429,6 +62504,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57483,6 +62559,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57539,6 +62616,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57586,6 +62664,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57671,6 +62750,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57754,6 +62834,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57800,6 +62881,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57845,6 +62927,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57893,6 +62976,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -57943,6 +63027,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58055,6 +63140,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58100,11 +63186,12 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Removes one installation from the tenant, for an Owner; turns on repositories of its account then use the secret set's GITHUB_TOKEN. Refused NotFound when the tenant holds no installation with that id. The installation itself stays on GitHub until a person uninstalls the App there.
+    ///Removes one installation from the tenant, for an Owner. Turns on repositories of its account then use GITHUB_TOKEN from the union of the persona's secret sets. Refused NotFound when the tenant holds no installation with that id. The installation itself stays on GitHub until a person uninstalls the App there.
     ///
     ///Sends a `DELETE` request to `/v1/github-connection/installations/{installationId}`
     ///
@@ -58150,6 +63237,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58195,6 +63283,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58247,6 +63336,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58254,7 +63344,7 @@ impl Client {
     ///Answers the URL where a person installs the stage's GitHub App on one more account or
     ///organization for the tenant. Once GitHub sends the installer back, the installation is added
     ///to the tenant's installations, and every turn on a repository of that account gets an
-    ///installation token as GITHUB_TOKEN and GH_TOKEN in place of the secret set's. Each call
+    ///installation token as GITHUB_TOKEN and GH_TOKEN in place of the persona's secret set member. Each call
     ///answers a fresh state, so running it again adds another installation. Refused with
     ///GitHubAppMissing while the stage has no App. With `gitHubAccountId`, GitHub opens on that
     ///account. With `returnUrl`, a page on the dashboard's origin, GitHub sends the browser back
@@ -58311,6 +63401,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58356,6 +63447,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58401,6 +63493,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58448,6 +63541,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58498,6 +63592,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58543,6 +63638,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58590,6 +63686,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58635,6 +63732,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58681,6 +63779,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58727,6 +63826,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58775,6 +63875,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58823,6 +63924,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58871,6 +63973,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58917,6 +64020,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -58962,6 +64066,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59010,6 +64115,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59058,6 +64164,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59108,6 +64215,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59151,6 +64259,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59203,6 +64312,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59248,6 +64358,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59295,6 +64406,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59350,6 +64462,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59419,6 +64532,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59482,6 +64596,111 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Starts a sign-in that mints a Mistral API key for one secret set. Answers it AwaitingSignIn
+    ///with signInUrl; the person opens it and approves the sign-in, then getSignIn follows it. On
+    ///Completed the set holds the key as the ApiKey member MISTRAL_API_KEY for Mistral, replacing
+    ///that member and keeping every other one. Refused MistralUnavailable (502) when Mistral starts
+    ///no attempt, NotFound for a secret set the tenant does not own, Conflict when the set holds a
+    ///Mistral credential under another name, and OwnerRequired (403) for a Member.
+    ///
+    ///Sends a `POST` request to `/v1/mistral-connection/sign-in`
+    ///
+    pub async fn mistral_connections_sign_in<'a>(
+        &'a self,
+        body: &'a types::MistralSignInStart,
+    ) -> Result<ResponseValue<types::MistralSignIn>, Error<types::Problem>> {
+        let url = format!("{}/v1/mistral-connection/sign-in", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "mistral_connections_sign_in",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Reads one Mistral sign-in the caller started and moves it forward: AwaitingSignIn until the person approves, Exchanging while the control plane fetches the key, Completed, or Failed with its reason. Never carries the key.
+    ///
+    ///Sends a `GET` request to `/v1/mistral-connection/sign-ins/{mistralSignInId}`
+    ///
+    pub async fn mistral_connections_get_sign_in<'a>(
+        &'a self,
+        mistral_sign_in_id: &'a types::EntityId,
+    ) -> Result<ResponseValue<types::MistralSignIn>, Error<types::Problem>> {
+        let url = format!(
+            "{}/v1/mistral-connection/sign-ins/{}",
+            self.baseurl,
+            encode_path(&mistral_sign_in_id.to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "mistral_connections_get_sign_in",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59529,6 +64748,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59585,6 +64805,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59630,6 +64851,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59680,6 +64902,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59730,6 +64953,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59783,6 +65007,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59828,11 +65053,21 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Creates a persona: its harness, the secret set its sessions run on and the harness's config files, each inline or stored by digest.
+    ///Creates a persona with its harness, its secret sets and its files, each inline or stored by
+    ///digest. A person may attach any set in the tenant. A turn that tries to attach a set its
+    ///session does not own receives Forbidden (403). The detail names the set and the session
+    ///that owns it, or says a person owns it. Returns Conflict (409) if a member name or credential
+    ///provider repeats or the union exceeds PersonaSecretLimit.UnionMembers. The overlap detail
+    ///names the member, or the provider and both members, and both sets by name. The limit detail
+    ///names the count, the limit and the persona's sets.
+    ///Only an Owner, including one calling with a turn token, can attach tools. A Member can leave
+    ///toolIds out or send an empty list. A non-empty list from a Member is refused OwnerRequired
+    ///(403).
     ///
     ///Sends a `POST` request to `/v1/personas`
     ///
@@ -59875,6 +65110,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59922,6 +65158,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -59968,11 +65205,19 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Replaces a persona's name, secret set, connectors and whole file set; its harness is fixed at create. Sessions already started keep the connectors they copied.
+    ///Replaces a persona's name, connectors and whole file set. Leave out both set fields to keep
+    ///the list. Set attachments can return Forbidden (403) under the same ownership rule as create.
+    ///Returns Conflict (409) on secret set overlap, a union over PersonaSecretLimit.UnionMembers, or
+    ///an update with only secretSetId for a persona listing several sets. The legacy refusal lists
+    ///those sets and asks for secretSetIds. Sessions already started keep the connectors they copied.
+    ///Only an Owner, including one calling with a turn token, can change the tool list. A Member
+    ///can leave toolIds out or send the stored IDs in the same order. Any other list is refused
+    ///OwnerRequired (403).
     ///
     ///Sends a `PUT` request to `/v1/personas/{personaId}`
     ///
@@ -60016,6 +65261,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60062,11 +65308,19 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Changes the persona fields the patch names and leaves every other field and every file as it is; the harness is fixed at create.
+    ///Changes the persona fields the patch names and keeps every other field and file. A supplied list
+    ///of secret sets replaces the whole list. Set attachments can return Forbidden (403) under the
+    ///same ownership rule as create. Returns Conflict (409) on secret set overlap, a union over
+    ///PersonaSecretLimit.UnionMembers, or a patch with only secretSetId for a persona listing several
+    ///sets. The legacy refusal lists those sets and asks for secretSetIds.
+    ///Only an Owner, including one calling with a turn token, can change the tool list. A Member
+    ///can leave toolIds out or send the stored IDs in the same order. Any other list is refused
+    ///OwnerRequired (403).
     ///
     ///Sends a `PATCH` request to `/v1/personas/{personaId}`
     ///
@@ -60110,6 +65364,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60166,6 +65421,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60211,6 +65467,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60263,6 +65520,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60320,6 +65578,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60372,6 +65631,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60421,6 +65681,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60474,6 +65735,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60519,6 +65781,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60574,6 +65837,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60624,6 +65888,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60674,6 +65939,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60717,6 +65983,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60762,6 +66029,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60809,6 +66077,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60859,6 +66128,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60901,6 +66171,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60946,6 +66217,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -60981,6 +66253,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -61026,6 +66299,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -61068,6 +66342,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -61113,11 +66388,12 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Creates a secret set of variables and provider credentials with their values.
+    ///Creates a secret set of variables and provider credentials with their values. If a turn creates the set, its session owns the set. The response carries member names and kinds, never values.
     ///
     ///Sends a `POST` request to `/v1/secret-sets`
     ///
@@ -61160,6 +66436,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -61210,11 +66487,12 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Sets a secret set's name and members. A member sent without a value keeps its stored value; a member left out is deleted.
+    ///Sets a secret set's name and members. A member sent without a value keeps its stored value; a member left out is deleted. This operation is person-only.
     ///
     ///Sends a `PUT` request to `/v1/secret-sets/{secretSetId}`
     ///
@@ -61262,11 +66540,12 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Deletes a secret set and its stored values; refused while a persona names it.
+    ///Deletes a secret set and its stored values; refused while any persona lists it. This operation is person-only.
     ///
     ///Sends a `DELETE` request to `/v1/secret-sets/{secretSetId}`
     ///
@@ -61312,11 +66591,12 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Changes a secret set's name when the patch names one, and writes each member it lists; every member it leaves out keeps its value.
+    ///Changes a secret set's name when the patch names one, and writes each member it lists; every member it leaves out keeps its value. This operation is person-only.
     ///
     ///Sends a `PATCH` request to `/v1/secret-sets/{secretSetId}`
     ///
@@ -61364,11 +66644,12 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Writes one member of a secret set with its value, replacing a member of the same name; every other member keeps its value.
+    ///Writes one member of a secret set with its value, replacing a member of the same name; every other member keeps its value. A turn may write only a set its session owns and only while that turn runs. All other turn writes are refused Forbidden (403). The response carries member names and kinds, never values.
     ///
     ///Sends a `PUT` request to `/v1/secret-sets/{secretSetId}/members`
     ///
@@ -61416,11 +66697,12 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Deletes one member of a secret set and its stored value; every other member keeps its value.
+    ///Deletes one member of a secret set and its stored value; every other member keeps its value. A turn may remove a member only from a set its session owns and only while that turn runs. All other turn removals are refused Forbidden (403). The response carries member names and kinds, never values.
     ///
     ///Sends a `DELETE` request to `/v1/secret-sets/{secretSetId}/members/{name}`
     ///
@@ -61468,6 +66750,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -61537,11 +66820,22 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Auto box that waits idle frees its slot for placement. When no host has a free slot, the start evicts the least recently used Auto box on one host until the new box fits there, and it refuses PoolExhausted when nothing frees room. The session runs its persona's harness at the pinned version, with the persona's files and secret set. Answers before the harness writes anything. A covered refusal appends StartRefused.
+    ///Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Auto box that waits idle frees its slot for placement. When no host has a free slot, the start evicts the least recently used Auto box on one host until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable.
+    ///
+    ///The session runs its persona's harness at the pinned version with the persona's files and the
+    ///union of its secret sets. A turn may start any persona in its tenant. The start returns
+    ///Conflict (409) before a turn exists if a member name or credential provider repeats or the
+    ///union exceeds PersonaSecretLimit.UnionMembers. The overlap detail names the member, or the
+    ///provider and both members, and both sets by name. The limit detail names the count, the limit
+    ///and the persona's sets. If either check fails at the offer, the turn fails CredentialRefused.
+    ///Refused ToolVariableMissing (422) before creating a turn when the harness would lack a
+    ///variable a tool requires.
+    ///Answers before the harness writes anything. A covered refusal appends StartRefused.
     ///
     ///Sends a `POST` request to `/v1/sessions`
     ///
@@ -61584,6 +66878,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -61591,8 +66886,11 @@ impl Client {
     ///Starts a session from an open issue of a GitHub repository, as start does, with the first prompt
     ///the control plane writes from the issue's number, title, URL and body. The answer names the
     ///issue and the branch the prompt asks for. Reads the issue with the token a turn on the
-    ///repository gets; refused IssueNotFound when the issue is missing, IssueNotOpen when it is closed or
-    ///a pull request, and RepositoryUnreadable when no token reads it.
+    ///repository gets, using GITHUB_TOKEN from the persona's union if no GitHub App installation
+    ///covers the repository; refused IssueNotFound when the issue is missing, IssueNotOpen when it is closed or
+    ///a pull request, and RepositoryUnreadable when no token reads it. Returns Conflict (409) on
+    ///secret set overlap or when the union exceeds PersonaSecretLimit.UnionMembers, with the same
+    ///details as a prompt start.
     ///
     ///Sends a `POST` request to `/v1/sessions/from-issue`
     ///
@@ -61635,11 +66933,12 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Reads one session; its state is Starting, Idle, Running, Stopping, Stopped, Failed or Archived.
+    ///Reads one session.
     ///
     ///Sends a `GET` request to `/v1/sessions/{sessionId}`
     ///
@@ -61687,6 +66986,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -61741,6 +67041,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -61800,6 +67101,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -61856,6 +67158,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -61912,6 +67215,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -61976,6 +67280,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -62032,6 +67337,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -62091,6 +67397,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -62150,6 +67457,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -62222,6 +67530,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -62278,11 +67587,19 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
     ///Sends a session its next prompt; answers before any output. A turn sent while another turn of the session is in flight waits Offered, and waiting turns start in send order, each when the turn before it ends, with its time budget counted from its start. When the session's host is offline, the turn boots on another online host of the tenant if the snapshots hold the last completed turn, and is refused HostOffline, naming the turns they miss, if not. A covered refusal appends StartRefused.
+    ///
+    ///Checks the union of the persona's secret sets as session start does. Returns Conflict (409)
+    ///before a turn exists on secret set overlap or when the union exceeds
+    ///PersonaSecretLimit.UnionMembers, with the same details as a session start. If either check
+    ///fails at the offer, the turn fails CredentialRefused.
+    ///Refused ToolVariableMissing (422) before creating a turn when the harness would lack a
+    ///variable a tool requires.
     ///
     ///Sends a `POST` request to `/v1/sessions/{sessionId}/turns`
     ///
@@ -62337,6 +67654,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -62387,6 +67705,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -62434,6 +67753,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -62488,6 +67808,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -62537,6 +67858,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -62589,6 +67911,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -62639,6 +67962,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -62689,6 +68013,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -62740,6 +68065,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -62795,6 +68121,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -62851,6 +68178,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -62863,9 +68191,11 @@ impl Client {
     ///the commit and is refused HostRevoked for its labels. An empty secretValues keeps the stored values of every kept secret set; any other
     ///must cover every variable the config names and writes every kept set again. Refused
     ///InvalidRequest, changing nothing, when the plan stops, secretValues is not empty and leaves out
-    ///a variable, or it is empty and a set the plan creates or updates needs values. A config that
-    ///creates, changes or deletes a trigger is refused OwnerRequired for a Member and Forbidden with
-    ///a turn token; each trigger it writes runs as the caller.
+    ///a variable, or it is empty and a set the plan creates or updates needs values. Returns
+    ///Conflict (409) on secret set overlap, a union over PersonaSecretLimit.UnionMembers, or a config
+    ///that uses secretSetName for a persona listing several sets. The detail names the persona.
+    ///Apply is person-only and refuses a turn with Forbidden (403). A config that creates, changes or deletes a
+    ///trigger is refused OwnerRequired for a Member; each trigger it writes runs as the caller.
     ///
     ///Sends a `POST` request to `/v1/tenant-config/apply`
     ///
@@ -62908,6 +68238,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -62918,7 +68249,7 @@ impl Client {
     ///name repeats, a persona with a session that is not Failed is left out, a persona's harness differs, a host
     ///is not enrolled, a file digest or expiry value the config names is missing, a trigger names a
     ///persona the config lacks, or secretValues is not empty and leaves out a variable the config
-    ///names.
+    ///names. A config with secretSetName for a persona listing several sets fails the plan.
     ///
     ///Sends a `POST` request to `/v1/tenant-config/plan`
     ///
@@ -62961,6 +68292,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63010,6 +68342,312 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Lists the tenant's tools, filtered by label and tag. Members can read tools.
+    ///
+    ///Sends a `GET` request to `/v1/tools`
+    ///
+    ///Arguments:
+    ///- `label`: Keep only tools with every named label.
+    ///- `tag`: Keep only tools with every named tag.
+    pub async fn tools_list<'a>(
+        &'a self,
+        label: Option<&'a ::std::vec::Vec<types::HostLabel>>,
+        tag: Option<&'a ::std::vec::Vec<types::SessionTag>>,
+    ) -> Result<ResponseValue<types::ToolList>, Error<types::Problem>> {
+        let url = format!("{}/v1/tools", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .query(&progenitor_client::QueryParam::new("label", &label))
+            .query(&progenitor_client::QueryParam::new("tag", &tag))
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "tools_list",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Creates a tool and presigns the PUT of its first version. Owner only. Refused OwnerRequired (403), Conflict (409) for a taken name, or ToolLimitReached (409) at ToolLimit.ToolsPerTenant.
+    ///
+    ///Sends a `POST` request to `/v1/tools`
+    ///
+    pub async fn tools_create<'a>(
+        &'a self,
+        body: &'a types::ToolCreate,
+    ) -> Result<ResponseValue<types::ToolVersionUpload>, Error<types::Problem>> {
+        let url = format!("{}/v1/tools", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "tools_create",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Reads one tool.
+    ///
+    ///Sends a `GET` request to `/v1/tools/{toolId}`
+    ///
+    pub async fn tools_get<'a>(
+        &'a self,
+        tool_id: &'a types::EntityId,
+    ) -> Result<ResponseValue<types::Tool>, Error<types::Problem>> {
+        let url = format!("{}/v1/tools/{}", self.baseurl, encode_path(&tool_id.to_string()),);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "tools_get",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Changes only the fields the patch names. Owner only, turn tokens included. Refused
+    ///OwnerRequired (403), Conflict (409) on a stale updatedAt or a version that is still Pending,
+    ///Refused or Expired, or NotFound (404) when the tool lacks that version.
+    ///
+    ///Sends a `PATCH` request to `/v1/tools/{toolId}`
+    ///
+    pub async fn tools_patch<'a>(
+        &'a self,
+        tool_id: &'a types::EntityId,
+        updated_at: i64,
+        body: &'a types::ToolPatch,
+    ) -> Result<ResponseValue<types::Tool>, Error<types::Problem>> {
+        let url = format!("{}/v1/tools/{}", self.baseurl, encode_path(&tool_id.to_string()),);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .patch(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .query(&progenitor_client::QueryParam::new("updatedAt", &updated_at))
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "tools_patch",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Lists one tool's versions, newest first. Members can read versions.
+    ///
+    ///Sends a `GET` request to `/v1/tools/{toolId}/versions`
+    ///
+    pub async fn tools_list_versions<'a>(
+        &'a self,
+        tool_id: &'a types::EntityId,
+    ) -> Result<ResponseValue<types::ToolVersionList>, Error<types::Problem>> {
+        let url = format!(
+            "{}/v1/tools/{}/versions",
+            self.baseurl,
+            encode_path(&tool_id.to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "tools_list_versions",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Presigns the PUT of the next version. Owner only. The first Ready version of a tool with no active version becomes active. Refused OwnerRequired (403), or ToolLimitReached (409) at ToolLimit.VersionsPerTool.
+    ///
+    ///Sends a `POST` request to `/v1/tools/{toolId}/versions`
+    ///
+    pub async fn tools_create_version<'a>(
+        &'a self,
+        tool_id: &'a types::EntityId,
+        body: &'a types::ToolVersionCreate,
+    ) -> Result<ResponseValue<types::ToolVersionUpload>, Error<types::Problem>> {
+        let url = format!(
+            "{}/v1/tools/{}/versions",
+            self.baseurl,
+            encode_path(&tool_id.to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "tools_create_version",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63055,6 +68693,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63110,6 +68749,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63159,6 +68799,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63205,6 +68846,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63253,6 +68895,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63303,6 +68946,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63349,6 +68993,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63398,6 +69043,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63455,6 +69101,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63505,6 +69152,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63551,6 +69199,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63602,6 +69251,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63647,6 +69297,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63694,6 +69345,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63744,6 +69396,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63794,6 +69447,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63839,11 +69493,12 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Names the tenant and principal the caller acts as, and the API origin that answered.
+    ///Names the tenant and principal the caller acts as, whether the caller is a person or a turn, and the API origin that answered.
     ///
     ///Sends a `GET` request to `/v1/whoami`
     ///
@@ -63884,6 +69539,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63930,6 +69586,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -63975,6 +69632,7 @@ impl Client {
             413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
@@ -64007,7 +69665,7 @@ impl types::ChannelCloseCode {
 }
 impl types::ChannelProtocol {
     pub const OLDEST: u16 = 39;
-    pub const VERSION: u16 = 47;
+    pub const VERSION: u16 = 50;
 }
 impl types::ChunkExchange {
     pub const DIGESTS_PER_PART: u16 = 500;
@@ -64015,13 +69673,24 @@ impl types::ChunkExchange {
 }
 impl types::GuestProtocol {
     pub const OLDEST: u16 = 9;
-    pub const VERSION: u16 = 14;
+    pub const VERSION: u16 = 16;
 }
 impl types::PersonaFileLimit {
     pub const INLINE_FILE_BYTES: i64 = 65536;
     pub const PERSONA_BYTES: i64 = 262144;
 }
+impl types::PersonaSecretLimit {
+    pub const UNION_MEMBERS: u16 = 900;
+}
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 50;
+    pub const VERSION: u16 = 59;
+}
+impl types::ToolLimit {
+    pub const VERSION_BYTES: i64 = 262144;
+    pub const TOOLS_PER_PERSONA: i64 = 4;
+    pub const UNPACKED_BYTES: i64 = 8388608;
+    pub const ENTRIES_PER_VERSION: i64 = 1000;
+    pub const TOOLS_PER_TENANT: i64 = 100;
+    pub const VERSIONS_PER_TOOL: i64 = 100;
 }
