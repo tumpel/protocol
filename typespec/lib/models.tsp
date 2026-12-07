@@ -72,7 +72,8 @@ scalar Sha256Digest extends string;
   failure reason HostOutOfMemory, versions 39 to 43 lack diskAvailableMib and diskFloorMib on
   Hello and Heartbeat, versions 39 to 44 lack boxMemoryMib and boxDiskMib on
   ClaudeSetupBoxOffer, and versions 39 to 46 lack Welcome's holds and run the HostDropped check at
-  Hello instead of the first Heartbeat after Welcome.
+  Hello instead of the first Heartbeat after Welcome. Versions 39 to 47 lack PlanLimitReached and
+  resetsAt on TurnFailed.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -80,7 +81,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 47;
+const ChannelProtocolVersion = 48;
 
 @doc("""
   DigestsPerPart is the most chunks one SnapshotChunks, SnapshotPacks or RestoreChunks part names,
@@ -554,6 +555,9 @@ enum TurnFailureReason {
 
   @doc("The harness ended the turn with an error result other than a refused credential or exhausted credit, such as a model the provider does not serve; the detail carries what the harness reported.")
   HarnessReportedError: "HarnessReportedError",
+
+  @doc("The harness used up its plan usage window. Tumpel sends the turn again when the window resets. A supervisor sends PlanLimitReached only on a channel that negotiated 48 or later and sends HarnessReportedError on earlier versions. The control plane accepts a stored frame replayed unchanged on any channel version it speaks.")
+  PlanLimitReached: "PlanLimitReached",
 
   @doc("The harness reported that the provider's credit balance is too low. Add credits to the provider account before starting another turn.")
   CreditExhausted: "CreditExhausted",
@@ -1317,6 +1321,10 @@ model TurnFailure {
   detail: Detail;
 
   failedAt: offsetDateTime;
+
+  @doc("When Tumpel sends the turn again. Absent when no resend is pending.")
+  resendAt?: offsetDateTime;
+
   createdAt: int64;
 }
 
