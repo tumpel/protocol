@@ -3215,7 +3215,7 @@ pub mod types {
     ///ClaudeSetupBoxOffer, and versions 39 to 46 lack Welcome's holds and run the HostDropped check at
     ///Hello instead of the first Heartbeat after Welcome. Versions 39 to 47 lack PlanLimitReached and
     ///resetsAt on TurnFailed. Versions 39 to 48 lack tools on TurnOffer and the failure reasons
-    ///ToolsUnsupported and GuestFrameTooLarge.
+    ///ToolsUnsupported and GuestFrameTooLarge. Versions 39 to 49 lack the Deteriorated health.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ChannelProtocol(pub i32);
@@ -14014,9 +14014,9 @@ pub mod types {
     }
     ///The free disk of a host and the least it keeps free under new boxes, which a host sends on Hello
     ///and Heartbeat from channel 44. `diskAvailableMib` is f_bavail of the filesystem under the host's
-    ///dataDir, in MiB. The host keeps a headroom of max(total / 10, 8192) MiB free for active work: a
-    ///running turn fails BoxDiskFull when the free disk falls below it, and a restore stages against
-    ///it. Each box the host holds takes a growth allowance of min(boxDiskMib, 8192) MiB.
+    ///dataDir, in MiB. The host keeps a headroom of max(total / 10, 8192) MiB free for active work,
+    ///and a restore stages against it. A host stops boxes once its free disk stays under 10% of the
+    ///disk. Each box the host holds takes a growth allowance of min(boxDiskMib, 8192) MiB.
     ///`diskFloorMib` is max(16384, headroom + 8192). The host admits a new box only while its free
     ///disk, less the allowances of the boxes it holds and the new one, stays at or above
     ///`diskFloorMib`, on an empty host too, so a new box grows one allowance above the line where a
@@ -14658,6 +14658,7 @@ pub mod types {
     pub enum HostReportedHealth {
         Healthy,
         RateLimited,
+        Deteriorated,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -14666,6 +14667,7 @@ pub mod types {
             match *self {
                 Self::Healthy => f.write_str("Healthy"),
                 Self::RateLimited => f.write_str("RateLimited"),
+                Self::Deteriorated => f.write_str("Deteriorated"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -14676,6 +14678,7 @@ pub mod types {
             match value {
                 "Healthy" => Ok(Self::Healthy),
                 "RateLimited" => Ok(Self::RateLimited),
+                "Deteriorated" => Ok(Self::Deteriorated),
                 _ => Err("invalid value".into()),
             }
         }
@@ -57324,7 +57327,7 @@ pub mod types {
     fields_contain_unrecognised!(HostProjection, negotiated_channel_protocol, usage);
     fields_contain_unrecognised!(HostProtocolNotReported, state);
     unrecognised_union!(HostProtocolNotReportedState, [], [NotReported]);
-    unrecognised_union!(HostReportedHealth, [], [Healthy, RateLimited]);
+    unrecognised_union!(HostReportedHealth, [], [Healthy, RateLimited, Deteriorated]);
     unrecognised_union!(HostState, [], [Enrolled, Online, Offline, Revoked]);
     fields_contain_unrecognised!(
         HostUsage,
@@ -69857,7 +69860,7 @@ impl types::ChannelCloseCode {
 }
 impl types::ChannelProtocol {
     pub const OLDEST: u16 = 39;
-    pub const VERSION: u16 = 49;
+    pub const VERSION: u16 = 50;
 }
 impl types::ChunkExchange {
     pub const DIGESTS_PER_PART: u16 = 500;
