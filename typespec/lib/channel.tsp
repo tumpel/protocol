@@ -150,8 +150,8 @@ model BoxHold {
   idleSeconds: int32;
 
   @doc("""
-    Whether the session's latest stored snapshot holds its last completed turn. False means the box
-    holds a completed turn no snapshot holds, so BoxTeardown would fail BoxDirty.
+    Whether a stored snapshot holds the session's latest turn, whatever that turn's end state, or the
+    session has no turn. False means the box may hold work no snapshot holds, so BoxTeardown would fail BoxDirty.
     """)
   snapshotCurrent: boolean;
 

@@ -894,8 +894,8 @@ pub mod types {
         pub idle_seconds: ::std::num::NonZeroU32,
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
-        ///Whether the session's latest stored snapshot holds its last completed turn. False means the box
-        ///holds a completed turn no snapshot holds, so BoxTeardown would fail BoxDirty.
+        ///Whether a stored snapshot holds the session's latest turn, whatever that turn's end state, or the
+        ///session has no turn. False means the box may hold work no snapshot holds, so BoxTeardown would fail BoxDirty.
         #[serde(rename = "snapshotCurrent")]
         pub snapshot_current: bool,
         ///The turn the box runs, left out when the box is paused.
