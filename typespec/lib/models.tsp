@@ -2,6 +2,7 @@ import "@typespec/openapi";
 import "@typespec/http";
 import "./triggers.tsp";
 import "./limits.tsp";
+import "./tool.tsp";
 
 using TypeSpec.Http;
 
@@ -516,7 +517,7 @@ enum TurnFailureReason {
 
   NoFirstOutput: "NoFirstOutput",
   HostOffline: "HostOffline",
-  @doc("The offer could not use the persona's credentials. The offer fails with this reason if the persona's secret sets overlap or exceed the union limit.")
+  @doc("The harness refused a credential, or the offer could not use the persona's credentials. The offer fails with this reason if the persona's secret sets overlap or exceed the union limit, or if a required tool variable is missing. For a missing variable, the detail names the tool and the variable.")
   CredentialRefused: "CredentialRefused",
 
   @doc("The dispatch credential of the offer expired before the turn reached a box.")
@@ -1690,6 +1691,9 @@ model Persona {
 
   @doc("The connectors every session of the persona reaches, each once; a repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts; a later edit changes later sessions only.")
   @maxItems(100) connectorIds: EntityId[];
+
+  @doc("The tools in PATH order. A repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts.")
+  @visibility(Lifecycle.Read) @maxItems(4) toolIds: EntityId[];
 
   @doc("""
     The memory in MiB of each box the persona's sessions boot, from BoxMemoryLimit.MinMib up to

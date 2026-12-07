@@ -7,6 +7,7 @@ import "./notifications.tsp";
 import "./subscriptions.tsp";
 import "./triggers.tsp";
 import "./config.tsp";
+import "./tool.tsp";
 
 namespace Tumpel;
 
@@ -14,7 +15,7 @@ namespace Tumpel;
   The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always
   sends Version. Within a version only a new operation lands; every other change to an operation's
   input or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.
-  At the previous version, createPersona, updatePersona, patchPersona, createSecretSet,
+  At version 53, createPersona, updatePersona, patchPersona, createSecretSet,
   setSecretMember and removeSecretMember return TenantApiVersionUnsupported.
   """)
 @minValue(TenantApiOldest)
@@ -23,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 54;
+const TenantApiVersion = 55;
 
 namespace TenantApi {
 
@@ -51,6 +52,7 @@ model StoredPersona {
   secretSetId: EntityId;
   @minItems(1) @maxItems(100) secretSetIds: EntityId[];
   @maxItems(100) connectorIds: EntityId[];
+  @maxItems(4) toolIds: EntityId[];
   @minValue(512) @maxValue(65536) boxMemoryMib?: int32;
   @minValue(32768) @maxValue(262144) boxDiskMib?: int32;
   boxRetention: BoxRetention;
@@ -66,6 +68,7 @@ model PersonaChange {
   secretSetId?: EntityId;
   @minItems(1) @maxItems(100) secretSetIds?: EntityId[];
   @maxItems(100) connectorIds: EntityId[];
+  @maxItems(4) toolIds?: EntityId[];
   @minValue(512) @maxValue(65536) boxMemoryMib: int32;
   @minValue(32768) @maxValue(262144) boxDiskMib: int32;
   boxRetention: BoxRetention;
@@ -101,6 +104,7 @@ model UpdatePersonaInput {
   caller: RequestCaller;
   personaId: EntityId;
   persona: PersonaChange;
+  role: PrincipalRole;
   now: int64;
 }
 
@@ -120,6 +124,7 @@ model PatchPersonaInput {
   caller: RequestCaller;
   personaId: EntityId;
   patch: PersonaPatchChange;
+  role: PrincipalRole;
   now: int64;
 }
 
@@ -141,6 +146,89 @@ model PatchPersonaFilesInput {
 model DeletePersonaInput {
   tenantId: EntityId;
   personaId: EntityId;
+}
+
+model StoredToolNoActiveVersion is ToolNoActiveVersion;
+
+model StoredToolActiveVersion is ToolActiveVersion;
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union StoredTool {
+  NoActiveVersion: StoredToolNoActiveVersion,
+  ActiveVersion: StoredToolActiveVersion,
+}
+
+model StoredToolVersionPending {
+  state: "Pending";
+  toolVersion: ToolVersionNumber;
+  ...ToolVersionCreate;
+  uploadExpiresAt: offsetDateTime;
+}
+
+model StoredToolVersionReady {
+  state: "Ready";
+  toolVersion: ToolVersionNumber;
+  ...ToolVersionCreate;
+}
+
+model StoredToolVersionRefused {
+  state: "Refused";
+  toolVersion: ToolVersionNumber;
+  detail: Detail;
+}
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
+union StoredToolVersion {
+  Pending: StoredToolVersionPending,
+  Ready: StoredToolVersionReady,
+  Refused: StoredToolVersionRefused,
+}
+
+model CreateToolInput {
+  tenantId: EntityId;
+  tool: ToolCreate;
+  uploadExpiresAt: offsetDateTime;
+  now: int64;
+}
+
+model ListToolsInput {
+  tenantId: EntityId;
+  @maxItems(20) labels: HostLabel[];
+  @maxItems(20) tags: SessionTag[];
+}
+
+model GetToolInput {
+  tenantId: EntityId;
+  toolId: EntityId;
+}
+
+model PatchToolInput {
+  tenantId: EntityId;
+  toolId: EntityId;
+  updatedAt: int64;
+  patch: ToolPatch;
+  now: int64;
+}
+
+model CreateToolVersionInput {
+  tenantId: EntityId;
+  toolId: EntityId;
+  ...ToolVersionCreate;
+  uploadExpiresAt: offsetDateTime;
+  now: int64;
+}
+
+model ListToolVersionsInput {
+  tenantId: EntityId;
+  toolId: EntityId;
+}
+
+@doc("One bucket event. The tenant reads the object, verifies it and writes the terminal state.")
+model LandToolVersionInput {
+  tenantId: EntityId;
+  toolId: EntityId;
+  toolVersion: ToolVersionNumber;
+  digest: Sha256Digest;
 }
 
 model OpenInput {
@@ -1190,6 +1278,48 @@ model DeletePersonaRequest {
   input: DeletePersonaInput;
 }
 
+model CreateToolRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "createTool";
+  input: CreateToolInput;
+}
+
+model ListToolsRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "listTools";
+  input: ListToolsInput;
+}
+
+model GetToolRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "getTool";
+  input: GetToolInput;
+}
+
+model PatchToolRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "patchTool";
+  input: PatchToolInput;
+}
+
+model CreateToolVersionRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "createToolVersion";
+  input: CreateToolVersionInput;
+}
+
+model ListToolVersionsRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "listToolVersions";
+  input: ListToolVersionsInput;
+}
+
+model LandToolVersionRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "landToolVersion";
+  input: LandToolVersionInput;
+}
+
 model OpenRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "open";
@@ -1854,6 +1984,13 @@ union TenantRequest {
   patchPersona: PatchPersonaRequest,
   patchPersonaFiles: PatchPersonaFilesRequest,
   deletePersona: DeletePersonaRequest,
+  createTool: CreateToolRequest,
+  listTools: ListToolsRequest,
+  getTool: GetToolRequest,
+  patchTool: PatchToolRequest,
+  createToolVersion: CreateToolVersionRequest,
+  listToolVersions: ListToolVersionsRequest,
+  landToolVersion: LandToolVersionRequest,
   open: OpenRequest,
   supervisorUpdate: SupervisorUpdateRequest,
   supervisorUpdates: SupervisorUpdatesRequest,
@@ -2053,12 +2190,18 @@ model CreatePersonaResult {
   written: PersonaWritten | WriteConflict | PersonaWriteRefused;
 }
 
+@doc("A Member's write would change the stored toolIds. The tenant compares the lists in the write's transaction and changes nothing.")
+model PersonaToolsOwnerRequired {
+  ok: false;
+  reason: "ToolsOwnerRequired";
+}
+
 model UpdatePersonaResult {
-  written: PersonaUpdated | WriteConflict | PersonaWriteRefused;
+  written: PersonaUpdated | WriteConflict | PersonaWriteRefused | PersonaToolsOwnerRequired;
 }
 
 model PatchPersonaResult {
-  written: PersonaUpdated | WriteConflict | PersonaWriteRefused;
+  written: PersonaUpdated | WriteConflict | PersonaWriteRefused | PersonaToolsOwnerRequired;
 }
 
 @doc("The stored files no longer equal expectedFiles: another write changed them after the patch read them.")
@@ -2086,6 +2229,93 @@ model PersonaInUse {
 
 model DeletePersonaResult {
   deleted: PersonaDeleted | PersonaNotFound | PersonaInUse;
+}
+
+model ToolCreatedOk {
+  kind: "Created";
+  tool: StoredTool;
+  firstVersion: StoredToolVersion;
+}
+
+model ToolPatchedOk {
+  kind: "Patched";
+  tool: StoredTool;
+}
+
+model ToolVersionCreatedOk {
+  kind: "Created";
+  ...StoredToolVersionPending;
+}
+
+model ToolVersionLandedReady {
+  kind: "Landed";
+  ...StoredToolVersionReady;
+}
+
+model ToolVersionLandedRefused {
+  kind: "Landed";
+  ...StoredToolVersionRefused;
+}
+
+@doc("A duplicate or late event matched no Pending row. Nothing was written.")
+model ToolVersionNotPending {
+  kind: "NotPending";
+}
+
+model ToolNotFound {
+  kind: "NotFound";
+}
+
+model ToolNameTaken {
+  kind: "NameTaken";
+}
+
+model ToolStale {
+  kind: "Stale";
+}
+
+model ToolVersionNotFound {
+  kind: "VersionNotFound";
+}
+
+model ToolVersionNotReady {
+  kind: "VersionNotReady";
+}
+
+model ToolOverLimit {
+  kind: "OverLimit";
+  limit: ToolLimit;
+}
+
+model CreateToolResult {
+  created: ToolCreatedOk | ToolNameTaken | ToolOverLimit;
+}
+
+model ListToolsResult {
+  @maxItems(100) tools: StoredTool[];
+}
+
+model GetToolResult {
+  tool: StoredTool | null;
+}
+
+model PatchToolResult {
+  patched: ToolPatchedOk | ToolNotFound | ToolStale | ToolVersionNotFound | ToolVersionNotReady;
+}
+
+model CreateToolVersionResult {
+  created: ToolVersionCreatedOk | ToolNotFound | ToolOverLimit;
+}
+
+@maxItems(100)
+model StoredToolVersions is StoredToolVersion[];
+
+model ListToolVersionsResult {
+  versions: StoredToolVersions | ToolNotFound;
+}
+
+model LandToolVersionResult {
+  landed: ToolVersionLandedReady | ToolVersionLandedRefused | ToolVersionNotPending;
 }
 
   model OpenResult {}
@@ -2496,6 +2726,13 @@ model UnplaceableNoConnectors {
   usage: ReportedHostUsage;
 }
 
+model UnplaceableNoTools {
+  kind: "Unplaceable";
+  host: HostRecord;
+  reason: "NoTools";
+  usage: ReportedHostUsage;
+}
+
 @doc("""
   The host is under pressure, as HostDiskFree defines it. A send refusal answers PoolExhausted, and
   a send to a session whose box is warm on the host is refused before its turn exists. A start that
@@ -2520,6 +2757,7 @@ union Unplaceable {
   NoMemory: UnplaceableNoMemory,
   NoDisk: UnplaceableNoDisk,
   NoConnectors: UnplaceableNoConnectors,
+  NoTools: UnplaceableNoTools,
   UnderPressure: UnplaceableUnderPressure,
 }
 
@@ -2676,7 +2914,7 @@ model SecretSetUnionRefused {
 }
 
 model StartSessionResult {
-  started: SessionStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused;
+  started: SessionStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused | TurnCredentialRefused;
 }
 
 model SessionFromIssueStartedOk {
@@ -2685,7 +2923,7 @@ model SessionFromIssueStartedOk {
 }
 
 model StartSessionFromIssueResult {
-  started: SessionFromIssueStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused;
+  started: SessionFromIssueStartedOk | StartDraining | StartUnplaced | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused | TurnCredentialRefused;
 }
 
 model TurnSentOk {
@@ -2752,10 +2990,16 @@ model ExpiredCredentialRefusal {
   expiresAt: ShortText;
 }
 
+model ToolVariableMissingCredentialRefusal {
+  kind: "ToolVariableMissing";
+  toolName: ToolName;
+  variableName: SecretName;
+}
+
 model TurnCredentialRefused {
   kind: "CredentialRefused";
   personaId: EntityId;
-  refusal: NoCredentialRefusal | NoModelCredentialRefusal | UnsupportedCredentialRefusal | ModelUnsupportedCredentialRefusal | ExpiredCredentialRefusal;
+  refusal: NoCredentialRefusal | NoModelCredentialRefusal | UnsupportedCredentialRefusal | ModelUnsupportedCredentialRefusal | ExpiredCredentialRefusal | ToolVariableMissingCredentialRefusal;
 }
 
 model SendTurnResult {

@@ -32,6 +32,10 @@ enum ProblemCode {
   HarnessNotInCatalog: "HarnessNotInCatalog",
   NoCredential: "NoCredential",
   CredentialExpired: "CredentialExpired",
+
+  @doc("The harness would lack a variable a tool requires. The detail names the tool and the variable. Status 422.")
+  ToolVariableMissing: "ToolVariableMissing",
+
   CredentialKindUnsupported: "CredentialKindUnsupported",
 
   @doc("The harness does not run the named model with the credential the turn would use; the detail lists the models it runs.")
@@ -174,6 +178,9 @@ enum ProblemCode {
 
   @doc("The trigger would target a session that already has 10 targeted triggers, or a tenant that has 50; detail names which. Status 409.")
   TriggerLimitReached: "TriggerLimitReached",
+
+  @doc("The tenant has ToolLimit.ToolsPerTenant tools, or the tool has ToolLimit.VersionsPerTool versions. The detail names the limit. Status 409.")
+  ToolLimitReached: "ToolLimitReached",
 
   @doc("A Free tenant asked for the Configured preset or a limit above the Free preset; only a deployment operator raises a tenant above Free, through the deployment config. Status 403.")
   AboveFreeTier: "AboveFreeTier",
@@ -731,6 +738,9 @@ model PersonaCreate is Create<Persona> {
   @doc("The persona's files; none when left out.")
   @maxItems(100) files?: PersonaFileWrite[];
 
+  @doc("The tools in PATH order. Left out, the persona has no tools.")
+  @maxItems(4) toolIds?: EntityId[];
+
   @doc("What happens to the box after each turn; left out, the persona's sessions get Auto.")
   boxRetention?: BoxRetention;
 
@@ -747,6 +757,10 @@ model PersonaUpdate is Update<Persona> {
   @minItems(1) @maxItems(100) secretSetIds?: EntityId[];
 
   @maxItems(100) files: PersonaFileWrite[];
+
+  @doc("Replaces the tools in PATH order. Left out, the list stays as it is.")
+  @maxItems(4) toolIds?: EntityId[];
+
   @doc("What happens to the box after each turn; left out, the persona's sessions get Auto.")
   boxRetention?: BoxRetention;
 
@@ -761,6 +775,9 @@ model PersonaPatch is OptionalProperties<Update<Persona>> {
 
   @doc("Replaces the persona's whole list of secret sets.")
   @minItems(1) @maxItems(100) secretSetIds?: EntityId[];
+
+  @doc("Replaces the tools in PATH order. Left out, the list stays as it is.")
+  @maxItems(4) toolIds?: EntityId[];
 
   @doc("What happens to the box after each turn; left out, it stays as it is.")
   boxRetention?: BoxRetention;
@@ -1143,6 +1160,8 @@ namespace V1 {
       union exceeds PersonaSecretLimit.UnionMembers. The overlap detail names the member, or the
       provider and both members, and both sets by name. The limit detail names the count, the limit
       and the persona's sets. If either check fails at the offer, the turn fails CredentialRefused.
+      Refused ToolVariableMissing (422) before creating a turn when the harness would lack a
+      variable a tool requires.
       Answers before the harness writes anything. A covered refusal appends StartRefused.
       """)
     @post
@@ -1233,6 +1252,8 @@ namespace V1 {
       before a turn exists on secret set overlap or when the union exceeds
       PersonaSecretLimit.UnionMembers, with the same details as a session start. If either check
       fails at the offer, the turn fails CredentialRefused.
+      Refused ToolVariableMissing (422) before creating a turn when the harness would lack a
+      variable a tool requires.
       """)
     @route("/sessions/{sessionId}/turns")
     @post
@@ -1372,6 +1393,9 @@ namespace V1 {
       provider repeats or the union exceeds PersonaSecretLimit.UnionMembers. The overlap detail
       names the member, or the provider and both members, and both sets by name. The limit detail
       names the count, the limit and the persona's sets.
+      Only an Owner, including one calling with a turn token, can attach tools. A Member can leave
+      toolIds out or send an empty list. A non-empty list from a Member is refused OwnerRequired
+      (403).
       """)
     @post
     create(@body body: PersonaCreate): Persona | ProblemResponse;
@@ -1396,6 +1420,9 @@ namespace V1 {
       Returns Conflict (409) on secret set overlap, a union over PersonaSecretLimit.UnionMembers, or
       an update with only secretSetId for a persona listing several sets. The legacy refusal lists
       those sets and asks for secretSetIds. Sessions already started keep the connectors they copied.
+      Only an Owner, including one calling with a turn token, can change the tool list. A Member
+      can leave toolIds out or send the stored IDs in the same order. Any other list is refused
+      OwnerRequired (403).
       """)
     @route("/{personaId}")
     @put
@@ -1407,6 +1434,9 @@ namespace V1 {
       same ownership rule as create. Returns Conflict (409) on secret set overlap, a union over
       PersonaSecretLimit.UnionMembers, or a patch with only secretSetId for a persona listing several
       sets. The legacy refusal lists those sets and asks for secretSetIds.
+      Only an Owner, including one calling with a turn token, can change the tool list. A Member
+      can leave toolIds out or send the stored IDs in the same order. Any other list is refused
+      OwnerRequired (403).
       """)
     @route("/{personaId}")
     @patch(#{ implicitOptionality: false })

@@ -74,7 +74,7 @@ model ConfigPersonaFile {
 }
 
 alias ConfigPersonaFields = {
-  ...OmitProperties<PersonaCreate, "secretSetId" | "secretSetIds" | "connectorIds" | "files">;
+  ...OmitProperties<PersonaCreate, "secretSetId" | "secretSetIds" | "connectorIds" | "toolIds" | "files">;
 
   @doc("The connectors of the persona, by name. The tenant creates and connects them; config apply never writes a connector or its credential, and fails the plan on a name the tenant has no connector for.")
   @maxItems(100) connectorNames: DisplayName[];
