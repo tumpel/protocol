@@ -98,25 +98,21 @@ model ReleaseImage {
 
 @doc("""
   The base image of an image release for one architecture: Ubuntu and the dev tools, with no
-  harness and no guest agent. The ext4 image and its BaseImageManifest document are stored under
+  harness and no guest agent, as a read-only SquashFS compressed with zstd that the box boots as
+  its root device. The SquashFS file and its BaseImageManifest document are stored under
   `images/base/<arch>/<digest>` by `imageDigest` and `manifestDigest`, the kernel under
-  `kernels/<arch>/<kernelDigest>`. The OCI image's blobs are stored under `oci/base/<arch>/<digest>`
-  and `ociDigest` names its manifest. The uncompressed layer is stored under
-  `images/base/<arch>/rootfs/<rootfsDigest>`, the diff_id the OCI config names, for a prebuild job
-  to load with docker import.
+  `kernels/<arch>/<kernelDigest>`.
   """)
 model ReleaseBaseImage {
   architecture: HostArchitecture;
   imageDigest: Sha256Digest;
   kernelDigest: Sha256Digest;
   manifestDigest: Sha256Digest;
-  ociDigest: Sha256Digest;
-  rootfsDigest: Sha256Digest;
 }
 
 @doc("""
   What `npm run guest:image -- base` built, <imageDigest>.json in the base directory of the image
-  output next to <imageDigest>.ext4. `baseLayoutVersion` is the BaseLayout.Version the image
+  output next to its SquashFS file. `baseLayoutVersion` is the BaseLayout.Version the image
   writes to /etc/tumpel/base-layout; a guest drive of another version refuses to boot it.
   """)
 model BaseImageManifest {
@@ -204,7 +200,7 @@ model ImageRelease {
   @pattern("^images-v[0-9]+\\.[0-9]+\\.[0-9]+$") imageReleaseVersion: ShortText;
   @pattern("^[0-9a-f]{40}$") commit: ShortText;
   @minValue(1) guestProtocolVersion: int32;
-  @minItems(1) @maxItems(100) images: ReleaseImage[];
+  @maxItems(100) images: ReleaseImage[];
 
   @doc("The BaseLayout.Version the base images of this image release carry.")
   @minValue(1)
