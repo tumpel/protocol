@@ -37797,47 +37797,6 @@ pub mod types {
             value.parse()
         }
     }
-    ///The tenant has no persona with this personaId.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiPersonaMissing {
-        pub kind: TenantApiPersonaMissingKind,
-    }
-    ///`TenantApiPersonaMissingKind`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum TenantApiPersonaMissingKind {
-        PersonaNotFound,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for TenantApiPersonaMissingKind {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::PersonaNotFound => f.write_str("PersonaNotFound"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for TenantApiPersonaMissingKind {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "PersonaNotFound" => Ok(Self::PersonaNotFound),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for TenantApiPersonaMissingKind {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPersonaMissingKind {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
     ///`TenantApiPersonaNotFound`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiPersonaNotFound {
@@ -38843,7 +38802,7 @@ pub mod types {
     #[serde(untagged)]
     pub enum TenantApiReadPersonaSecretKeysResultRead {
         PersonaSecretKeys(TenantApiPersonaSecretKeys),
-        PersonaMissing(TenantApiPersonaMissing),
+        TriggerPersonaNotFound(TenantApiTriggerPersonaNotFound),
         SecretSetUnreadable(TenantApiSecretSetUnreadable),
         SecretSetUnionRefused(TenantApiSecretSetUnionRefused),
         Unrecognised(::serde_json::Value),
@@ -38853,9 +38812,9 @@ pub mod types {
             Self::PersonaSecretKeys(value)
         }
     }
-    impl ::std::convert::From<TenantApiPersonaMissing> for TenantApiReadPersonaSecretKeysResultRead {
-        fn from(value: TenantApiPersonaMissing) -> Self {
-            Self::PersonaMissing(value)
+    impl ::std::convert::From<TenantApiTriggerPersonaNotFound> for TenantApiReadPersonaSecretKeysResultRead {
+        fn from(value: TenantApiTriggerPersonaNotFound) -> Self {
+            Self::TriggerPersonaNotFound(value)
         }
     }
     impl ::std::convert::From<TenantApiSecretSetUnreadable> for TenantApiReadPersonaSecretKeysResultRead {
@@ -58547,8 +58506,6 @@ pub mod types {
     unrecognised_union!(TenantApiPersonaFilesChangedReason, [], [FilesChanged]);
     fields_contain_unrecognised!(TenantApiPersonaInUse, kind, sessions);
     unrecognised_union!(TenantApiPersonaInUseKind, [], [InUse]);
-    fields_contain_unrecognised!(TenantApiPersonaMissing, kind);
-    unrecognised_union!(TenantApiPersonaMissingKind, [], [PersonaNotFound]);
     fields_contain_unrecognised!(TenantApiPersonaNotFound, kind);
     unrecognised_union!(TenantApiPersonaNotFoundKind, [], [NotFound]);
     fields_contain_unrecognised!(
@@ -58665,7 +58622,7 @@ pub mod types {
         TenantApiReadPersonaSecretKeysResultRead,
         [
             PersonaSecretKeys,
-            PersonaMissing,
+            TriggerPersonaNotFound,
             SecretSetUnreadable,
             SecretSetUnionRefused
         ],

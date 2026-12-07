@@ -2378,11 +2378,6 @@ model LandToolVersionResult {
     persona: StoredPersona;
   }
 
-  @doc("The tenant has no persona with this personaId.")
-  model PersonaMissing {
-    kind: "PersonaNotFound";
-  }
-
   @doc("The tenant has no secret set with this secretSetId.")
   model SecretSetIdNotFound {
     kind: "NotFound";
@@ -2390,7 +2385,7 @@ model LandToolVersionResult {
   }
 
   model ReadPersonaSecretKeysResult {
-    read: PersonaSecretKeys | PersonaMissing | SecretSetUnreadable | SecretSetUnionRefused;
+    read: PersonaSecretKeys | TriggerPersonaNotFound | SecretSetUnreadable | SecretSetUnionRefused;
   }
 
   model ReadSecretSetKeysResult {

@@ -15094,21 +15094,6 @@
         }
       }
     },
-    "TenantApi.PersonaMissing": {
-      "type": "object",
-      "required": [
-        "kind"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "PersonaNotFound"
-          ]
-        }
-      },
-      "description": "The tenant has no persona with this personaId."
-    },
     "TenantApi.PersonaNotFound": {
       "type": "object",
       "required": [
@@ -15933,7 +15918,7 @@
               "$ref": "#/components/schemas/TenantApi.PersonaSecretKeys"
             },
             {
-              "$ref": "#/components/schemas/TenantApi.PersonaMissing"
+              "$ref": "#/components/schemas/TenantApi.TriggerPersonaNotFound"
             },
             {
               "$ref": "#/components/schemas/TenantApi.SecretSetUnreadable"
