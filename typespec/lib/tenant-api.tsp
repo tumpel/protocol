@@ -24,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 58;
+const TenantApiVersion = 59;
 
 namespace TenantApi {
 
@@ -715,6 +715,35 @@ model StartHostPrebuildInput {
   commit: PrebuildCommitStart;
   input: NewSession;
   apiOrigin: UrlText;
+  now: int64;
+}
+
+enum PrebuildReuse {
+  @doc("Return a Dispatched, Building, Converting or Done prebuild with the key. A person's start without rebuild.")
+  Stored: "Stored",
+
+  @doc("Also return a Failed one, so a broken build is not started again. Every start nobody asked for.")
+  Attempted: "Attempted",
+
+  @doc("Always start. A person's start with rebuild.")
+  None: "None",
+}
+
+model StartPrebuildInput {
+  tenantId: EntityId;
+  principalId: EntityId;
+  personaId: EntityId;
+  repository: RepositoryRef;
+  startedBy: PrebuildStartedBy;
+  reuse: PrebuildReuse;
+  apiOrigin: UrlText;
+  now: int64;
+}
+
+model BaseImageReleasedInput {
+  tenantId: EntityId;
+  @minLength(1) releaseVersion: ShortText;
+  imageDigest: ShortText;
   now: int64;
 }
 
@@ -1616,6 +1645,18 @@ model StartHostPrebuildRequest {
   input: StartHostPrebuildInput;
 }
 
+model StartPrebuildRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "startPrebuild";
+  input: StartPrebuildInput;
+}
+
+model BaseImageReleasedRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "baseImageReleased";
+  input: BaseImageReleasedInput;
+}
+
 model GetPrebuildFailureRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "getPrebuildFailure";
@@ -2064,6 +2105,8 @@ union TenantRequest {
   recordPrebuildBuilding: RecordPrebuildBuildingRequest,
   prebuildDeadlineReached: PrebuildDeadlineReachedRequest,
   startHostPrebuild: StartHostPrebuildRequest,
+  startPrebuild: StartPrebuildRequest,
+  baseImageReleased: BaseImageReleasedRequest,
   getPrebuildFailure: GetPrebuildFailureRequest,
   repositoryReadToken: RepositoryReadTokenRequest,
   startSession: StartSessionRequest,
@@ -2969,6 +3012,23 @@ model StartConnectorDisconnected {
 model StartHostPrebuildResult {
   started: HostPrebuildStarted | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable;
 }
+
+model PrebuildHeld {
+  kind: "Held";
+  prebuild: Prebuild;
+}
+
+model PrebuildStartRefused {
+  kind: "Refused";
+  status: int32;
+  problem: Problem;
+}
+
+model StartPrebuildResult {
+  started: HostPrebuildStarted | PrebuildHeld | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | PrebuildStartRefused;
+}
+
+model BaseImageReleasedResult {}
 
 model GetPrebuildFailureResult {
   failure: PrebuildFailure | null;

@@ -1013,7 +1013,7 @@ model SessionBase {
   @visibility(Lifecycle.Read)
   origin: SessionOrigin;
 
-  @doc("Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.")
+  @doc("Who started the session: a person, a turn of another session that called Tumpel with a turn token, a trigger, or a prebuild for its setup session.")
   @visibility(Lifecycle.Read)
   startedBy: SessionStartedBy;
 
@@ -1191,12 +1191,19 @@ model TriggerOrigin {
   deliveryId: TriggerDeliveryId;
 }
 
-@doc("Who started a session: a person, a turn of another session or a trigger. What the first prompt came from is SessionOrigin.")
+@doc("The session is a prebuild's setup session. Who started the prebuild is on Prebuild.startedBy.")
+model PrebuildSessionOrigin {
+  kind: "Prebuild";
+  prebuildId: EntityId;
+}
+
+@doc("Who started a session: a person, a turn of another session, a trigger or a prebuild. What the first prompt came from is SessionOrigin.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
 union SessionStartedBy {
   Person: PersonOrigin,
   Turn: TurnOrigin,
   Trigger: TriggerOrigin,
+  Prebuild: PrebuildSessionOrigin,
 }
 
 @doc("Why a stop returned its session to Idle with its box kept.")
