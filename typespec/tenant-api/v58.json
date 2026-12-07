@@ -514,7 +514,7 @@
           "$ref": "#/components/schemas/HttpUrl"
         }
       },
-      "description": "The base image of a layered boot, the current release's ReleaseBaseImage for the host's\narchitecture. `imageUrl`, `kernelUrl` and `manifestUrl` are presigned GETs of the ext4 image, the\nkernel and the BaseImageManifest document stored under `imageDigest`, `kernelDigest` and\n`manifestDigest` in the release bucket."
+      "description": "The base image of a layered boot, the current release's ReleaseBaseImage for the host's\narchitecture. `imageUrl`, `kernelUrl` and `manifestUrl` are presigned GETs of the SquashFS image,\nthe kernel and the BaseImageManifest document stored under `imageDigest`, `kernelDigest` and\n`manifestDigest` in the release bucket."
     },
     "Channel.BootImage": {
       "type": "object",
