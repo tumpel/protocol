@@ -2389,9 +2389,9 @@
       "type": "object",
       "required": [
         "name",
+        "source",
         "model",
         "prompt",
-        "source",
         "personaName"
       ],
       "properties": {
@@ -2402,6 +2402,9 @@
             }
           ],
           "description": "Unique in the tenant, such as agent-review."
+        },
+        "source": {
+          "$ref": "#/components/schemas/TriggerSource"
         },
         "model": {
           "allOf": [
@@ -2418,14 +2421,6 @@
             }
           ],
           "description": "The first prompt, with {{field}} placeholders, each a TriggerFieldPath filled with the event's\nvalue at that path. An array fills as a comma-separated list. A placeholder the event lacks\nrefuses the start."
-        },
-        "source": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/GitHubTriggerSource"
-            }
-          ],
-          "description": "Config declares repository triggers only, so its source is the GitHub one."
         },
         "personaName": {
           "$ref": "#/components/schemas/DisplayName"
@@ -2629,141 +2624,12 @@
       },
       "description": "Whether a connector serves new turns, with when it connected, when it was disconnected, or why its authorization failed."
     },
-    "ConnectorTriggerSource": {
-      "type": "object",
-      "required": [
-        "kind",
-        "connectorId",
-        "event",
-        "conditions"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "Connector"
-          ]
-        },
-        "connectorId": {
-          "$ref": "#/components/schemas/EntityId"
-        },
-        "event": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/WebhookEventName"
-            }
-          ],
-          "description": "An event of the connector's webhook catalog."
-        },
-        "conditions": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/TriggerCondition"
-          },
-          "maxItems": 20,
-          "description": "None matches every event of the name."
-        },
-        "repository": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/RepositoryUrl"
-            }
-          ],
-          "description": "The repository every started session runs on. Required without sessionId; refused with one."
-        }
-      },
-      "description": "Events a connector's webhook delivers: the event name and the conditions on its payload that must\nall hold. With a sessionId, the trigger targets a session that has the connector attached, fires\nonce and deletes itself. Without one, only an Owner creates it, and it starts a fresh session on\nevery matching delivery, on its repository, with a persona that reaches the connector."
-    },
     "ConnectorUrl": {
       "type": "string",
       "format": "uri",
       "maxLength": 2048,
       "pattern": "^https://[^/@?#\\s]+(/[^?#\\s]*)?$",
       "description": "The HTTPS address of a remote MCP server that speaks Streamable HTTP. It carries no user info, no\nquery and no fragment, so it never holds a credential."
-    },
-    "ConnectorWebhook": {
-      "type": "object",
-      "oneOf": [
-        {
-          "$ref": "#/components/schemas/ConnectorWebhookRegistered"
-        },
-        {
-          "$ref": "#/components/schemas/ConnectorWebhookFailed"
-        }
-      ],
-      "discriminator": {
-        "propertyName": "state",
-        "mapping": {
-          "Registered": "#/components/schemas/ConnectorWebhookRegistered",
-          "Failed": "#/components/schemas/ConnectorWebhookFailed"
-        }
-      },
-      "description": "The connector's webhook, with its event catalog and whether the registration worked. The signing\nsecret stays in the control plane and is never returned."
-    },
-    "ConnectorWebhookFailed": {
-      "type": "object",
-      "required": [
-        "state",
-        "events",
-        "detail",
-        "updatedAt"
-      ],
-      "properties": {
-        "state": {
-          "type": "string",
-          "enum": [
-            "Failed"
-          ]
-        },
-        "events": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/WebhookEventName"
-          },
-          "maxItems": 1000,
-          "description": "The event catalog read before the registration failed, empty when the document could not be read."
-        },
-        "detail": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/Detail"
-            }
-          ],
-          "description": "What failed, with the server's answer sanitized."
-        },
-        "updatedAt": {
-          "type": "integer",
-          "format": "int64"
-        }
-      }
-    },
-    "ConnectorWebhookRegistered": {
-      "type": "object",
-      "required": [
-        "state",
-        "events",
-        "updatedAt"
-      ],
-      "properties": {
-        "state": {
-          "type": "string",
-          "enum": [
-            "Registered"
-          ]
-        },
-        "events": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/WebhookEventName"
-          },
-          "maxItems": 1000,
-          "description": "The event catalog: every event the registration subscribes to."
-        },
-        "updatedAt": {
-          "type": "integer",
-          "format": "int64"
-        }
-      }
     },
     "CostBasis": {
       "type": "string",
@@ -4378,15 +4244,6 @@
           ],
           "readOnly": true
         },
-        "webhook": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/ConnectorWebhook"
-            }
-          ],
-          "description": "Present only when the server's protected resource metadata names a webhooks_document.",
-          "readOnly": true
-        },
         "createdAt": {
           "type": "integer",
           "format": "int64",
@@ -5303,7 +5160,6 @@
         "ConnectorRefreshFailed",
         "ConnectorTurnNotRunning",
         "ConnectorTurnTokenRefused",
-        "ConnectorWebhookRefused",
         "ConnectorAuthRefused",
         "ConnectorUnreachable",
         "BodyTooLarge",
@@ -6841,7 +6697,7 @@
           "type": "string",
           "maxLength": 2048,
           "pattern": "^https://[A-Za-z0-9.:\\[\\]-]+([/?#][!-~]*)?$",
-          "description": "The HTTPS URI of the tracker item this session works on. For each turn, the guest sets RECALL_SPINE_ITEM to this value and TUMPEL_SESSION_ID to the Tumpel session ID in the harness environment."
+          "description": "The HTTPS URI of the tracker item this session works on. For each turn, the guest sets RECALL_SPINE_ITEM to this value and RECALL_PROVIDER_SESSION_ID to the Tumpel session ID in the harness environment."
         }
       },
       "description": "The fields every session carries, whatever its state."
@@ -7465,15 +7321,6 @@
               "$ref": "#/components/schemas/ConnectorStatus"
             }
           ],
-          "readOnly": true
-        },
-        "webhook": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/ConnectorWebhook"
-            }
-          ],
-          "description": "Present only when the server's protected resource metadata names a webhooks_document.",
           "readOnly": true
         },
         "createdAt": {
@@ -16467,6 +16314,106 @@
         }
       }
     },
+    "TenantApi.RecallDeliveredInput": {
+      "type": "object",
+      "required": [
+        "tenantId",
+        "connectorId",
+        "body",
+        "headers",
+        "now"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "connectorId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 5333336,
+          "description": "The raw signed body in base64, up to 4,000,000 bytes before encoding."
+        },
+        "headers": {
+          "$ref": "#/components/schemas/TenantApi.RecallDeliveryHeaders"
+        },
+        "now": {
+          "type": "integer",
+          "format": "int64"
+        }
+      },
+      "description": "Verify a recall webhook against its registration, then catch up the connector's work events."
+    },
+    "TenantApi.RecallDeliveredRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "recallDelivered"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.RecallDeliveredInput"
+        }
+      }
+    },
+    "TenantApi.RecallDeliveredResult": {
+      "type": "object",
+      "required": [
+        "accepted"
+      ],
+      "properties": {
+        "accepted": {
+          "type": "boolean",
+          "description": "Whether the connector's registration verified the signature."
+        }
+      }
+    },
+    "TenantApi.RecallDeliveryHeaders": {
+      "type": "object",
+      "required": [
+        "webhookId",
+        "timestamp",
+        "signature"
+      ],
+      "properties": {
+        "webhookId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "minLength": 1
+        },
+        "timestamp": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "minLength": 1
+        },
+        "signature": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Token"
+            }
+          ],
+          "minLength": 1
+        }
+      },
+      "description": "The Standard Webhooks headers as received."
+    },
     "TenantApi.RecordPrebuildBuildingInput": {
       "type": "object",
       "required": [
@@ -20382,6 +20329,9 @@
           "$ref": "#/components/schemas/TenantApi.TriggerFiredRequest"
         },
         {
+          "$ref": "#/components/schemas/TenantApi.RecallDeliveredRequest"
+        },
+        {
           "$ref": "#/components/schemas/TenantApi.GetTurnFailureRequest"
         },
         {
@@ -20554,6 +20504,7 @@
           "updateTrigger": "#/components/schemas/TenantApi.UpdateTriggerRequest",
           "deleteTrigger": "#/components/schemas/TenantApi.DeleteTriggerRequest",
           "triggerFired": "#/components/schemas/TenantApi.TriggerFiredRequest",
+          "recallDelivered": "#/components/schemas/TenantApi.RecallDeliveredRequest",
           "getTurnFailure": "#/components/schemas/TenantApi.GetTurnFailureRequest",
           "listStopFailures": "#/components/schemas/TenantApi.ListStopFailuresRequest",
           "listSnapshots": "#/components/schemas/TenantApi.ListSnapshotsRequest",
@@ -23085,7 +23036,7 @@
           "readOnly": true
         }
       },
-      "description": "Starts a fresh session whenever an event of its source and type arrives on which every condition\nholds. The session runs on the persona and model the trigger names, with the prompt filled from\nthe event, as the principal who last created or changed the trigger. A GitHub trigger starts it\non the event's repository.html_url, and a Connector trigger on its source's repository. Each\ndelivery starts at most one session. Tumpel only listens: the session reports back to the source\nbecause its prompt tells it to.\n\nA trigger with a sessionId targets that session instead: on the first matching delivery it sends\nthe session one turn with the filled prompt, through the path of Turns_send, and deletes itself\nin the same transaction. A targeted trigger never changes; to change one, delete it and create\nanother. Config never declares one, and config apply never changes or deletes one."
+      "description": "Starts a fresh session whenever an event of its source and type arrives on which every condition\nholds. The session runs on the persona and model the trigger names, with the prompt filled from\nthe event, on the event's repository.html_url, as the principal who last created or changed the\ntrigger. Each delivery starts at most one session. Tumpel only listens: the session reports back\nto the source because its prompt tells it to.\n\nA trigger with a sessionId targets that session instead: on the first matching delivery it sends\nthe session one turn with the filled prompt, through the path of Turns_send, and deletes itself\nin the same transaction. A targeted trigger never changes; to change one, delete it and create\nanother. Config never declares one, and config apply never changes or deletes one."
     },
     "TriggerCondition": {
       "type": "object",
@@ -23167,7 +23118,7 @@
           "description": "The first prompt, with {{field}} placeholders, each a TriggerFieldPath filled with the event's\nvalue at that path. An array fills as a comma-separated list. A placeholder the event lacks\nrefuses the start."
         }
       },
-      "description": "Starts a fresh session whenever an event of its source and type arrives on which every condition\nholds. The session runs on the persona and model the trigger names, with the prompt filled from\nthe event, as the principal who last created or changed the trigger. A GitHub trigger starts it\non the event's repository.html_url, and a Connector trigger on its source's repository. Each\ndelivery starts at most one session. Tumpel only listens: the session reports back to the source\nbecause its prompt tells it to.\n\nA trigger with a sessionId targets that session instead: on the first matching delivery it sends\nthe session one turn with the filled prompt, through the path of Turns_send, and deletes itself\nin the same transaction. A targeted trigger never changes; to change one, delete it and create\nanother. Config never declares one, and config apply never changes or deletes one."
+      "description": "Starts a fresh session whenever an event of its source and type arrives on which every condition\nholds. The session runs on the persona and model the trigger names, with the prompt filled from\nthe event, on the event's repository.html_url, as the principal who last created or changed the\ntrigger. Each delivery starts at most one session. Tumpel only listens: the session reports back\nto the source because its prompt tells it to.\n\nA trigger with a sessionId targets that session instead: on the first matching delivery it sends\nthe session one turn with the filled prompt, through the path of Turns_send, and deletes itself\nin the same transaction. A targeted trigger never changes; to change one, delete it and create\nanother. Config never declares one, and config apply never changes or deletes one."
     },
     "TriggerDeliveryId": {
       "type": "string",
@@ -23250,16 +23201,12 @@
       "oneOf": [
         {
           "$ref": "#/components/schemas/GitHubTriggerSource"
-        },
-        {
-          "$ref": "#/components/schemas/ConnectorTriggerSource"
         }
       ],
       "discriminator": {
         "propertyName": "kind",
         "mapping": {
-          "GitHub": "#/components/schemas/GitHubTriggerSource",
-          "Connector": "#/components/schemas/ConnectorTriggerSource"
+          "GitHub": "#/components/schemas/GitHubTriggerSource"
         }
       },
       "description": "Where a trigger's events come from and which of them it matches. Each source names its own event types and filter."
@@ -23277,7 +23224,7 @@
               "$ref": "#/components/schemas/ProblemCode"
             }
           ],
-          "description": "The code Sessions_start, or Turns_send for a targeted trigger, answers for the same refusal, TriggerFieldMissing when the prompt names a field the event lacks, or InvalidRequest when the persona of a Connector trigger no longer lists the connector."
+          "description": "The code Sessions_start, or Turns_send for a targeted trigger, answers for the same refusal, or TriggerFieldMissing when the prompt names a field the event lacks."
         },
         "detail": {
           "allOf": [
@@ -24231,12 +24178,6 @@
         }
       },
       "description": "An HTTPS endpoint that receives the tenant's events of the listed types, in eventId order, at\nleast once. Each request is a POST of one event as JSON. Its `Tumpel-Signature` header is the\nbase64url Ed25519 signature, under the tenant's webhook signing key, over the request body;\n`Tumpel-Event-Id` repeats the eventId so a receiver drops a repeat. A failed request is retried\nafter 1 minute, doubling to 1 hour. The URL and types are fixed at create."
-    },
-    "WebhookEventName": {
-      "type": "string",
-      "maxLength": 128,
-      "pattern": "^[A-Za-z0-9_.\\-]+$",
-      "description": "An event name from the webhooks map of a connector's OpenAPI 3.1 webhooks document, such as answer.posted."
     },
     "WebhookFailing": {
       "type": "object",

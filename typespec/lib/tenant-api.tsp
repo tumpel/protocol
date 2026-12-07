@@ -1100,6 +1100,29 @@ model TriggerFiredInput {
   now: int64;
 }
 
+@doc("The Standard Webhooks headers as received.")
+model RecallDeliveryHeaders {
+  @minLength(1)
+  webhookId: ShortText;
+
+  @minLength(1)
+  timestamp: ShortText;
+
+  @minLength(1)
+  signature: Token;
+}
+
+@doc("Verify a recall webhook against its registration, then catch up the connector's work events.")
+model RecallDeliveredInput {
+  tenantId: EntityId;
+  connectorId: EntityId;
+  @doc("The raw signed body in base64, up to 4,000,000 bytes before encoding.")
+  @maxLength(5333336)
+  body: string;
+  headers: RecallDeliveryHeaders;
+  now: int64;
+}
+
 model GetTurnFailureInput {
   tenantId: EntityId;
   turnId: EntityId;
@@ -1874,6 +1897,12 @@ model TriggerFiredRequest {
   input: TriggerFiredInput;
 }
 
+model RecallDeliveredRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "recallDelivered";
+  input: RecallDeliveredInput;
+}
+
 model GetTurnFailureRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "getTurnFailure";
@@ -2109,6 +2138,7 @@ union TenantRequest {
   updateTrigger: UpdateTriggerRequest,
   deleteTrigger: DeleteTriggerRequest,
   triggerFired: TriggerFiredRequest,
+  recallDelivered: RecallDeliveredRequest,
   getTurnFailure: GetTurnFailureRequest,
   listStopFailures: ListStopFailuresRequest,
   listSnapshots: ListSnapshotsRequest,
@@ -3477,6 +3507,11 @@ model TriggerSendGone {
 model TriggerFiredResult {
   @doc("NotFound when the tenant has no trigger with the id, such as a targeted trigger an earlier delivery or a delete already took; the caller drops its route.")
   fired: SessionStartedOk | TriggerTurnSentOk | TriggerDeliveryRepeated | TriggerNotFound | TriggerStartRefusedOk | TriggerSendGone;
+}
+
+model RecallDeliveredResult {
+  @doc("Whether the connector's registration verified the signature.")
+  accepted: boolean;
 }
 
 model GetTurnFailureResult {
