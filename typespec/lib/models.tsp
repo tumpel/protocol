@@ -1513,6 +1513,7 @@ union InstallRecipe {
   Npm: NpmInstallRecipe,
   Archive: ArchiveInstallRecipe,
   Zip: ZipInstallRecipe,
+  UvTool: UvToolInstallRecipe,
 }
 
 @doc("The single native npm package the harness ships as; the build installs `<package>-linux-<arch>` at `packageVersion`.")
@@ -1536,6 +1537,30 @@ model ArchiveInstallRecipe {
 model ZipInstallRecipe {
   kind: "Zip";
   ...OmitProperties<ArchiveInstallRecipe, "kind">;
+}
+
+@doc("""
+  The Python package the harness ships as, installed with uv tool install from a pinned wheel per
+  architecture under a uv-managed Python; the build refuses a wheel whose sha256 differs and any
+  dependency that has no wheel for that Python.
+  """)
+model UvToolInstallRecipe {
+  kind: "UvTool";
+  @minLength(1) package: ShortText;
+  @minLength(1) packageVersion: ShortText;
+
+  @doc("The Python version uv installs the package under, such as 3.14.")
+  @minLength(1)
+  python: ShortText;
+
+  @minItems(1) @maxItems(100) wheels: UvToolWheel[];
+}
+
+@doc("The wheel of a uv tool harness version for one architecture.")
+model UvToolWheel {
+  architecture: HostArchitecture;
+  @minLength(1) url: UrlText;
+  sha256: Sha256Digest;
 }
 
 @doc("The release tarball or zip of a harness version for one architecture.")
