@@ -1,5 +1,5 @@
 {
-  "tenantApiVersion": 52,
+  "tenantApiVersion": 54,
   "schemas": {
     "ActiveSubscription": {
       "type": "object",
@@ -1825,6 +1825,11 @@
         "failedAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "resetsAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the harness's plan usage window resets. A supervisor sets this only for PlanLimitReached."
         },
         "credentialFile": {
           "allOf": [
@@ -20712,7 +20717,7 @@
       "type": "integer",
       "format": "int32",
       "minimum": 1,
-      "maximum": 52,
+      "maximum": 54,
       "description": "The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always\nsends Version. Within a version only a new operation lands; every other change to an operation's\ninput or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.\nAt the previous version, createPersona, updatePersona, patchPersona, createSecretSet,\nsetSecretMember and removeSecretMember return TenantApiVersionUnsupported.",
       "x-bound-names": [
         "Oldest",
@@ -21502,6 +21507,11 @@
           "type": "string",
           "format": "date-time"
         },
+        "resendAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When Tumpel sends the turn again. Absent when no resend is pending."
+        },
         "createdAt": {
           "type": "integer",
           "format": "int64"
@@ -21533,6 +21543,7 @@
         "PersonaFileUnreadable",
         "RepositoryCloneFailed",
         "HarnessReportedError",
+        "PlanLimitReached",
         "CreditExhausted",
         "RepositoryTokenRefused",
         "ImageNotReleased",

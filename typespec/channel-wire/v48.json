@@ -740,7 +740,7 @@
               "$ref": "#/components/schemas/EntityId"
             }
           ],
-          "description": "The secret set whose members built this credential. Absent on a prebuild offer."
+          "description": "The secret set that holds the harness credential. Absent on a prebuild offer."
         },
         "arguments": {
           "type": "array",
@@ -785,7 +785,7 @@
           "description": "The session's connectors, none when its persona lists none. The guest forwarder serves each at its loopback route and fetches its access token from tokenUrl with tokenCredential. Neither reaches the harness."
         }
       },
-      "description": "The dispatch variables for one offer: every member of the persona's secret set, the credential for\nthe harness's provider under the variable its kind maps to and every other member under its own\nname. The control plane decrypts them from the secret set each time it sends or resends a\nTurnOffer, keeps no plaintext copy and records the variable names in an append-only handover log;\n`credentialHandoverId` names this handover in the supervisor's errors. `expiresAt`, the end of\nthe turn's credential span (the longer of dispatchGrantTtlSeconds and turnOfferTtlSeconds plus\nturnImageFetchBudgetSeconds, from when the offer was sent), is when the supervisor stops handing\nthe variables to a box and fails the turn DispatchCredentialExpired instead."
+      "description": "The dispatch variables for one offer: the union of the persona's secret sets, the credential for\nthe harness's provider under the variable its kind maps to and every other member under its own\nname. The control plane decrypts them from their sets each time it sends or resends a\nTurnOffer, keeps no plaintext copy and records the variable names in an append-only handover log;\n`credentialHandoverId` names this handover in the supervisor's errors. `expiresAt`, the end of\nthe turn's credential span (the longer of dispatchGrantTtlSeconds and turnOfferTtlSeconds plus\nturnImageFetchBudgetSeconds, from when the offer was sent), is when the supervisor stops handing\nthe variables to a box and fails the turn DispatchCredentialExpired instead.\n\nFor a persona with tumpelMcp, the control plane adds TUMPEL_ENDPOINT, the session's API endpoint.\nThe guest exports TUMPEL_TOKEN_URL for the built-in tumpel connector's loopback token route.\nBoth values stay fixed for the session."
     },
     "Channel.DispatchVariable": {
       "type": "object",
@@ -2223,7 +2223,7 @@
             }
           ],
           "minLength": 1,
-          "description": "The turn's credential file as the harness rewrote it; the control plane stores it in place of the secret set's CredentialFile member."
+          "description": "The turn's credential file as the harness rewrote it. The control plane stores it only if the set that supplied it still holds the member at the revision sent with the turn."
         },
         "warning": {
           "allOf": [
@@ -2278,7 +2278,7 @@
             }
           ],
           "minLength": 1,
-          "description": "The turn's credential file as the harness rewrote it; the control plane stores it in place of the secret set's CredentialFile member."
+          "description": "The turn's credential file as the harness rewrote it. The control plane stores it only if the set that supplied it still holds the member at the revision sent with the turn."
         }
       }
     },
