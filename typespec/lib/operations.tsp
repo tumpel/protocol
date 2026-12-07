@@ -161,6 +161,9 @@ enum ProblemCode {
   @doc("The ConnectorTurnToken is missing, or does not name this tenant, turn and connector.")
   ConnectorTurnTokenRefused: "ConnectorTurnTokenRefused",
 
+  @doc("A connector webhook delivery's signature does not verify, its timestamp is more than five minutes off, or the connector's credential changed since the webhook was registered. Status 401.")
+  ConnectorWebhookRefused: "ConnectorWebhookRefused",
+
   @doc("The connector's server answered 401 or 403, or its token expired with no refresh token; the tool call failed and the turn goes on. Reconnect the connector.")
   ConnectorAuthRefused: "ConnectorAuthRefused",
 

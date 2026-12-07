@@ -7077,7 +7077,8 @@ pub mod types {
         ///value at that path. An array fills as a comma-separated list. A placeholder the event lacks
         ///refuses the start.
         pub prompt: Prompt,
-        pub source: TriggerSource,
+        ///Config declares repository triggers only, so its source is the GitHub one.
+        pub source: GitHubTriggerSource,
     }
     ///`ConnectedConnection`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -7505,6 +7506,9 @@ pub mod types {
         #[serde(rename = "updatedAt")]
         pub updated_at: i64,
         pub url: ConnectorUrl,
+        ///Present only when the server's protected resource metadata names a webhooks_document.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub webhook: ::std::option::Option<ConnectorWebhook>,
     }
     ///`ConnectorNotConnected`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -7622,6 +7626,59 @@ pub mod types {
             Self::AuthorizationFailed(value)
         }
     }
+    ///Events a connector's webhook delivers: the event name and the conditions on its payload that must
+    ///all hold. With a sessionId, the trigger targets a session that has the connector attached, fires
+    ///once and deletes itself. Without one, only an Owner creates it, and it starts a fresh session on
+    ///every matching delivery, on its repository, with a persona that reaches the connector.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ConnectorTriggerSource {
+        ///None matches every event of the name.
+        pub conditions: ::std::vec::Vec<TriggerCondition>,
+        #[serde(rename = "connectorId")]
+        pub connector_id: EntityId,
+        ///An event of the connector's webhook catalog.
+        pub event: WebhookEventName,
+        pub kind: ConnectorTriggerSourceKind,
+        ///The repository every started session runs on. Required without sessionId; refused with one.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub repository: ::std::option::Option<RepositoryUrl>,
+    }
+    ///`ConnectorTriggerSourceKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ConnectorTriggerSourceKind {
+        Connector,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ConnectorTriggerSourceKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Connector => f.write_str("Connector"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ConnectorTriggerSourceKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Connector" => Ok(Self::Connector),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ConnectorTriggerSourceKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ConnectorTriggerSourceKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///Renames a connector. Its URL and credential kind are fixed at create; a new endpoint is a new connector.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ConnectorUpdate {
@@ -7697,6 +7754,295 @@ pub mod types {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///The connector's webhook, with its event catalog and whether the registration worked. The signing
+    ///secret stays in the control plane and is never returned.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum ConnectorWebhook {
+        Registered(ConnectorWebhookRegistered),
+        Failed(ConnectorWebhookFailed),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<ConnectorWebhookRegistered> for ConnectorWebhook {
+        fn from(value: ConnectorWebhookRegistered) -> Self {
+            Self::Registered(value)
+        }
+    }
+    impl ::std::convert::From<ConnectorWebhookFailed> for ConnectorWebhook {
+        fn from(value: ConnectorWebhookFailed) -> Self {
+            Self::Failed(value)
+        }
+    }
+    ///`ConnectorWebhookDeliveriesDeliverWebhookSignature`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct ConnectorWebhookDeliveriesDeliverWebhookSignature(::std::string::String);
+    impl ConnectorWebhookDeliveriesDeliverWebhookSignature {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for ConnectorWebhookDeliveriesDeliverWebhookSignature {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for ConnectorWebhookDeliveriesDeliverWebhookSignature {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for ConnectorWebhookDeliveriesDeliverWebhookSignature {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for ConnectorWebhookDeliveriesDeliverWebhookSignature {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<ConnectorWebhookDeliveriesDeliverWebhookSignature> for ::std::string::String {
+        fn from(value: ConnectorWebhookDeliveriesDeliverWebhookSignature) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for ConnectorWebhookDeliveriesDeliverWebhookSignature {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 1000usize {
+                return Err("ConnectorWebhookDeliveriesDeliverWebhookSignature: longer than 1000 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ConnectorWebhookDeliveriesDeliverWebhookSignature {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ConnectorWebhookDeliveriesDeliverWebhookSignature {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for ConnectorWebhookDeliveriesDeliverWebhookSignature {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`ConnectorWebhookDeliveriesDeliverWebhookTimestamp`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct ConnectorWebhookDeliveriesDeliverWebhookTimestamp(::std::string::String);
+    impl ConnectorWebhookDeliveriesDeliverWebhookTimestamp {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for ConnectorWebhookDeliveriesDeliverWebhookTimestamp {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for ConnectorWebhookDeliveriesDeliverWebhookTimestamp {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for ConnectorWebhookDeliveriesDeliverWebhookTimestamp {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for ConnectorWebhookDeliveriesDeliverWebhookTimestamp {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<ConnectorWebhookDeliveriesDeliverWebhookTimestamp> for ::std::string::String {
+        fn from(value: ConnectorWebhookDeliveriesDeliverWebhookTimestamp) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for ConnectorWebhookDeliveriesDeliverWebhookTimestamp {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 20usize {
+                return Err("ConnectorWebhookDeliveriesDeliverWebhookTimestamp: longer than 20 characters".into());
+            }
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
+                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[0-9]+$").unwrap());
+            if PATTERN.find(value).is_none() {
+                return Err(
+                    "ConnectorWebhookDeliveriesDeliverWebhookTimestamp: doesn't match pattern \"^[0-9]+$\"".into(),
+                );
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ConnectorWebhookDeliveriesDeliverWebhookTimestamp {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ConnectorWebhookDeliveriesDeliverWebhookTimestamp {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for ConnectorWebhookDeliveriesDeliverWebhookTimestamp {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`ConnectorWebhookFailed`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ConnectorWebhookFailed {
+        ///What failed, with the server's answer sanitized.
+        pub detail: Detail,
+        ///The event catalog read before the registration failed, empty when the document could not be read.
+        pub events: ::std::vec::Vec<WebhookEventName>,
+        pub state: ConnectorWebhookFailedState,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`ConnectorWebhookFailedState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ConnectorWebhookFailedState {
+        Failed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ConnectorWebhookFailedState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Failed => f.write_str("Failed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ConnectorWebhookFailedState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Failed" => Ok(Self::Failed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ConnectorWebhookFailedState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ConnectorWebhookFailedState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`ConnectorWebhookRegistered`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ConnectorWebhookRegistered {
+        ///The event catalog: every event the registration subscribes to.
+        pub events: ::std::vec::Vec<WebhookEventName>,
+        pub state: ConnectorWebhookRegisteredState,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`ConnectorWebhookRegisteredState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ConnectorWebhookRegisteredState {
+        Registered,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ConnectorWebhookRegisteredState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Registered => f.write_str("Registered"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ConnectorWebhookRegisteredState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Registered" => Ok(Self::Registered),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ConnectorWebhookRegisteredState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ConnectorWebhookRegisteredState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Whether the control plane holds a webhook registration at the connector's server.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ConnectorWebhookState {
+        Registered,
+        Failed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ConnectorWebhookState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Registered => f.write_str("Registered"),
+                Self::Failed => f.write_str("Failed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ConnectorWebhookState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Registered" => Ok(Self::Registered),
+                "Failed" => Ok(Self::Failed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ConnectorWebhookState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ConnectorWebhookState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
         }
     }
     ///The per-tenant limits of a deployment: the TUMPEL_LIMITS variable of the Worker, one JSON
@@ -17119,6 +17465,9 @@ pub mod types {
         #[serde(rename = "updatedAt")]
         pub updated_at: i64,
         pub url: ConnectorUrl,
+        ///Present only when the server's protected resource metadata names a webhooks_document.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub webhook: ::std::option::Option<ConnectorWebhook>,
     }
     ///`OAuthConnectorAuth`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -20728,6 +21077,7 @@ pub mod types {
         ConnectorRefreshFailed,
         ConnectorTurnNotRunning,
         ConnectorTurnTokenRefused,
+        ConnectorWebhookRefused,
         ConnectorAuthRefused,
         ConnectorUnreachable,
         BodyTooLarge,
@@ -20808,6 +21158,7 @@ pub mod types {
                 Self::ConnectorRefreshFailed => f.write_str("ConnectorRefreshFailed"),
                 Self::ConnectorTurnNotRunning => f.write_str("ConnectorTurnNotRunning"),
                 Self::ConnectorTurnTokenRefused => f.write_str("ConnectorTurnTokenRefused"),
+                Self::ConnectorWebhookRefused => f.write_str("ConnectorWebhookRefused"),
                 Self::ConnectorAuthRefused => f.write_str("ConnectorAuthRefused"),
                 Self::ConnectorUnreachable => f.write_str("ConnectorUnreachable"),
                 Self::BodyTooLarge => f.write_str("BodyTooLarge"),
@@ -20890,6 +21241,7 @@ pub mod types {
                 "ConnectorRefreshFailed" => Ok(Self::ConnectorRefreshFailed),
                 "ConnectorTurnNotRunning" => Ok(Self::ConnectorTurnNotRunning),
                 "ConnectorTurnTokenRefused" => Ok(Self::ConnectorTurnTokenRefused),
+                "ConnectorWebhookRefused" => Ok(Self::ConnectorWebhookRefused),
                 "ConnectorAuthRefused" => Ok(Self::ConnectorAuthRefused),
                 "ConnectorUnreachable" => Ok(Self::ConnectorUnreachable),
                 "BodyTooLarge" => Ok(Self::BodyTooLarge),
@@ -25464,6 +25816,9 @@ pub mod types {
         #[serde(rename = "updatedAt")]
         pub updated_at: i64,
         pub url: ConnectorUrl,
+        ///Present only when the server's protected resource metadata names a webhooks_document.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub webhook: ::std::option::Option<ConnectorWebhook>,
     }
     ///`StaticConnectorAuth`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -51418,9 +51773,10 @@ pub mod types {
     }
     ///Starts a fresh session whenever an event of its source and type arrives on which every condition
     ///holds. The session runs on the persona and model the trigger names, with the prompt filled from
-    ///the event, on the event's repository.html_url, as the principal who last created or changed the
-    ///trigger. Each delivery starts at most one session. Tumpel only listens: the session reports back
-    ///to the source because its prompt tells it to.
+    ///the event, as the principal who last created or changed the trigger. A GitHub trigger starts it
+    ///on the event's repository.html_url, and a Connector trigger on its source's repository. Each
+    ///delivery starts at most one session. Tumpel only listens: the session reports back to the source
+    ///because its prompt tells it to.
     ///
     ///A trigger with a sessionId targets that session instead: on the first matching delivery it sends
     ///the session one turn with the filled prompt, through the path of Turns_send, and deletes itself
@@ -51540,9 +51896,10 @@ pub mod types {
     }
     ///Starts a fresh session whenever an event of its source and type arrives on which every condition
     ///holds. The session runs on the persona and model the trigger names, with the prompt filled from
-    ///the event, on the event's repository.html_url, as the principal who last created or changed the
-    ///trigger. Each delivery starts at most one session. Tumpel only listens: the session reports back
-    ///to the source because its prompt tells it to.
+    ///the event, as the principal who last created or changed the trigger. A GitHub trigger starts it
+    ///on the event's repository.html_url, and a Connector trigger on its source's repository. Each
+    ///delivery starts at most one session. Tumpel only listens: the session reports back to the source
+    ///because its prompt tells it to.
     ///
     ///A trigger with a sessionId targets that session instead: on the first matching delivery it sends
     ///the session one turn with the filled prompt, through the path of Turns_send, and deletes itself
@@ -51797,29 +52154,27 @@ pub mod types {
         }
     }
     ///Where a trigger's events come from and which of them it matches. Each source names its own event types and filter.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    #[serde(transparent)]
-    pub struct TriggerSource(pub GitHubTriggerSource);
-    impl ::std::ops::Deref for TriggerSource {
-        type Target = GitHubTriggerSource;
-        fn deref(&self) -> &GitHubTriggerSource {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<TriggerSource> for GitHubTriggerSource {
-        fn from(value: TriggerSource) -> Self {
-            value.0
-        }
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TriggerSource {
+        GitHubTriggerSource(GitHubTriggerSource),
+        ConnectorTriggerSource(ConnectorTriggerSource),
+        Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<GitHubTriggerSource> for TriggerSource {
         fn from(value: GitHubTriggerSource) -> Self {
-            Self(value)
+            Self::GitHubTriggerSource(value)
+        }
+    }
+    impl ::std::convert::From<ConnectorTriggerSource> for TriggerSource {
+        fn from(value: ConnectorTriggerSource) -> Self {
+            Self::ConnectorTriggerSource(value)
         }
     }
     ///Why a trigger matched a delivery and started no session, or for a targeted trigger sent no turn.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TriggerStartRefusal {
-        ///The code Sessions_start, or Turns_send for a targeted trigger, answers for the same refusal, or TriggerFieldMissing when the prompt names a field the event lacks.
+        ///The code Sessions_start, or Turns_send for a targeted trigger, answers for the same refusal, TriggerFieldMissing when the prompt names a field the event lacks, or InvalidRequest when the persona of a Connector trigger no longer lists the connector.
         pub code: ProblemCode,
         ///What failed and the fix, in plain words.
         pub detail: Detail,
@@ -53306,6 +53661,77 @@ pub mod types {
         pub events: ::std::vec::Vec<TenantEventType>,
         pub url: WebhookUrl,
     }
+    ///An event name from the webhooks map of a connector's OpenAPI 3.1 webhooks document, such as answer.posted.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct WebhookEventName(::std::string::String);
+    impl WebhookEventName {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for WebhookEventName {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for WebhookEventName {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for WebhookEventName {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for WebhookEventName {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<WebhookEventName> for ::std::string::String {
+        fn from(value: WebhookEventName) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for WebhookEventName {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 128usize {
+                return Err("WebhookEventName: longer than 128 characters".into());
+            }
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
+                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[A-Za-z0-9_.\\-]+$").unwrap());
+            if PATTERN.find(value).is_none() {
+                return Err("WebhookEventName: doesn't match pattern \"^[A-Za-z0-9_.\\-]+$\"".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for WebhookEventName {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for WebhookEventName {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for WebhookEventName {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
     ///`WebhookFailing`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct WebhookFailing {
@@ -53994,6 +54420,25 @@ pub mod types {
                 ),
                 Some("AuthorizationFailed") => Self::AuthorizationFailed(
                     ::serde_json::from_value::<ConnectorAuthorizationFailed>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for ConnectorWebhook {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("state").and_then(::serde_json::Value::as_str) {
+                Some("Registered") => Self::Registered(
+                    ::serde_json::from_value::<ConnectorWebhookRegistered>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Failed") => Self::Failed(
+                    ::serde_json::from_value::<ConnectorWebhookFailed>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -55790,6 +56235,25 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for TriggerSource {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("GitHub") => Self::GitHubTriggerSource(
+                    ::serde_json::from_value::<GitHubTriggerSource>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Connector") => Self::ConnectorTriggerSource(
+                    ::serde_json::from_value::<ConnectorTriggerSource>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for TriggerTest {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -56622,7 +57086,8 @@ pub mod types {
         status,
         tenant_id,
         updated_at,
-        url
+        url,
+        webhook
     );
     fields_contain_unrecognised!(ConnectorNotConnected, state);
     unrecognised_union!(ConnectorNotConnectedState, [], [NotConnected]);
@@ -56636,8 +57101,25 @@ pub mod types {
         [NotConnected, Connected, Disconnected, AuthorizationFailed],
         []
     );
+    fields_contain_unrecognised!(
+        ConnectorTriggerSource,
+        conditions,
+        connector_id,
+        event,
+        kind,
+        repository
+    );
+    unrecognised_union!(ConnectorTriggerSourceKind, [], [Connector]);
     fields_contain_unrecognised!(ConnectorUpdate, name);
     fields_contain_unrecognised!(ConnectorUrl, 0);
+    unrecognised_union!(ConnectorWebhook, [Registered, Failed], []);
+    fields_contain_unrecognised!(ConnectorWebhookDeliveriesDeliverWebhookSignature, 0);
+    fields_contain_unrecognised!(ConnectorWebhookDeliveriesDeliverWebhookTimestamp, 0);
+    fields_contain_unrecognised!(ConnectorWebhookFailed, detail, events, state, updated_at);
+    unrecognised_union!(ConnectorWebhookFailedState, [], [Failed]);
+    fields_contain_unrecognised!(ConnectorWebhookRegistered, events, state, updated_at);
+    unrecognised_union!(ConnectorWebhookRegisteredState, [], [Registered]);
+    unrecognised_union!(ConnectorWebhookState, [], [Registered, Failed]);
     fields_contain_unrecognised!(
         ControlPlaneLimits,
         ceiling,
@@ -57402,7 +57884,8 @@ pub mod types {
         status,
         tenant_id,
         updated_at,
-        url
+        url,
+        webhook
     );
     unrecognised_union!(OAuthConnectorAuth, [], [OAuth]);
     fields_contain_unrecognised!(OAuthConnectorCreate, name, url);
@@ -57905,6 +58388,7 @@ pub mod types {
             ConnectorRefreshFailed,
             ConnectorTurnNotRunning,
             ConnectorTurnTokenRefused,
+            ConnectorWebhookRefused,
             ConnectorAuthRefused,
             ConnectorUnreachable,
             BodyTooLarge,
@@ -58438,7 +58922,8 @@ pub mod types {
         status,
         tenant_id,
         updated_at,
-        url
+        url,
+        webhook
     );
     unrecognised_union!(StaticConnectorAuth, [], [Static]);
     fields_contain_unrecognised!(StaticConnectorCreate, name, url);
@@ -61355,7 +61840,7 @@ pub mod types {
     unrecognised_union!(TriggerOriginKind, [], [Trigger]);
     fields_contain_unrecognised!(TriggerPatch, model, name, persona_id, prompt, source);
     fields_contain_unrecognised!(TriggerPayload, 0);
-    fields_contain_unrecognised!(TriggerSource, 0);
+    unrecognised_union!(TriggerSource, [GitHubTriggerSource, ConnectorTriggerSource], []);
     fields_contain_unrecognised!(TriggerStartRefusal, code, detail);
     fields_contain_unrecognised!(
         TriggerStartRefusedEvent,
@@ -61570,6 +62055,7 @@ pub mod types {
         webhook_endpoint_id
     );
     fields_contain_unrecognised!(WebhookEndpointCreate, events, url);
+    fields_contain_unrecognised!(WebhookEventName, 0);
     fields_contain_unrecognised!(WebhookFailing, delivery, detail, failing_since);
     unrecognised_union!(WebhookFailingDelivery, [], [Failing]);
     fields_contain_unrecognised!(WebhookSigningKey, algorithm, public_key);
@@ -62343,6 +62829,81 @@ impl Client {
         let response = result?;
         match response.status().as_u16() {
             200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Takes one delivery, verifies its v1 HMAC-SHA256 signature over the signed content
+    ///{webhook-id}.{webhook-timestamp}.{body}, with the raw body bytes, and fires the connector's
+    ///triggers it matches: one turn to each targeted session, and one fresh session per untargeted
+    ///trigger. Answers 204 once every turn, start and receipt is committed, also for a delivery seen
+    ///before and one that matched nothing; a refused send answers 204 too, because its receipt
+    ///records the refusal. Refused InvalidRequest (400) for a header out of bounds, ConnectorWebhookRefused (401) for a bad signature, a timestamp
+    ///more than five minutes off or a delivery under a replaced credential, NotFound (404) for an
+    ///unknown tenant or a connector without a webhook, BodyTooLarge (413) and RateLimited (429).
+    ///
+    ///Sends a `POST` request to `/v1/connector-webhooks/{tenantId}/{connectorId}`
+    ///
+    ///Arguments:
+    ///- `tenant_id`
+    ///- `connector_id`
+    ///- `webhook_id`
+    ///- `webhook_signature`: One or more space-separated signatures, each a version, a comma and the base64 signature, such as v1,K5oZ.
+    ///- `webhook_timestamp`: Seconds since the Unix epoch when the sender signed the delivery.
+    ///- `body`: The event as JSON. Its top-level type is the event name, such as answer.posted, and its data sits under data.
+    pub async fn connector_webhook_deliveries_deliver<'a>(
+        &'a self,
+        tenant_id: &'a types::EntityId,
+        connector_id: &'a types::EntityId,
+        webhook_id: &'a types::TriggerDeliveryId,
+        webhook_signature: &'a types::ConnectorWebhookDeliveriesDeliverWebhookSignature,
+        webhook_timestamp: &'a types::ConnectorWebhookDeliveriesDeliverWebhookTimestamp,
+        body: &'a types::TriggerPayload,
+    ) -> Result<ResponseValue<()>, Error<types::Problem>> {
+        let url = format!(
+            "{}/v1/connector-webhooks/{}/{}",
+            self.baseurl,
+            encode_path(&tenant_id.to_string()),
+            encode_path(&connector_id.to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(4usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        header_map.append("webhook-id", webhook_id.to_string().try_into()?);
+        header_map.append("webhook-signature", webhook_signature.to_string().try_into()?);
+        header_map.append("webhook-timestamp", webhook_timestamp.to_string().try_into()?);
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "connector_webhook_deliveries_deliver",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            204u16 => Ok(ResponseValue::empty(response)),
             400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
@@ -68706,7 +69267,12 @@ impl Client {
     ///tenant has a trigger of the same name, SessionArchived or SessionFailed for a target in that
     ///state, and InvalidRequest when personaId or model differs from the target session's, with a
     ///detail naming the session's. Refused TriggerLimitReached when the target session already has
-    ///10 targeted triggers or the tenant 50, with a detail naming which.
+    ///10 targeted triggers or the tenant 50, with a detail naming which. A Connector source is
+    ///refused NotFound for an unknown connector and InvalidRequest for an event outside the
+    ///connector's webhook catalog. A targeted one is refused Forbidden when the target session does not have the
+    ///connector attached, and InvalidRequest when the source carries a repository. An untargeted one
+    ///is refused InvalidRequest when the repository is missing or is not a repository URL, and when
+    ///the persona does not list the connector.
     ///
     ///Sends a `POST` request to `/v1/triggers`
     ///
@@ -69684,7 +70250,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 60;
+    pub const VERSION: u16 = 61;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

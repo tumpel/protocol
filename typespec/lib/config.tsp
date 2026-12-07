@@ -104,7 +104,11 @@ union ConfigPersona {
 @doc("A trigger of the file. It names its persona by the persona's name in the same file.")
 @extension("additionalProperties", false)
 model ConfigTrigger {
-  ...OmitProperties<TriggerCreate, "personaId" | "sessionId">;
+  ...OmitProperties<TriggerCreate, "personaId" | "sessionId" | "source">;
+
+  @doc("Config declares repository triggers only, so its source is the GitHub one.")
+  source: GitHubTriggerSource;
+
   personaName: DisplayName;
 
   @doc("Config never declares a trigger that targets a session, so a config trigger naming one is refused.")

@@ -1,5 +1,6 @@
 import "@typespec/http";
 import "./models.tsp";
+import "./triggers.tsp";
 
 using TypeSpec.Http;
 
@@ -88,6 +89,53 @@ union ConnectorStatus {
   AuthorizationFailed: ConnectorAuthorizationFailed,
 }
 
+@doc("An event name from the webhooks map of a connector's OpenAPI 3.1 webhooks document, such as answer.posted.")
+@pattern("^[A-Za-z0-9_.\\-]+$")
+@maxLength(128)
+scalar WebhookEventName extends string;
+
+@doc("Whether the control plane holds a webhook registration at the connector's server.")
+enum ConnectorWebhookState {
+  @doc("The server accepted the registration, and its deliveries wake sessions.")
+  Registered: "Registered",
+
+  @doc("The last registration failed; connect the connector again to retry.")
+  Failed: "Failed",
+}
+
+model ConnectorWebhookRegistered {
+  state: ConnectorWebhookState.Registered;
+
+  @doc("The event catalog: every event the registration subscribes to.")
+  @maxItems(1000)
+  events: WebhookEventName[];
+
+  updatedAt: int64;
+}
+
+model ConnectorWebhookFailed {
+  state: ConnectorWebhookState.Failed;
+
+  @doc("The event catalog read before the registration failed, empty when the document could not be read.")
+  @maxItems(1000)
+  events: WebhookEventName[];
+
+  @doc("What failed, with the server's answer sanitized.")
+  detail: Detail;
+
+  updatedAt: int64;
+}
+
+@doc("""
+  The connector's webhook, with its event catalog and whether the registration worked. The signing
+  secret stays in the control plane and is never returned.
+  """)
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
+union ConnectorWebhook {
+  Registered: ConnectorWebhookRegistered,
+  Failed: ConnectorWebhookFailed,
+}
+
 @doc("The fields every connector has, whatever holds its credential.")
 model ConnectorFields {
   @key @visibility(Lifecycle.Read) connectorId: EntityId;
@@ -95,6 +143,11 @@ model ConnectorFields {
   name: DisplayName;
   @visibility(Lifecycle.Read, Lifecycle.Create) url: ConnectorUrl;
   @visibility(Lifecycle.Read) status: ConnectorStatus;
+
+  @doc("Present only when the server's protected resource metadata names a webhooks_document.")
+  @visibility(Lifecycle.Read)
+  webhook?: ConnectorWebhook;
+
   @visibility(Lifecycle.Read) createdAt: int64;
   @visibility(Lifecycle.Read) updatedAt: int64;
 }
@@ -276,5 +329,42 @@ namespace V1 {
     @useAuth(ConnectorTurnToken)
     @post
     fetch(...ConnectorTokenPath): ConnectorAccessToken | ProblemResponse;
+  }
+
+  @doc("A connector's server delivers its webhook events here. No principal signs in: the Standard Webhooks signature authenticates each delivery.")
+  @route("/connector-webhooks/{tenantId}/{connectorId}")
+  interface ConnectorWebhookDeliveries {
+    @doc("""
+      Takes one delivery, verifies its v1 HMAC-SHA256 signature over the signed content
+      {webhook-id}.{webhook-timestamp}.{body}, with the raw body bytes, and fires the connector's
+      triggers it matches: one turn to each targeted session, and one fresh session per untargeted
+      trigger. Answers 204 once every turn, start and receipt is committed, also for a delivery seen
+      before and one that matched nothing; a refused send answers 204 too, because its receipt
+      records the refusal. Refused InvalidRequest (400) for a header out of bounds, ConnectorWebhookRefused (401) for a bad signature, a timestamp
+      more than five minutes off or a delivery under a replaced credential, NotFound (404) for an
+      unknown tenant or a connector without a webhook, BodyTooLarge (413) and RateLimited (429).
+      """)
+    @useAuth(NoAuth)
+    @post
+    deliver(
+      @path tenantId: EntityId,
+      @path connectorId: EntityId,
+      @header("webhook-id") webhookId: TriggerDeliveryId,
+
+      @doc("Seconds since the Unix epoch when the sender signed the delivery.")
+      @header("webhook-timestamp")
+      @pattern("^[0-9]+$")
+      @maxLength(20)
+      webhookTimestamp: string,
+
+      @doc("One or more space-separated signatures, each a version, a comma and the base64 signature, such as v1,K5oZ.")
+      @header("webhook-signature")
+      @maxLength(1000)
+      webhookSignature: string,
+
+      @doc("The event as JSON. Its top-level type is the event name, such as answer.posted, and its data sits under data.")
+      @body
+      body: TriggerPayload,
+    ): NoContentResponse | ProblemResponse;
   }
 }

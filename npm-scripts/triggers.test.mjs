@@ -41,3 +41,14 @@ test("a config trigger naming a target session is refused", () => {
     [["sessionId"]],
   );
 });
+
+test("a config trigger with a Connector source is refused", () => {
+  const configTrigger = {
+    name: "answer-posted",
+    source: { kind: "Connector", connectorId: "connector-1", event: "answer.posted", conditions: [] },
+    model: "claude-opus-5-5",
+    prompt: "Hi",
+    personaName: "reviewer",
+  };
+  assert.equal(ConfigTriggerSchema.safeParse(configTrigger).success, false);
+});

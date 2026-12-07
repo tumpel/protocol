@@ -135,9 +135,6 @@
                     "$ref": "#/$defs/DisplayName",
                     "description": "Unique in the tenant, such as agent-review."
                 },
-                "source": {
-                    "$ref": "#/$defs/TriggerSource"
-                },
                 "model": {
                     "$ref": "#/$defs/ModelName",
                     "description": "The model of every session the trigger starts; it must be one the persona's harness runs. A targeted trigger names its session's model."
@@ -145,6 +142,10 @@
                 "prompt": {
                     "$ref": "#/$defs/Prompt",
                     "description": "The first prompt, with {{field}} placeholders, each a TriggerFieldPath filled with the event's\nvalue at that path. An array fills as a comma-separated list. A placeholder the event lacks\nrefuses the start."
+                },
+                "source": {
+                    "$ref": "#/$defs/GitHubTriggerSource",
+                    "description": "Config declares repository triggers only, so its source is the GitHub one."
                 },
                 "personaName": {
                     "$ref": "#/$defs/DisplayName"
@@ -156,9 +157,9 @@
             },
             "required": [
                 "name",
-                "source",
                 "model",
                 "prompt",
+                "source",
                 "personaName"
             ],
             "description": "A trigger of the file. It names its persona by the persona's name in the same file.",
@@ -331,14 +332,6 @@
             "pattern": "^[a-z0-9][a-z0-9._=-]{0,62}$",
             "description": "A label a host carries for placement, such as gpu or region-eu."
         },
-        "TriggerSource": {
-            "anyOf": [
-                {
-                    "$ref": "#/$defs/GitHubTriggerSource"
-                }
-            ],
-            "description": "Where a trigger's events come from and which of them it matches. Each source names its own event types and filter."
-        },
         "ModelName": {
             "type": "string",
             "minLength": 1,
@@ -348,6 +341,32 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 100000
+        },
+        "GitHubTriggerSource": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string",
+                    "const": "GitHub"
+                },
+                "event": {
+                    "$ref": "#/$defs/GitHubTriggerEvent"
+                },
+                "conditions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/TriggerCondition"
+                    },
+                    "maxItems": 20,
+                    "description": "None matches every event of the type."
+                }
+            },
+            "required": [
+                "kind",
+                "event",
+                "conditions"
+            ],
+            "description": "Events of the stage's GitHub App: the event type and the conditions on its payload that must all hold."
         },
         "BoxRetention": {
             "type": "string",
@@ -450,31 +469,38 @@
             ],
             "additionalProperties": false
         },
-        "GitHubTriggerSource": {
+        "GitHubTriggerEvent": {
+            "type": "string",
+            "enum": [
+                "pull_request",
+                "push",
+                "status",
+                "issues",
+                "check_suite",
+                "pull_request_review"
+            ],
+            "description": "A GitHub webhook event type a trigger listens to, as GitHub names it in X-GitHub-Event."
+        },
+        "TriggerCondition": {
             "type": "object",
             "properties": {
-                "kind": {
-                    "type": "string",
-                    "const": "GitHub"
+                "field": {
+                    "$ref": "#/$defs/TriggerFieldPath"
                 },
-                "event": {
-                    "$ref": "#/$defs/GitHubTriggerEvent"
-                },
-                "conditions": {
+                "values": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/$defs/TriggerCondition"
+                        "$ref": "#/$defs/TriggerConditionValue"
                     },
-                    "maxItems": 20,
-                    "description": "None matches every event of the type."
+                    "minItems": 1,
+                    "maxItems": 20
                 }
             },
             "required": [
-                "kind",
-                "event",
-                "conditions"
+                "field",
+                "values"
             ],
-            "description": "Events of the stage's GitHub App: the event type and the conditions on its payload that must all hold."
+            "description": "Holds when the event's value at `field` equals one of `values`. When the path crosses an array,\nit holds when any element equals one. A path the event leaves absent or null holds for no value."
         },
         "PersonaFilePath": {
             "type": "string",
@@ -529,45 +555,6 @@
             ],
             "description": "When a subscription token stops working: an offset date-time, or the environment variable that holds one when the file is read."
         },
-        "GitHubTriggerEvent": {
-            "type": "string",
-            "enum": [
-                "pull_request",
-                "push",
-                "status",
-                "issues",
-                "check_suite",
-                "pull_request_review"
-            ],
-            "description": "A GitHub webhook event type a trigger listens to, as GitHub names it in X-GitHub-Event."
-        },
-        "TriggerCondition": {
-            "type": "object",
-            "properties": {
-                "field": {
-                    "$ref": "#/$defs/TriggerFieldPath"
-                },
-                "values": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/$defs/TriggerConditionValue"
-                    },
-                    "minItems": 1,
-                    "maxItems": 20
-                }
-            },
-            "required": [
-                "field",
-                "values"
-            ],
-            "description": "Holds when the event's value at `field` equals one of `values`. When the path crosses an array,\nit holds when any element equals one. A path the event leaves absent or null holds for no value."
-        },
-        "EnvironmentVariableName": {
-            "type": "string",
-            "maxLength": 200,
-            "pattern": "^[A-Z_][A-Z0-9_]*$",
-            "description": "The name of an environment variable, such as ANTHROPIC_API_KEY."
-        },
         "TriggerFieldPath": {
             "type": "string",
             "maxLength": 200,
@@ -578,6 +565,12 @@
             "type": "string",
             "maxLength": 500,
             "description": "A value a condition compares against: the JSON text of a scalar, so true matches a boolean and 42 a number."
+        },
+        "EnvironmentVariableName": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[A-Z_][A-Z0-9_]*$",
+            "description": "The name of an environment variable, such as ANTHROPIC_API_KEY."
         }
     }
 }
