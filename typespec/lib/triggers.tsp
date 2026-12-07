@@ -55,18 +55,41 @@ model GitHubTriggerSource {
   conditions: TriggerCondition[];
 }
 
+@doc("""
+  Events a connector's webhook delivers: the event name and the conditions on its payload that must
+  all hold. With a sessionId, the trigger targets a session that has the connector attached, fires
+  once and deletes itself. Without one, only an Owner creates it, and it starts a fresh session on
+  every matching delivery, on its repository, with a persona that reaches the connector.
+  """)
+model ConnectorTriggerSource {
+  kind: "Connector";
+  connectorId: EntityId;
+
+  @doc("An event of the connector's webhook catalog.")
+  event: WebhookEventName;
+
+  @doc("None matches every event of the name.")
+  @maxItems(20)
+  conditions: TriggerCondition[];
+
+  @doc("The repository every started session runs on. Required without sessionId; refused with one.")
+  repository?: RepositoryUrl;
+}
+
 @doc("Where a trigger's events come from and which of them it matches. Each source names its own event types and filter.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
 union TriggerSource {
   GitHub: GitHubTriggerSource,
+  Connector: ConnectorTriggerSource,
 }
 
 @doc("""
   Starts a fresh session whenever an event of its source and type arrives on which every condition
   holds. The session runs on the persona and model the trigger names, with the prompt filled from
-  the event, on the event's repository.html_url, as the principal who last created or changed the
-  trigger. Each delivery starts at most one session. Tumpel only listens: the session reports back
-  to the source because its prompt tells it to.
+  the event, as the principal who last created or changed the trigger. A GitHub trigger starts it
+  on the event's repository.html_url, and a Connector trigger on its source's repository. Each
+  delivery starts at most one session. Tumpel only listens: the session reports back to the source
+  because its prompt tells it to.
 
   A trigger with a sessionId targets that session instead: on the first matching delivery it sends
   the session one turn with the filled prompt, through the path of Turns_send, and deletes itself
@@ -170,7 +193,7 @@ model TriggerTestResult {
 
 @doc("Why a trigger matched a delivery and started no session, or for a targeted trigger sent no turn.")
 model TriggerStartRefusal {
-  @doc("The code Sessions_start, or Turns_send for a targeted trigger, answers for the same refusal, or TriggerFieldMissing when the prompt names a field the event lacks.")
+  @doc("The code Sessions_start, or Turns_send for a targeted trigger, answers for the same refusal, TriggerFieldMissing when the prompt names a field the event lacks, or InvalidRequest when the persona of a Connector trigger no longer lists the connector.")
   code: ProblemCode;
 
   @doc("What failed and the fix, in plain words.")
@@ -189,7 +212,12 @@ namespace V1 {
       tenant has a trigger of the same name, SessionArchived or SessionFailed for a target in that
       state, and InvalidRequest when personaId or model differs from the target session's, with a
       detail naming the session's. Refused TriggerLimitReached when the target session already has
-      10 targeted triggers or the tenant 50, with a detail naming which.
+      10 targeted triggers or the tenant 50, with a detail naming which. A Connector source is
+      refused NotFound for an unknown connector and InvalidRequest for an event outside the
+      connector's webhook catalog. A targeted one is refused Forbidden when the target session does not have the
+      connector attached, and InvalidRequest when the source carries a repository. An untargeted one
+      is refused InvalidRequest when the repository is missing or is not a repository URL, and when
+      the persona does not list the connector.
       """)
     @post
     create(@body body: TriggerCreate): Trigger | ProblemResponse;
