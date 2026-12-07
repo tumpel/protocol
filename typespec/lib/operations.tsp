@@ -537,7 +537,7 @@ model SessionStart is Create<SessionBase> {
   @maxItems(16)
   tags?: SessionTag[];
 
-  @doc("The HTTPS URI of the tracker item this session works on. For each turn, the guest sets RECALL_SPINE_ITEM to this value and TUMPEL_SESSION_ID to the Tumpel session ID in the harness environment.")
+  @doc("The HTTPS URI of the tracker item this session works on. For each turn, the guest sets RECALL_SPINE_ITEM to this value and RECALL_PROVIDER_SESSION_ID to the Tumpel session ID in the harness environment.")
   @pattern("^https://[A-Za-z0-9.:\\[\\]-]+([/?#][!-~]*)?$")
   @maxLength(2048)
   spineItem?: string;

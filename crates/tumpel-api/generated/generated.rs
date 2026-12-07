@@ -24121,7 +24121,7 @@ pub mod types {
         pub prompt: Prompt,
         ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
         pub repository: RepositoryUrl,
-        ///The HTTPS URI of the tracker item this session works on. For each turn, the guest sets RECALL_SPINE_ITEM to this value and TUMPEL_SESSION_ID to the Tumpel session ID in the harness environment.
+        ///The HTTPS URI of the tracker item this session works on. For each turn, the guest sets RECALL_SPINE_ITEM to this value and RECALL_PROVIDER_SESSION_ID to the Tumpel session ID in the harness environment.
         #[serde(rename = "spineItem", skip_serializing_if = "::std::option::Option::is_none")]
         pub spine_item: ::std::option::Option<SessionStartSpineItem>,
         ///The session's tags, each once; none when left out.
@@ -24145,7 +24145,7 @@ pub mod types {
         #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub tags: ::std::vec::Vec<SessionTag>,
     }
-    ///The HTTPS URI of the tracker item this session works on. For each turn, the guest sets RECALL_SPINE_ITEM to this value and TUMPEL_SESSION_ID to the Tumpel session ID in the harness environment.
+    ///The HTTPS URI of the tracker item this session works on. For each turn, the guest sets RECALL_SPINE_ITEM to this value and RECALL_PROVIDER_SESSION_ID to the Tumpel session ID in the harness environment.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
     pub struct SessionStartSpineItem(::std::string::String);
@@ -70250,7 +70250,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 60;
+    pub const VERSION: u16 = 61;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;
