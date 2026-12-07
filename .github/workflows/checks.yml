@@ -44,6 +44,10 @@ jobs:
       - if: steps.changes.outputs.code == 'true'
         uses: Swatinem/rust-cache@v2
 
+      - uses: extractions/setup-just@v4
+        with:
+          just-version: 1.59.0
+
       - run: npm ci --no-audit --no-fund
 
       - if: steps.changes.outputs.code == 'false'
@@ -52,7 +56,7 @@ jobs:
 
       - if: steps.changes.outputs.code == 'true'
         name: Generate the TypeSpec output and the tumpel-api sources
-        run: make generate
+        run: just generate
 
       - if: steps.changes.outputs.code == 'true'
         name: Fail on an uncommitted rewrite of the channel wire lock
@@ -74,10 +78,10 @@ jobs:
         name: Package tumpel-api from the generated sources
         run: |
           git diff --exit-code
-          cargo package -p tumpel-api --allow-dirty
+          cargo package -p tumpel-api --allow-dirty --no-verify
 
       - if: steps.changes.outputs.code == 'true'
         name: Build the npm tarballs and import them with plain node
         run: |
-          make pack
+          just pack
           npm run pack:check

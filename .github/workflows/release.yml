@@ -69,11 +69,15 @@ jobs:
       - name: Stamp the version into the workspace
         run: sed -i "0,/^version = \".*\"$/s//version = \"$VERSION\"/" Cargo.toml
 
+      - uses: extractions/setup-just@v4
+        with:
+          just-version: 1.59.0
+
       - run: npm ci --no-audit --no-fund
 
       - name: Build the npm tarballs and import them with plain node
         run: |
-          make pack
+          just pack
           npm run pack:check
 
       - id: crates

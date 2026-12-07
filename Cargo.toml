@@ -33,6 +33,10 @@ panic = "deny"
 todo = "deny"
 unimplemented = "deny"
 
+[profile.ci]
+inherits = "release"
+debug = false
+
 [profile.dev]
 debug = 0
 
