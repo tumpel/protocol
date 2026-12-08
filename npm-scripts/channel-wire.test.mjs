@@ -362,22 +362,6 @@ test("channel:drop with --confirm-fleet-drained raises Oldest and removes the lo
   assert.equal(existsSync(join(paths.locks, "v18.json")), true);
 });
 
-test("a chunk check frame takes 1 to 100 digests", () => {
-  const check = (count) =>
-    HostFrameSchema.safeParse({
-      type: "Frame",
-      seq: 1,
-      ack: 0,
-      message: {
-        type: "SnapshotChunkCheck",
-        snapshotId: "snp_01",
-        check: 1,
-        digests: Array.from({ length: count }, (_, i) => i.toString(16).padStart(64, "0")),
-      },
-    }).success;
-  assert.deepEqual([check(0), check(1), check(100), check(101)], [false, true, true, false]);
-});
-
 test("a snapshot not stored frame names the snapshot and why", () => {
   const notStored = (reason) =>
     ControlFrameSchema.safeParse({
@@ -386,10 +370,10 @@ test("a snapshot not stored frame names the snapshot and why", () => {
       ack: 0,
       message: { type: "SnapshotNotStored", snapshotId: "snp_01", reason },
     });
-  assert.deepEqual(notStored("PackMissing").data?.message, {
+  assert.deepEqual(notStored("Rejected").data?.message, {
     type: "SnapshotNotStored",
     snapshotId: "snp_01",
-    reason: "PackMissing",
+    reason: "Rejected",
   });
   assert.equal(notStored(undefined).success, false);
 });
@@ -425,21 +409,26 @@ test("a setup box offer decodes with and without the box size", () => {
   assert.deepEqual(decode(sized), sized);
 });
 
-test("an upload renewal names part 1 or later and at most 500 packs", () => {
+test("a legacy restore names part 1 or later and at most 500 chunks", () => {
   const frame = {
     type: "Frame",
     seq: 1,
     ack: 0,
     message: {
-      type: "SnapshotUploadsRenew",
-      snapshotId: "snp_01",
+      type: "RestoreChunks",
+      turnId: "trn_01",
       part: 1,
-      packs: Array.from({ length: 500 }, (_, i) => ({ packDigest: i.toString(16).padStart(64, "0"), sizeBytes: 1 })),
+      chunks: Array.from({ length: 500 }, (_, offset) => ({
+        digest: offset.toString(16).padStart(64, "0"),
+        packDigest: "f".repeat(64),
+        offset,
+        length: 1,
+      })),
     },
   };
   assert.deepEqual(HostFrameSchema.parse(frame), frame);
-  const extraPack = { packDigest: "f".repeat(64), sizeBytes: 1 };
-  const tooMany = { ...frame, message: { ...frame.message, packs: [...frame.message.packs, extraPack] } };
+  const extraChunk = { digest: "e".repeat(64), packDigest: "f".repeat(64), offset: 500, length: 1 };
+  const tooMany = { ...frame, message: { ...frame.message, chunks: [...frame.message.chunks, extraChunk] } };
   assert.equal(HostFrameSchema.safeParse(tooMany).success, false);
   const partZero = { ...frame, message: { ...frame.message, part: 0 } };
   assert.equal(HostFrameSchema.safeParse(partZero).success, false);
