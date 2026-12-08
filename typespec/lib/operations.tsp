@@ -113,6 +113,9 @@ enum ProblemCode {
   @doc("A control plane deploy is draining running turns, so no new session or turn starts until it ends.")
   DeployInProgress: "DeployInProgress",
 
+  @doc("Object storage failed while the control plane served the request; the detail names the storage error. Rows may already be written. Status 503 with Retry-After.")
+  StorageFailed: "StorageFailed",
+
   @doc("The bearer is not the drainToken of the deploy drain in place.")
   DeployDrainTokenRefused: "DeployDrainTokenRefused",
 

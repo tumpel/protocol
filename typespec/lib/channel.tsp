@@ -10,6 +10,9 @@ namespace Tumpel.Channel;
   code but BadSignature and UnsupportedVersion the host reconnects.
   """)
 enum CloseCode {
+  @doc("The control plane could not store the effect of the host's oldest unacked frame. The host resends it after its next Hello. After 10 such closes in a row on one seq, it drops the frame as it drops a FrameRefused one and logs FrameUnstored.")
+  StoreFailed: 1011,
+
   ProtocolError: 4400,
   BadSignature: 4401,
   Revoked: 4403,

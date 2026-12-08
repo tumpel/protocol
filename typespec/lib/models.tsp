@@ -76,6 +76,7 @@ scalar Sha256Digest extends string;
   Hello instead of the first Heartbeat after Welcome. Versions 39 to 47 lack PlanLimitReached and
   resetsAt on TurnFailed. Versions 39 to 48 lack tools on TurnOffer and the failure reasons
   ToolsUnsupported and GuestFrameTooLarge. Versions 39 to 49 lack the Deteriorated health.
+  Versions 39 to 50 lack the StoreFailed close and the failure reason StorageFailed.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -83,7 +84,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 50;
+const ChannelProtocolVersion = 51;
 
 @doc("""
   DigestsPerPart is the most chunks one SnapshotChunks, SnapshotPacks or RestoreChunks part names,
@@ -557,6 +558,9 @@ enum TurnFailureReason {
 
   @doc("A line or the turn's completion skipped a lineSeq the control plane never received.")
   TranscriptGap: "TranscriptGap",
+
+  @doc("Object storage failed while the control plane prepared the turn's offer, so the turn never reached a host. Send the turn again.")
+  StorageFailed: "StorageFailed",
 
   @doc("A persona file could not be fetched from the store or did not match its digest.")
   PersonaFileUnreadable: "PersonaFileUnreadable",
