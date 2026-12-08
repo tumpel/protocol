@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ConfigTriggerSchema, TriggerCreateSchema, TriggerSchema } from "../build/schemas/schemas.ts";
+import {
+  ConfigTriggerSchema,
+  ConnectorWebhookDeliverySchema,
+  TriggerCreateSchema,
+  TriggerSchema,
+} from "../build/schemas/schemas.ts";
 
 test("a trigger may target a session and listen to check suites and reviews", () => {
   for (const event of ["check_suite", "pull_request_review"]) {
@@ -51,4 +56,11 @@ test("a config trigger with a Connector source is refused", () => {
     personaName: "reviewer",
   };
   assert.equal(ConfigTriggerSchema.safeParse(configTrigger).success, false);
+});
+
+test("a connector delivery is the Standard Webhooks envelope and nothing more", () => {
+  const delivery = { type: "LinkDropped", timestamp: "2026-12-07T14:00:00.000Z", data: { droppedLinkId: "link-1" } };
+  assert.deepEqual(ConnectorWebhookDeliverySchema.parse(delivery), delivery);
+  assert.equal(ConnectorWebhookDeliverySchema.safeParse({ droppedLinkId: "link-1" }).success, false);
+  assert.equal(ConnectorWebhookDeliverySchema.safeParse({ ...delivery, sessionId: "session-1" }).success, false);
 });

@@ -1123,6 +1123,9 @@ model RecallDeliveredInput {
   now: int64;
 }
 
+@doc("Verify a connector webhook delivery, check its body and fire the triggers it matches.")
+model ConnectorDeliveredInput is RecallDeliveredInput;
+
 model GetTurnFailureInput {
   tenantId: EntityId;
   turnId: EntityId;
@@ -1903,6 +1906,12 @@ model RecallDeliveredRequest {
   input: RecallDeliveredInput;
 }
 
+model ConnectorDeliveredRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "connectorDelivered";
+  input: ConnectorDeliveredInput;
+}
+
 model GetTurnFailureRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "getTurnFailure";
@@ -2139,6 +2148,7 @@ union TenantRequest {
   deleteTrigger: DeleteTriggerRequest,
   triggerFired: TriggerFiredRequest,
   recallDelivered: RecallDeliveredRequest,
+  connectorDelivered: ConnectorDeliveredRequest,
   getTurnFailure: GetTurnFailureRequest,
   listStopFailures: ListStopFailuresRequest,
   listSnapshots: ListSnapshotsRequest,
@@ -3512,6 +3522,11 @@ model TriggerFiredResult {
 model RecallDeliveredResult {
   @doc("Whether the connector's registration verified the signature.")
   accepted: boolean;
+}
+
+model ConnectorDeliveredResult {
+  @doc("Absent once every turn, start and receipt is committed; otherwise the problem the route answers.")
+  refusal?: ProblemCode;
 }
 
 model GetTurnFailureResult {

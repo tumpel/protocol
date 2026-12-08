@@ -136,6 +136,14 @@ union ConnectorWebhook {
   Failed: ConnectorWebhookFailed,
 }
 
+@doc("One connector event as Standard Webhooks defines the payload. Conditions and placeholders address it from its root, such as data.runId.")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
+model ConnectorWebhookDelivery {
+  @doc("The event name, which must be in the connector's catalog to match a trigger.") type: WebhookEventName;
+  @doc("When the event happened, as RFC 3339.") timestamp: offsetDateTime;
+  @doc("The event's own fields.") data: TriggerPayload;
+}
+
 @doc("The fields every connector has, whatever holds its credential.")
 model ConnectorFields {
   @key @visibility(Lifecycle.Read) connectorId: EntityId;
@@ -340,8 +348,9 @@ namespace V1 {
       triggers it matches: one turn to each targeted session, and one fresh session per untargeted
       trigger. Answers 204 once every turn, start and receipt is committed, also for a delivery seen
       before and one that matched nothing; a refused send answers 204 too, because its receipt
-      records the refusal. Refused InvalidRequest (400) for a header out of bounds, ConnectorWebhookRefused (401) for a bad signature, a timestamp
-      more than five minutes off or a delivery under a replaced credential, NotFound (404) for an
+      records the refusal. Refused InvalidRequest (400) for a header out of bounds or a verified body
+      that is not a ConnectorWebhookDelivery, ConnectorWebhookRefused (401) for a bad signature, a
+      timestamp more than five minutes off or a delivery under a replaced credential, NotFound (404) for an
       unknown tenant or a connector without a webhook, BodyTooLarge (413) and RateLimited (429).
       """)
     @useAuth(NoAuth)
@@ -362,9 +371,8 @@ namespace V1 {
       @maxLength(1000)
       webhookSignature: string,
 
-      @doc("The event as JSON. Its top-level type is the event name, such as answer.posted, and its data sits under data.")
       @body
-      body: TriggerPayload,
+      body: ConnectorWebhookDelivery,
     ): NoContentResponse | ProblemResponse;
   }
 }
