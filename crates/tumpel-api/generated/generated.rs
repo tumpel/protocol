@@ -475,15 +475,15 @@ pub mod types {
     ///The time limits of a box's phases. Each one that runs out ends its phase with a named failure.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct BoxBudgets {
-        ///Cold boot until the guest says GuestHello, after the session's latest snapshot is downloaded
-        ///and its files reassembled from chunks, or resuming a warm box; BoxBootFailed. A root, pack or
-        ///chunk that cannot be downloaded before its URL expires, or read, fails SnapshotUnreadable.
+        ///Cold boot until the guest says GuestHello, after the session's latest snapshot is restored,
+        ///or resuming a warm box; BoxBootFailed. A snapshot that cannot be downloaded or read fails
+        ///SnapshotUnreadable.
         #[serde(rename = "bootSeconds")]
         pub boot_seconds: ::std::num::NonZeroU32,
         ///TurnRepositoryReady until the harness's first line, and TurnStart until the first line within the image's cloneSeconds plus this; NoFirstOutput.
         #[serde(rename = "firstLineSeconds")]
         pub first_line_seconds: ::std::num::NonZeroU32,
-        ///Reading the paused box's drive until its files are cut into chunks in the chunk cache; SnapshotTimedOut. The chunk exchanges, the packing and the uploads run until the request's uploadExpiresAt; UploadExpired.
+        ///Capturing the snapshot in the guest and reading it from the paused drive; SnapshotTimedOut. The upload runs until the request's uploadExpiresAt; UploadExpired.
         #[serde(rename = "snapshotSeconds")]
         pub snapshot_seconds: ::std::num::NonZeroU32,
     }
@@ -1734,10 +1734,6 @@ pub mod types {
         TurnClaimed(ChannelTurnClaimed),
         TurnCancel(ChannelTurnCancel),
         SnapshotRequest(ChannelSnapshotRequest),
-        SnapshotChunksHeld(ChannelSnapshotChunksHeld),
-        SnapshotChunkCheckHeld(ChannelSnapshotChunkCheckHeld),
-        SnapshotIndexUpload(ChannelSnapshotIndexUpload),
-        SnapshotPackUploads(ChannelSnapshotPackUploads),
         RestoreDownloads(ChannelRestoreDownloads),
         BoxTeardown(ChannelBoxTeardown),
         BoxDiscard(ChannelBoxDiscard),
@@ -1770,26 +1766,6 @@ pub mod types {
     impl ::std::convert::From<ChannelSnapshotRequest> for ChannelControlMessage {
         fn from(value: ChannelSnapshotRequest) -> Self {
             Self::SnapshotRequest(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotChunksHeld> for ChannelControlMessage {
-        fn from(value: ChannelSnapshotChunksHeld) -> Self {
-            Self::SnapshotChunksHeld(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotChunkCheckHeld> for ChannelControlMessage {
-        fn from(value: ChannelSnapshotChunkCheckHeld) -> Self {
-            Self::SnapshotChunkCheckHeld(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotIndexUpload> for ChannelControlMessage {
-        fn from(value: ChannelSnapshotIndexUpload) -> Self {
-            Self::SnapshotIndexUpload(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotPackUploads> for ChannelControlMessage {
-        fn from(value: ChannelSnapshotPackUploads) -> Self {
-            Self::SnapshotPackUploads(value)
         }
     }
     impl ::std::convert::From<ChannelRestoreDownloads> for ChannelControlMessage {
@@ -2995,11 +2971,6 @@ pub mod types {
         TurnComplete(ChannelTurnComplete),
         TurnRepositoryCloneFailed(ChannelTurnRepositoryCloneFailed),
         TurnFailed(ChannelTurnFailed),
-        SnapshotChunks(ChannelSnapshotChunks),
-        SnapshotChunkCheck(ChannelSnapshotChunkCheck),
-        SnapshotIndexAsk(ChannelSnapshotIndexAsk),
-        SnapshotPacks(ChannelSnapshotPacks),
-        SnapshotUploadsRenew(ChannelSnapshotUploadsRenew),
         RestoreChunks(ChannelRestoreChunks),
         SnapshotDone(ChannelSnapshotDone),
         SnapshotFailed(ChannelSnapshotFailed),
@@ -3044,31 +3015,6 @@ pub mod types {
     impl ::std::convert::From<ChannelTurnFailed> for ChannelHostMessage {
         fn from(value: ChannelTurnFailed) -> Self {
             Self::TurnFailed(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotChunks> for ChannelHostMessage {
-        fn from(value: ChannelSnapshotChunks) -> Self {
-            Self::SnapshotChunks(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotChunkCheck> for ChannelHostMessage {
-        fn from(value: ChannelSnapshotChunkCheck) -> Self {
-            Self::SnapshotChunkCheck(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotIndexAsk> for ChannelHostMessage {
-        fn from(value: ChannelSnapshotIndexAsk) -> Self {
-            Self::SnapshotIndexAsk(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotPacks> for ChannelHostMessage {
-        fn from(value: ChannelSnapshotPacks) -> Self {
-            Self::SnapshotPacks(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotUploadsRenew> for ChannelHostMessage {
-        fn from(value: ChannelSnapshotUploadsRenew) -> Self {
-            Self::SnapshotUploadsRenew(value)
         }
     }
     impl ::std::convert::From<ChannelRestoreChunks> for ChannelHostMessage {
@@ -3172,14 +3118,6 @@ pub mod types {
             value.parse()
         }
     }
-    ///One pack: `packDigest` is the SHA-256 of its `sizeBytes` bytes.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct ChannelPack {
-        #[serde(rename = "packDigest")]
-        pub pack_digest: Sha256Digest,
-        #[serde(rename = "sizeBytes")]
-        pub size_bytes: ::std::num::NonZeroU64,
-    }
     ///One pack object stored under `<tenantId>/packs/<packDigest>`, `sizeBytes` long, and `url` a
     ///presigned URL of that object alone.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -3205,6 +3143,21 @@ pub mod types {
         #[serde(rename = "sizeBytes")]
         pub size_bytes: PersonaFileSize,
     }
+    ///A prebuild's Layer SquashFS. The host verifies its digest before keeping it in the layer cache.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ChannelPrebuildLayerDownload {
+        pub digest: Sha256Digest,
+        #[serde(rename = "downloadExpiresAt")]
+        pub download_expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        #[serde(rename = "downloadUrl")]
+        pub download_url: HttpUrl,
+        #[serde(rename = "snapshotId")]
+        pub snapshot_id: EntityId,
+        #[serde(rename = "snapshotSeq")]
+        pub snapshot_seq: Sequence,
+        #[serde(rename = "storageKey")]
+        pub storage_key: StorageKey,
+    }
     ///A host channel protocol version, from Oldest, the oldest version whose wire lock and data types
     ///the repository still keeps, to Version, the one in Hello and Welcome; the control plane closes a
     ///connection that speaks another with UnsupportedVersion. Version 39 lacks SnapshotChunkCheck,
@@ -3218,6 +3171,7 @@ pub mod types {
     ///ToolsUnsupported and GuestFrameTooLarge. Versions 39 to 49 lack the Deteriorated health.
     ///Versions 39 to 50 lack the failure reason StorageFailed and reconnect on a StoreFailed close
     ///without the 10-close bound.
+    ///Version 52 replaces pack uploads with a single snapshot object and keeps legacy pack restore.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ChannelProtocol(pub i32);
@@ -3515,214 +3469,55 @@ pub mod types {
         pub ack: Sequence,
         pub seq: Sequence,
     }
-    ///Check `check` of a snapshot: asks which of up to ChunkExchange.DigestsPerCheck chunk digests the
-    ///tenant holds already, among those the box's base lacks. The host may send several checks before
-    ///their answers arrive, each with its own `check`. The control plane answers SnapshotChunkCheckHeld
-    ///from the `.idx` of the session's previous snapshot. A control plane that speaks no such frame
-    ///answers FrameRefused, and the host packs every chunk of that snapshot.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct ChannelSnapshotChunkCheck {
-        pub check: ::std::num::NonZeroU32,
-        pub digests: ::std::vec::Vec<Sha256Digest>,
-        #[serde(rename = "snapshotId")]
-        pub snapshot_id: EntityId,
-        #[serde(rename = "type")]
-        pub type_: ChannelSnapshotChunkCheckType,
-    }
-    ///The answer to SnapshotChunkCheck `check`: where the tenant stores each digest of that check it
-    ///holds already. A digest left out is held nowhere the control plane knows, and the host packs and
-    ///uploads it.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct ChannelSnapshotChunkCheckHeld {
-        pub check: ::std::num::NonZeroU32,
-        pub held: ::std::vec::Vec<ChannelChunkPlacement>,
-        #[serde(rename = "snapshotId")]
-        pub snapshot_id: EntityId,
-        #[serde(rename = "type")]
-        pub type_: ChannelSnapshotChunkCheckHeldType,
-    }
-    ///`ChannelSnapshotChunkCheckHeldType`
+    ///What the host stores for a snapshot request.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum ChannelSnapshotChunkCheckHeldType {
-        SnapshotChunkCheckHeld,
+    pub enum ChannelSnapshotCapture {
+        Work,
+        Layer,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
-    impl ::std::fmt::Display for ChannelSnapshotChunkCheckHeldType {
+    impl ::std::fmt::Display for ChannelSnapshotCapture {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             match *self {
-                Self::SnapshotChunkCheckHeld => f.write_str("SnapshotChunkCheckHeld"),
+                Self::Work => f.write_str("Work"),
+                Self::Layer => f.write_str("Layer"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
     }
-    impl ::std::str::FromStr for ChannelSnapshotChunkCheckHeldType {
+    impl ::std::str::FromStr for ChannelSnapshotCapture {
         type Err = self::error::ConversionError;
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
-                "SnapshotChunkCheckHeld" => Ok(Self::SnapshotChunkCheckHeld),
+                "Work" => Ok(Self::Work),
+                "Layer" => Ok(Self::Layer),
                 _ => Err("invalid value".into()),
             }
         }
     }
-    impl ::std::convert::TryFrom<&str> for ChannelSnapshotChunkCheckHeldType {
+    impl ::std::convert::TryFrom<&str> for ChannelSnapshotCapture {
         type Error = self::error::ConversionError;
         fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotChunkCheckHeldType {
+    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotCapture {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    ///`ChannelSnapshotChunkCheckType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum ChannelSnapshotChunkCheckType {
-        SnapshotChunkCheck,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for ChannelSnapshotChunkCheckType {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::SnapshotChunkCheck => f.write_str("SnapshotChunkCheck"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for ChannelSnapshotChunkCheckType {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "SnapshotChunkCheck" => Ok(Self::SnapshotChunkCheck),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ChannelSnapshotChunkCheckType {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotChunkCheckType {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///Part `part` of the chunk digests the files of a snapshot hold that the box's previous snapshot
-    ///did not, at most ChunkExchange.DigestsPerPart of them. The host sends part 1 once its files are
-    ///cut, and each next part once the answer to the one before arrived. The control plane answers
-    ///SnapshotChunksHeld and counts each digest as referenced by the session.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct ChannelSnapshotChunks {
-        pub digests: ::std::vec::Vec<Sha256Digest>,
-        pub part: ::std::num::NonZeroU32,
-        #[serde(rename = "snapshotId")]
-        pub snapshot_id: EntityId,
-        #[serde(rename = "type")]
-        pub type_: ChannelSnapshotChunksType,
-    }
-    ///The answer to SnapshotChunks part `part`: where the tenant stores each digest of that part it
-    ///holds already. A digest left out is stored in no pack, and the host packs and uploads it.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct ChannelSnapshotChunksHeld {
-        pub held: ::std::vec::Vec<ChannelChunkPlacement>,
-        pub part: ::std::num::NonZeroU32,
-        #[serde(rename = "snapshotId")]
-        pub snapshot_id: EntityId,
-        #[serde(rename = "type")]
-        pub type_: ChannelSnapshotChunksHeldType,
-    }
-    ///`ChannelSnapshotChunksHeldType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum ChannelSnapshotChunksHeldType {
-        SnapshotChunksHeld,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for ChannelSnapshotChunksHeldType {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::SnapshotChunksHeld => f.write_str("SnapshotChunksHeld"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for ChannelSnapshotChunksHeldType {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "SnapshotChunksHeld" => Ok(Self::SnapshotChunksHeld),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ChannelSnapshotChunksHeldType {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotChunksHeldType {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`ChannelSnapshotChunksType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum ChannelSnapshotChunksType {
-        SnapshotChunks,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for ChannelSnapshotChunksType {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::SnapshotChunks => f.write_str("SnapshotChunks"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for ChannelSnapshotChunksType {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "SnapshotChunks" => Ok(Self::SnapshotChunks),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ChannelSnapshotChunksType {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotChunksType {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///The host stored the snapshot's packs and root. `uploadedBytes` counts the bytes it uploaded: the
-    ///packs the tenant lacked, plus the root. `chunkCount` counts the chunk placements that the file
-    ///entries of the snapshot's SnapshotManifest list, a chunk once for every placement a file names it
-    ///at.
+    ///The host stored one snapshot object under the requested storage key.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelSnapshotDone {
-        #[serde(rename = "chunkCount")]
-        pub chunk_count: i32,
+        pub digest: Sha256Digest,
+        #[serde(rename = "sizeBytes")]
+        pub size_bytes: ::std::num::NonZeroU64,
         #[serde(rename = "snapshotId")]
         pub snapshot_id: EntityId,
         #[serde(rename = "type")]
         pub type_: ChannelSnapshotDoneType,
-        #[serde(rename = "uploadedBytes")]
-        pub uploaded_bytes: i64,
     }
     ///`ChannelSnapshotDoneType`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -3760,15 +3555,14 @@ pub mod types {
             value.parse()
         }
     }
-    ///One stored snapshot of a session, for a box that boots cold. `downloadUrl` is a presigned GET of
-    ///the SnapshotRoot under `storageKey` alone, valid until `downloadExpiresAt`, the end of the turn's
-    ///credential span, the DispatchGrant's expiresAt.
+    ///A stored session snapshot for a cold box. The presigned GET is valid until the turn credential expires.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelSnapshotDownload {
         #[serde(rename = "downloadExpiresAt")]
         pub download_expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
         #[serde(rename = "downloadUrl")]
         pub download_url: HttpUrl,
+        pub format: ChannelSnapshotFormat,
         #[serde(rename = "snapshotId")]
         pub snapshot_id: EntityId,
         #[serde(rename = "snapshotSeq")]
@@ -3829,6 +3623,8 @@ pub mod types {
     pub enum ChannelSnapshotFailureReason {
         BoxNotFound,
         UpperDirectoryUnreadable,
+        WorkUnreadable,
+        LayerTooLarge,
         UploadExpired,
         UploadRejected,
         SnapshotTimedOut,
@@ -3842,6 +3638,8 @@ pub mod types {
             match *self {
                 Self::BoxNotFound => f.write_str("BoxNotFound"),
                 Self::UpperDirectoryUnreadable => f.write_str("UpperDirectoryUnreadable"),
+                Self::WorkUnreadable => f.write_str("WorkUnreadable"),
+                Self::LayerTooLarge => f.write_str("LayerTooLarge"),
                 Self::UploadExpired => f.write_str("UploadExpired"),
                 Self::UploadRejected => f.write_str("UploadRejected"),
                 Self::SnapshotTimedOut => f.write_str("SnapshotTimedOut"),
@@ -3857,6 +3655,8 @@ pub mod types {
             match value {
                 "BoxNotFound" => Ok(Self::BoxNotFound),
                 "UpperDirectoryUnreadable" => Ok(Self::UpperDirectoryUnreadable),
+                "WorkUnreadable" => Ok(Self::WorkUnreadable),
+                "LayerTooLarge" => Ok(Self::LayerTooLarge),
                 "UploadExpired" => Ok(Self::UploadExpired),
                 "UploadRejected" => Ok(Self::UploadRejected),
                 "SnapshotTimedOut" => Ok(Self::SnapshotTimedOut),
@@ -3878,107 +3678,47 @@ pub mod types {
             value.parse()
         }
     }
-    ///Asks to upload the snapshot's `.idx`, `sizeBytes` long with the lower-case hex SHA-256 `digest`,
-    ///before SnapshotDone. The control plane answers SnapshotIndexUpload; on FrameRefused the host
-    ///stores the snapshot without it.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct ChannelSnapshotIndexAsk {
-        pub digest: Sha256Digest,
-        #[serde(rename = "sizeBytes")]
-        pub size_bytes: i64,
-        #[serde(rename = "snapshotId")]
-        pub snapshot_id: EntityId,
-        #[serde(rename = "type")]
-        pub type_: ChannelSnapshotIndexAskType,
-    }
-    ///`ChannelSnapshotIndexAskType`
+    ///The restore format of a stored session snapshot.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum ChannelSnapshotIndexAskType {
-        SnapshotIndexAsk,
+    pub enum ChannelSnapshotFormat {
+        Work,
+        LegacyRoot,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
-    impl ::std::fmt::Display for ChannelSnapshotIndexAskType {
+    impl ::std::fmt::Display for ChannelSnapshotFormat {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             match *self {
-                Self::SnapshotIndexAsk => f.write_str("SnapshotIndexAsk"),
+                Self::Work => f.write_str("Work"),
+                Self::LegacyRoot => f.write_str("LegacyRoot"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
     }
-    impl ::std::str::FromStr for ChannelSnapshotIndexAskType {
+    impl ::std::str::FromStr for ChannelSnapshotFormat {
         type Err = self::error::ConversionError;
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
-                "SnapshotIndexAsk" => Ok(Self::SnapshotIndexAsk),
+                "Work" => Ok(Self::Work),
+                "LegacyRoot" => Ok(Self::LegacyRoot),
                 _ => Err("invalid value".into()),
             }
         }
     }
-    impl ::std::convert::TryFrom<&str> for ChannelSnapshotIndexAskType {
+    impl ::std::convert::TryFrom<&str> for ChannelSnapshotFormat {
         type Error = self::error::ConversionError;
         fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotIndexAskType {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///The answer to SnapshotIndexAsk: `url` is a presigned PUT of `<storageKey>.idx` alone, valid until
-    ///`uploadExpiresAt`, that signs the asked SHA-256 as the x-amz-checksum-sha256 header, so object
-    ///storage refuses bytes that do not hash to it.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct ChannelSnapshotIndexUpload {
-        #[serde(rename = "snapshotId")]
-        pub snapshot_id: EntityId,
-        #[serde(rename = "type")]
-        pub type_: ChannelSnapshotIndexUploadType,
-        #[serde(rename = "uploadExpiresAt")]
-        pub upload_expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
-        pub url: HttpUrl,
-    }
-    ///`ChannelSnapshotIndexUploadType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum ChannelSnapshotIndexUploadType {
-        SnapshotIndexUpload,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for ChannelSnapshotIndexUploadType {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::SnapshotIndexUpload => f.write_str("SnapshotIndexUpload"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for ChannelSnapshotIndexUploadType {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "SnapshotIndexUpload" => Ok(Self::SnapshotIndexUpload),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ChannelSnapshotIndexUploadType {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotIndexUploadType {
+    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotFormat {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     ///The control plane answered SnapshotDone for `snapshotId` but did not store the snapshot. The host
-    ///keeps its previous base and does not adopt that snapshot as one. A stored snapshot gets no such
-    ///frame. A host that speaks no SnapshotNotStored logs it as unrecognised and carries on.
+    ///keeps the box dirty until the control plane stores a snapshot of its latest turn.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelSnapshotNotStored {
         pub reason: ChannelSnapshotNotStoredReason,
@@ -3991,7 +3731,6 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum ChannelSnapshotNotStoredReason {
         Rejected,
-        PackMissing,
         RequestNotPending,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
@@ -4000,7 +3739,6 @@ pub mod types {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             match *self {
                 Self::Rejected => f.write_str("Rejected"),
-                Self::PackMissing => f.write_str("PackMissing"),
                 Self::RequestNotPending => f.write_str("RequestNotPending"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
@@ -4011,7 +3749,6 @@ pub mod types {
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Rejected" => Ok(Self::Rejected),
-                "PackMissing" => Ok(Self::PackMissing),
                 "RequestNotPending" => Ok(Self::RequestNotPending),
                 _ => Err("invalid value".into()),
             }
@@ -4065,130 +3802,14 @@ pub mod types {
             value.parse()
         }
     }
-    ///The answer to SnapshotPacks part `part`: a presigned PUT for each pack of that part the tenant
-    ///holds no object for, valid until `uploadExpiresAt`. Each URL signs the pack's SHA-256 as the
-    ///x-amz-checksum-sha256 header, so the host sends that header and object storage refuses bytes that
-    ///do not hash to the key. A pack left out is stored already. `rootUploadUrl` is a fresh presigned
-    ///PUT of `storageKey`, set only on an answer to SnapshotUploadsRenew.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct ChannelSnapshotPackUploads {
-        pub part: ::std::num::NonZeroU32,
-        #[serde(rename = "rootUploadUrl", skip_serializing_if = "::std::option::Option::is_none")]
-        pub root_upload_url: ::std::option::Option<HttpUrl>,
-        #[serde(rename = "snapshotId")]
-        pub snapshot_id: EntityId,
-        #[serde(rename = "type")]
-        pub type_: ChannelSnapshotPackUploadsType,
-        #[serde(rename = "uploadExpiresAt")]
-        pub upload_expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
-        pub uploads: ::std::vec::Vec<ChannelPackUrl>,
-    }
-    ///`ChannelSnapshotPackUploadsType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum ChannelSnapshotPackUploadsType {
-        SnapshotPackUploads,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for ChannelSnapshotPackUploadsType {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::SnapshotPackUploads => f.write_str("SnapshotPackUploads"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for ChannelSnapshotPackUploadsType {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "SnapshotPackUploads" => Ok(Self::SnapshotPackUploads),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ChannelSnapshotPackUploadsType {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotPackUploadsType {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///Part `part` of the chunks a snapshot packed: where each chunk lies, at most
-    ///ChunkExchange.DigestsPerPart of them, and the size of each pack they lie in. A pack whose chunks
-    ///run past one part is listed again in the next. `reusedPackDigests` names packs the snapshot
-    ///references that it did not write, at most ChunkExchange.DigestsPerPart of them a part, each named
-    ///in one part only. Every pack the snapshot references is in `packs` or in `reusedPackDigests` of
-    ///some part, never in both. The host sends part 1 once its packs are written, also when it wrote
-    ///none, and each next part once the answer to the one before arrived, until every placement and
-    ///every reused pack is sent. The control plane keeps the placements and the reused packs until
-    ///SnapshotDone, counts each digest as referenced by the session, and answers SnapshotPackUploads.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct ChannelSnapshotPacks {
-        pub chunks: ::std::vec::Vec<ChannelChunkPlacement>,
-        pub packs: ::std::vec::Vec<ChannelPack>,
-        pub part: ::std::num::NonZeroU32,
-        #[serde(rename = "reusedPackDigests")]
-        pub reused_pack_digests: ::std::vec::Vec<Sha256Digest>,
-        #[serde(rename = "snapshotId")]
-        pub snapshot_id: EntityId,
-        #[serde(rename = "type")]
-        pub type_: ChannelSnapshotPacksType,
-    }
-    ///`ChannelSnapshotPacksType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum ChannelSnapshotPacksType {
-        SnapshotPacks,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for ChannelSnapshotPacksType {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::SnapshotPacks => f.write_str("SnapshotPacks"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for ChannelSnapshotPacksType {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "SnapshotPacks" => Ok(Self::SnapshotPacks),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ChannelSnapshotPacksType {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotPacksType {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///Asks the host to store the upper directory of a box as a SnapshotRoot under `storageKey`. The
-    ///host sends the chunk digests its files hold that the box's previous snapshot did not in
-    ///SnapshotChunks parts, packs the ones the tenant lacks together with the chunks of its encoded
-    ///SnapshotManifest, sends their placements in SnapshotPacks parts, uploads the packs each
-    ///SnapshotPackUploads names, then PUTs the root to `uploadUrl`, a presigned PUT of `storageKey`
-    ///alone, and answers SnapshotDone. Every URL expires at `uploadExpiresAt`, the snapshot deadline,
-    ///after which the control plane records the snapshot failed NotAnswered. When object storage answers
-    ///a pack or root PUT 401 or 403 before then, the host may renew the URLs of that part once with
-    ///SnapshotUploadsRenew.
+    ///Asks the host to PUT one snapshot object to `uploadUrl` under `storageKey` and answer
+    ///SnapshotDone. The URL expires at `uploadExpiresAt`, after which the control plane records
+    ///a pending request as NotAnswered.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelSnapshotRequest {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
+        pub capture: ChannelSnapshotCapture,
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
         #[serde(rename = "snapshotId")]
@@ -4237,57 +3858,6 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotRequestType {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///Asks again for the upload URLs of SnapshotPacks part `part` after object storage answered one of
-    ///them 401 or 403. `packs` names the packs of that part the SnapshotPackUploads answer gave a URL
-    ///for. The control plane answers SnapshotPackUploads for the same part, with a fresh URL for each
-    ///named pack and `rootUploadUrl`, all valid until the same `uploadExpiresAt` as before. It answers
-    ///FrameRefused once the upload window has closed, or for a pack the part did not list. A control
-    ///plane that speaks no such frame answers FrameRefused, and the host fails the snapshot as before.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct ChannelSnapshotUploadsRenew {
-        pub packs: ::std::vec::Vec<ChannelPack>,
-        pub part: ::std::num::NonZeroU32,
-        #[serde(rename = "snapshotId")]
-        pub snapshot_id: EntityId,
-        #[serde(rename = "type")]
-        pub type_: ChannelSnapshotUploadsRenewType,
-    }
-    ///`ChannelSnapshotUploadsRenewType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum ChannelSnapshotUploadsRenewType {
-        SnapshotUploadsRenew,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for ChannelSnapshotUploadsRenewType {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::SnapshotUploadsRenew => f.write_str("SnapshotUploadsRenew"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for ChannelSnapshotUploadsRenewType {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "SnapshotUploadsRenew" => Ok(Self::SnapshotUploadsRenew),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ChannelSnapshotUploadsRenewType {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotUploadsRenewType {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -5094,7 +4664,7 @@ pub mod types {
     ///`gitAuthorEmail` are the git identity the box commits as: the bot of the stage's GitHub App when the tenant
     ///installed it, else the GitHub user of the secret set's GITHUB_TOKEN, with its noreply address. `image` is the guest image
     ///the box boots. A resend of the offer keeps its `seq` and carries a new `credential`, `lastLineSeq`,
-    ///`snapshots`, `personaFiles`, `image` and git identity.
+    ///`snapshots`, `prebuildLayers`, `personaFiles`, `image` and git identity.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelTurnOffer {
         ///The disk in MiB the box boots with: the persona's boxDiskMib, or BoxDiskLimit.DefaultMib. A box that
@@ -5132,6 +4702,11 @@ pub mod types {
         pub persona_files: ::std::vec::Vec<ChannelPersonaFileDownload>,
         #[serde(rename = "prebuildCommitSha", skip_serializing_if = "::std::option::Option::is_none")]
         pub prebuild_commit_sha: ::std::option::Option<ChannelTurnOfferPrebuildCommitSha>,
+        ///The newest Done prebuild layer of the repository on the offered Amd64 base. A cold box
+        ///mounts it read-only between its upper and the base. Empty for a prebuild, on other
+        ///architectures or when no matching layer exists. The host verifies the layer's digest.
+        #[serde(rename = "prebuildLayers")]
+        pub prebuild_layers: ::std::vec::Vec<ChannelPrebuildLayerDownload>,
         pub prompt: Prompt,
         pub repository: RepositoryUrl,
         #[serde(rename = "sessionId")]
@@ -5524,9 +5099,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///DigestsPerPart is the most chunks one SnapshotChunks, SnapshotPacks or RestoreChunks part names,
-    ///and so the most placements or packs one answer carries. DigestsPerCheck is the most digests one
-    ///SnapshotChunkCheck asks, and so the most placements its answer carries.
+    ///DigestsPerPart bounds the placements in a legacy RestoreChunks part and the packs in its answer.
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ChunkExchange(i64);
@@ -5544,7 +5117,7 @@ pub mod types {
     impl ::std::convert::TryFrom<i64> for ChunkExchange {
         type Error = self::error::ConversionError;
         fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if ![500_i64, 100_i64].contains(&value) {
+            if ![500_i64].contains(&value) {
                 Err("invalid value".into())
             } else {
                 Ok(Self(value))
@@ -11701,6 +11274,9 @@ pub mod types {
         #[serde(rename = "harnessVersion")]
         pub harness_version: GuestHarnessHarnessVersion,
         pub protocol: GuestHarnessProtocol,
+        ///The paths under HOME a Work snapshot carries so the harness can continue its conversation. Older harness images omit them.
+        #[serde(rename = "statePaths", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub state_paths: ::std::vec::Vec<PathText>,
         #[serde(rename = "workingDirectory")]
         pub working_directory: GuestHarnessWorkingDirectory,
     }
@@ -12325,6 +11901,7 @@ pub mod types {
     pub enum GuestInput {
         TurnStart(GuestTurnStart),
         TurnCancel(GuestTurnCancel),
+        SnapshotCapture(GuestSnapshotCapture),
         ClaudeSetupStart(GuestClaudeSetupStart),
         ClaudeSetupCode(GuestClaudeSetupCode),
         Unrecognised(::serde_json::Value),
@@ -12337,6 +11914,11 @@ pub mod types {
     impl ::std::convert::From<GuestTurnCancel> for GuestInput {
         fn from(value: GuestTurnCancel) -> Self {
             Self::TurnCancel(value)
+        }
+    }
+    impl ::std::convert::From<GuestSnapshotCapture> for GuestInput {
+        fn from(value: GuestSnapshotCapture) -> Self {
+            Self::SnapshotCapture(value)
         }
     }
     impl ::std::convert::From<GuestClaudeSetupStart> for GuestInput {
@@ -12358,6 +11940,8 @@ pub mod types {
         TurnLine(GuestTurnLine),
         TurnRepositoryCloneFailed(GuestTurnRepositoryCloneFailed),
         TurnEnd(GuestTurnEnd),
+        SnapshotWritten(GuestSnapshotWritten),
+        SnapshotFailed(GuestSnapshotFailed),
         ClaudeSetupUrl(GuestClaudeSetupUrl),
         ClaudeSetupStored(GuestClaudeSetupStored),
         ClaudeSetupFailed(GuestClaudeSetupFailed),
@@ -12386,6 +11970,16 @@ pub mod types {
     impl ::std::convert::From<GuestTurnEnd> for GuestMessage {
         fn from(value: GuestTurnEnd) -> Self {
             Self::TurnEnd(value)
+        }
+    }
+    impl ::std::convert::From<GuestSnapshotWritten> for GuestMessage {
+        fn from(value: GuestSnapshotWritten) -> Self {
+            Self::SnapshotWritten(value)
+        }
+    }
+    impl ::std::convert::From<GuestSnapshotFailed> for GuestMessage {
+        fn from(value: GuestSnapshotFailed) -> Self {
+            Self::SnapshotFailed(value)
         }
     }
     impl ::std::convert::From<GuestClaudeSetupUrl> for GuestMessage {
@@ -12628,6 +12222,7 @@ pub mod types {
     ///A guest protocol version, from Oldest, the oldest version the supervisor still speaks, to Version,
     ///the one this build's guest names in GuestHello; the supervisor fails a box whose guest speaks a
     ///version outside it. Guest protocol 16 adds tools to the turn start.
+    ///Guest protocol 17 captures work and prebuild layers and restores work into the workspace.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct GuestProtocol(pub i32);
@@ -12677,6 +12272,188 @@ pub mod types {
         pub guest_protocol_oldest: ::std::num::NonZeroU32,
         #[serde(rename = "guestProtocolVersion")]
         pub guest_protocol_version: ::std::num::NonZeroU32,
+    }
+    ///Asks the guest to write the snapshot to /rom/overlay/snapshot/<snapshotId>, outside the upper
+    ///directory, and sync it. Work uses git in the workspace. Layer uses mksquashfs with zstd and
+    ///xattrs to retain overlay whiteouts and trusted.overlay attributes.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct GuestSnapshotCapture {
+        pub capture: ChannelSnapshotCapture,
+        #[serde(rename = "snapshotId")]
+        pub snapshot_id: EntityId,
+        #[serde(rename = "type")]
+        pub type_: GuestSnapshotCaptureType,
+    }
+    ///`GuestSnapshotCaptureType`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum GuestSnapshotCaptureType {
+        SnapshotCapture,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for GuestSnapshotCaptureType {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SnapshotCapture => f.write_str("SnapshotCapture"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for GuestSnapshotCaptureType {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SnapshotCapture" => Ok(Self::SnapshotCapture),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for GuestSnapshotCaptureType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for GuestSnapshotCaptureType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`GuestSnapshotFailed`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct GuestSnapshotFailed {
+        pub detail: Detail,
+        pub reason: GuestSnapshotFailureReason,
+        #[serde(rename = "snapshotId")]
+        pub snapshot_id: EntityId,
+        #[serde(rename = "type")]
+        pub type_: GuestSnapshotFailedType,
+    }
+    ///`GuestSnapshotFailedType`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum GuestSnapshotFailedType {
+        SnapshotFailed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for GuestSnapshotFailedType {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SnapshotFailed => f.write_str("SnapshotFailed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for GuestSnapshotFailedType {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SnapshotFailed" => Ok(Self::SnapshotFailed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for GuestSnapshotFailedType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for GuestSnapshotFailedType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`GuestSnapshotFailureReason`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum GuestSnapshotFailureReason {
+        WorkUnreadable,
+        UpperDirectoryUnreadable,
+        SnapshotUnwritable,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for GuestSnapshotFailureReason {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::WorkUnreadable => f.write_str("WorkUnreadable"),
+                Self::UpperDirectoryUnreadable => f.write_str("UpperDirectoryUnreadable"),
+                Self::SnapshotUnwritable => f.write_str("SnapshotUnwritable"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for GuestSnapshotFailureReason {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "WorkUnreadable" => Ok(Self::WorkUnreadable),
+                "UpperDirectoryUnreadable" => Ok(Self::UpperDirectoryUnreadable),
+                "SnapshotUnwritable" => Ok(Self::SnapshotUnwritable),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for GuestSnapshotFailureReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for GuestSnapshotFailureReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The guest wrote and synced the snapshot file.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct GuestSnapshotWritten {
+        pub digest: Sha256Digest,
+        #[serde(rename = "sizeBytes")]
+        pub size_bytes: ::std::num::NonZeroU64,
+        #[serde(rename = "snapshotId")]
+        pub snapshot_id: EntityId,
+        #[serde(rename = "type")]
+        pub type_: GuestSnapshotWrittenType,
+    }
+    ///`GuestSnapshotWrittenType`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum GuestSnapshotWrittenType {
+        SnapshotWritten,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for GuestSnapshotWrittenType {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SnapshotWritten => f.write_str("SnapshotWritten"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for GuestSnapshotWrittenType {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SnapshotWritten" => Ok(Self::SnapshotWritten),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for GuestSnapshotWrittenType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for GuestSnapshotWrittenType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
     }
     ///A tool zip staged and verified by the supervisor.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -12912,6 +12689,7 @@ pub mod types {
         Cancelled,
         BoxDiskFull,
         CredentialRefused,
+        SnapshotUnreadable,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -12925,6 +12703,7 @@ pub mod types {
                 Self::Cancelled => f.write_str("Cancelled"),
                 Self::BoxDiskFull => f.write_str("BoxDiskFull"),
                 Self::CredentialRefused => f.write_str("CredentialRefused"),
+                Self::SnapshotUnreadable => f.write_str("SnapshotUnreadable"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -12940,6 +12719,7 @@ pub mod types {
                 "Cancelled" => Ok(Self::Cancelled),
                 "BoxDiskFull" => Ok(Self::BoxDiskFull),
                 "CredentialRefused" => Ok(Self::CredentialRefused),
+                "SnapshotUnreadable" => Ok(Self::SnapshotUnreadable),
                 _ => Err("invalid value".into()),
             }
         }
@@ -24586,11 +24366,9 @@ pub mod types {
     pub struct SignUp {
         pub name: DisplayName,
     }
-    ///The overlay upper directory of a box: a SnapshotRoot under `storageKey` naming the chunks of a
-    ///SnapshotManifest that lists every entry, with the contents of its files as chunks in packs stored
-    ///under the tenant and shared by every snapshot and session of the tenant that holds the same bytes.
-    ///Exists once the host answered its request, or the snapshot deadline passed: `outcome` says
-    ///whether the root is stored or why not.
+    ///The work of a session or the layer of a prebuild, stored under `storageKey`. Legacy snapshots
+    ///store the overlay upper in packs. The snapshot exists once the host answers its request or
+    ///the deadline passes. Its outcome records whether the snapshot was stored or why it failed.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct Snapshot {
         #[serde(rename = "boxId")]
@@ -24602,7 +24380,7 @@ pub mod types {
         pub session_id: EntityId,
         #[serde(rename = "snapshotId")]
         pub snapshot_id: EntityId,
-        ///Orders a session's snapshots from 1; each one holds the whole upper directory, and a restore reads the latest.
+        ///Orders a session's snapshots from 1. A restore reads the latest snapshot.
         #[serde(rename = "snapshotSeq")]
         pub snapshot_seq: Sequence,
         #[serde(rename = "storageKey")]
@@ -25162,27 +24940,19 @@ pub mod types {
             Self::Failure(value)
         }
     }
-    ///A snapshot as stored under its storage key: the chunks of its encoded manifest in order, each at
-    ///its placement. A snapshot uploads only the manifest chunks that changed. A restore reads the
-    ///latest root only, reassembles the manifest, and hands the box the whole upper directory. The
-    ///manifest's bytes name its format. Format 1 is a JSON SnapshotManifest, and the restore
-    ///reassembles each file from its chunks. Format 2 is a chunk list: the upper directory as one tar
-    ///stream, cut by FastCDC (512 KiB minimum, 1 MiB average, 8 MiB maximum) into chunks stored in
-    ///packs of about 16 MiB, and the restore concatenates its chunks in order into that tar stream.
+    ///A legacy snapshot root names the chunks of the manifest in stream order. Format 1 is a JSON
+    ///SnapshotManifest and restore reassembles each file from its chunks. Format 2 is a chunk list
+    ///and restore concatenates its chunks into the upper directory's tar stream.
     ///
-    ///A chunk list and a `.idx` share one little-endian layout. A 16-byte header holds a 4-byte magic,
-    ///version u32 = 1, pack count P u32 and record count N u32. A pack table of P SHA-256 pack digests,
-    ///32 bytes each, follows in ascending order. Then come N records of 44 bytes: chunk digest 32
-    ///bytes, pack index into the table u32, offset u32 and length u32. The chunk list has magic `TPCL`
-    ///and its records in stream order, so a chunk's end in the stream is the running sum of lengths.
-    ///The `.idx`, stored under `<storageKey>.idx`, has magic `TPIX` and the same records ascending by
-    ///digest, so a SnapshotChunkCheck is answered by binary search. Either names every chunk of the
-    ///snapshot, so its packs are exactly the snapshot's packs, and either is 16 + 32P + 44N bytes long.
+    ///The chunk list starts with a 16-byte header: TPCL magic, version u32 = 1, pack count P u32
+    ///and record count N u32. A table of P SHA-256 pack digests of 32 bytes each follows in ascending
+    ///order. Then come N records of 44 bytes: chunk digest (32 bytes), pack table index (u32), offset
+    ///(u32) and length (u32). Integers are little-endian.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SnapshotRoot {
         pub manifest: ::std::vec::Vec<ChannelChunkPlacement>,
     }
-    ///The host stored the snapshot's root under its storage key. `uploadedBytes` counts the bytes that left the host: the packs the tenant held no object for, plus the root.
+    ///The host stored the snapshot under its storage key. `uploadedBytes` counts the bytes uploaded for that snapshot.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SnapshotStored {
         pub state: SnapshotStoredState,
@@ -27534,8 +27304,7 @@ pub mod types {
     ///whose process is still its child, resumes its turn or keeps it paused, fails the turn of a box
     ///whose process ended, and deletes the file once it reaches Welcome. A binary started without
     ///`--handover`, such as the previous one systemd puts back, fails the turns the file names and
-    ///deletes it. A box handed over keeps no snapshot base, so its next snapshot reads
-    ///every file of its drive again.
+    ///deletes it.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SupervisorHandover {
         pub boxes: ::std::vec::Vec<SupervisorHandoverBox>,
@@ -27768,6 +27537,12 @@ pub mod types {
         pub guest_buffer: GuestBufferText,
         #[serde(rename = "guestFd")]
         pub guest_fd: i32,
+        ///The version the box reported in GuestHello. Older supervisor records omit it.
+        #[serde(
+            rename = "guestProtocolVersion",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub guest_protocol_version: ::std::option::Option<::std::num::NonZeroU32>,
         #[serde(rename = "processId")]
         pub process_id: ::std::num::NonZeroU32,
         #[serde(rename = "stderrFd")]
@@ -27779,6 +27554,9 @@ pub mod types {
     ///`SupervisorHandoverSnapshot`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SupervisorHandoverSnapshot {
+        ///The snapshot capture requested by the control plane. Legacy pack requests omit it.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub capture: ::std::option::Option<ChannelSnapshotCapture>,
         pub kind: SupervisorHandoverSnapshotKind,
         #[serde(rename = "snapshotId")]
         pub snapshot_id: EntityId,
@@ -35250,10 +35028,6 @@ pub mod types {
         TurnComplete(ChannelTurnComplete),
         TurnRepositoryCloneFailed(ChannelTurnRepositoryCloneFailed),
         TurnFailed(ChannelTurnFailed),
-        SnapshotChunks(ChannelSnapshotChunks),
-        SnapshotChunkCheck(ChannelSnapshotChunkCheck),
-        SnapshotIndexAsk(ChannelSnapshotIndexAsk),
-        SnapshotPacks(ChannelSnapshotPacks),
         RestoreChunks(ChannelRestoreChunks),
         SnapshotDone(ChannelSnapshotDone),
         SnapshotFailed(ChannelSnapshotFailed),
@@ -35296,26 +35070,6 @@ pub mod types {
     impl ::std::convert::From<ChannelTurnFailed> for TenantApiHostMessageInputMessage {
         fn from(value: ChannelTurnFailed) -> Self {
             Self::TurnFailed(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotChunks> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelSnapshotChunks) -> Self {
-            Self::SnapshotChunks(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotChunkCheck> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelSnapshotChunkCheck) -> Self {
-            Self::SnapshotChunkCheck(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotIndexAsk> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelSnapshotIndexAsk) -> Self {
-            Self::SnapshotIndexAsk(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotPacks> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelSnapshotPacks) -> Self {
-            Self::SnapshotPacks(value)
         }
     }
     impl ::std::convert::From<ChannelRestoreChunks> for TenantApiHostMessageInputMessage {
@@ -35409,27 +35163,19 @@ pub mod types {
         #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
         pub subtype_0: ::std::option::Option<TenantApiHostFrameRefused>,
         #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_1: ::std::option::Option<ChannelSnapshotChunksHeld>,
+        pub subtype_1: ::std::option::Option<ChannelRestoreDownloads>,
         #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_2: ::std::option::Option<ChannelSnapshotChunkCheckHeld>,
+        pub subtype_2: ::std::option::Option<ChannelBoxDiscard>,
         #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_3: ::std::option::Option<ChannelSnapshotIndexUpload>,
+        pub subtype_3: ::std::option::Option<ChannelClaudeSetupBoxDiscard>,
         #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_4: ::std::option::Option<ChannelSnapshotPackUploads>,
+        pub subtype_4: ::std::option::Option<ChannelTurnClaimed>,
         #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_5: ::std::option::Option<ChannelRestoreDownloads>,
+        pub subtype_5: ::std::option::Option<ChannelTurnWithdrawn>,
         #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_6: ::std::option::Option<ChannelBoxDiscard>,
+        pub subtype_6: ::std::option::Option<TenantApiStoredTurnOffer>,
         #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_7: ::std::option::Option<ChannelClaudeSetupBoxDiscard>,
-        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_8: ::std::option::Option<ChannelTurnClaimed>,
-        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_9: ::std::option::Option<ChannelTurnWithdrawn>,
-        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_10: ::std::option::Option<TenantApiStoredTurnOffer>,
-        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_11: ::std::option::Option<TenantApiTurnHandoff>,
+        pub subtype_7: ::std::option::Option<TenantApiTurnHandoff>,
     }
     ///`TenantApiHostPrebuildStarted`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -37554,6 +37300,11 @@ pub mod types {
         pub last_line_seq: Sequence,
         #[serde(rename = "personaFiles")]
         pub persona_files: ::std::vec::Vec<ChannelPersonaFileDownload>,
+        ///The newest Done prebuild layer of the repository on the offered Amd64 base. A cold box
+        ///mounts it read-only between its upper and the base. Empty for a prebuild, on other
+        ///architectures or when no matching layer exists. The host verifies the layer's digest.
+        #[serde(rename = "prebuildLayers")]
+        pub prebuild_layers: ::std::vec::Vec<ChannelPrebuildLayerDownload>,
         pub snapshots: ::std::vec::Vec<ChannelSnapshotDownload>,
         ///Tools in PATH order, empty when the turn uses none. Resends keep the pinned versions and digests and can renew the download URLs. The field is sent only on channel 49 or later.
         pub tools: ::std::vec::Vec<ChannelToolDownload>,
@@ -54188,22 +53939,6 @@ pub mod types {
                     ::serde_json::from_value::<ChannelSnapshotRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
-                Some("SnapshotChunksHeld") => Self::SnapshotChunksHeld(
-                    ::serde_json::from_value::<ChannelSnapshotChunksHeld>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotChunkCheckHeld") => Self::SnapshotChunkCheckHeld(
-                    ::serde_json::from_value::<ChannelSnapshotChunkCheckHeld>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotIndexUpload") => Self::SnapshotIndexUpload(
-                    ::serde_json::from_value::<ChannelSnapshotIndexUpload>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotPackUploads") => Self::SnapshotPackUploads(
-                    ::serde_json::from_value::<ChannelSnapshotPackUploads>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
                 Some("RestoreDownloads") => Self::RestoreDownloads(
                     ::serde_json::from_value::<ChannelRestoreDownloads>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
@@ -54287,26 +54022,6 @@ pub mod types {
                 ),
                 Some("TurnFailed") => Self::TurnFailed(
                     ::serde_json::from_value::<ChannelTurnFailed>(value.clone()).map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotChunks") => Self::SnapshotChunks(
-                    ::serde_json::from_value::<ChannelSnapshotChunks>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotChunkCheck") => Self::SnapshotChunkCheck(
-                    ::serde_json::from_value::<ChannelSnapshotChunkCheck>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotIndexAsk") => Self::SnapshotIndexAsk(
-                    ::serde_json::from_value::<ChannelSnapshotIndexAsk>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotPacks") => Self::SnapshotPacks(
-                    ::serde_json::from_value::<ChannelSnapshotPacks>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotUploadsRenew") => Self::SnapshotUploadsRenew(
-                    ::serde_json::from_value::<ChannelSnapshotUploadsRenew>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
                 ),
                 Some("RestoreChunks") => Self::RestoreChunks(
                     ::serde_json::from_value::<ChannelRestoreChunks>(value.clone())
@@ -54629,6 +54344,10 @@ pub mod types {
                 Some("TurnCancel") => Self::TurnCancel(
                     ::serde_json::from_value::<GuestTurnCancel>(value.clone()).map_err(::serde::de::Error::custom)?,
                 ),
+                Some("SnapshotCapture") => Self::SnapshotCapture(
+                    ::serde_json::from_value::<GuestSnapshotCapture>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 Some("ClaudeSetupStart") => Self::ClaudeSetupStart(
                     ::serde_json::from_value::<GuestClaudeSetupStart>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
@@ -54664,6 +54383,14 @@ pub mod types {
                 ),
                 Some("TurnEnd") => Self::TurnEnd(
                     ::serde_json::from_value::<GuestTurnEnd>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SnapshotWritten") => Self::SnapshotWritten(
+                    ::serde_json::from_value::<GuestSnapshotWritten>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SnapshotFailed") => Self::SnapshotFailed(
+                    ::serde_json::from_value::<GuestSnapshotFailed>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
                 ),
                 Some("ClaudeSetupUrl") => Self::ClaudeSetupUrl(
                     ::serde_json::from_value::<GuestClaudeSetupUrl>(value.clone())
@@ -56605,10 +56332,6 @@ pub mod types {
             TurnClaimed,
             TurnCancel,
             SnapshotRequest,
-            SnapshotChunksHeld,
-            SnapshotChunkCheckHeld,
-            SnapshotIndexUpload,
-            SnapshotPackUploads,
             RestoreDownloads,
             BoxTeardown,
             BoxDiscard,
@@ -56721,11 +56444,6 @@ pub mod types {
             TurnComplete,
             TurnRepositoryCloneFailed,
             TurnFailed,
-            SnapshotChunks,
-            SnapshotChunkCheck,
-            SnapshotIndexAsk,
-            SnapshotPacks,
-            SnapshotUploadsRenew,
             RestoreChunks,
             SnapshotDone,
             SnapshotFailed,
@@ -56747,7 +56465,6 @@ pub mod types {
         layer
     );
     unrecognised_union!(ChannelLayeredImageDownloadKind, [], [Layered]);
-    fields_contain_unrecognised!(ChannelPack, pack_digest, size_bytes);
     fields_contain_unrecognised!(ChannelPackUrl, pack_digest, size_bytes, url);
     fields_contain_unrecognised!(
         ChannelPersonaFileDownload,
@@ -56756,6 +56473,15 @@ pub mod types {
         download_url,
         path,
         size_bytes
+    );
+    fields_contain_unrecognised!(
+        ChannelPrebuildLayerDownload,
+        digest,
+        download_expires_at,
+        download_url,
+        snapshot_id,
+        snapshot_seq,
+        storage_key
     );
     fields_contain_unrecognised!(ChannelProtocol, 0);
     fields_contain_unrecognised!(ChannelReleasePublished, release_version, type_);
@@ -56773,20 +56499,14 @@ pub mod types {
     );
     unrecognised_union!(ChannelRestoreDownloadsType, [], [RestoreDownloads]);
     fields_contain_unrecognised!(ChannelSequenced, ack, seq);
-    fields_contain_unrecognised!(ChannelSnapshotChunkCheck, check, digests, snapshot_id, type_);
-    fields_contain_unrecognised!(ChannelSnapshotChunkCheckHeld, check, held, snapshot_id, type_);
-    unrecognised_union!(ChannelSnapshotChunkCheckHeldType, [], [SnapshotChunkCheckHeld]);
-    unrecognised_union!(ChannelSnapshotChunkCheckType, [], [SnapshotChunkCheck]);
-    fields_contain_unrecognised!(ChannelSnapshotChunks, digests, part, snapshot_id, type_);
-    fields_contain_unrecognised!(ChannelSnapshotChunksHeld, held, part, snapshot_id, type_);
-    unrecognised_union!(ChannelSnapshotChunksHeldType, [], [SnapshotChunksHeld]);
-    unrecognised_union!(ChannelSnapshotChunksType, [], [SnapshotChunks]);
-    fields_contain_unrecognised!(ChannelSnapshotDone, chunk_count, snapshot_id, type_, uploaded_bytes);
+    unrecognised_union!(ChannelSnapshotCapture, [], [Work, Layer]);
+    fields_contain_unrecognised!(ChannelSnapshotDone, digest, size_bytes, snapshot_id, type_);
     unrecognised_union!(ChannelSnapshotDoneType, [], [SnapshotDone]);
     fields_contain_unrecognised!(
         ChannelSnapshotDownload,
         download_expires_at,
         download_url,
+        format,
         snapshot_id,
         snapshot_seq,
         storage_key
@@ -56799,6 +56519,8 @@ pub mod types {
         [
             BoxNotFound,
             UpperDirectoryUnreadable,
+            WorkUnreadable,
+            LayerTooLarge,
             UploadExpired,
             UploadRejected,
             SnapshotTimedOut,
@@ -56806,40 +56528,14 @@ pub mod types {
             RateLimited
         ]
     );
-    fields_contain_unrecognised!(ChannelSnapshotIndexAsk, digest, size_bytes, snapshot_id, type_);
-    unrecognised_union!(ChannelSnapshotIndexAskType, [], [SnapshotIndexAsk]);
-    fields_contain_unrecognised!(ChannelSnapshotIndexUpload, snapshot_id, type_, upload_expires_at, url);
-    unrecognised_union!(ChannelSnapshotIndexUploadType, [], [SnapshotIndexUpload]);
+    unrecognised_union!(ChannelSnapshotFormat, [], [Work, LegacyRoot]);
     fields_contain_unrecognised!(ChannelSnapshotNotStored, reason, snapshot_id, type_);
-    unrecognised_union!(
-        ChannelSnapshotNotStoredReason,
-        [],
-        [Rejected, PackMissing, RequestNotPending]
-    );
+    unrecognised_union!(ChannelSnapshotNotStoredReason, [], [Rejected, RequestNotPending]);
     unrecognised_union!(ChannelSnapshotNotStoredType, [], [SnapshotNotStored]);
-    fields_contain_unrecognised!(
-        ChannelSnapshotPackUploads,
-        part,
-        root_upload_url,
-        snapshot_id,
-        type_,
-        upload_expires_at,
-        uploads
-    );
-    unrecognised_union!(ChannelSnapshotPackUploadsType, [], [SnapshotPackUploads]);
-    fields_contain_unrecognised!(
-        ChannelSnapshotPacks,
-        chunks,
-        packs,
-        part,
-        reused_pack_digests,
-        snapshot_id,
-        type_
-    );
-    unrecognised_union!(ChannelSnapshotPacksType, [], [SnapshotPacks]);
     fields_contain_unrecognised!(
         ChannelSnapshotRequest,
         box_id,
+        capture,
         session_id,
         snapshot_id,
         snapshot_seq,
@@ -56850,8 +56546,6 @@ pub mod types {
         upload_url
     );
     unrecognised_union!(ChannelSnapshotRequestType, [], [SnapshotRequest]);
-    fields_contain_unrecognised!(ChannelSnapshotUploadsRenew, packs, part, snapshot_id, type_);
-    unrecognised_union!(ChannelSnapshotUploadsRenewType, [], [SnapshotUploadsRenew]);
     fields_contain_unrecognised!(ChannelStoredHostFrame, ack, message, seq, type_);
     unrecognised_union!(ChannelStoredHostFrameType, [], [Frame]);
     fields_contain_unrecognised!(
@@ -56937,6 +56631,7 @@ pub mod types {
         model,
         persona_files,
         prebuild_commit_sha,
+        prebuild_layers,
         prompt,
         repository,
         session_id,
@@ -57509,6 +57204,7 @@ pub mod types {
         harness,
         harness_version,
         protocol,
+        state_paths,
         working_directory
     );
     fields_contain_unrecognised!(GuestHarnessHarness, 0);
@@ -57553,7 +57249,13 @@ pub mod types {
     );
     unrecognised_union!(
         GuestInput,
-        [TurnStart, TurnCancel, ClaudeSetupStart, ClaudeSetupCode],
+        [
+            TurnStart,
+            TurnCancel,
+            SnapshotCapture,
+            ClaudeSetupStart,
+            ClaudeSetupCode
+        ],
         []
     );
     unrecognised_union!(
@@ -57564,6 +57266,8 @@ pub mod types {
             TurnLine,
             TurnRepositoryCloneFailed,
             TurnEnd,
+            SnapshotWritten,
+            SnapshotFailed,
             ClaudeSetupUrl,
             ClaudeSetupStored,
             ClaudeSetupFailed
@@ -57577,6 +57281,17 @@ pub mod types {
     fields_contain_unrecognised!(GuestPersonaFileContent, 0);
     fields_contain_unrecognised!(GuestProtocol, 0);
     fields_contain_unrecognised!(GuestProtocolRange, guest_protocol_oldest, guest_protocol_version);
+    fields_contain_unrecognised!(GuestSnapshotCapture, capture, snapshot_id, type_);
+    unrecognised_union!(GuestSnapshotCaptureType, [], [SnapshotCapture]);
+    fields_contain_unrecognised!(GuestSnapshotFailed, detail, reason, snapshot_id, type_);
+    unrecognised_union!(GuestSnapshotFailedType, [], [SnapshotFailed]);
+    unrecognised_union!(
+        GuestSnapshotFailureReason,
+        [],
+        [WorkUnreadable, UpperDirectoryUnreadable, SnapshotUnwritable]
+    );
+    fields_contain_unrecognised!(GuestSnapshotWritten, digest, size_bytes, snapshot_id, type_);
+    unrecognised_union!(GuestSnapshotWrittenType, [], [SnapshotWritten]);
     fields_contain_unrecognised!(GuestTool, content, digest, name);
     fields_contain_unrecognised!(GuestToolContent, 0);
     fields_contain_unrecognised!(GuestTurnCancel, turn_id, type_);
@@ -57604,7 +57319,8 @@ pub mod types {
             HarnessOutOfMemory,
             Cancelled,
             BoxDiskFull,
-            CredentialRefused
+            CredentialRefused,
+            SnapshotUnreadable
         ]
     );
     unrecognised_union!(GuestTurnEndType, [], [TurnEnd]);
@@ -59241,6 +58957,7 @@ pub mod types {
         console_tail,
         guest_buffer,
         guest_fd,
+        guest_protocol_version,
         process_id,
         stderr_fd,
         stdout_fd,
@@ -59248,6 +58965,7 @@ pub mod types {
     );
     fields_contain_unrecognised!(
         SupervisorHandoverSnapshot,
+        capture,
         kind,
         snapshot_id,
         snapshot_seq,
@@ -59974,10 +59692,6 @@ pub mod types {
             TurnComplete,
             TurnRepositoryCloneFailed,
             TurnFailed,
-            SnapshotChunks,
-            SnapshotChunkCheck,
-            SnapshotIndexAsk,
-            SnapshotPacks,
             RestoreChunks,
             SnapshotDone,
             SnapshotFailed,
@@ -60000,11 +59714,7 @@ pub mod types {
         subtype_4,
         subtype_5,
         subtype_6,
-        subtype_7,
-        subtype_8,
-        subtype_9,
-        subtype_10,
-        subtype_11
+        subtype_7
     );
     fields_contain_unrecognised!(TenantApiHostPrebuildStarted, kind, started);
     unrecognised_union!(TenantApiHostPrebuildStartedKind, [], [Started]);
@@ -60238,6 +59948,7 @@ pub mod types {
         kind,
         last_line_seq,
         persona_files,
+        prebuild_layers,
         snapshots,
         tools
     );
@@ -70303,15 +70014,14 @@ impl types::ChannelCloseCode {
 }
 impl types::ChannelProtocol {
     pub const OLDEST: u16 = 39;
-    pub const VERSION: u16 = 51;
+    pub const VERSION: u16 = 52;
 }
 impl types::ChunkExchange {
     pub const DIGESTS_PER_PART: u16 = 500;
-    pub const DIGESTS_PER_CHECK: u16 = 100;
 }
 impl types::GuestProtocol {
     pub const OLDEST: u16 = 9;
-    pub const VERSION: u16 = 16;
+    pub const VERSION: u16 = 17;
 }
 impl types::PersonaFileLimit {
     pub const INLINE_FILE_BYTES: i64 = 65536;
@@ -70322,7 +70032,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 62;
+    pub const VERSION: u16 = 63;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;
