@@ -45622,7 +45622,6 @@ pub mod types {
         OperationUnknown(TenantApiTenantOperationUnknown),
         RequestInvalid(TenantApiTenantRequestInvalid),
         LimitReached(TenantApiTenantLimitReached),
-        StorageFailed(TenantApiTenantStorageFailed),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiTenantApiVersionUnsupported> for TenantApiTenantRefusal {
@@ -45643,11 +45642,6 @@ pub mod types {
     impl ::std::convert::From<TenantApiTenantLimitReached> for TenantApiTenantRefusal {
         fn from(value: TenantApiTenantLimitReached) -> Self {
             Self::LimitReached(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiTenantStorageFailed> for TenantApiTenantRefusal {
-        fn from(value: TenantApiTenantStorageFailed) -> Self {
-            Self::StorageFailed(value)
         }
     }
     ///One request to the tenant Durable Object's single entry point. `operation` names the operation the way a path names a REST operation.
@@ -46462,49 +46456,6 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TenantApiTenantRequestInvalidRefusal {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///Object storage failed while the instance served the call, in the handler or in the work after it. The Worker answers 503 StorageFailed, and the host channel closes with StoreFailed so the host resends the frame.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiTenantStorageFailed {
-        pub detail: Detail,
-        pub operation: ShortText,
-        pub refusal: TenantApiTenantStorageFailedRefusal,
-    }
-    ///`TenantApiTenantStorageFailedRefusal`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum TenantApiTenantStorageFailedRefusal {
-        TenantStorageFailed,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for TenantApiTenantStorageFailedRefusal {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::TenantStorageFailed => f.write_str("TenantStorageFailed"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for TenantApiTenantStorageFailedRefusal {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "TenantStorageFailed" => Ok(Self::TenantStorageFailed),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for TenantApiTenantStorageFailedRefusal {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for TenantApiTenantStorageFailedRefusal {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -55572,10 +55523,6 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiTenantLimitReached>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
-                Some("TenantStorageFailed") => Self::StorageFailed(
-                    ::serde_json::from_value::<TenantApiTenantStorageFailed>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
                 _ => Self::Unrecognised(value),
             })
         }
@@ -61221,13 +61168,7 @@ pub mod types {
     unrecognised_union!(TenantApiTenantOperationUnknownRefusal, [], [TenantOperationUnknown]);
     unrecognised_union!(
         TenantApiTenantRefusal,
-        [
-            ApiVersionUnsupported,
-            OperationUnknown,
-            RequestInvalid,
-            LimitReached,
-            StorageFailed
-        ],
+        [ApiVersionUnsupported, OperationUnknown, RequestInvalid, LimitReached],
         []
     );
     unrecognised_union!(
@@ -61366,8 +61307,6 @@ pub mod types {
     );
     fields_contain_unrecognised!(TenantApiTenantRequestInvalid, issues, operation, refusal);
     unrecognised_union!(TenantApiTenantRequestInvalidRefusal, [], [TenantRequestInvalid]);
-    fields_contain_unrecognised!(TenantApiTenantStorageFailed, detail, operation, refusal);
-    unrecognised_union!(TenantApiTenantStorageFailedRefusal, [], [TenantStorageFailed]);
     fields_contain_unrecognised!(TenantApiToolCreatedOk, first_version, kind, tool);
     unrecognised_union!(TenantApiToolCreatedOkKind, [], [Created]);
     fields_contain_unrecognised!(TenantApiToolNameTaken, kind);
@@ -70322,7 +70261,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 62;
+    pub const VERSION: u16 = 63;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;
