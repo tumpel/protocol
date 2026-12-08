@@ -368,17 +368,29 @@ model DispatchConnector {
   @minLength(43) tokenCredential: Token;
 }
 
-@doc("""
-  One stored snapshot of a session, for a box that boots cold. `downloadUrl` is a presigned GET of
-  the SnapshotRoot under `storageKey` alone, valid until `downloadExpiresAt`, the end of the turn's
-  credential span, the DispatchGrant's expiresAt.
-  """)
+@doc("The restore format of a stored session snapshot.")
+enum SnapshotFormat {
+  @doc("A tar of the session's work.")
+  Work: "Work",
+
+  @doc("A legacy SnapshotRoot that names chunks stored in packs.")
+  LegacyRoot: "LegacyRoot",
+}
+
+@doc("A stored session snapshot for a cold box. The presigned GET is valid until the turn credential expires.")
 model SnapshotDownload {
   snapshotId: EntityId;
   snapshotSeq: Sequence;
   storageKey: StorageKey;
   downloadUrl: HttpUrl;
   downloadExpiresAt: offsetDateTime;
+  format: SnapshotFormat;
+}
+
+@doc("A prebuild's Layer SquashFS. The host verifies its digest before keeping it in the layer cache.")
+model PrebuildLayerDownload {
+  ...OmitProperties<SnapshotDownload, "format">;
+  digest: Sha256Digest;
 }
 
 @doc("""
@@ -489,7 +501,7 @@ union BootImage {
   `gitAuthorEmail` are the git identity the box commits as: the bot of the stage's GitHub App when the tenant
   installed it, else the GitHub user of the secret set's GITHUB_TOKEN, with its noreply address. `image` is the guest image
   the box boots. A resend of the offer keeps its `seq` and carries a new `credential`, `lastLineSeq`,
-  `snapshots`, `personaFiles`, `image` and git identity.
+  `snapshots`, `prebuildLayers`, `personaFiles`, `image` and git identity.
   """)
 model TurnOffer {
   type: "TurnOffer";
@@ -504,6 +516,12 @@ model TurnOffer {
   credential: DispatchGrant;
   lastLineSeq: Sequence;
   @maxItems(1) snapshots: SnapshotDownload[];
+  @doc("""
+    The newest Done prebuild layer of the repository on the offered Amd64 base. A cold box
+    mounts it read-only between its upper and the base. Empty for a prebuild, on other
+    architectures or when no matching layer exists. The host verifies the layer's digest.
+    """)
+  @maxItems(1) prebuildLayers: PrebuildLayerDownload[];
   @maxItems(100) personaFiles: PersonaFileDownload[];
   @doc("Tools in PATH order, empty when the turn uses none. Resends keep the pinned versions and digests and can renew the download URLs. The field is sent only on channel 49 or later.")
   @maxItems(4) tools: ToolDownload[];
@@ -669,16 +687,19 @@ model TurnCancel {
   turnId: EntityId;
 }
 
+@doc("What the host stores for a snapshot request.")
+enum SnapshotCapture {
+  @doc("One tar of the unpushed commits, staged and unstaged diffs, untracked files that git does not ignore, and guest and harness state.")
+  Work: "Work",
+
+  @doc("A prebuild box's upper directory as a read-only SquashFS compressed with zstd.")
+  Layer: "Layer",
+}
+
 @doc("""
-  Asks the host to store the upper directory of a box as a SnapshotRoot under `storageKey`. The
-  host sends the chunk digests its files hold that the box's previous snapshot did not in
-  SnapshotChunks parts, packs the ones the tenant lacks together with the chunks of its encoded
-  SnapshotManifest, sends their placements in SnapshotPacks parts, uploads the packs each
-  SnapshotPackUploads names, then PUTs the root to `uploadUrl`, a presigned PUT of `storageKey`
-  alone, and answers SnapshotDone. Every URL expires at `uploadExpiresAt`, the snapshot deadline,
-  after which the control plane records the snapshot failed NotAnswered. When object storage answers
-  a pack or root PUT 401 or 403 before then, the host may renew the URLs of that part once with
-  SnapshotUploadsRenew.
+  Asks the host to PUT one snapshot object to `uploadUrl` under `storageKey` and answer
+  SnapshotDone. The URL expires at `uploadExpiresAt`, after which the control plane records
+  a pending request as NotAnswered.
   """)
 model SnapshotRequest {
   type: "SnapshotRequest";
@@ -690,6 +711,7 @@ model SnapshotRequest {
   storageKey: StorageKey;
   uploadUrl: HttpUrl;
   uploadExpiresAt: offsetDateTime;
+  capture: SnapshotCapture;
 }
 
 @doc("""
@@ -705,12 +727,6 @@ model ChunkPlacement {
   @minValue(1) length: int32;
 }
 
-@doc("One pack: `packDigest` is the SHA-256 of its `sizeBytes` bytes.")
-model Pack {
-  packDigest: Sha256Digest;
-  @minValue(1) sizeBytes: int64;
-}
-
 @doc("""
   One pack object stored under `<tenantId>/packs/<packDigest>`, `sizeBytes` long, and `url` a
   presigned URL of that object alone.
@@ -719,131 +735,6 @@ model PackUrl {
   packDigest: Sha256Digest;
   @minValue(1) sizeBytes: int64;
   url: HttpUrl;
-}
-
-@doc("""
-  Part `part` of the chunk digests the files of a snapshot hold that the box's previous snapshot
-  did not, at most ChunkExchange.DigestsPerPart of them. The host sends part 1 once its files are
-  cut, and each next part once the answer to the one before arrived. The control plane answers
-  SnapshotChunksHeld and counts each digest as referenced by the session.
-  """)
-model SnapshotChunks {
-  type: "SnapshotChunks";
-  snapshotId: EntityId;
-  @minValue(1) part: int32;
-  @maxItems(DigestsPerPart) digests: Sha256Digest[];
-}
-
-@doc("""
-  The answer to SnapshotChunks part `part`: where the tenant stores each digest of that part it
-  holds already. A digest left out is stored in no pack, and the host packs and uploads it.
-  """)
-model SnapshotChunksHeld {
-  type: "SnapshotChunksHeld";
-  snapshotId: EntityId;
-  @minValue(1) part: int32;
-  @maxItems(DigestsPerPart) held: ChunkPlacement[];
-}
-
-@doc("""
-  Check `check` of a snapshot: asks which of up to ChunkExchange.DigestsPerCheck chunk digests the
-  tenant holds already, among those the box's base lacks. The host may send several checks before
-  their answers arrive, each with its own `check`. The control plane answers SnapshotChunkCheckHeld
-  from the `.idx` of the session's previous snapshot. A control plane that speaks no such frame
-  answers FrameRefused, and the host packs every chunk of that snapshot.
-  """)
-model SnapshotChunkCheck {
-  type: "SnapshotChunkCheck";
-  snapshotId: EntityId;
-  @minValue(1) check: int32;
-  @minItems(1) @maxItems(DigestsPerCheck) digests: Sha256Digest[];
-}
-
-@doc("""
-  The answer to SnapshotChunkCheck `check`: where the tenant stores each digest of that check it
-  holds already. A digest left out is held nowhere the control plane knows, and the host packs and
-  uploads it.
-  """)
-model SnapshotChunkCheckHeld {
-  type: "SnapshotChunkCheckHeld";
-  snapshotId: EntityId;
-  @minValue(1) check: int32;
-  @maxItems(DigestsPerCheck) held: ChunkPlacement[];
-}
-
-@doc("""
-  Asks to upload the snapshot's `.idx`, `sizeBytes` long with the lower-case hex SHA-256 `digest`,
-  before SnapshotDone. The control plane answers SnapshotIndexUpload; on FrameRefused the host
-  stores the snapshot without it.
-  """)
-model SnapshotIndexAsk {
-  type: "SnapshotIndexAsk";
-  snapshotId: EntityId;
-  @minValue(16) sizeBytes: int64;
-  digest: Sha256Digest;
-}
-
-@doc("""
-  The answer to SnapshotIndexAsk: `url` is a presigned PUT of `<storageKey>.idx` alone, valid until
-  `uploadExpiresAt`, that signs the asked SHA-256 as the x-amz-checksum-sha256 header, so object
-  storage refuses bytes that do not hash to it.
-  """)
-model SnapshotIndexUpload {
-  type: "SnapshotIndexUpload";
-  snapshotId: EntityId;
-  url: HttpUrl;
-  uploadExpiresAt: offsetDateTime;
-}
-
-@doc("""
-  Part `part` of the chunks a snapshot packed: where each chunk lies, at most
-  ChunkExchange.DigestsPerPart of them, and the size of each pack they lie in. A pack whose chunks
-  run past one part is listed again in the next. `reusedPackDigests` names packs the snapshot
-  references that it did not write, at most ChunkExchange.DigestsPerPart of them a part, each named
-  in one part only. Every pack the snapshot references is in `packs` or in `reusedPackDigests` of
-  some part, never in both. The host sends part 1 once its packs are written, also when it wrote
-  none, and each next part once the answer to the one before arrived, until every placement and
-  every reused pack is sent. The control plane keeps the placements and the reused packs until
-  SnapshotDone, counts each digest as referenced by the session, and answers SnapshotPackUploads.
-  """)
-model SnapshotPacks {
-  type: "SnapshotPacks";
-  snapshotId: EntityId;
-  @minValue(1) part: int32;
-  @maxItems(DigestsPerPart) packs: Pack[];
-  @maxItems(DigestsPerPart) chunks: ChunkPlacement[];
-  @maxItems(DigestsPerPart) reusedPackDigests: Sha256Digest[];
-}
-
-@doc("""
-  The answer to SnapshotPacks part `part`: a presigned PUT for each pack of that part the tenant
-  holds no object for, valid until `uploadExpiresAt`. Each URL signs the pack's SHA-256 as the
-  x-amz-checksum-sha256 header, so the host sends that header and object storage refuses bytes that
-  do not hash to the key. A pack left out is stored already. `rootUploadUrl` is a fresh presigned
-  PUT of `storageKey`, set only on an answer to SnapshotUploadsRenew.
-  """)
-model SnapshotPackUploads {
-  type: "SnapshotPackUploads";
-  snapshotId: EntityId;
-  @minValue(1) part: int32;
-  @maxItems(DigestsPerPart) uploads: PackUrl[];
-  rootUploadUrl?: HttpUrl;
-  uploadExpiresAt: offsetDateTime;
-}
-
-@doc("""
-  Asks again for the upload URLs of SnapshotPacks part `part` after object storage answered one of
-  them 401 or 403. `packs` names the packs of that part the SnapshotPackUploads answer gave a URL
-  for. The control plane answers SnapshotPackUploads for the same part, with a fresh URL for each
-  named pack and `rootUploadUrl`, all valid until the same `uploadExpiresAt` as before. It answers
-  FrameRefused once the upload window has closed, or for a pack the part did not list. A control
-  plane that speaks no such frame answers FrameRefused, and the host fails the snapshot as before.
-  """)
-model SnapshotUploadsRenew {
-  type: "SnapshotUploadsRenew";
-  snapshotId: EntityId;
-  @minValue(1) part: int32;
-  @maxItems(DigestsPerPart) packs: Pack[];
 }
 
 @doc("""
@@ -874,17 +765,12 @@ model RestoreDownloads {
   downloadExpiresAt: offsetDateTime;
 }
 
-@doc("""
-  The host stored the snapshot's packs and root. `uploadedBytes` counts the bytes it uploaded: the
-  packs the tenant lacked, plus the root. `chunkCount` counts the chunk placements that the file
-  entries of the snapshot's SnapshotManifest list, a chunk once for every placement a file names it
-  at.
-  """)
+@doc("The host stored one snapshot object under the requested storage key.")
 model SnapshotDone {
   type: "SnapshotDone";
   snapshotId: EntityId;
-  @minValue(0) uploadedBytes: int64;
-  @minValue(0) chunkCount: int32;
+  @minValue(1) sizeBytes: int64;
+  digest: Sha256Digest;
 }
 
 @doc("Why the control plane did not store a snapshot the host answered SnapshotDone for.")
@@ -892,17 +778,13 @@ enum SnapshotNotStoredReason {
   @doc("The control plane refused the SnapshotDone.")
   Rejected: "Rejected",
 
-  @doc("A pack the snapshot names is missing from the tenant's storage.")
-  PackMissing: "PackMissing",
-
   @doc("The SnapshotRequest was no longer pending: answered already, failed or past its deadline.")
   RequestNotPending: "RequestNotPending",
 }
 
 @doc("""
   The control plane answered SnapshotDone for `snapshotId` but did not store the snapshot. The host
-  keeps its previous base and does not adopt that snapshot as one. A stored snapshot gets no such
-  frame. A host that speaks no SnapshotNotStored logs it as unrecognised and carries on.
+  keeps the box dirty until the control plane stores a snapshot of its latest turn.
   """)
 model SnapshotNotStored {
   type: "SnapshotNotStored";
@@ -914,6 +796,12 @@ model SnapshotNotStored {
 enum SnapshotFailureReason {
   BoxNotFound: "BoxNotFound",
   UpperDirectoryUnreadable: "UpperDirectoryUnreadable",
+
+  @doc("Git could not read the work for the tar. The detail carries its error.")
+  WorkUnreadable: "WorkUnreadable",
+
+  @doc("The layer is larger than the 5 GiB a single PUT to the tenant store carries.")
+  LayerTooLarge: "LayerTooLarge",
   UploadExpired: "UploadExpired",
   UploadRejected: "UploadRejected",
   SnapshotTimedOut: "SnapshotTimedOut",
@@ -1114,11 +1002,6 @@ union HostMessage {
   TurnComplete: TurnComplete,
   TurnRepositoryCloneFailed: TurnRepositoryCloneFailed,
   TurnFailed: TurnFailed,
-  SnapshotChunks: SnapshotChunks,
-  SnapshotChunkCheck: SnapshotChunkCheck,
-  SnapshotIndexAsk: SnapshotIndexAsk,
-  SnapshotPacks: SnapshotPacks,
-  SnapshotUploadsRenew: SnapshotUploadsRenew,
   RestoreChunks: RestoreChunks,
   SnapshotDone: SnapshotDone,
   SnapshotFailed: SnapshotFailed,
@@ -1137,10 +1020,6 @@ union ControlMessage {
   TurnClaimed: TurnClaimed,
   TurnCancel: TurnCancel,
   SnapshotRequest: SnapshotRequest,
-  SnapshotChunksHeld: SnapshotChunksHeld,
-  SnapshotChunkCheckHeld: SnapshotChunkCheckHeld,
-  SnapshotIndexUpload: SnapshotIndexUpload,
-  SnapshotPackUploads: SnapshotPackUploads,
   RestoreDownloads: RestoreDownloads,
   BoxTeardown: BoxTeardown,
   BoxDiscard: BoxDiscard,

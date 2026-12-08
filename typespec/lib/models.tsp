@@ -78,6 +78,7 @@ scalar Sha256Digest extends string;
   ToolsUnsupported and GuestFrameTooLarge. Versions 39 to 49 lack the Deteriorated health.
   Versions 39 to 50 lack the failure reason StorageFailed and reconnect on a StoreFailed close
   without the 10-close bound.
+  Version 52 replaces pack uploads with a single snapshot object and keeps legacy pack restore.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -85,25 +86,20 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 51;
+const ChannelProtocolVersion = 52;
 
-@doc("""
-  DigestsPerPart is the most chunks one SnapshotChunks, SnapshotPacks or RestoreChunks part names,
-  and so the most placements or packs one answer carries. DigestsPerCheck is the most digests one
-  SnapshotChunkCheck asks, and so the most placements its answer carries.
-  """)
+@doc("DigestsPerPart bounds the placements in a legacy RestoreChunks part and the packs in its answer.")
 enum ChunkExchange {
   DigestsPerPart: 500,
-  DigestsPerCheck: 100,
 }
 
 const DigestsPerPart = 500;
-const DigestsPerCheck = 100;
 
 @doc("""
   A guest protocol version, from Oldest, the oldest version the supervisor still speaks, to Version,
   the one this build's guest names in GuestHello; the supervisor fails a box whose guest speaks a
   version outside it. Guest protocol 16 adds tools to the turn start.
+  Guest protocol 17 captures work and prebuild layers and restores work into the workspace.
   """)
 @minValue(GuestProtocolOldest)
 @maxValue(GuestProtocolVersion)
@@ -111,7 +107,7 @@ const DigestsPerCheck = 100;
 scalar GuestProtocol extends int32;
 
 const GuestProtocolOldest = 9;
-const GuestProtocolVersion = 16;
+const GuestProtocolVersion = 17;
 
 @doc("""
   The contract between the base image's stub init and the guest drive's init: the base writes it to
@@ -1426,7 +1422,7 @@ model TranscriptLine {
   createdAt: int64;
 }
 
-@doc("The host stored the snapshot's root under its storage key. `uploadedBytes` counts the bytes that left the host: the packs the tenant held no object for, plus the root.")
+@doc("The host stored the snapshot under its storage key. `uploadedBytes` counts the bytes uploaded for that snapshot.")
 model SnapshotStored {
   state: "Stored";
   @minValue(0) uploadedBytes: int64;
@@ -1447,11 +1443,9 @@ union SnapshotOutcome {
 }
 
 @doc("""
-  The overlay upper directory of a box: a SnapshotRoot under `storageKey` naming the chunks of a
-  SnapshotManifest that lists every entry, with the contents of its files as chunks in packs stored
-  under the tenant and shared by every snapshot and session of the tenant that holds the same bytes.
-  Exists once the host answered its request, or the snapshot deadline passed: `outcome` says
-  whether the root is stored or why not.
+  The work of a session or the layer of a prebuild, stored under `storageKey`. Legacy snapshots
+  store the overlay upper in packs. The snapshot exists once the host answers its request or
+  the deadline passes. Its outcome records whether the snapshot was stored or why it failed.
   """)
 model Snapshot {
   @key snapshotId: EntityId;
@@ -1460,7 +1454,7 @@ model Snapshot {
   boxId: EntityId;
   turnId: EntityId;
 
-  @doc("Orders a session's snapshots from 1; each one holds the whole upper directory, and a restore reads the latest.")
+  @doc("Orders a session's snapshots from 1. A restore reads the latest snapshot.")
   snapshotSeq: Sequence;
 
   storageKey: StorageKey;

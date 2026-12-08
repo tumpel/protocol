@@ -24,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 62;
+const TenantApiVersion = 63;
 
 namespace TenantApi {
 
@@ -1244,7 +1244,7 @@ model PrepareOfferInput {
 model HostMessageInput {
   tenantId: EntityId;
   hostId: EntityId;
-  message: Channel.TurnImageFetching | Channel.TurnClaim | Channel.TurnRepositoryReady | Channel.TurnLines | Channel.TurnComplete | Channel.TurnRepositoryCloneFailed | Channel.TurnFailed | Channel.SnapshotChunks | Channel.SnapshotChunkCheck | Channel.SnapshotIndexAsk | Channel.SnapshotPacks | Channel.RestoreChunks | Channel.SnapshotDone | Channel.SnapshotFailed | Channel.BoxGone | Channel.BoxTeardownFailed | Channel.ClaudeSetupBoxUrl | Channel.ClaudeSetupBoxFailed;
+  message: Channel.TurnImageFetching | Channel.TurnClaim | Channel.TurnRepositoryReady | Channel.TurnLines | Channel.TurnComplete | Channel.TurnRepositoryCloneFailed | Channel.TurnFailed | Channel.RestoreChunks | Channel.SnapshotDone | Channel.SnapshotFailed | Channel.BoxGone | Channel.BoxTeardownFailed | Channel.ClaudeSetupBoxUrl | Channel.ClaudeSetupBoxFailed;
 }
 
 model TurnDeadline {
@@ -3627,7 +3627,7 @@ model ListHostUsageResult {
 
 @doc("A turn offer as the control plane stores it, before it adds the parts minted at each send.")
 model StoredTurnOffer {
-  ...OmitProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "personaFiles" | "tools" | "image" | "gitAuthorName" | "gitAuthorEmail">;
+  ...OmitProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "prebuildLayers" | "personaFiles" | "tools" | "image" | "gitAuthorName" | "gitAuthorEmail">;
 }
 
 model TurnHandoff {
@@ -3650,7 +3650,7 @@ model TurnMetricDimensionsResult {
 
 model OfferReady {
   kind: "Ready";
-  ...PickProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "personaFiles" | "tools" | "image" | "gitAuthorName" | "gitAuthorEmail">;
+  ...PickProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "prebuildLayers" | "personaFiles" | "tools" | "image" | "gitAuthorName" | "gitAuthorEmail">;
 }
 
 model OfferWithdrawn {
@@ -3667,7 +3667,7 @@ model HostFrameRefused {
 }
 
 model HostMessageResult {
-  reply: HostFrameRefused | Channel.SnapshotChunksHeld | Channel.SnapshotChunkCheckHeld | Channel.SnapshotIndexUpload | Channel.SnapshotPackUploads | Channel.RestoreDownloads | Channel.BoxDiscard | Channel.ClaudeSetupBoxDiscard | Channel.TurnClaimed | Channel.TurnWithdrawn | StoredTurnOffer | TurnHandoff | null;
+  reply: HostFrameRefused | Channel.RestoreDownloads | Channel.BoxDiscard | Channel.ClaudeSetupBoxDiscard | Channel.TurnClaimed | Channel.TurnWithdrawn | StoredTurnOffer | TurnHandoff | null;
 }
 
 model DeadlineReachedResult {}

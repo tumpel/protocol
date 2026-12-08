@@ -82,8 +82,7 @@ model SupervisorUpdatePending {
   whose process is still its child, resumes its turn or keeps it paused, fails the turn of a box
   whose process ended, and deletes the file once it reaches Welcome. A binary started without
   `--handover`, such as the previous one systemd puts back, fails the turns the file names and
-  deletes it. A box handed over keeps no snapshot base, so its next snapshot reads
-  every file of its drive again.
+  deletes it.
   """)
 model SupervisorHandover {
   handedAt: offsetDateTime;
@@ -126,6 +125,8 @@ model SupervisorHandoverMachine {
   vsock: PathText;
   @minValue(0) guestFd: int32;
   guestBuffer: GuestBufferText;
+  @doc("The version the box reported in GuestHello. Older supervisor records omit it.")
+  @minValue(1) guestProtocolVersion?: int32;
   @minValue(0) stdoutFd: int32;
   @minValue(0) stderrFd: int32;
   consoleTail: Detail;
@@ -203,6 +204,8 @@ model SupervisorHandoverSnapshot {
   snapshotSeq: Sequence;
   uploadUrl: UrlText;
   uploadExpiresAt: offsetDateTime;
+  @doc("The snapshot capture requested by the control plane. Legacy pack requests omit it.")
+  capture?: Channel.SnapshotCapture;
 }
 
 model SupervisorHandoverTeardown {
@@ -316,6 +319,9 @@ model GuestHarness {
 
   environment: GuestEnvironment;
   @maxItems(100) fixedVariables: FixedVariable[];
+
+  @doc("The paths under HOME a Work snapshot carries so the harness can continue its conversation. Older harness images omit them.")
+  @maxItems(16) statePaths?: PathText[];
 }
 
 @doc("""
@@ -353,9 +359,9 @@ model GuestImageManifest {
 @doc("The time limits of a box's phases. Each one that runs out ends its phase with a named failure.")
 model BoxBudgets {
   @doc("""
-    Cold boot until the guest says GuestHello, after the session's latest snapshot is downloaded
-    and its files reassembled from chunks, or resuming a warm box; BoxBootFailed. A root, pack or
-    chunk that cannot be downloaded before its URL expires, or read, fails SnapshotUnreadable.
+    Cold boot until the guest says GuestHello, after the session's latest snapshot is restored,
+    or resuming a warm box; BoxBootFailed. A snapshot that cannot be downloaded or read fails
+    SnapshotUnreadable.
     """)
   @minValue(1)
   bootSeconds: int32;
@@ -364,7 +370,7 @@ model BoxBudgets {
   @minValue(1)
   firstLineSeconds: int32;
 
-  @doc("Reading the paused box's drive until its files are cut into chunks in the chunk cache; SnapshotTimedOut. The chunk exchanges, the packing and the uploads run until the request's uploadExpiresAt; UploadExpired.")
+  @doc("Capturing the snapshot in the guest and reading it from the paused drive; SnapshotTimedOut. The upload runs until the request's uploadExpiresAt; UploadExpired.")
   @minValue(1)
   snapshotSeconds: int32;
 }
@@ -513,6 +519,9 @@ enum GuestTurnEndReason {
 
   @doc("The harness refused the turn's credential: a GeminiStreamJson process exited with status 41. The host fails the turn CredentialRefused. Only a Gemini guest sends it.")
   CredentialRefused: "CredentialRefused",
+
+  @doc("The guest could not apply restored work. The host fails the turn SnapshotUnreadable.")
+  SnapshotUnreadable: "SnapshotUnreadable",
 }
 
 @doc("The guest could not clone the session's repository and did not start the harness. `detail` carries what git reported.")
@@ -627,11 +636,23 @@ model GuestTurnCancel {
   turnId: EntityId;
 }
 
+@doc("""
+  Asks the guest to write the snapshot to /rom/overlay/snapshot/<snapshotId>, outside the upper
+  directory, and sync it. Work uses git in the workspace. Layer uses mksquashfs with zstd and
+  xattrs to retain overlay whiteouts and trusted.overlay attributes.
+  """)
+model GuestSnapshotCapture {
+  type: "SnapshotCapture";
+  snapshotId: EntityId;
+  capture: Channel.SnapshotCapture;
+}
+
 @doc("One frame from the host to the guest.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union GuestInput {
   TurnStart: GuestTurnStart,
   TurnCancel: GuestTurnCancel,
+  SnapshotCapture: GuestSnapshotCapture,
   ClaudeSetupStart: GuestClaudeSetupStart,
   ClaudeSetupCode: GuestClaudeSetupCode,
 }
@@ -676,6 +697,32 @@ model GuestClaudeSetupFailed {
   detail: Detail;
 }
 
+@doc("The guest wrote and synced the snapshot file.")
+model GuestSnapshotWritten {
+  type: "SnapshotWritten";
+  snapshotId: EntityId;
+  @minValue(1) sizeBytes: int64;
+  digest: Sha256Digest;
+}
+
+enum GuestSnapshotFailureReason {
+  @doc("The guest could not read the work. The detail carries its error.")
+  WorkUnreadable: "WorkUnreadable",
+
+  @doc("mksquashfs could not read the upper directory. The detail carries its error.")
+  UpperDirectoryUnreadable: "UpperDirectoryUnreadable",
+
+  @doc("The guest could not write or sync the snapshot file, for example when the overlay drive is full.")
+  SnapshotUnwritable: "SnapshotUnwritable",
+}
+
+model GuestSnapshotFailed {
+  type: "SnapshotFailed";
+  snapshotId: EntityId;
+  reason: GuestSnapshotFailureReason;
+  detail: Detail;
+}
+
 @doc("One frame from the guest to the host.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union GuestMessage {
@@ -684,6 +731,8 @@ union GuestMessage {
   TurnLine: GuestTurnLine,
   TurnRepositoryCloneFailed: GuestTurnRepositoryCloneFailed,
   TurnEnd: GuestTurnEnd,
+  SnapshotWritten: GuestSnapshotWritten,
+  SnapshotFailed: GuestSnapshotFailed,
   ClaudeSetupUrl: GuestClaudeSetupUrl,
   ClaudeSetupStored: GuestClaudeSetupStored,
   ClaudeSetupFailed: GuestClaudeSetupFailed,
@@ -757,22 +806,14 @@ model SnapshotManifest {
 }
 
 @doc("""
-  A snapshot as stored under its storage key: the chunks of its encoded manifest in order, each at
-  its placement. A snapshot uploads only the manifest chunks that changed. A restore reads the
-  latest root only, reassembles the manifest, and hands the box the whole upper directory. The
-  manifest's bytes name its format. Format 1 is a JSON SnapshotManifest, and the restore
-  reassembles each file from its chunks. Format 2 is a chunk list: the upper directory as one tar
-  stream, cut by FastCDC (512 KiB minimum, 1 MiB average, 8 MiB maximum) into chunks stored in
-  packs of about 16 MiB, and the restore concatenates its chunks in order into that tar stream.
+  A legacy snapshot root names the chunks of the manifest in stream order. Format 1 is a JSON
+  SnapshotManifest and restore reassembles each file from its chunks. Format 2 is a chunk list
+  and restore concatenates its chunks into the upper directory's tar stream.
 
-  A chunk list and a `.idx` share one little-endian layout. A 16-byte header holds a 4-byte magic,
-  version u32 = 1, pack count P u32 and record count N u32. A pack table of P SHA-256 pack digests,
-  32 bytes each, follows in ascending order. Then come N records of 44 bytes: chunk digest 32
-  bytes, pack index into the table u32, offset u32 and length u32. The chunk list has magic `TPCL`
-  and its records in stream order, so a chunk's end in the stream is the running sum of lengths.
-  The `.idx`, stored under `<storageKey>.idx`, has magic `TPIX` and the same records ascending by
-  digest, so a SnapshotChunkCheck is answered by binary search. Either names every chunk of the
-  snapshot, so its packs are exactly the snapshot's packs, and either is 16 + 32P + 44N bytes long.
+  The chunk list starts with a 16-byte header: TPCL magic, version u32 = 1, pack count P u32
+  and record count N u32. A table of P SHA-256 pack digests of 32 bytes each follows in ascending
+  order. Then come N records of 44 bytes: chunk digest (32 bytes), pack table index (u32), offset
+  (u32) and length (u32). Integers are little-endian.
   """)
 model SnapshotRoot {
   @maxItems(1000000) manifest: Channel.ChunkPlacement[];
