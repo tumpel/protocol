@@ -28,7 +28,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 85;
+const TenantApiVersion = 86;
 
 namespace TenantApi {
 
@@ -1315,10 +1315,6 @@ union ForwardedHostMessage {
   TurnComplete: Channel.TurnComplete,
   TurnRepositoryCloneFailed: Channel.TurnRepositoryCloneFailed,
   TurnFailed: Channel.TurnFailed,
-  SnapshotChunks: Channel.SnapshotChunks,
-  SnapshotChunkCheck: Channel.SnapshotChunkCheck,
-  SnapshotIndexAsk: Channel.SnapshotIndexAsk,
-  SnapshotPacks: Channel.SnapshotPacks,
   RestoreChunks: Channel.RestoreChunks,
   SnapshotDone: Channel.SnapshotDone,
   SnapshotFailed: Channel.SnapshotFailed,
@@ -3846,7 +3842,7 @@ model ListHostUsageResult {
 
 @doc("A turn offer as the control plane stores it, before it adds the parts minted at each send.")
 model StoredTurnOffer {
-  ...OmitProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "personaFiles" | "tools" | "image" | "gitAuthorName" | "gitAuthorEmail" | "personaId" | "personaName">;
+  ...OmitProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "prebuildLayers" | "personaFiles" | "tools" | "image" | "gitAuthorName" | "gitAuthorEmail" | "personaId" | "personaName">;
 }
 
 model TurnHandoff {
@@ -3869,7 +3865,7 @@ model TurnMetricDimensionsResult {
 
 model OfferReady {
   kind: "Ready";
-  ...PickProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "personaFiles" | "tools" | "image" | "gitAuthorName" | "gitAuthorEmail" | "personaId" | "personaName">;
+  ...PickProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "prebuildLayers" | "personaFiles" | "tools" | "image" | "gitAuthorName" | "gitAuthorEmail" | "personaId" | "personaName">;
 }
 
 model OfferWithdrawn {
@@ -3886,7 +3882,7 @@ model HostFrameRefused {
 }
 
 model HostMessageResult {
-  reply: HostFrameRefused | Channel.SnapshotChunksHeld | Channel.SnapshotChunkCheckHeld | Channel.SnapshotIndexUpload | Channel.SnapshotPackUploads | Channel.RestoreDownloads | Channel.BoxDiscard | Channel.ClaudeSetupBoxDiscard | Channel.TurnClaimed | Channel.TurnWithdrawn | StoredTurnOffer | TurnHandoff | null;
+  reply: HostFrameRefused | Channel.RestoreDownloads | Channel.BoxDiscard | Channel.ClaudeSetupBoxDiscard | Channel.TurnClaimed | Channel.TurnWithdrawn | StoredTurnOffer | TurnHandoff | null;
 }
 
 model DeadlineReachedResult {}
