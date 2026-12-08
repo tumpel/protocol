@@ -518,23 +518,23 @@
     "Channel.CloseCode": {
       "type": "integer",
       "enum": [
-        1011,
         4400,
         4401,
         4403,
         4408,
         4409,
-        4426
+        4426,
+        4503
       ],
       "description": "The WebSocket close code each side closes a connection with. Revoked tells the host the tenant\nrevoked it: the host stops its boxes, deletes its key and does not reconnect. On every other\ncode but BadSignature and UnsupportedVersion the host reconnects.",
       "x-enum-varnames": [
-        "StoreFailed",
         "ProtocolError",
         "BadSignature",
         "Revoked",
         "HeartbeatDeadline",
         "Replaced",
-        "UnsupportedVersion"
+        "UnsupportedVersion",
+        "StoreFailed"
       ]
     },
     "Channel.ControlEnvelope": {

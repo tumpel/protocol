@@ -76,7 +76,8 @@ scalar Sha256Digest extends string;
   Hello instead of the first Heartbeat after Welcome. Versions 39 to 47 lack PlanLimitReached and
   resetsAt on TurnFailed. Versions 39 to 48 lack tools on TurnOffer and the failure reasons
   ToolsUnsupported and GuestFrameTooLarge. Versions 39 to 49 lack the Deteriorated health.
-  Versions 39 to 50 lack the StoreFailed close and the failure reason StorageFailed.
+  Versions 39 to 50 lack the failure reason StorageFailed and reconnect on a StoreFailed close
+  without the 10-close bound.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)

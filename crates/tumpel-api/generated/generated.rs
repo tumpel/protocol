@@ -1610,7 +1610,7 @@ pub mod types {
     impl ::std::convert::TryFrom<i64> for ChannelCloseCode {
         type Error = self::error::ConversionError;
         fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if ![1011_i64, 4400_i64, 4401_i64, 4403_i64, 4408_i64, 4409_i64, 4426_i64].contains(&value) {
+            if ![4400_i64, 4401_i64, 4403_i64, 4408_i64, 4409_i64, 4426_i64, 4503_i64].contains(&value) {
                 Err("invalid value".into())
             } else {
                 Ok(Self(value))
@@ -3216,7 +3216,8 @@ pub mod types {
     ///Hello instead of the first Heartbeat after Welcome. Versions 39 to 47 lack PlanLimitReached and
     ///resetsAt on TurnFailed. Versions 39 to 48 lack tools on TurnOffer and the failure reasons
     ///ToolsUnsupported and GuestFrameTooLarge. Versions 39 to 49 lack the Deteriorated health.
-    ///Versions 39 to 50 lack the StoreFailed close and the failure reason StorageFailed.
+    ///Versions 39 to 50 lack the failure reason StorageFailed and reconnect on a StoreFailed close
+    ///without the 10-close bound.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ChannelProtocol(pub i32);
@@ -70292,13 +70293,13 @@ impl types::BoxMemoryLimit {
     pub const MAX_MIB: i64 = 65536;
 }
 impl types::ChannelCloseCode {
-    pub const STORE_FAILED: u16 = 1011;
     pub const PROTOCOL_ERROR: u16 = 4400;
     pub const BAD_SIGNATURE: u16 = 4401;
     pub const REVOKED: u16 = 4403;
     pub const HEARTBEAT_DEADLINE: u16 = 4408;
     pub const REPLACED: u16 = 4409;
     pub const UNSUPPORTED_VERSION: u16 = 4426;
+    pub const STORE_FAILED: u16 = 4503;
 }
 impl types::ChannelProtocol {
     pub const OLDEST: u16 = 39;
