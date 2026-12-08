@@ -16,6 +16,9 @@ enum CloseCode {
   HeartbeatDeadline: 4408,
   Replaced: 4409,
   UnsupportedVersion: 4426,
+
+  @doc("The control plane could not store the effect of the host's oldest unacked frame. The host resends it after its next Hello. After 10 such closes in a row on one seq, it drops the frame as it drops a FrameRefused one and logs FrameUnstored.")
+  StoreFailed: 4503,
 }
 
 @doc("""
