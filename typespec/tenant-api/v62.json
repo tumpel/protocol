@@ -9665,6 +9665,72 @@
         }
       }
     },
+    "TenantApi.ConnectorDeliveredInput": {
+      "type": "object",
+      "required": [
+        "tenantId",
+        "connectorId",
+        "body",
+        "headers",
+        "now"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "connectorId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 5333336,
+          "description": "The raw signed body in base64, up to 4,000,000 bytes before encoding."
+        },
+        "headers": {
+          "$ref": "#/components/schemas/TenantApi.RecallDeliveryHeaders"
+        },
+        "now": {
+          "type": "integer",
+          "format": "int64"
+        }
+      },
+      "description": "Verify a connector webhook delivery, check its body and fire the triggers it matches."
+    },
+    "TenantApi.ConnectorDeliveredRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "connectorDelivered"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.ConnectorDeliveredInput"
+        }
+      }
+    },
+    "TenantApi.ConnectorDeliveredResult": {
+      "type": "object",
+      "properties": {
+        "refusal": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ProblemCode"
+            }
+          ],
+          "description": "Absent once every turn, start and receipt is committed; otherwise the problem the route answers."
+        }
+      }
+    },
     "TenantApi.ConnectorDiscoveryFailed": {
       "type": "object",
       "required": [
@@ -20490,6 +20556,9 @@
           "$ref": "#/components/schemas/TenantApi.RecallDeliveredRequest"
         },
         {
+          "$ref": "#/components/schemas/TenantApi.ConnectorDeliveredRequest"
+        },
+        {
           "$ref": "#/components/schemas/TenantApi.GetTurnFailureRequest"
         },
         {
@@ -20663,6 +20732,7 @@
           "deleteTrigger": "#/components/schemas/TenantApi.DeleteTriggerRequest",
           "triggerFired": "#/components/schemas/TenantApi.TriggerFiredRequest",
           "recallDelivered": "#/components/schemas/TenantApi.RecallDeliveredRequest",
+          "connectorDelivered": "#/components/schemas/TenantApi.ConnectorDeliveredRequest",
           "getTurnFailure": "#/components/schemas/TenantApi.GetTurnFailureRequest",
           "listStopFailures": "#/components/schemas/TenantApi.ListStopFailuresRequest",
           "listSnapshots": "#/components/schemas/TenantApi.ListSnapshotsRequest",
