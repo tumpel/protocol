@@ -14,7 +14,7 @@ Always follow `rules/errors.md` and `rules/coding-standards.md`.
 
 - `npm install` installs dependencies. Install `just` too.
 - Never run `cargo build`, `cargo test`, `cargo clippy` or `cargo check` locally, including through scripts. Push your branch, let CI run Rust checks in a release profile, and read the results on the pull request.
-- `just generate` (or `npm run generate`) regenerates the TypeSpec output under `build/` and the Rust sources of `tumpel-api`. Commit the Rust sources: a Cargo git dependency builds from them, and CI fails when they are stale.
+- The only allowed local Rust build is the release-mode `xtask` generator for `tumpel-api`. Run `just generate` (or `npm run generate`) to regenerate the TypeSpec output under `build/` and the Rust sources. Commit the generated Rust because Cargo git dependencies build from it and CI rejects stale sources.
 - `npm run check` runs the TypeScript and repository checks. `npm run fix` formats.
 - `npm test` runs the script tests.
 - `just pack` (or `npm run pack`) builds the npm tarballs into `dist/`.
