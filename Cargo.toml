@@ -43,7 +43,7 @@ debug-assertions = true
 overflow-checks = true
 
 [profile.dev]
-debug = 0
+debug = false
 
 [profile.test]
 debug = 0
