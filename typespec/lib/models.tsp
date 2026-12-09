@@ -164,7 +164,7 @@ enum BoxRetention {
   @doc("The box stays paused until a person stops or archives the session. Idleness never tears it down and placement never evicts it. A deteriorated host stops a running box without a snapshot.")
   Warm: "Warm",
 
-  @doc("The box stays paused until it has been idle for the turn offer's idleSeconds, when the host suspends it on a channel that carries BoxSuspend: it stops the box and keeps its overlay disk on the host, and reports BoxSuspended, so the session reads Suspended and its next turn boots from the retained disk. On a channel that does not carry BoxSuspend the host tears the box down instead and reports BoxGone, so the session reads Stopped. A person's stop and a placement eviction take the same path. The host evicts the retained disk least-recently-used first under its own disk pressure and reports SuspendedDiskEvicted, which archives the session, and a disk the host loses without pressure reports BoxGone and reads Stopped. A deteriorated host stops a running box without a snapshot, and stops an idle box early, losing a completed turn not yet in a snapshot.")
+  @doc("The box stays paused until it has been idle for the turn offer's idleSeconds, when the host suspends it from channel 52: it stops the box and keeps its overlay disk on the host, and reports BoxSuspended, so the session reads Suspended and its next turn boots from the retained disk. Below channel 52 the host tears the box down instead and reports BoxGone, so the session reads Stopped. A person's stop and a placement eviction take the same path. The host evicts the retained disk least-recently-used first under its own disk pressure and reports SuspendedDiskEvicted, which archives the session, and a disk the host loses without pressure reports BoxGone and reads Stopped. A deteriorated host stops a running box without a snapshot, and stops an idle box early, losing a completed turn not yet in a snapshot.")
   Auto: "Auto",
 }
 
@@ -429,7 +429,7 @@ enum HostArchitecture {
   and `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB. `diskBudgetMib` is the disk the
   host gives box disks: the free disk under its dataDir and what its boxes already wrote, less the
   headroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds, and
-  `suspendedDiskMib`, left out on a channel that does not report it, is the disk the retained
+  `suspendedDiskMib`, from channel 52 and left out below it, is the disk the retained
   suspended overlays it holds take; the control plane counts both as held disk in its disk budget
   and floor checks. A host admits a box only while its disk fits the budget beside the held ones
   and, from channel 44, leaves its disk floor free. `memoryBudgetMib` is the memory the host gives

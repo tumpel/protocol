@@ -938,7 +938,7 @@ model SnapshotFailed {
   Asks the host to tear down the box of a session once a snapshot holds its last completed turn:
   when a person stops or archives the session, after each turn of an Off session, and when
   placement evicts an Auto box, unless BoxRetention.Auto routes the stop or the eviction to
-  BoxSuspend on the session's channel. The ask deletes the retained disk of a suspended session
+  BoxSuspend from channel 52. The ask deletes the retained disk of a suspended session
   too, so an archive never leaves an overlay behind. A host keeps a paused box until BoxTeardown
   or BoxDiscard names it, except that an Auto box idle for the offer's idleSeconds leaves as
   BoxRetention.Auto defines. The host answers BoxGone, also when it runs no box of the session
@@ -960,7 +960,11 @@ model BoxDiscard {
   boxId: EntityId;
 }
 
-@doc("Asks the host to stop the box of a session and keep its overlay disk; the host answers BoxSuspended.")
+@doc("""
+  Asks the host to stop the box of a session and keep its overlay disk; the host answers
+  BoxSuspended. From channel 52; below it the stop and the placement eviction of an Auto box ask
+  BoxTeardown instead, as BoxRetention defines.
+  """)
 model BoxSuspend {
   type: "BoxSuspend";
   sessionId: EntityId;
@@ -970,7 +974,7 @@ model BoxSuspend {
 @doc("""
   The host runs no box of the session any more and returned its TAP device to the pool. It answers
   BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for
-  the offer's idleSeconds on a channel without BoxSuspend, the legacy path of BoxRetention.Auto,
+  the offer's idleSeconds below channel 52, the legacy path of BoxRetention.Auto,
   after the host lost the retained disk of a session it suspended, for example after a restart,
   and from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose
   box it does not run or a box it could not adopt. An unsolicited BoxGone is valid. It acts only
@@ -986,7 +990,11 @@ model BoxGone {
   boxId: EntityId;
 }
 
-@doc("The host stopped the box and kept its overlay disk, which holds diskBytes on the host.")
+@doc("""
+  The host stopped the box and kept its overlay disk, which holds diskBytes on the host. From
+  channel 52; below it the host tears an idle Auto box down and reports BoxGone instead, as
+  BoxRetention defines.
+  """)
 model BoxSuspended {
   type: "BoxSuspended";
   sessionId: EntityId;
@@ -996,8 +1004,9 @@ model BoxSuspended {
 
 @doc("""
   The host evicted a retained suspended disk of a session under its own disk pressure and deleted
-  it. It acts only on the session's current state in the control plane: when the session reads
-  Suspended and holds the retained disk on the sending host and `boxId`, the control plane archives
+  it. From channel 52. It acts only on the session's current state in the control plane: when the
+  session reads Suspended and holds the retained disk on the sending host and `boxId`, the control
+  plane archives
   it, deleting the disk and the session's snapshots as an explicit archive does. Otherwise, such as
   a report replayed after the session resumed on a replacement box, the control plane acks it and
   changes nothing, keeping the session's state and its snapshots, so the replacement box and its

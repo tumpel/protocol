@@ -124,7 +124,7 @@
           "$ref": "#/components/schemas/EntityId"
         }
       },
-      "description": "The host runs no box of the session any more and returned its TAP device to the pool. It answers\nBoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for\nthe offer's idleSeconds on a channel without BoxSuspend, the legacy path of BoxRetention.Auto,\nafter the host lost the retained disk of a session it suspended, for example after a restart,\nand from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose\nbox it does not run or a box it could not adopt. An unsolicited BoxGone is valid. It acts only\non the session's current assignment in the control plane: when that assignment names the sending\nhost and `boxId`, the control plane releases the box and fails its Running turn with a reason,\nwhether the host stopped the box or found it missing. Otherwise, such as a report resent after\nthe session moved to a replacement box, the control plane acks it and changes nothing, so the\nreplacement box and its turn carry on."
+      "description": "The host runs no box of the session any more and returned its TAP device to the pool. It answers\nBoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for\nthe offer's idleSeconds below channel 52, the legacy path of BoxRetention.Auto,\nafter the host lost the retained disk of a session it suspended, for example after a restart,\nand from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose\nbox it does not run or a box it could not adopt. An unsolicited BoxGone is valid. It acts only\non the session's current assignment in the control plane: when that assignment names the sending\nhost and `boxId`, the control plane releases the box and fails its Running turn with a reason,\nwhether the host stopped the box or found it missing. Otherwise, such as a report resent after\nthe session moved to a replacement box, the control plane acks it and changes nothing, so the\nreplacement box and its turn carry on."
     },
     "Channel.BoxHold": {
       "type": "object",
@@ -215,7 +215,7 @@
           "$ref": "#/components/schemas/EntityId"
         }
       },
-      "description": "Asks the host to stop the box of a session and keep its overlay disk; the host answers BoxSuspended."
+      "description": "Asks the host to stop the box of a session and keep its overlay disk; the host answers\nBoxSuspended. From channel 52; below it the stop and the placement eviction of an Auto box ask\nBoxTeardown instead, as BoxRetention defines."
     },
     "Channel.BoxSuspended": {
       "type": "object",
@@ -244,7 +244,7 @@
           "minimum": 0
         }
       },
-      "description": "The host stopped the box and kept its overlay disk, which holds diskBytes on the host."
+      "description": "The host stopped the box and kept its overlay disk, which holds diskBytes on the host. From\nchannel 52; below it the host tears an idle Auto box down and reports BoxGone instead, as\nBoxRetention defines."
     },
     "Channel.BoxTeardown": {
       "type": "object",
@@ -267,7 +267,7 @@
           "$ref": "#/components/schemas/EntityId"
         }
       },
-      "description": "Asks the host to tear down the box of a session once a snapshot holds its last completed turn:\nwhen a person stops or archives the session, after each turn of an Off session, and when\nplacement evicts an Auto box, unless BoxRetention.Auto routes the stop or the eviction to\nBoxSuspend on the session's channel. The ask deletes the retained disk of a suspended session\ntoo, so an archive never leaves an overlay behind. A host keeps a paused box until BoxTeardown\nor BoxDiscard names it, except that an Auto box idle for the offer's idleSeconds leaves as\nBoxRetention.Auto defines. The host answers BoxGone, also when it runs no box of the session\nwith that boxId, or BoxTeardownFailed."
+      "description": "Asks the host to tear down the box of a session once a snapshot holds its last completed turn:\nwhen a person stops or archives the session, after each turn of an Off session, and when\nplacement evicts an Auto box, unless BoxRetention.Auto routes the stop or the eviction to\nBoxSuspend from channel 52. The ask deletes the retained disk of a suspended session\ntoo, so an archive never leaves an overlay behind. A host keeps a paused box until BoxTeardown\nor BoxDiscard names it, except that an Auto box idle for the offer's idleSeconds leaves as\nBoxRetention.Auto defines. The host answers BoxGone, also when it runs no box of the session\nwith that boxId, or BoxTeardownFailed."
     },
     "Channel.BoxTeardownFailed": {
       "type": "object",
@@ -2223,7 +2223,7 @@
           "minimum": 0
         }
       },
-      "description": "The host evicted a retained suspended disk of a session under its own disk pressure and deleted\nit. It acts only on the session's current state in the control plane: when the session reads\nSuspended and holds the retained disk on the sending host and `boxId`, the control plane archives\nit, deleting the disk and the session's snapshots as an explicit archive does. Otherwise, such as\na report replayed after the session resumed on a replacement box, the control plane acks it and\nchanges nothing, keeping the session's state and its snapshots, so the replacement box and its\nturn carry on."
+      "description": "The host evicted a retained suspended disk of a session under its own disk pressure and deleted\nit. From channel 52. It acts only on the session's current state in the control plane: when the\nsession reads Suspended and holds the retained disk on the sending host and `boxId`, the control\nplane archives\nit, deleting the disk and the session's snapshots as an explicit archive does. Otherwise, such as\na report replayed after the session resumed on a replacement box, the control plane acks it and\nchanges nothing, keeping the session's state and its snapshots, so the replacement box and its\nturn carry on."
     },
     "Channel.ToolDownload": {
       "type": "object",
@@ -2870,7 +2870,7 @@
           "minimum": 0
         }
       },
-      "description": "What a host holds at one moment, sent on Hello and on every host Heartbeat. `loadAverage` is the one-minute load average of the host,\nand `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB. `diskBudgetMib` is the disk the\nhost gives box disks: the free disk under its dataDir and what its boxes already wrote, less the\nheadroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds, and\n`suspendedDiskMib`, left out on a channel that does not report it, is the disk the retained\nsuspended overlays it holds take; the control plane counts both as held disk in its disk budget\nand floor checks. A host admits a box only while its disk fits the budget beside the held ones\nand, from channel 44, leaves its disk floor free. `memoryBudgetMib` is the memory the host gives\nboxes: MemTotal less the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib`\nof the boxes it holds."
+      "description": "What a host holds at one moment, sent on Hello and on every host Heartbeat. `loadAverage` is the one-minute load average of the host,\nand `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB. `diskBudgetMib` is the disk the\nhost gives box disks: the free disk under its dataDir and what its boxes already wrote, less the\nheadroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds, and\n`suspendedDiskMib`, from channel 52 and left out below it, is the disk the retained\nsuspended overlays it holds take; the control plane counts both as held disk in its disk budget\nand floor checks. A host admits a box only while its disk fits the budget beside the held ones\nand, from channel 44, leaves its disk floor free. `memoryBudgetMib` is the memory the host gives\nboxes: MemTotal less the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib`\nof the boxes it holds."
     },
     "HttpUrl": {
       "type": "string",

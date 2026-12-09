@@ -914,7 +914,7 @@ pub mod types {
     }
     ///The host runs no box of the session any more and returned its TAP device to the pool. It answers
     ///BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for
-    ///the offer's idleSeconds on a channel without BoxSuspend, the legacy path of BoxRetention.Auto,
+    ///the offer's idleSeconds below channel 52, the legacy path of BoxRetention.Auto,
     ///after the host lost the retained disk of a session it suspended, for example after a restart,
     ///and from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose
     ///box it does not run or a box it could not adopt. An unsolicited BoxGone is valid. It acts only
@@ -1001,7 +1001,9 @@ pub mod types {
         #[serde(rename = "turnId")]
         pub turn_id: EntityId,
     }
-    ///Asks the host to stop the box of a session and keep its overlay disk; the host answers BoxSuspended.
+    ///Asks the host to stop the box of a session and keep its overlay disk; the host answers
+    ///BoxSuspended. From channel 52; below it the stop and the placement eviction of an Auto box ask
+    ///BoxTeardown instead, as BoxRetention defines.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBoxSuspend {
         #[serde(rename = "boxId")]
@@ -1047,7 +1049,9 @@ pub mod types {
             value.parse()
         }
     }
-    ///The host stopped the box and kept its overlay disk, which holds diskBytes on the host.
+    ///The host stopped the box and kept its overlay disk, which holds diskBytes on the host. From
+    ///channel 52; below it the host tears an idle Auto box down and reports BoxGone instead, as
+    ///BoxRetention defines.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBoxSuspended {
         #[serde(rename = "boxId")]
@@ -1098,7 +1102,7 @@ pub mod types {
     ///Asks the host to tear down the box of a session once a snapshot holds its last completed turn:
     ///when a person stops or archives the session, after each turn of an Off session, and when
     ///placement evicts an Auto box, unless BoxRetention.Auto routes the stop or the eviction to
-    ///BoxSuspend on the session's channel. The ask deletes the retained disk of a suspended session
+    ///BoxSuspend from channel 52. The ask deletes the retained disk of a suspended session
     ///too, so an archive never leaves an overlay behind. A host keeps a paused box until BoxTeardown
     ///or BoxDiscard names it, except that an Auto box idle for the offer's idleSeconds leaves as
     ///BoxRetention.Auto defines. The host answers BoxGone, also when it runs no box of the session
@@ -4719,8 +4723,9 @@ pub mod types {
         }
     }
     ///The host evicted a retained suspended disk of a session under its own disk pressure and deleted
-    ///it. It acts only on the session's current state in the control plane: when the session reads
-    ///Suspended and holds the retained disk on the sending host and `boxId`, the control plane archives
+    ///it. From channel 52. It acts only on the session's current state in the control plane: when the
+    ///session reads Suspended and holds the retained disk on the sending host and `boxId`, the control
+    ///plane archives
     ///it, deleting the disk and the session's snapshots as an explicit archive does. Otherwise, such as
     ///a report replayed after the session resumed on a replacement box, the control plane acks it and
     ///changes nothing, keeping the session's state and its snapshots, so the replacement box and its
@@ -15190,7 +15195,7 @@ pub mod types {
     ///and `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB. `diskBudgetMib` is the disk the
     ///host gives box disks: the free disk under its dataDir and what its boxes already wrote, less the
     ///headroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds, and
-    ///`suspendedDiskMib`, left out on a channel that does not report it, is the disk the retained
+    ///`suspendedDiskMib`, from channel 52 and left out below it, is the disk the retained
     ///suspended overlays it holds take; the control plane counts both as held disk in its disk budget
     ///and floor checks. A host admits a box only while its disk fits the budget beside the held ones
     ///and, from channel 44, leaves its disk floor free. `memoryBudgetMib` is the memory the host gives
