@@ -113,6 +113,9 @@ model ConfigTrigger {
 
   @doc("Config never declares a trigger that targets a session, so a config trigger naming one is refused.")
   sessionId?: never;
+
+  @doc("Config never declares a handover, so a config trigger with handover is refused.")
+  handover?: never;
 }
 
 @@extension(HarnessPinCreate, "additionalProperties", false);
