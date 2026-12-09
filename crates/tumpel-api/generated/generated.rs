@@ -52402,10 +52402,11 @@ pub mod types {
     ///
     ///A trigger with a sessionId targets that session instead. For a GitHub or Connector trigger, the
     ///first matching delivery sends the session one turn with the filled prompt, through the path of
-    ///Turns_send, and deletes itself in the same transaction. A targeted Cron schedule sends on every
-    ///match and stays armed; if its target is Archived or Failed, it deletes itself. A targeted At
-    ///schedule deletes itself after firing. A targeted trigger cannot be patched; to change one, delete
-    ///it and create another. Config never declares one, and config apply never changes or deletes one.
+    ///Turns_send, and deletes itself in the same transaction. Cron schedules stay armed for their next
+    ///match after firing, and At schedules delete themselves after firing, for session targets, fresh
+    ///starts and handovers alike. A Cron schedule targeting a session instead deletes itself on firing
+    ///when that session is Archived or Failed. A targeted trigger cannot be patched; to change one,
+    ///delete it and create another. Config never declares one, and config apply never changes or deletes one.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct Trigger {
         #[serde(rename = "createdAt")]
@@ -52529,10 +52530,11 @@ pub mod types {
     ///
     ///A trigger with a sessionId targets that session instead. For a GitHub or Connector trigger, the
     ///first matching delivery sends the session one turn with the filled prompt, through the path of
-    ///Turns_send, and deletes itself in the same transaction. A targeted Cron schedule sends on every
-    ///match and stays armed; if its target is Archived or Failed, it deletes itself. A targeted At
-    ///schedule deletes itself after firing. A targeted trigger cannot be patched; to change one, delete
-    ///it and create another. Config never declares one, and config apply never changes or deletes one.
+    ///Turns_send, and deletes itself in the same transaction. Cron schedules stay armed for their next
+    ///match after firing, and At schedules delete themselves after firing, for session targets, fresh
+    ///starts and handovers alike. A Cron schedule targeting a session instead deletes itself on firing
+    ///when that session is Archived or Failed. A targeted trigger cannot be patched; to change one,
+    ///delete it and create another. Config never declares one, and config apply never changes or deletes one.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TriggerCreate {
         ///Only a Schedule source supports a handover. It starts a session on the source's required repository instead of starting a plain one. Refused with sessionId or on any other source.
