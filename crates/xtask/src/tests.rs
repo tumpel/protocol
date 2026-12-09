@@ -67,7 +67,7 @@ fn an_older_lock_generates_frozen_types_that_compile() -> Result<(), String> {
     fs::write(krate.join("lib.rs"), "pub mod frozen;\n").map_err(io(&krate))?;
     fs::copy(repo.join("Cargo.lock"), krate.join("Cargo.lock")).map_err(io(&krate))?;
     let checked = Command::new(env!("CARGO"))
-        .args(["check", "--quiet", "--manifest-path"])
+        .args(["check", "--release", "--quiet", "--manifest-path"])
         .arg(krate.join("Cargo.toml"))
         .env("CARGO_TARGET_DIR", repo.join("target/frozen-check"))
         .output()
