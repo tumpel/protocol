@@ -152,7 +152,6 @@ enum BoxMemoryLimit {
   that names no boxDiskMib runs its boxes with DefaultMib; one that names it may ask for up to MaxMib.
   """)
 enum BoxDiskLimit {
-  @doc("The default box disk, 128 GiB.")
   DefaultMib: 131072,
   MaxMib: 262144,
 }

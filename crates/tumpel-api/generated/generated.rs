@@ -913,17 +913,16 @@ pub mod types {
         }
     }
     ///The host runs no box of the session any more and returned its TAP device to the pool. It answers
-    ///BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for the
-    ///offer's idleSeconds, after the host lost the retained disk of a session it suspended, for
-    ///example after a restart, and from channel 47 for any box the host stopped or does not run, such
-    ///as a Welcome hold whose box it does not run or a box it could not adopt. An idle Auto box tears
-    ///down only on a channel that does not carry BoxSuspend; one that carries it suspends the box
-    ///instead and reports BoxSuspended, as BoxRetention defines. An unsolicited BoxGone is valid. It
-    ///acts only on the session's current assignment in the control plane: when that
-    ///assignment names the sending host and `boxId`, the control plane releases the box and fails its
-    ///Running turn with a reason, whether the host stopped the box or found it missing. Otherwise, such
-    ///as a report resent after the session moved to a replacement box, the control plane acks it and
-    ///changes nothing, so the replacement box and its turn carry on.
+    ///BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for
+    ///the offer's idleSeconds on a channel without BoxSuspend, the legacy path of BoxRetention.Auto,
+    ///after the host lost the retained disk of a session it suspended, for example after a restart,
+    ///and from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose
+    ///box it does not run or a box it could not adopt. An unsolicited BoxGone is valid. It acts only
+    ///on the session's current assignment in the control plane: when that assignment names the sending
+    ///host and `boxId`, the control plane releases the box and fails its Running turn with a reason,
+    ///whether the host stopped the box or found it missing. Otherwise, such as a report resent after
+    ///the session moved to a replacement box, the control plane acks it and changes nothing, so the
+    ///replacement box and its turn carry on.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBoxGone {
         #[serde(rename = "boxId")]
@@ -1097,13 +1096,12 @@ pub mod types {
         }
     }
     ///Asks the host to tear down the box of a session once a snapshot holds its last completed turn:
-    ///when a person stops or archives the session, after each turn of an Off session, and when placement
-    ///evicts an Auto box; on a channel that carries BoxSuspend the stop, archive and eviction of an
-    ///Auto box travel as BoxSuspend instead and keep its disk on the host, as BoxRetention defines. A
-    ///host keeps a paused box until BoxTeardown or BoxDiscard names it, except that an Auto box idle
-    ///for the offer's idleSeconds never waits for the ask: the host suspends it and reports
-    ///BoxSuspended on a channel that carries BoxSuspend, and tears it down and reports an unsolicited
-    ///BoxGone on one that does not. The host answers BoxGone, also when it runs no box of the session
+    ///when a person stops or archives the session, after each turn of an Off session, and when
+    ///placement evicts an Auto box, unless BoxRetention.Auto routes the stop or the eviction to
+    ///BoxSuspend on the session's channel. The ask deletes the retained disk of a suspended session
+    ///too, so an archive never leaves an overlay behind. A host keeps a paused box until BoxTeardown
+    ///or BoxDiscard names it, except that an Auto box idle for the offer's idleSeconds leaves as
+    ///BoxRetention.Auto defines. The host answers BoxGone, also when it runs no box of the session
     ///with that boxId, or BoxTeardownFailed.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBoxTeardown {
@@ -34640,6 +34638,132 @@ pub mod types {
             Self(value)
         }
     }
+    ///A host message as the control plane forwards it to the tenant that owns the session it names.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiForwardedHostMessage {
+        TurnImageFetching(ChannelTurnImageFetching),
+        TurnClaim(ChannelTurnClaim),
+        TurnRepositoryReady(ChannelTurnRepositoryReady),
+        TurnLines(ChannelTurnLines),
+        TurnComplete(ChannelTurnComplete),
+        TurnRepositoryCloneFailed(ChannelTurnRepositoryCloneFailed),
+        TurnFailed(ChannelTurnFailed),
+        SnapshotChunks(ChannelSnapshotChunks),
+        SnapshotChunkCheck(ChannelSnapshotChunkCheck),
+        SnapshotIndexAsk(ChannelSnapshotIndexAsk),
+        SnapshotPacks(ChannelSnapshotPacks),
+        RestoreChunks(ChannelRestoreChunks),
+        SnapshotDone(ChannelSnapshotDone),
+        SnapshotFailed(ChannelSnapshotFailed),
+        BoxGone(ChannelBoxGone),
+        BoxSuspended(ChannelBoxSuspended),
+        SuspendedDiskEvicted(ChannelSuspendedDiskEvicted),
+        BoxTeardownFailed(ChannelBoxTeardownFailed),
+        ClaudeSetupBoxUrl(ChannelClaudeSetupBoxUrl),
+        ClaudeSetupBoxFailed(ChannelClaudeSetupBoxFailed),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<ChannelTurnImageFetching> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelTurnImageFetching) -> Self {
+            Self::TurnImageFetching(value)
+        }
+    }
+    impl ::std::convert::From<ChannelTurnClaim> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelTurnClaim) -> Self {
+            Self::TurnClaim(value)
+        }
+    }
+    impl ::std::convert::From<ChannelTurnRepositoryReady> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelTurnRepositoryReady) -> Self {
+            Self::TurnRepositoryReady(value)
+        }
+    }
+    impl ::std::convert::From<ChannelTurnLines> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelTurnLines) -> Self {
+            Self::TurnLines(value)
+        }
+    }
+    impl ::std::convert::From<ChannelTurnComplete> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelTurnComplete) -> Self {
+            Self::TurnComplete(value)
+        }
+    }
+    impl ::std::convert::From<ChannelTurnRepositoryCloneFailed> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelTurnRepositoryCloneFailed) -> Self {
+            Self::TurnRepositoryCloneFailed(value)
+        }
+    }
+    impl ::std::convert::From<ChannelTurnFailed> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelTurnFailed) -> Self {
+            Self::TurnFailed(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSnapshotChunks> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelSnapshotChunks) -> Self {
+            Self::SnapshotChunks(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSnapshotChunkCheck> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelSnapshotChunkCheck) -> Self {
+            Self::SnapshotChunkCheck(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSnapshotIndexAsk> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelSnapshotIndexAsk) -> Self {
+            Self::SnapshotIndexAsk(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSnapshotPacks> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelSnapshotPacks) -> Self {
+            Self::SnapshotPacks(value)
+        }
+    }
+    impl ::std::convert::From<ChannelRestoreChunks> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelRestoreChunks) -> Self {
+            Self::RestoreChunks(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSnapshotDone> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelSnapshotDone) -> Self {
+            Self::SnapshotDone(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSnapshotFailed> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelSnapshotFailed) -> Self {
+            Self::SnapshotFailed(value)
+        }
+    }
+    impl ::std::convert::From<ChannelBoxGone> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelBoxGone) -> Self {
+            Self::BoxGone(value)
+        }
+    }
+    impl ::std::convert::From<ChannelBoxSuspended> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelBoxSuspended) -> Self {
+            Self::BoxSuspended(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSuspendedDiskEvicted> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelSuspendedDiskEvicted) -> Self {
+            Self::SuspendedDiskEvicted(value)
+        }
+    }
+    impl ::std::convert::From<ChannelBoxTeardownFailed> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelBoxTeardownFailed) -> Self {
+            Self::BoxTeardownFailed(value)
+        }
+    }
+    impl ::std::convert::From<ChannelClaudeSetupBoxUrl> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelClaudeSetupBoxUrl) -> Self {
+            Self::ClaudeSetupBoxUrl(value)
+        }
+    }
+    impl ::std::convert::From<ChannelClaudeSetupBoxFailed> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelClaudeSetupBoxFailed) -> Self {
+            Self::ClaudeSetupBoxFailed(value)
+        }
+    }
     ///`TenantApiGetClaudeSetupInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiGetClaudeSetupInput {
@@ -36076,135 +36200,9 @@ pub mod types {
     pub struct TenantApiHostMessageInput {
         #[serde(rename = "hostId")]
         pub host_id: EntityId,
-        pub message: TenantApiHostMessageInputMessage,
+        pub message: TenantApiForwardedHostMessage,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
-    }
-    ///`TenantApiHostMessageInputMessage`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    #[serde(untagged)]
-    pub enum TenantApiHostMessageInputMessage {
-        TurnImageFetching(ChannelTurnImageFetching),
-        TurnClaim(ChannelTurnClaim),
-        TurnRepositoryReady(ChannelTurnRepositoryReady),
-        TurnLines(ChannelTurnLines),
-        TurnComplete(ChannelTurnComplete),
-        TurnRepositoryCloneFailed(ChannelTurnRepositoryCloneFailed),
-        TurnFailed(ChannelTurnFailed),
-        SnapshotChunks(ChannelSnapshotChunks),
-        SnapshotChunkCheck(ChannelSnapshotChunkCheck),
-        SnapshotIndexAsk(ChannelSnapshotIndexAsk),
-        SnapshotPacks(ChannelSnapshotPacks),
-        RestoreChunks(ChannelRestoreChunks),
-        SnapshotDone(ChannelSnapshotDone),
-        SnapshotFailed(ChannelSnapshotFailed),
-        BoxGone(ChannelBoxGone),
-        BoxSuspended(ChannelBoxSuspended),
-        SuspendedDiskEvicted(ChannelSuspendedDiskEvicted),
-        BoxTeardownFailed(ChannelBoxTeardownFailed),
-        ClaudeSetupBoxUrl(ChannelClaudeSetupBoxUrl),
-        ClaudeSetupBoxFailed(ChannelClaudeSetupBoxFailed),
-        Unrecognised(::serde_json::Value),
-    }
-    impl ::std::convert::From<ChannelTurnImageFetching> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelTurnImageFetching) -> Self {
-            Self::TurnImageFetching(value)
-        }
-    }
-    impl ::std::convert::From<ChannelTurnClaim> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelTurnClaim) -> Self {
-            Self::TurnClaim(value)
-        }
-    }
-    impl ::std::convert::From<ChannelTurnRepositoryReady> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelTurnRepositoryReady) -> Self {
-            Self::TurnRepositoryReady(value)
-        }
-    }
-    impl ::std::convert::From<ChannelTurnLines> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelTurnLines) -> Self {
-            Self::TurnLines(value)
-        }
-    }
-    impl ::std::convert::From<ChannelTurnComplete> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelTurnComplete) -> Self {
-            Self::TurnComplete(value)
-        }
-    }
-    impl ::std::convert::From<ChannelTurnRepositoryCloneFailed> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelTurnRepositoryCloneFailed) -> Self {
-            Self::TurnRepositoryCloneFailed(value)
-        }
-    }
-    impl ::std::convert::From<ChannelTurnFailed> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelTurnFailed) -> Self {
-            Self::TurnFailed(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotChunks> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelSnapshotChunks) -> Self {
-            Self::SnapshotChunks(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotChunkCheck> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelSnapshotChunkCheck) -> Self {
-            Self::SnapshotChunkCheck(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotIndexAsk> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelSnapshotIndexAsk) -> Self {
-            Self::SnapshotIndexAsk(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotPacks> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelSnapshotPacks) -> Self {
-            Self::SnapshotPacks(value)
-        }
-    }
-    impl ::std::convert::From<ChannelRestoreChunks> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelRestoreChunks) -> Self {
-            Self::RestoreChunks(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotDone> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelSnapshotDone) -> Self {
-            Self::SnapshotDone(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotFailed> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelSnapshotFailed) -> Self {
-            Self::SnapshotFailed(value)
-        }
-    }
-    impl ::std::convert::From<ChannelBoxGone> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelBoxGone) -> Self {
-            Self::BoxGone(value)
-        }
-    }
-    impl ::std::convert::From<ChannelBoxSuspended> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelBoxSuspended) -> Self {
-            Self::BoxSuspended(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSuspendedDiskEvicted> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelSuspendedDiskEvicted) -> Self {
-            Self::SuspendedDiskEvicted(value)
-        }
-    }
-    impl ::std::convert::From<ChannelBoxTeardownFailed> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelBoxTeardownFailed) -> Self {
-            Self::BoxTeardownFailed(value)
-        }
-    }
-    impl ::std::convert::From<ChannelClaudeSetupBoxUrl> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelClaudeSetupBoxUrl) -> Self {
-            Self::ClaudeSetupBoxUrl(value)
-        }
-    }
-    impl ::std::convert::From<ChannelClaudeSetupBoxFailed> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelClaudeSetupBoxFailed) -> Self {
-            Self::ClaudeSetupBoxFailed(value)
-        }
     }
     ///`TenantApiHostMessageRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -56559,6 +56557,93 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiForwardedHostMessage {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("type").and_then(::serde_json::Value::as_str) {
+                Some("TurnImageFetching") => Self::TurnImageFetching(
+                    ::serde_json::from_value::<ChannelTurnImageFetching>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TurnClaim") => Self::TurnClaim(
+                    ::serde_json::from_value::<ChannelTurnClaim>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TurnRepositoryReady") => Self::TurnRepositoryReady(
+                    ::serde_json::from_value::<ChannelTurnRepositoryReady>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TurnLines") => Self::TurnLines(
+                    ::serde_json::from_value::<ChannelTurnLines>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TurnComplete") => Self::TurnComplete(
+                    ::serde_json::from_value::<ChannelTurnComplete>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TurnRepositoryCloneFailed") => Self::TurnRepositoryCloneFailed(
+                    ::serde_json::from_value::<ChannelTurnRepositoryCloneFailed>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TurnFailed") => Self::TurnFailed(
+                    ::serde_json::from_value::<ChannelTurnFailed>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SnapshotChunks") => Self::SnapshotChunks(
+                    ::serde_json::from_value::<ChannelSnapshotChunks>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SnapshotChunkCheck") => Self::SnapshotChunkCheck(
+                    ::serde_json::from_value::<ChannelSnapshotChunkCheck>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SnapshotIndexAsk") => Self::SnapshotIndexAsk(
+                    ::serde_json::from_value::<ChannelSnapshotIndexAsk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SnapshotPacks") => Self::SnapshotPacks(
+                    ::serde_json::from_value::<ChannelSnapshotPacks>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("RestoreChunks") => Self::RestoreChunks(
+                    ::serde_json::from_value::<ChannelRestoreChunks>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SnapshotDone") => Self::SnapshotDone(
+                    ::serde_json::from_value::<ChannelSnapshotDone>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SnapshotFailed") => Self::SnapshotFailed(
+                    ::serde_json::from_value::<ChannelSnapshotFailed>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("BoxGone") => Self::BoxGone(
+                    ::serde_json::from_value::<ChannelBoxGone>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("BoxSuspended") => Self::BoxSuspended(
+                    ::serde_json::from_value::<ChannelBoxSuspended>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SuspendedDiskEvicted") => Self::SuspendedDiskEvicted(
+                    ::serde_json::from_value::<ChannelSuspendedDiskEvicted>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("BoxTeardownFailed") => Self::BoxTeardownFailed(
+                    ::serde_json::from_value::<ChannelBoxTeardownFailed>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ClaudeSetupBoxUrl") => Self::ClaudeSetupBoxUrl(
+                    ::serde_json::from_value::<ChannelClaudeSetupBoxUrl>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ClaudeSetupBoxFailed") => Self::ClaudeSetupBoxFailed(
+                    ::serde_json::from_value::<ChannelClaudeSetupBoxFailed>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for TenantApiNeverPlaceableCause {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -61040,6 +61125,32 @@ pub mod types {
         [ForgetPushSubscription]
     );
     fields_contain_unrecognised!(TenantApiForgetPushSubscriptionResult, 0);
+    unrecognised_union!(
+        TenantApiForwardedHostMessage,
+        [
+            TurnImageFetching,
+            TurnClaim,
+            TurnRepositoryReady,
+            TurnLines,
+            TurnComplete,
+            TurnRepositoryCloneFailed,
+            TurnFailed,
+            SnapshotChunks,
+            SnapshotChunkCheck,
+            SnapshotIndexAsk,
+            SnapshotPacks,
+            RestoreChunks,
+            SnapshotDone,
+            SnapshotFailed,
+            BoxGone,
+            BoxSuspended,
+            SuspendedDiskEvicted,
+            BoxTeardownFailed,
+            ClaudeSetupBoxUrl,
+            ClaudeSetupBoxFailed
+        ],
+        []
+    );
     fields_contain_unrecognised!(TenantApiGetClaudeSetupInput, claude_setup_id, now, tenant_id);
     fields_contain_unrecognised!(TenantApiGetClaudeSetupRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiGetClaudeSetupRequestOperation, [], [GetClaudeSetup]);
@@ -61187,32 +61298,6 @@ pub mod types {
     unrecognised_union!(TenantApiHostHelloRequestOperation, [], [HostHello]);
     fields_contain_unrecognised!(TenantApiHostHelloResult, wake_disk_available_mib);
     fields_contain_unrecognised!(TenantApiHostMessageInput, host_id, message, tenant_id);
-    unrecognised_union!(
-        TenantApiHostMessageInputMessage,
-        [
-            TurnImageFetching,
-            TurnClaim,
-            TurnRepositoryReady,
-            TurnLines,
-            TurnComplete,
-            TurnRepositoryCloneFailed,
-            TurnFailed,
-            SnapshotChunks,
-            SnapshotChunkCheck,
-            SnapshotIndexAsk,
-            SnapshotPacks,
-            RestoreChunks,
-            SnapshotDone,
-            SnapshotFailed,
-            BoxGone,
-            BoxSuspended,
-            SuspendedDiskEvicted,
-            BoxTeardownFailed,
-            ClaudeSetupBoxUrl,
-            ClaudeSetupBoxFailed
-        ],
-        []
-    );
     fields_contain_unrecognised!(TenantApiHostMessageRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiHostMessageRequestOperation, [], [HostMessage]);
     fields_contain_unrecognised!(TenantApiHostMessageResult, reply);
