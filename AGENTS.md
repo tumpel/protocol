@@ -13,9 +13,9 @@ Always follow `rules/errors.md` and `rules/coding-standards.md`.
 ## Commands
 
 - `npm install` installs dependencies. Install `just` too.
-- Run cargo with `--profile ci`, never a debug build.
+- Never run `cargo build`, `cargo test`, `cargo clippy` or `cargo check` locally, including through scripts. Push your branch, let CI run Rust checks in a release profile, and read the results on the pull request.
 - `just generate` (or `npm run generate`) regenerates the TypeSpec output under `build/` and the Rust sources of `tumpel-api`. Commit the Rust sources: a Cargo git dependency builds from them, and CI fails when they are stale.
-- `npm run check` runs every check. `npm run fix` formats.
-- `npm test` runs the channel-wire guard tests and the Rust tests.
+- `npm run check` runs the TypeScript and repository checks. `npm run fix` formats.
+- `npm test` runs the script tests.
 - `just pack` (or `npm run pack`) builds the npm tarballs into `dist/`.
 - Releases are mechanical; never bump the version in `Cargo.toml`, tag or publish by hand. A merge to `main` that changes a shipped file publishes a GitHub pre-release `vX.Y.Z-rc.N` and `tumpel-api` at that version on crates.io, versioned from the conventional commit types (breaking major, `feat` minor, `fix` and `perf` patch). Only the manual `promote` workflow ships a release candidate as the stable `vX.Y.Z`. A rerun releases the same version.
