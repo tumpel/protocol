@@ -75,6 +75,16 @@ jobs:
         run: npm test
 
       - if: steps.changes.outputs.code == 'true'
+        name: Run Clippy and check Rust formatting
+        run: |
+          cargo clippy --profile ci --workspace --all-targets -- -D warnings
+          npm run fmt:check
+
+      - if: steps.changes.outputs.code == 'true'
+        name: Run the Rust tests
+        run: cargo test --profile ci --workspace
+
+      - if: steps.changes.outputs.code == 'true'
         name: Package tumpel-api from the generated sources
         run: |
           git diff --exit-code

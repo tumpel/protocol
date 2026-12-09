@@ -11,6 +11,5 @@
     }
   },
   "onCreateCommand": "npm ci && cargo fetch --locked",
-  "updateContentCommand": "just generate && cargo build --profile ci --workspace --all-targets --locked && cargo clippy --profile ci --workspace --all-targets --locked -- -D warnings",
-  "postCreateCommand": "just generate"
+  "postCreateCommand": "just generate-ts"
 }

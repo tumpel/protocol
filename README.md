@@ -38,11 +38,10 @@ A failed run is rerun as it is and releases the same version: the stable tag is 
 
 ## Development
 
-Install [just](https://github.com/casey/just). Its recipes `just generate`, `just generate-ts`, `just generate-rust` and `just pack` do the generation and packaging that the npm scripts call. Every cargo build, test and clippy call uses `--profile ci`, a release profile without debug info.
+Install [just](https://github.com/casey/just). Run the TypeScript and repository checks locally. Push a branch and read the Rust check results on the pull request.
 
 ```sh
 npm install
-just generate
 npm run check
 npm test
 ```
