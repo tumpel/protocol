@@ -152,7 +152,7 @@ enum BoxMemoryLimit {
   that names no boxDiskMib runs its boxes with DefaultMib; one that names it may ask for up to MaxMib.
   """)
 enum BoxDiskLimit {
-  @doc("The host is a 2 TB NVMe, so the default box disk grows to 128 GiB; the drive stays sparse and costs only written bytes.")
+  @doc("The default box disk, 128 GiB.")
   DefaultMib: 131072,
   MaxMib: 262144,
 }
@@ -165,7 +165,7 @@ enum BoxRetention {
   @doc("The box stays paused until a person stops or archives the session. Idleness never tears it down and placement never evicts it. A deteriorated host stops a running box without a snapshot.")
   Warm: "Warm",
 
-  @doc("The box stays paused until it has been idle for the turn offer's idleSeconds, when the host suspends it: it stops the box and keeps its overlay disk on the host, and reports BoxSuspended, so the session reads Suspended and its next turn boots from the retained disk. A person's stop and a placement eviction take the same path. The host evicts the retained disk least-recently-used first under its own disk pressure and reports SuspendedDiskEvicted, which archives the session, and a disk the host loses without pressure reports BoxGone and reads Stopped. A deteriorated host stops a running box without a snapshot, and stops an idle box early, losing a completed turn not yet in a snapshot.")
+  @doc("The box stays paused until it has been idle for the turn offer's idleSeconds, when the host suspends it on a channel that carries BoxSuspend: it stops the box and keeps its overlay disk on the host, and reports BoxSuspended, so the session reads Suspended and its next turn boots from the retained disk. On a channel that does not carry BoxSuspend the host tears the box down instead and reports BoxGone, so the session reads Stopped. A person's stop and a placement eviction take the same path. The host evicts the retained disk least-recently-used first under its own disk pressure and reports SuspendedDiskEvicted, which archives the session, and a disk the host loses without pressure reports BoxGone and reads Stopped. A deteriorated host stops a running box without a snapshot, and stops an idle box early, losing a completed turn not yet in a snapshot.")
   Auto: "Auto",
 }
 
@@ -430,19 +430,19 @@ enum HostArchitecture {
   and `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB. `diskBudgetMib` is the disk the
   host gives box disks: the free disk under its dataDir and what its boxes already wrote, less the
   headroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds, and
-  `suspendedDiskMib`, from channel 52, is the disk the retained suspended overlays it holds take;
-  the control plane counts both as held disk in its disk budget and floor checks. A host
-  admits a box only while its disk fits the budget beside the held ones and, from channel 44,
-  leaves its disk floor free. `memoryBudgetMib` is the memory the host gives boxes: MemTotal
-  less the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib` of the boxes it
-  holds.
+  `suspendedDiskMib`, left out on a channel that does not report it, is the disk the retained
+  suspended overlays it holds take; the control plane counts both as held disk in its disk budget
+  and floor checks. A host admits a box only while its disk fits the budget beside the held ones
+  and, from channel 44, leaves its disk floor free. `memoryBudgetMib` is the memory the host gives
+  boxes: MemTotal less the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib`
+  of the boxes it holds.
   """)
 model HostUsage {
   @minValue(0) loadAverage: float64;
   @minValue(0) memoryAvailableMib: int64;
   @minValue(0) diskBudgetMib: int64;
   @minValue(0) diskHeldMib: int64;
-  @minValue(0) suspendedDiskMib: int64;
+  @minValue(0) suspendedDiskMib?: int64;
   @minValue(0) memoryBudgetMib: int64;
   @minValue(0) memoryHeldMib: int64;
 }

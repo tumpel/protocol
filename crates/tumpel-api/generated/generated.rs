@@ -914,9 +914,12 @@ pub mod types {
     }
     ///The host runs no box of the session any more and returned its TAP device to the pool. It answers
     ///BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for the
-    ///offer's idleSeconds, and from channel 47 for any box the host stopped or does not run, such as a
-    ///Welcome hold whose box it does not run or a box it could not adopt. An unsolicited BoxGone is
-    ///valid. It acts only on the session's current assignment in the control plane: when that
+    ///offer's idleSeconds, after the host lost the retained disk of a session it suspended, for
+    ///example after a restart, and from channel 47 for any box the host stopped or does not run, such
+    ///as a Welcome hold whose box it does not run or a box it could not adopt. An idle Auto box tears
+    ///down only on a channel that does not carry BoxSuspend; one that carries it suspends the box
+    ///instead and reports BoxSuspended, as BoxRetention defines. An unsolicited BoxGone is valid. It
+    ///acts only on the session's current assignment in the control plane: when that
     ///assignment names the sending host and `boxId`, the control plane releases the box and fails its
     ///Running turn with a reason, whether the host stopped the box or found it missing. Otherwise, such
     ///as a report resent after the session moved to a replacement box, the control plane acks it and
@@ -1095,9 +1098,13 @@ pub mod types {
     }
     ///Asks the host to tear down the box of a session once a snapshot holds its last completed turn:
     ///when a person stops or archives the session, after each turn of an Off session, and when placement
-    ///evicts an Auto box. A host keeps a paused box until BoxTeardown or BoxDiscard names it, except that it
-    ///tears down an Auto box idle for the offer's idleSeconds itself and reports it with an unsolicited BoxGone. The host
-    ///answers BoxGone, also when it runs no box of the session with that boxId, or BoxTeardownFailed.
+    ///evicts an Auto box; on a channel that carries BoxSuspend the stop, archive and eviction of an
+    ///Auto box travel as BoxSuspend instead and keep its disk on the host, as BoxRetention defines. A
+    ///host keeps a paused box until BoxTeardown or BoxDiscard names it, except that an Auto box idle
+    ///for the offer's idleSeconds never waits for the ask: the host suspends it and reports
+    ///BoxSuspended on a channel that carries BoxSuspend, and tears it down and reports an unsolicited
+    ///BoxGone on one that does not. The host answers BoxGone, also when it runs no box of the session
+    ///with that boxId, or BoxTeardownFailed.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBoxTeardown {
         #[serde(rename = "boxId")]
@@ -4713,7 +4720,13 @@ pub mod types {
             value.parse()
         }
     }
-    ///The host evicted a retained suspended disk under its own disk pressure and deleted it; the control plane archives the session.
+    ///The host evicted a retained suspended disk of a session under its own disk pressure and deleted
+    ///it. It acts only on the session's current state in the control plane: when the session reads
+    ///Suspended and holds the retained disk on the sending host and `boxId`, the control plane archives
+    ///it, deleting the disk and the session's snapshots as an explicit archive does. Otherwise, such as
+    ///a report replayed after the session resumed on a replacement box, the control plane acks it and
+    ///changes nothing, keeping the session's state and its snapshots, so the replacement box and its
+    ///turn carry on.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelSuspendedDiskEvicted {
         #[serde(rename = "boxId")]
@@ -5366,7 +5379,7 @@ pub mod types {
         pub harness: Harness,
         #[serde(rename = "harnessVersion")]
         pub harness_version: ChannelTurnOfferHarnessVersion,
-        ///The idle time after which an Auto box is torn down, as BoxRetention defines; the control plane's idle policy.
+        ///The idle time after which an Auto box is suspended or torn down, as BoxRetention defines; the control plane's idle policy.
         #[serde(rename = "idleSeconds")]
         pub idle_seconds: ::std::num::NonZeroU32,
         pub image: ChannelBootImage,
@@ -15179,12 +15192,12 @@ pub mod types {
     ///and `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB. `diskBudgetMib` is the disk the
     ///host gives box disks: the free disk under its dataDir and what its boxes already wrote, less the
     ///headroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds, and
-    ///`suspendedDiskMib`, from channel 52, is the disk the retained suspended overlays it holds take;
-    ///the control plane counts both as held disk in its disk budget and floor checks. A host
-    ///admits a box only while its disk fits the budget beside the held ones and, from channel 44,
-    ///leaves its disk floor free. `memoryBudgetMib` is the memory the host gives boxes: MemTotal
-    ///less the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib` of the boxes it
-    ///holds.
+    ///`suspendedDiskMib`, left out on a channel that does not report it, is the disk the retained
+    ///suspended overlays it holds take; the control plane counts both as held disk in its disk budget
+    ///and floor checks. A host admits a box only while its disk fits the budget beside the held ones
+    ///and, from channel 44, leaves its disk floor free. `memoryBudgetMib` is the memory the host gives
+    ///boxes: MemTotal less the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib`
+    ///of the boxes it holds.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct HostUsage {
         #[serde(rename = "diskBudgetMib")]
@@ -15199,8 +15212,8 @@ pub mod types {
         pub memory_budget_mib: i64,
         #[serde(rename = "memoryHeldMib")]
         pub memory_held_mib: i64,
-        #[serde(rename = "suspendedDiskMib")]
-        pub suspended_disk_mib: i64,
+        #[serde(rename = "suspendedDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub suspended_disk_mib: ::std::option::Option<i64>,
     }
     ///A URL the API checks as one.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -23210,8 +23223,8 @@ pub mod types {
         ///The health the host reported in its latest Heartbeat; Healthy until its first Heartbeat.
         #[serde(rename = "reportedHealth")]
         pub reported_health: HostReportedHealth,
-        #[serde(rename = "suspendedDiskMib")]
-        pub suspended_disk_mib: i64,
+        #[serde(rename = "suspendedDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub suspended_disk_mib: ::std::option::Option<i64>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
         #[serde(rename = "updatedAt")]
@@ -36086,6 +36099,8 @@ pub mod types {
         SnapshotDone(ChannelSnapshotDone),
         SnapshotFailed(ChannelSnapshotFailed),
         BoxGone(ChannelBoxGone),
+        BoxSuspended(ChannelBoxSuspended),
+        SuspendedDiskEvicted(ChannelSuspendedDiskEvicted),
         BoxTeardownFailed(ChannelBoxTeardownFailed),
         ClaudeSetupBoxUrl(ChannelClaudeSetupBoxUrl),
         ClaudeSetupBoxFailed(ChannelClaudeSetupBoxFailed),
@@ -36164,6 +36179,16 @@ pub mod types {
     impl ::std::convert::From<ChannelBoxGone> for TenantApiHostMessageInputMessage {
         fn from(value: ChannelBoxGone) -> Self {
             Self::BoxGone(value)
+        }
+    }
+    impl ::std::convert::From<ChannelBoxSuspended> for TenantApiHostMessageInputMessage {
+        fn from(value: ChannelBoxSuspended) -> Self {
+            Self::BoxSuspended(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSuspendedDiskEvicted> for TenantApiHostMessageInputMessage {
+        fn from(value: ChannelSuspendedDiskEvicted) -> Self {
+            Self::SuspendedDiskEvicted(value)
         }
     }
     impl ::std::convert::From<ChannelBoxTeardownFailed> for TenantApiHostMessageInputMessage {
@@ -45524,7 +45549,7 @@ pub mod types {
         pub harness: Harness,
         #[serde(rename = "harnessVersion")]
         pub harness_version: TenantApiStoredTurnOfferHarnessVersion,
-        ///The idle time after which an Auto box is torn down, as BoxRetention defines; the control plane's idle policy.
+        ///The idle time after which an Auto box is suspended or torn down, as BoxRetention defines; the control plane's idle policy.
         #[serde(rename = "idleSeconds")]
         pub idle_seconds: ::std::num::NonZeroU32,
         pub model: ModelName,
@@ -61180,6 +61205,8 @@ pub mod types {
             SnapshotDone,
             SnapshotFailed,
             BoxGone,
+            BoxSuspended,
+            SuspendedDiskEvicted,
             BoxTeardownFailed,
             ClaudeSetupBoxUrl,
             ClaudeSetupBoxFailed

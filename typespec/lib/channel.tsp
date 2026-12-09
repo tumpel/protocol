@@ -518,7 +518,7 @@ model TurnOffer {
   @minValue(1)
   turnSeconds: int32;
 
-  @doc("The idle time after which an Auto box is torn down, as BoxRetention defines; the control plane's idle policy.")
+  @doc("The idle time after which an Auto box is suspended or torn down, as BoxRetention defines; the control plane's idle policy.")
   @minValue(1)
   idleSeconds: int32;
 
@@ -937,9 +937,13 @@ model SnapshotFailed {
 @doc("""
   Asks the host to tear down the box of a session once a snapshot holds its last completed turn:
   when a person stops or archives the session, after each turn of an Off session, and when placement
-  evicts an Auto box. A host keeps a paused box until BoxTeardown or BoxDiscard names it, except that it
-  tears down an Auto box idle for the offer's idleSeconds itself and reports it with an unsolicited BoxGone. The host
-  answers BoxGone, also when it runs no box of the session with that boxId, or BoxTeardownFailed.
+  evicts an Auto box; on a channel that carries BoxSuspend the stop, archive and eviction of an
+  Auto box travel as BoxSuspend instead and keep its disk on the host, as BoxRetention defines. A
+  host keeps a paused box until BoxTeardown or BoxDiscard names it, except that an Auto box idle
+  for the offer's idleSeconds never waits for the ask: the host suspends it and reports
+  BoxSuspended on a channel that carries BoxSuspend, and tears it down and reports an unsolicited
+  BoxGone on one that does not. The host answers BoxGone, also when it runs no box of the session
+  with that boxId, or BoxTeardownFailed.
   """)
 model BoxTeardown {
   type: "BoxTeardown";
@@ -967,9 +971,12 @@ model BoxSuspend {
 @doc("""
   The host runs no box of the session any more and returned its TAP device to the pool. It answers
   BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for the
-  offer's idleSeconds, and from channel 47 for any box the host stopped or does not run, such as a
-  Welcome hold whose box it does not run or a box it could not adopt. An unsolicited BoxGone is
-  valid. It acts only on the session's current assignment in the control plane: when that
+  offer's idleSeconds, after the host lost the retained disk of a session it suspended, for
+  example after a restart, and from channel 47 for any box the host stopped or does not run, such
+  as a Welcome hold whose box it does not run or a box it could not adopt. An idle Auto box tears
+  down only on a channel that does not carry BoxSuspend; one that carries it suspends the box
+  instead and reports BoxSuspended, as BoxRetention defines. An unsolicited BoxGone is valid. It
+  acts only on the session's current assignment in the control plane: when that
   assignment names the sending host and `boxId`, the control plane releases the box and fails its
   Running turn with a reason, whether the host stopped the box or found it missing. Otherwise, such
   as a report resent after the session moved to a replacement box, the control plane acks it and
@@ -989,7 +996,15 @@ model BoxSuspended {
   @minValue(0) diskBytes: int64;
 }
 
-@doc("The host evicted a retained suspended disk under its own disk pressure and deleted it; the control plane archives the session.")
+@doc("""
+  The host evicted a retained suspended disk of a session under its own disk pressure and deleted
+  it. It acts only on the session's current state in the control plane: when the session reads
+  Suspended and holds the retained disk on the sending host and `boxId`, the control plane archives
+  it, deleting the disk and the session's snapshots as an explicit archive does. Otherwise, such as
+  a report replayed after the session resumed on a replacement box, the control plane acks it and
+  changes nothing, keeping the session's state and its snapshots, so the replacement box and its
+  turn carry on.
+  """)
 model SuspendedDiskEvicted {
   type: "SuspendedDiskEvicted";
   sessionId: EntityId;

@@ -471,7 +471,7 @@ test("a welcome decodes without holds on channel 46 and with an empty or filled 
   });
 });
 
-test("a channel 47 hello decodes with and without the received cursor", () => {
+test("a channel 47 hello decodes with and without the received cursor and the suspended disk", () => {
   const hello = {
     type: "Hello",
     hostId: "hst_01",
@@ -495,4 +495,6 @@ test("a channel 47 hello decodes with and without the received cursor", () => {
   assert.deepEqual(HostEnvelopeSchema.parse(hello), hello);
   assert.deepEqual(HostEnvelopeSchema.parse({ ...hello, received: 0 }), { ...hello, received: 0 });
   assert.deepEqual(HostEnvelopeSchema.parse({ ...hello, received: 12 }), { ...hello, received: 12 });
+  const suspended = { ...hello, usage: { ...hello.usage, suspendedDiskMib: 4096 } };
+  assert.deepEqual(HostEnvelopeSchema.parse(suspended), suspended);
 });

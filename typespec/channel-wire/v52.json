@@ -124,7 +124,7 @@
           "$ref": "#/components/schemas/EntityId"
         }
       },
-      "description": "The host runs no box of the session any more and returned its TAP device to the pool. It answers\nBoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for the\noffer's idleSeconds, and from channel 47 for any box the host stopped or does not run, such as a\nWelcome hold whose box it does not run or a box it could not adopt. An unsolicited BoxGone is\nvalid. It acts only on the session's current assignment in the control plane: when that\nassignment names the sending host and `boxId`, the control plane releases the box and fails its\nRunning turn with a reason, whether the host stopped the box or found it missing. Otherwise, such\nas a report resent after the session moved to a replacement box, the control plane acks it and\nchanges nothing, so the replacement box and its turn carry on."
+      "description": "The host runs no box of the session any more and returned its TAP device to the pool. It answers\nBoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for the\noffer's idleSeconds, after the host lost the retained disk of a session it suspended, for\nexample after a restart, and from channel 47 for any box the host stopped or does not run, such\nas a Welcome hold whose box it does not run or a box it could not adopt. An idle Auto box tears\ndown only on a channel that does not carry BoxSuspend; one that carries it suspends the box\ninstead and reports BoxSuspended, as BoxRetention defines. An unsolicited BoxGone is valid. It\nacts only on the session's current assignment in the control plane: when that\nassignment names the sending host and `boxId`, the control plane releases the box and fails its\nRunning turn with a reason, whether the host stopped the box or found it missing. Otherwise, such\nas a report resent after the session moved to a replacement box, the control plane acks it and\nchanges nothing, so the replacement box and its turn carry on."
     },
     "Channel.BoxHold": {
       "type": "object",
@@ -267,7 +267,7 @@
           "$ref": "#/components/schemas/EntityId"
         }
       },
-      "description": "Asks the host to tear down the box of a session once a snapshot holds its last completed turn:\nwhen a person stops or archives the session, after each turn of an Off session, and when placement\nevicts an Auto box. A host keeps a paused box until BoxTeardown or BoxDiscard names it, except that it\ntears down an Auto box idle for the offer's idleSeconds itself and reports it with an unsolicited BoxGone. The host\nanswers BoxGone, also when it runs no box of the session with that boxId, or BoxTeardownFailed."
+      "description": "Asks the host to tear down the box of a session once a snapshot holds its last completed turn:\nwhen a person stops or archives the session, after each turn of an Off session, and when placement\nevicts an Auto box; on a channel that carries BoxSuspend the stop, archive and eviction of an\nAuto box travel as BoxSuspend instead and keep its disk on the host, as BoxRetention defines. A\nhost keeps a paused box until BoxTeardown or BoxDiscard names it, except that an Auto box idle\nfor the offer's idleSeconds never waits for the ask: the host suspends it and reports\nBoxSuspended on a channel that carries BoxSuspend, and tears it down and reports an unsolicited\nBoxGone on one that does not. The host answers BoxGone, also when it runs no box of the session\nwith that boxId, or BoxTeardownFailed."
     },
     "Channel.BoxTeardownFailed": {
       "type": "object",
@@ -2223,7 +2223,7 @@
           "minimum": 0
         }
       },
-      "description": "The host evicted a retained suspended disk under its own disk pressure and deleted it; the control plane archives the session."
+      "description": "The host evicted a retained suspended disk of a session under its own disk pressure and deleted\nit. It acts only on the session's current state in the control plane: when the session reads\nSuspended and holds the retained disk on the sending host and `boxId`, the control plane archives\nit, deleting the disk and the session's snapshots as an explicit archive does. Otherwise, such as\na report replayed after the session resumed on a replacement box, the control plane acks it and\nchanges nothing, keeping the session's state and its snapshots, so the replacement box and its\nturn carry on."
     },
     "Channel.ToolDownload": {
       "type": "object",
@@ -2585,7 +2585,7 @@
           "type": "integer",
           "format": "int32",
           "minimum": 1,
-          "description": "The idle time after which an Auto box is torn down, as BoxRetention defines; the control plane's idle policy."
+          "description": "The idle time after which an Auto box is suspended or torn down, as BoxRetention defines; the control plane's idle policy."
         },
         "boxMemoryMib": {
           "type": "integer",
@@ -2830,7 +2830,6 @@
         "memoryAvailableMib",
         "diskBudgetMib",
         "diskHeldMib",
-        "suspendedDiskMib",
         "memoryBudgetMib",
         "memoryHeldMib"
       ],
@@ -2871,7 +2870,7 @@
           "minimum": 0
         }
       },
-      "description": "What a host holds at one moment, sent on Hello and on every host Heartbeat. `loadAverage` is the one-minute load average of the host,\nand `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB. `diskBudgetMib` is the disk the\nhost gives box disks: the free disk under its dataDir and what its boxes already wrote, less the\nheadroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds, and\n`suspendedDiskMib`, from channel 52, is the disk the retained suspended overlays it holds take;\nthe control plane counts both as held disk in its disk budget and floor checks. A host\nadmits a box only while its disk fits the budget beside the held ones and, from channel 44,\nleaves its disk floor free. `memoryBudgetMib` is the memory the host gives boxes: MemTotal\nless the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib` of the boxes it\nholds."
+      "description": "What a host holds at one moment, sent on Hello and on every host Heartbeat. `loadAverage` is the one-minute load average of the host,\nand `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB. `diskBudgetMib` is the disk the\nhost gives box disks: the free disk under its dataDir and what its boxes already wrote, less the\nheadroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds, and\n`suspendedDiskMib`, left out on a channel that does not report it, is the disk the retained\nsuspended overlays it holds take; the control plane counts both as held disk in its disk budget\nand floor checks. A host admits a box only while its disk fits the budget beside the held ones\nand, from channel 44, leaves its disk floor free. `memoryBudgetMib` is the memory the host gives\nboxes: MemTotal less the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib`\nof the boxes it holds."
     },
     "HttpUrl": {
       "type": "string",
