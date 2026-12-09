@@ -7714,9 +7714,9 @@ pub mod types {
         }
     }
     ///Events a connector's webhook delivers: the event name and the conditions on its payload that must
-    ///all hold. With a sessionId, the trigger targets a session that has the connector attached, fires
-    ///once and deletes itself. Without one, only an Owner creates it, and it starts a fresh session on
-    ///every matching delivery, on its repository, with a persona that reaches the connector.
+    ///all hold. With a sessionId, the trigger targets a session that has the connector attached. Without
+    ///one, only an Owner creates it, and it starts a fresh session on every matching delivery, on its
+    ///repository, with a persona that reaches the connector.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ConnectorTriggerSource {
         ///None matches every event of the name.
@@ -8257,8 +8257,7 @@ pub mod types {
     ///A time. The prompt is sent as written and takes no placeholders. With sessionId, the trigger
     ///sends that session a regular turn through the path of Turns_send, and repository is refused
     ///InvalidRequest. Without sessionId, including with handover, the trigger starts each session on
-    ///repository, which is required. A Cron schedule stays armed for its next match after firing;
-    ///only an At schedule deletes itself after firing.
+    ///repository, which is required.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct CreateScheduleTriggerSource {
         pub kind: CreateScheduleTriggerSourceKind,
@@ -23446,8 +23445,7 @@ pub mod types {
     ///A time. The prompt is sent as written and takes no placeholders. With sessionId, the trigger
     ///sends that session a regular turn through the path of Turns_send, and repository is refused
     ///InvalidRequest. Without sessionId, including with handover, the trigger starts each session on
-    ///repository, which is required. A Cron schedule stays armed for its next match after firing;
-    ///only an At schedule deletes itself after firing.
+    ///repository, which is required.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ScheduleTriggerSource {
         pub kind: ScheduleTriggerSourceKind,
@@ -52404,9 +52402,10 @@ pub mod types {
     ///
     ///A trigger with a sessionId targets that session instead. For a GitHub or Connector trigger, the
     ///first matching delivery sends the session one turn with the filled prompt, through the path of
-    ///Turns_send, and deletes itself in the same transaction. A Schedule target instead follows its
-    ///source's Cron or At lifetime. A targeted trigger never changes; to change one, delete it and
-    ///create another. Config never declares one, and config apply never changes or deletes one.
+    ///Turns_send, and deletes itself in the same transaction. A targeted Cron schedule sends on every
+    ///match and stays armed; if its target is Archived or Failed, it deletes itself. A targeted At
+    ///schedule deletes itself after firing. A targeted trigger cannot be patched; to change one, delete
+    ///it and create another. Config never declares one, and config apply never changes or deletes one.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct Trigger {
         #[serde(rename = "createdAt")]
@@ -52428,11 +52427,7 @@ pub mod types {
         ///value at that path. An array fills as a comma-separated list. A placeholder the event lacks
         ///refuses the start.
         pub prompt: Prompt,
-        ///The session the trigger sends to. A GitHub or Connector trigger sends one turn on its first
-        ///matching delivery and then deletes itself. A targeted Cron schedule sends on every match and
-        ///stays armed; a targeted At schedule deletes itself after firing. Left out, the trigger starts
-        ///a fresh session on every matching delivery or scheduled firing. It must name a session of the
-        ///tenant that is not Archived or Failed.
+        ///The session the trigger sends to. It must name a session of the tenant that is not Archived or Failed.
         #[serde(rename = "sessionId", skip_serializing_if = "::std::option::Option::is_none")]
         pub session_id: ::std::option::Option<EntityId>,
         pub source: TriggerSource,
@@ -52534,9 +52529,10 @@ pub mod types {
     ///
     ///A trigger with a sessionId targets that session instead. For a GitHub or Connector trigger, the
     ///first matching delivery sends the session one turn with the filled prompt, through the path of
-    ///Turns_send, and deletes itself in the same transaction. A Schedule target instead follows its
-    ///source's Cron or At lifetime. A targeted trigger never changes; to change one, delete it and
-    ///create another. Config never declares one, and config apply never changes or deletes one.
+    ///Turns_send, and deletes itself in the same transaction. A targeted Cron schedule sends on every
+    ///match and stays armed; if its target is Archived or Failed, it deletes itself. A targeted At
+    ///schedule deletes itself after firing. A targeted trigger cannot be patched; to change one, delete
+    ///it and create another. Config never declares one, and config apply never changes or deletes one.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TriggerCreate {
         ///Only a Schedule source supports a handover. It starts a session on the source's required repository instead of starting a plain one. Refused with sessionId or on any other source.
@@ -52553,11 +52549,7 @@ pub mod types {
         ///value at that path. An array fills as a comma-separated list. A placeholder the event lacks
         ///refuses the start.
         pub prompt: Prompt,
-        ///The session the trigger sends to. A GitHub or Connector trigger sends one turn on its first
-        ///matching delivery and then deletes itself. A targeted Cron schedule sends on every match and
-        ///stays armed; a targeted At schedule deletes itself after firing. Left out, the trigger starts
-        ///a fresh session on every matching delivery or scheduled firing. It must name a session of the
-        ///tenant that is not Archived or Failed.
+        ///The session the trigger sends to. It must name a session of the tenant that is not Archived or Failed.
         #[serde(rename = "sessionId", skip_serializing_if = "::std::option::Option::is_none")]
         pub session_id: ::std::option::Option<EntityId>,
         pub source: CreateTriggerSource,
@@ -53690,8 +53682,7 @@ pub mod types {
     ///A time. The prompt is sent as written and takes no placeholders. With sessionId, the trigger
     ///sends that session a regular turn through the path of Turns_send, and repository is refused
     ///InvalidRequest. Without sessionId, including with handover, the trigger starts each session on
-    ///repository, which is required. A Cron schedule stays armed for its next match after firing;
-    ///only an At schedule deletes itself after firing.
+    ///repository, which is required.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct UpdateScheduleTriggerSource {
         pub kind: UpdateScheduleTriggerSourceKind,
@@ -70151,18 +70142,20 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Creates a trigger that runs as the caller. Except for an own-session target or handover, only
-    ///an Owner creates one: a Member is refused OwnerRequired and a call with a turn token Forbidden.
-    ///A call with a turn token may create a trigger whose sessionId is the turn's own session, or a
-    ///Schedule trigger whose handover.sessionId is that session. Either runs as the turn's principal.
+    ///Creates a trigger that runs as the caller. An Owner may create any trigger, and a Member is
+    ///refused OwnerRequired. A call with a turn token may create only a trigger whose sessionId is
+    ///the turn's own session, or a Schedule trigger whose handover.sessionId is that session; any
+    ///other call with a turn token is refused Forbidden. Either turn-created form runs as the turn's
+    ///principal.
     ///Refused NotFound for an unknown persona or target
     ///session, ModelUnsupported for a model the persona's harness does not run, Conflict when the
     ///tenant has a trigger of the same name, SessionArchived or SessionFailed for a target in that
     ///state, and InvalidRequest when personaId or model differs from the target session's, with a
-    ///detail naming the session's. For a non-Schedule trigger, refused TriggerLimitReached when the
-    ///target session already has 10 targeted non-Schedule triggers or the tenant already has 50,
-    ///with a detail naming which. Schedule triggers are exempt from both caps and do not count
-    ///toward them. A Connector source is
+    ///detail naming the session's. Creating a targeted GitHub or Connector trigger is refused
+    ///TriggerLimitReached when its target session already has 10 or the tenant already has 50
+    ///targeted GitHub or Connector triggers, with a detail naming which. Both caps count only
+    ///targeted GitHub and Connector triggers; Schedule triggers are exempt and do not count toward
+    ///them. A Connector source is
     ///refused NotFound for an unknown connector and InvalidRequest for an event outside the
     ///connector's webhook catalog. A targeted one is refused Forbidden when the target session does not have the
     ///connector attached, and InvalidRequest when the source carries a repository. An untargeted one
