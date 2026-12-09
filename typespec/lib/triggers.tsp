@@ -76,11 +76,94 @@ model ConnectorTriggerSource {
   repository?: RepositoryUrl;
 }
 
+@doc("A five-field cron expression: minute, hour, day of month, month, day of week. Ranges, lists, steps and names work as in the real cron.")
+@maxLength(200)
+scalar CronExpression extends string;
+
+@doc("An IANA time zone name, such as Europe/Amsterdam or UTC.")
+@maxLength(100)
+scalar TimeZoneName extends string;
+
+@doc("Fires at every minute the expression matches, read in the time zone.")
+model CronSchedule {
+  kind: "Cron";
+  expression: CronExpression;
+  timeZone: TimeZoneName;
+}
+
+@doc("Fires once at the time. A time already past fires at once.")
+model AtSchedule {
+  kind: "At";
+  at: offsetDateTime;
+}
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union ScheduleWhen {
+  Cron: CronSchedule,
+  At: AtSchedule,
+}
+
+model ArmedSchedule {
+  kind: "Armed";
+  nextRunAt: offsetDateTime;
+}
+
+model PausedSchedule {
+  kind: "Paused";
+  pausedAt: offsetDateTime;
+}
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union ScheduleState {
+  Armed: ArmedSchedule,
+  Paused: PausedSchedule,
+}
+
+model NeverRun {
+  kind: "Never";
+}
+
+model LastRun {
+  kind: "Ran";
+  @doc("The due time that fired, which is the delivery id of the run.")
+  dueAt: offsetDateTime;
+  firedAt: offsetDateTime;
+}
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union ScheduleLastRun {
+  Never: NeverRun,
+  Ran: LastRun,
+}
+
+@doc("""
+  A time. The prompt is sent as written and takes no placeholders. Without sessionId the trigger
+  starts each session on `repository`; with sessionId it is refused InvalidRequest.
+  """)
+model ScheduleTriggerSource {
+  kind: "Schedule";
+  when: ScheduleWhen;
+  repository?: RepositoryUrl;
+  @visibility(Lifecycle.Read) state: ScheduleState;
+  @visibility(Lifecycle.Read) lastRun: ScheduleLastRun;
+}
+
 @doc("Where a trigger's events come from and which of them it matches. Each source names its own event types and filter.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
 union TriggerSource {
   GitHub: GitHubTriggerSource,
   Connector: ConnectorTriggerSource,
+  Schedule: ScheduleTriggerSource,
+}
+
+@doc("""
+  The session a started session takes over from. The started session gets the trigger's prompt
+  followed by a line naming the old session and telling it to read the old transcript with
+  tumpel_transcript_read. It carries the old session's tags, so a Foreman's crew events still
+  reach the Foreman. The old session may be in any state but deleted.
+  """)
+model TriggerHandover {
+  sessionId: EntityId;
 }
 
 @doc("""
@@ -111,6 +194,10 @@ model Trigger {
     """)
   @visibility(Lifecycle.Read, Lifecycle.Create)
   sessionId?: EntityId;
+
+  @doc("Hands over from a session instead of starting a plain one. Refused with sessionId.")
+  @visibility(Lifecycle.Read, Lifecycle.Create)
+  handover?: TriggerHandover;
 
   @doc("The persona of every session the trigger starts. A start after the persona is deleted is refused. A targeted trigger names its session's persona.")
   personaId: EntityId;
@@ -217,7 +304,12 @@ namespace V1 {
       connector's webhook catalog. A targeted one is refused Forbidden when the target session does not have the
       connector attached, and InvalidRequest when the source carries a repository. An untargeted one
       is refused InvalidRequest when the repository is missing or is not a repository URL, and when
-      the persona does not list the connector.
+      the persona does not list the connector. A Schedule source is refused InvalidRequest for an
+      expression cron-parser rejects, an unknown time zone, a prompt with placeholders, a missing
+      repository on a trigger that starts sessions, or a repository with sessionId. handover with
+      sessionId is refused InvalidRequest, and a handover from an unknown or deleted session NotFound.
+      A turn may create a Schedule trigger only when sessionId or handover.sessionId is its own
+      session; anything else is Owner-only, with a call using a turn token refused Forbidden.
       """)
     @post
     create(@body body: TriggerCreate): Trigger | ProblemResponse;
@@ -241,13 +333,35 @@ namespace V1 {
     update(...TriggerPath, @body body: TriggerPatch): Trigger | ProblemResponse;
 
     @doc("""
-      Deletes a trigger; sessions it started stay. Only an Owner deletes an untargeted one, and
-      refusals are those of create. A call with a turn token may delete a trigger targeting the turn's
-      own session; any other trigger is refused Forbidden.
+      Deletes a trigger; sessions it started stay. A turn may delete a trigger whose sessionId is
+      its own session or, for a Schedule trigger, whose handover.sessionId is its own session.
+      Anything else is Owner-only, with any other turn refused Forbidden. Other refusals are those
+      of create.
       """)
     @route("/{triggerId}")
     @delete
     delete(...TriggerPath): NoContentResponse | ProblemResponse;
+
+    @doc("""
+      Pauses a schedule: drops its due time so it never fires. Pausing a paused schedule answers it
+      unchanged. A turn may pause a Schedule trigger only when sessionId or handover.sessionId is
+      its own session; anything else is Owner-only. Refused InvalidRequest for a trigger whose
+      source is not Schedule, NotFound for an unknown trigger, OwnerRequired for a Member, and
+      Forbidden for a turn whose session is neither the target nor the handover source.
+      """)
+    @route("/{triggerId}/pause")
+    @post
+    pause(...TriggerPath): Trigger | ProblemResponse;
+
+    @doc("""
+      Resumes a paused schedule from now: a Cron schedule at its next matching minute, an At schedule
+      at its time or at once if that is past. A turn may resume a Schedule trigger only when
+      sessionId or handover.sessionId is its own session; anything else is Owner-only. Other
+      refusals are those of pause.
+      """)
+    @route("/{triggerId}/resume")
+    @post
+    resume(...TriggerPath): Trigger | ProblemResponse;
 
     @doc("""
       Matches a stored or draft trigger against a pasted payload and answers each condition's

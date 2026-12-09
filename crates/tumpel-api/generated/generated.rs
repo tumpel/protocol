@@ -400,6 +400,91 @@ pub mod types {
             value.parse()
         }
     }
+    ///`ArmedSchedule`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ArmedSchedule {
+        pub kind: ArmedScheduleKind,
+        #[serde(rename = "nextRunAt")]
+        pub next_run_at: ::chrono::DateTime<::chrono::FixedOffset>,
+    }
+    ///`ArmedScheduleKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ArmedScheduleKind {
+        Armed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ArmedScheduleKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Armed => f.write_str("Armed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ArmedScheduleKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Armed" => Ok(Self::Armed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ArmedScheduleKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ArmedScheduleKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Fires once at the time. A time already past fires at once.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct AtSchedule {
+        pub at: ::chrono::DateTime<::chrono::FixedOffset>,
+        pub kind: AtScheduleKind,
+    }
+    ///`AtScheduleKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum AtScheduleKind {
+        At,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for AtScheduleKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::At => f.write_str("At"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for AtScheduleKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "At" => Ok(Self::At),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for AtScheduleKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for AtScheduleKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///RFC 8414 metadata for the control plane's OAuth authorization server.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct AuthorizationServerMetadata {
@@ -7069,6 +7154,9 @@ pub mod types {
     ///A trigger of the file. It names its persona by the persona's name in the same file.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ConfigTrigger {
+        ///Hands over from a session instead of starting a plain one. Refused with sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub handover: ::std::option::Option<TriggerHandover>,
         ///The model of every session the trigger starts; it must be one the persona's harness runs. A targeted trigger names its session's model.
         pub model: ModelName,
         ///Unique in the tenant, such as agent-review.
@@ -8169,6 +8257,75 @@ pub mod types {
             value.parse()
         }
     }
+    ///A time. The prompt is sent as written and takes no placeholders. Without sessionId the trigger
+    ///starts each session on `repository`; with sessionId it is refused InvalidRequest.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct CreateScheduleTriggerSource {
+        pub kind: CreateScheduleTriggerSourceKind,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub repository: ::std::option::Option<RepositoryUrl>,
+        pub when: ScheduleWhen,
+    }
+    ///`CreateScheduleTriggerSourceKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum CreateScheduleTriggerSourceKind {
+        Schedule,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for CreateScheduleTriggerSourceKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Schedule => f.write_str("Schedule"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for CreateScheduleTriggerSourceKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Schedule" => Ok(Self::Schedule),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for CreateScheduleTriggerSourceKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for CreateScheduleTriggerSourceKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Where a trigger's events come from and which of them it matches. Each source names its own event types and filter.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum CreateTriggerSource {
+        GitHubTriggerSource(GitHubTriggerSource),
+        ConnectorTriggerSource(ConnectorTriggerSource),
+        CreateScheduleTriggerSource(CreateScheduleTriggerSource),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<GitHubTriggerSource> for CreateTriggerSource {
+        fn from(value: GitHubTriggerSource) -> Self {
+            Self::GitHubTriggerSource(value)
+        }
+    }
+    impl ::std::convert::From<ConnectorTriggerSource> for CreateTriggerSource {
+        fn from(value: ConnectorTriggerSource) -> Self {
+            Self::ConnectorTriggerSource(value)
+        }
+    }
+    impl ::std::convert::From<CreateScheduleTriggerSource> for CreateTriggerSource {
+        fn from(value: CreateScheduleTriggerSource) -> Self {
+            Self::CreateScheduleTriggerSource(value)
+        }
+    }
     ///How a turn picks one of the credentials a harness accepts.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum CredentialChoice {
@@ -8531,6 +8688,116 @@ pub mod types {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///A five-field cron expression: minute, hour, day of month, month, day of week. Ranges, lists, steps and names work as in the real cron.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct CronExpression(::std::string::String);
+    impl CronExpression {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for CronExpression {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for CronExpression {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for CronExpression {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for CronExpression {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<CronExpression> for ::std::string::String {
+        fn from(value: CronExpression) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for CronExpression {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 200usize {
+                return Err("CronExpression: longer than 200 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for CronExpression {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for CronExpression {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for CronExpression {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///Fires at every minute the expression matches, read in the time zone.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct CronSchedule {
+        pub expression: CronExpression,
+        pub kind: CronScheduleKind,
+        #[serde(rename = "timeZone")]
+        pub time_zone: TimeZoneName,
+    }
+    ///`CronScheduleKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum CronScheduleKind {
+        Cron,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for CronScheduleKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Cron => f.write_str("Cron"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for CronScheduleKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Cron" => Ok(Self::Cron),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for CronScheduleKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for CronScheduleKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
         }
     }
     ///A host that sent a Hello once, but nothing in the last 90 seconds.
@@ -15909,6 +16176,52 @@ pub mod types {
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
+    ///`LastRun`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct LastRun {
+        ///The due time that fired, which is the delivery id of the run.
+        #[serde(rename = "dueAt")]
+        pub due_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        #[serde(rename = "firedAt")]
+        pub fired_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        pub kind: LastRunKind,
+    }
+    ///`LastRunKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum LastRunKind {
+        Ran,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for LastRunKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Ran => f.write_str("Ran"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for LastRunKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Ran" => Ok(Self::Ran),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for LastRunKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for LastRunKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///A path on the machine that applies the file, relative to the tenant config file.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -17075,6 +17388,47 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ModelSupportProviderCheckedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`NeverRun`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct NeverRun {
+        pub kind: NeverRunKind,
+    }
+    ///`NeverRunKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum NeverRunKind {
+        Never,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for NeverRunKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Never => f.write_str("Never"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for NeverRunKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Never" => Ok(Self::Never),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for NeverRunKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for NeverRunKind {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -18892,6 +19246,49 @@ pub mod types {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`PausedSchedule`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PausedSchedule {
+        pub kind: PausedScheduleKind,
+        #[serde(rename = "pausedAt")]
+        pub paused_at: ::chrono::DateTime<::chrono::FixedOffset>,
+    }
+    ///`PausedScheduleKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum PausedScheduleKind {
+        Paused,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for PausedScheduleKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Paused => f.write_str("Paused"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for PausedScheduleKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Paused" => Ok(Self::Paused),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for PausedScheduleKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for PausedScheduleKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
         }
     }
     ///`PausedSubscription`
@@ -23008,6 +23405,108 @@ pub mod types {
         pub dimensions: ::std::collections::HashMap<::std::string::String, ShortText>,
         pub metric: MetricName,
         pub value: f64,
+    }
+    ///`ScheduleLastRun`
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum ScheduleLastRun {
+        NeverRun(NeverRun),
+        LastRun(LastRun),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<NeverRun> for ScheduleLastRun {
+        fn from(value: NeverRun) -> Self {
+            Self::NeverRun(value)
+        }
+    }
+    impl ::std::convert::From<LastRun> for ScheduleLastRun {
+        fn from(value: LastRun) -> Self {
+            Self::LastRun(value)
+        }
+    }
+    ///`ScheduleState`
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum ScheduleState {
+        ArmedSchedule(ArmedSchedule),
+        PausedSchedule(PausedSchedule),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<ArmedSchedule> for ScheduleState {
+        fn from(value: ArmedSchedule) -> Self {
+            Self::ArmedSchedule(value)
+        }
+    }
+    impl ::std::convert::From<PausedSchedule> for ScheduleState {
+        fn from(value: PausedSchedule) -> Self {
+            Self::PausedSchedule(value)
+        }
+    }
+    ///A time. The prompt is sent as written and takes no placeholders. Without sessionId the trigger
+    ///starts each session on `repository`; with sessionId it is refused InvalidRequest.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ScheduleTriggerSource {
+        pub kind: ScheduleTriggerSourceKind,
+        #[serde(rename = "lastRun")]
+        pub last_run: ScheduleLastRun,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub repository: ::std::option::Option<RepositoryUrl>,
+        pub state: ScheduleState,
+        pub when: ScheduleWhen,
+    }
+    ///`ScheduleTriggerSourceKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ScheduleTriggerSourceKind {
+        Schedule,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ScheduleTriggerSourceKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Schedule => f.write_str("Schedule"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ScheduleTriggerSourceKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Schedule" => Ok(Self::Schedule),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ScheduleTriggerSourceKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ScheduleTriggerSourceKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`ScheduleWhen`
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum ScheduleWhen {
+        CronSchedule(CronSchedule),
+        AtSchedule(AtSchedule),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<CronSchedule> for ScheduleWhen {
+        fn from(value: CronSchedule) -> Self {
+            Self::CronSchedule(value)
+        }
+    }
+    impl ::std::convert::From<AtSchedule> for ScheduleWhen {
+        fn from(value: AtSchedule) -> Self {
+            Self::AtSchedule(value)
+        }
     }
     ///One member of a secret set, without its value. The value never leaves the control plane in a response.
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
@@ -50694,6 +51193,72 @@ pub mod types {
             value.parse()
         }
     }
+    ///An IANA time zone name, such as Europe/Amsterdam or UTC.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct TimeZoneName(::std::string::String);
+    impl TimeZoneName {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for TimeZoneName {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for TimeZoneName {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for TimeZoneName {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for TimeZoneName {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<TimeZoneName> for ::std::string::String {
+        fn from(value: TimeZoneName) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for TimeZoneName {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 100usize {
+                return Err("TimeZoneName: longer than 100 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TimeZoneName {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TimeZoneName {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TimeZoneName {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
     ///A token, a key, a code, a nonce or a signature, as its issuer encodes it.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -51840,6 +52405,9 @@ pub mod types {
     pub struct Trigger {
         #[serde(rename = "createdAt")]
         pub created_at: i64,
+        ///Hands over from a session instead of starting a plain one. Refused with sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub handover: ::std::option::Option<TriggerHandover>,
         ///The model of every session the trigger starts; it must be one the persona's harness runs. A targeted trigger names its session's model.
         pub model: ModelName,
         ///Unique in the tenant, such as agent-review.
@@ -51961,6 +52529,9 @@ pub mod types {
     ///another. Config never declares one, and config apply never changes or deletes one.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TriggerCreate {
+        ///Hands over from a session instead of starting a plain one. Refused with sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub handover: ::std::option::Option<TriggerHandover>,
         ///The model of every session the trigger starts; it must be one the persona's harness runs. A targeted trigger names its session's model.
         pub model: ModelName,
         ///Unique in the tenant, such as agent-review.
@@ -51976,7 +52547,7 @@ pub mod types {
         ///every matching delivery. It must name a session of the tenant that is not Archived or Failed.
         #[serde(rename = "sessionId", skip_serializing_if = "::std::option::Option::is_none")]
         pub session_id: ::std::option::Option<EntityId>,
-        pub source: TriggerSource,
+        pub source: CreateTriggerSource,
     }
     ///The id the source gives one delivery of an event, such as GitHub's X-GitHub-Delivery. A redelivery keeps it.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -52122,6 +52693,15 @@ pub mod types {
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
+    ///The session a started session takes over from. The started session gets the trigger's prompt
+    ///followed by a line naming the old session and telling it to read the old transcript with
+    ///tumpel_transcript_read. It carries the old session's tags, so a Foreman's crew events still
+    ///reach the Foreman. The old session may be in any state but deleted.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TriggerHandover {
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+    }
     ///A trigger started the session when one delivery of an event matched it. The session runs as the trigger's principalId.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TriggerOrigin {
@@ -52185,7 +52765,7 @@ pub mod types {
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub prompt: ::std::option::Option<Prompt>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-        pub source: ::std::option::Option<TriggerSource>,
+        pub source: ::std::option::Option<UpdateTriggerSource>,
     }
     ///An event's JSON payload as the source sent it, such as the body of a GitHub webhook delivery.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -52213,6 +52793,7 @@ pub mod types {
     pub enum TriggerSource {
         GitHubTriggerSource(GitHubTriggerSource),
         ConnectorTriggerSource(ConnectorTriggerSource),
+        ScheduleTriggerSource(ScheduleTriggerSource),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<GitHubTriggerSource> for TriggerSource {
@@ -52223,6 +52804,11 @@ pub mod types {
     impl ::std::convert::From<ConnectorTriggerSource> for TriggerSource {
         fn from(value: ConnectorTriggerSource) -> Self {
             Self::ConnectorTriggerSource(value)
+        }
+    }
+    impl ::std::convert::From<ScheduleTriggerSource> for TriggerSource {
+        fn from(value: ScheduleTriggerSource) -> Self {
+            Self::ScheduleTriggerSource(value)
         }
     }
     ///Why a trigger matched a delivery and started no session, or for a targeted trigger sent no turn.
@@ -53086,6 +53672,75 @@ pub mod types {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
+        }
+    }
+    ///A time. The prompt is sent as written and takes no placeholders. Without sessionId the trigger
+    ///starts each session on `repository`; with sessionId it is refused InvalidRequest.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct UpdateScheduleTriggerSource {
+        pub kind: UpdateScheduleTriggerSourceKind,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub repository: ::std::option::Option<RepositoryUrl>,
+        pub when: ScheduleWhen,
+    }
+    ///`UpdateScheduleTriggerSourceKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum UpdateScheduleTriggerSourceKind {
+        Schedule,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for UpdateScheduleTriggerSourceKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Schedule => f.write_str("Schedule"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for UpdateScheduleTriggerSourceKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Schedule" => Ok(Self::Schedule),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for UpdateScheduleTriggerSourceKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for UpdateScheduleTriggerSourceKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Where a trigger's events come from and which of them it matches. Each source names its own event types and filter.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum UpdateTriggerSource {
+        GitHubTriggerSource(GitHubTriggerSource),
+        ConnectorTriggerSource(ConnectorTriggerSource),
+        UpdateScheduleTriggerSource(UpdateScheduleTriggerSource),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<GitHubTriggerSource> for UpdateTriggerSource {
+        fn from(value: GitHubTriggerSource) -> Self {
+            Self::GitHubTriggerSource(value)
+        }
+    }
+    impl ::std::convert::From<ConnectorTriggerSource> for UpdateTriggerSource {
+        fn from(value: ConnectorTriggerSource) -> Self {
+            Self::ConnectorTriggerSource(value)
+        }
+    }
+    impl ::std::convert::From<UpdateScheduleTriggerSource> for UpdateTriggerSource {
+        fn from(value: UpdateScheduleTriggerSource) -> Self {
+            Self::UpdateScheduleTriggerSource(value)
         }
     }
     ///A URL held as text: an origin, an endpoint, a redirect or a presigned upload URL.
@@ -54502,6 +55157,29 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for CreateTriggerSource {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("GitHub") => Self::GitHubTriggerSource(
+                    ::serde_json::from_value::<GitHubTriggerSource>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Connector") => Self::ConnectorTriggerSource(
+                    ::serde_json::from_value::<ConnectorTriggerSource>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Schedule") => Self::CreateScheduleTriggerSource(
+                    ::serde_json::from_value::<CreateScheduleTriggerSource>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for EventFrame {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -54993,6 +55671,57 @@ pub mod types {
                 ),
                 Some("Turn") => Self::TurnOrigin(
                     ::serde_json::from_value::<TurnOrigin>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for ScheduleLastRun {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Never") => Self::NeverRun(
+                    ::serde_json::from_value::<NeverRun>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Ran") => Self::LastRun(
+                    ::serde_json::from_value::<LastRun>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for ScheduleState {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Armed") => Self::ArmedSchedule(
+                    ::serde_json::from_value::<ArmedSchedule>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Paused") => Self::PausedSchedule(
+                    ::serde_json::from_value::<PausedSchedule>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for ScheduleWhen {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Cron") => Self::CronSchedule(
+                    ::serde_json::from_value::<CronSchedule>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("At") => Self::AtSchedule(
+                    ::serde_json::from_value::<AtSchedule>(value.clone()).map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
             })
@@ -56311,6 +57040,10 @@ pub mod types {
                     ::serde_json::from_value::<ConnectorTriggerSource>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("Schedule") => Self::ScheduleTriggerSource(
+                    ::serde_json::from_value::<ScheduleTriggerSource>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 _ => Self::Unrecognised(value),
             })
         }
@@ -56370,6 +57103,29 @@ pub mod types {
                 ),
                 Some("Layered") => Self::LayeredImage(
                     ::serde_json::from_value::<TurnLayeredImage>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for UpdateTriggerSource {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("GitHub") => Self::GitHubTriggerSource(
+                    ::serde_json::from_value::<GitHubTriggerSource>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Connector") => Self::ConnectorTriggerSource(
+                    ::serde_json::from_value::<ConnectorTriggerSource>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Schedule") => Self::UpdateScheduleTriggerSource(
+                    ::serde_json::from_value::<UpdateScheduleTriggerSource>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
             })
@@ -56449,6 +57205,10 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(ArchivedSessionState, [], [Archived]);
+    fields_contain_unrecognised!(ArmedSchedule, kind, next_run_at);
+    unrecognised_union!(ArmedScheduleKind, [], [Armed]);
+    fields_contain_unrecognised!(AtSchedule, at, kind);
+    unrecognised_union!(AtScheduleKind, [], [At]);
     fields_contain_unrecognised!(
         AuthorizationServerMetadata,
         authorization_endpoint,
@@ -57102,7 +57862,7 @@ pub mod types {
     unrecognised_union!(ConfigSecretVariableKind, [], [Variable]);
     fields_contain_unrecognised!(ConfigSubscriptionToken, expires_at, kind, name, provider, value_from);
     unrecognised_union!(ConfigSubscriptionTokenKind, [], [SubscriptionToken]);
-    fields_contain_unrecognised!(ConfigTrigger, model, name, persona_name, prompt, source);
+    fields_contain_unrecognised!(ConfigTrigger, handover, model, name, persona_name, prompt, source);
     fields_contain_unrecognised!(ConnectedConnection, account, kind, state);
     unrecognised_union!(ConnectedConnectionState, [], [Connected]);
     unrecognised_union!(ConnectionKind, [], [GitHub, OpenRouter]);
@@ -57209,6 +57969,13 @@ pub mod types {
         turn_total_budget_seconds
     );
     unrecognised_union!(CostBasis, [], [Billed, NotBilled, NotReported]);
+    fields_contain_unrecognised!(CreateScheduleTriggerSource, kind, repository, when);
+    unrecognised_union!(CreateScheduleTriggerSourceKind, [], [Schedule]);
+    unrecognised_union!(
+        CreateTriggerSource,
+        [GitHubTriggerSource, ConnectorTriggerSource, CreateScheduleTriggerSource],
+        []
+    );
     unrecognised_union!(CredentialChoice, [], [CatalogOrder, ModelProvider]);
     fields_contain_unrecognised!(CredentialFileKey, expires_at, kind, name, provider, updated_at);
     unrecognised_union!(CredentialFileKeyKind, [], [CredentialFile]);
@@ -57240,6 +58007,9 @@ pub mod types {
     );
     unrecognised_union!(CredentialKind, [], [ApiKey, SubscriptionToken, CredentialFile]);
     fields_contain_unrecognised!(CredentialText, 0);
+    fields_contain_unrecognised!(CronExpression, 0);
+    fields_contain_unrecognised!(CronSchedule, expression, kind, time_zone);
+    unrecognised_union!(CronScheduleKind, [], [Cron]);
     fields_contain_unrecognised!(
         DegradedHost,
         architecture,
@@ -57855,6 +58625,8 @@ pub mod types {
     unrecognised_union!(IssuerJwkUse, [], [Sig]);
     fields_contain_unrecognised!(IssuerJwks, keys);
     fields_contain_unrecognised!(IssuerKeyId, 0);
+    fields_contain_unrecognised!(LastRun, due_at, fired_at, kind);
+    unrecognised_union!(LastRunKind, [], [Ran]);
     fields_contain_unrecognised!(LocalFilePath, 0);
     fields_contain_unrecognised!(LongText, 0);
     fields_contain_unrecognised!(Membership, created_at, role, tenant);
@@ -57905,6 +58677,8 @@ pub mod types {
     unrecognised_union!(ModelSupportListedKind, [], [Listed]);
     fields_contain_unrecognised!(ModelSupportProviderChecked, kind);
     unrecognised_union!(ModelSupportProviderCheckedKind, [], [ProviderChecked]);
+    fields_contain_unrecognised!(NeverRun, kind);
+    unrecognised_union!(NeverRunKind, [], [Never]);
     fields_contain_unrecognised!(NotConfiguredConnection, kind, state);
     unrecognised_union!(NotConfiguredConnectionState, [], [NotConfigured]);
     fields_contain_unrecognised!(NotConnectedConnection, kind, state);
@@ -58120,6 +58894,8 @@ pub mod types {
         []
     );
     fields_contain_unrecognised!(PathText, 0);
+    fields_contain_unrecognised!(PausedSchedule, kind, paused_at);
+    unrecognised_union!(PausedScheduleKind, [], [Paused]);
     fields_contain_unrecognised!(
         PausedSubscription,
         created_at,
@@ -58675,6 +59451,11 @@ pub mod types {
     );
     unrecognised_union!(RunningTurnState, [], [Running]);
     fields_contain_unrecognised!(SamplePoint, at, dimensions, metric, value);
+    unrecognised_union!(ScheduleLastRun, [NeverRun, LastRun], []);
+    unrecognised_union!(ScheduleState, [ArmedSchedule, PausedSchedule], []);
+    fields_contain_unrecognised!(ScheduleTriggerSource, kind, last_run, repository, state, when);
+    unrecognised_union!(ScheduleTriggerSourceKind, [], [Schedule]);
+    unrecognised_union!(ScheduleWhen, [CronSchedule, AtSchedule], []);
     unrecognised_union!(
         SecretKey,
         [SecretVariableKey, ApiKeyKey, SubscriptionTokenKey, CredentialFileKey],
@@ -61782,6 +62563,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantUsageCounter, limit, measure, resets_at, used, window);
     unrecognised_union!(TenantUsageMeasure, [], [Requests, Writes, RowsWritten, RowsRead]);
     unrecognised_union!(TenantUsageWindow, [], [Minute, Hour, Day]);
+    fields_contain_unrecognised!(TimeZoneName, 0);
     fields_contain_unrecognised!(Token, 0);
     unrecognised_union!(TokenKind, [], [Input, Output, CacheRead, CacheWrite]);
     unrecognised_union!(Tool, [NoActiveVersion, ActiveVersion], []);
@@ -61889,6 +62671,7 @@ pub mod types {
     fields_contain_unrecognised!(
         Trigger,
         created_at,
+        handover,
         model,
         name,
         persona_id,
@@ -61903,14 +62686,28 @@ pub mod types {
     fields_contain_unrecognised!(TriggerCondition, field, values);
     fields_contain_unrecognised!(TriggerConditionValue, 0);
     fields_contain_unrecognised!(TriggerConditionVerdict, actual, field, holds, values);
-    fields_contain_unrecognised!(TriggerCreate, model, name, persona_id, prompt, session_id, source);
+    fields_contain_unrecognised!(
+        TriggerCreate,
+        handover,
+        model,
+        name,
+        persona_id,
+        prompt,
+        session_id,
+        source
+    );
     fields_contain_unrecognised!(TriggerDeliveryId, 0);
     fields_contain_unrecognised!(TriggerFieldPath, 0);
+    fields_contain_unrecognised!(TriggerHandover, session_id);
     fields_contain_unrecognised!(TriggerOrigin, delivery_id, kind, trigger_id);
     unrecognised_union!(TriggerOriginKind, [], [Trigger]);
     fields_contain_unrecognised!(TriggerPatch, model, name, persona_id, prompt, source);
     fields_contain_unrecognised!(TriggerPayload, 0);
-    unrecognised_union!(TriggerSource, [GitHubTriggerSource, ConnectorTriggerSource], []);
+    unrecognised_union!(
+        TriggerSource,
+        [GitHubTriggerSource, ConnectorTriggerSource, ScheduleTriggerSource],
+        []
+    );
     fields_contain_unrecognised!(TriggerStartRefusal, code, detail);
     fields_contain_unrecognised!(
         TriggerStartRefusedEvent,
@@ -62076,6 +62873,13 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(UnknownTurnState, [], [Unknown]);
+    fields_contain_unrecognised!(UpdateScheduleTriggerSource, kind, repository, when);
+    unrecognised_union!(UpdateScheduleTriggerSourceKind, [], [Schedule]);
+    unrecognised_union!(
+        UpdateTriggerSource,
+        [GitHubTriggerSource, ConnectorTriggerSource, UpdateScheduleTriggerSource],
+        []
+    );
     fields_contain_unrecognised!(UrlText, 0);
     fields_contain_unrecognised!(
         UsageLimitReachedEvent,
@@ -69343,7 +70147,12 @@ impl Client {
     ///connector's webhook catalog. A targeted one is refused Forbidden when the target session does not have the
     ///connector attached, and InvalidRequest when the source carries a repository. An untargeted one
     ///is refused InvalidRequest when the repository is missing or is not a repository URL, and when
-    ///the persona does not list the connector.
+    ///the persona does not list the connector. A Schedule source is refused InvalidRequest for an
+    ///expression cron-parser rejects, an unknown time zone, a prompt with placeholders, a missing
+    ///repository on a trigger that starts sessions, or a repository with sessionId. handover with
+    ///sessionId is refused InvalidRequest, and a handover from an unknown or deleted session NotFound.
+    ///A turn may create a Schedule trigger only when sessionId or handover.sessionId is its own
+    ///session; anything else is Owner-only, with a call using a turn token refused Forbidden.
     ///
     ///Sends a `POST` request to `/v1/triggers`
     ///
@@ -69488,9 +70297,10 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Deletes a trigger; sessions it started stay. Only an Owner deletes an untargeted one, and
-    ///refusals are those of create. A call with a turn token may delete a trigger targeting the turn's
-    ///own session; any other trigger is refused Forbidden.
+    ///Deletes a trigger; sessions it started stay. A turn may delete a trigger whose sessionId is
+    ///its own session or, for a Schedule trigger, whose handover.sessionId is its own session.
+    ///Anything else is Owner-only, with any other turn refused Forbidden. Other refusals are those
+    ///of create.
     ///
     ///Sends a `DELETE` request to `/v1/triggers/{triggerId}`
     ///
@@ -69567,6 +70377,115 @@ impl Client {
             .build()?;
         let info = OperationInfo {
             operation_id: "triggers_update",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Pauses a schedule: drops its due time so it never fires. Pausing a paused schedule answers it
+    ///unchanged. A turn may pause a Schedule trigger only when sessionId or handover.sessionId is
+    ///its own session; anything else is Owner-only. Refused InvalidRequest for a trigger whose
+    ///source is not Schedule, NotFound for an unknown trigger, OwnerRequired for a Member, and
+    ///Forbidden for a turn whose session is neither the target nor the handover source.
+    ///
+    ///Sends a `POST` request to `/v1/triggers/{triggerId}/pause`
+    ///
+    pub async fn triggers_pause<'a>(
+        &'a self,
+        trigger_id: &'a types::EntityId,
+    ) -> Result<ResponseValue<types::Trigger>, Error<types::Problem>> {
+        let url = format!(
+            "{}/v1/triggers/{}/pause",
+            self.baseurl,
+            encode_path(&trigger_id.to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "triggers_pause",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Resumes a paused schedule from now: a Cron schedule at its next matching minute, an At schedule
+    ///at its time or at once if that is past. A turn may resume a Schedule trigger only when
+    ///sessionId or handover.sessionId is its own session; anything else is Owner-only. Other
+    ///refusals are those of pause.
+    ///
+    ///Sends a `POST` request to `/v1/triggers/{triggerId}/resume`
+    ///
+    pub async fn triggers_resume<'a>(
+        &'a self,
+        trigger_id: &'a types::EntityId,
+    ) -> Result<ResponseValue<types::Trigger>, Error<types::Problem>> {
+        let url = format!(
+            "{}/v1/triggers/{}/resume",
+            self.baseurl,
+            encode_path(&trigger_id.to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "triggers_resume",
         };
         self.pre(&mut request, &info).await?;
         let result = self.exec(request, &info).await;
@@ -70322,7 +71241,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 62;
+    pub const VERSION: u16 = 63;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

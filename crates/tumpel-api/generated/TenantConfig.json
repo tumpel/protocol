@@ -135,6 +135,10 @@
                     "$ref": "#/$defs/DisplayName",
                     "description": "Unique in the tenant, such as agent-review."
                 },
+                "handover": {
+                    "$ref": "#/$defs/TriggerHandover",
+                    "description": "Hands over from a session instead of starting a plain one. Refused with sessionId."
+                },
                 "model": {
                     "$ref": "#/$defs/ModelName",
                     "description": "The model of every session the trigger starts; it must be one the persona's harness runs. A targeted trigger names its session's model."
@@ -331,6 +335,18 @@
             "maxLength": 63,
             "pattern": "^[a-z0-9][a-z0-9._=-]{0,62}$",
             "description": "A label a host carries for placement, such as gpu or region-eu."
+        },
+        "TriggerHandover": {
+            "type": "object",
+            "properties": {
+                "sessionId": {
+                    "$ref": "#/$defs/EntityId"
+                }
+            },
+            "required": [
+                "sessionId"
+            ],
+            "description": "The session a started session takes over from. The started session gets the trigger's prompt\nfollowed by a line naming the old session and telling it to read the old transcript with\ntumpel_transcript_read. It carries the old session's tags, so a Foreman's crew events still\nreach the Foreman. The old session may be in any state but deleted."
         },
         "ModelName": {
             "type": "string",
