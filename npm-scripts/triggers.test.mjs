@@ -25,7 +25,7 @@ test("a trigger may target a session and listen to check suites and reviews", ()
   }
 });
 
-test("a config trigger naming a target session is refused", () => {
+test("a config trigger naming a target session or handover is refused", () => {
   const configTrigger = {
     name: "agent-review",
     source: { kind: "GitHub", event: "status", conditions: [] },
@@ -40,6 +40,11 @@ test("a config trigger naming a target session is refused", () => {
     refused.error.issues.map((issue) => issue.path),
     [["sessionId"]],
   );
+  const handover = ConfigTriggerSchema.safeParse({
+    ...configTrigger,
+    handover: { sessionId: "session-1" },
+  });
+  assert.equal(handover.success, false);
 });
 
 test("a config trigger with a Connector source is refused", () => {

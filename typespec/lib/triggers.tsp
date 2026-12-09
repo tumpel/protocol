@@ -57,9 +57,9 @@ model GitHubTriggerSource {
 
 @doc("""
   Events a connector's webhook delivers: the event name and the conditions on its payload that must
-  all hold. With a sessionId, the trigger targets a session that has the connector attached, fires
-  once and deletes itself. Without one, only an Owner creates it, and it starts a fresh session on
-  every matching delivery, on its repository, with a persona that reaches the connector.
+  all hold. With a sessionId, the trigger targets a session that has the connector attached. Without
+  one, only an Owner creates it, and it starts a fresh session on every matching delivery, on its
+  repository, with a persona that reaches the connector.
   """)
 model ConnectorTriggerSource {
   kind: "Connector";
@@ -76,11 +76,98 @@ model ConnectorTriggerSource {
   repository?: RepositoryUrl;
 }
 
+@doc("A five-field cron expression: minute, hour, day of month, month, day of week. Ranges, lists, steps and names work as in the real cron.")
+@maxLength(200)
+scalar CronExpression extends string;
+
+@doc("An IANA time zone name, such as Europe/Amsterdam or UTC.")
+@maxLength(100)
+scalar TimeZoneName extends string;
+
+@doc("Fires at every minute the expression matches, read in the time zone.")
+model CronSchedule {
+  kind: "Cron";
+  expression: CronExpression;
+  timeZone: TimeZoneName;
+}
+
+@doc("Fires once at the time. A time already past fires at once.")
+model AtSchedule {
+  kind: "At";
+  at: offsetDateTime;
+}
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union ScheduleWhen {
+  Cron: CronSchedule,
+  At: AtSchedule,
+}
+
+model ArmedSchedule {
+  kind: "Armed";
+  nextRunAt: offsetDateTime;
+}
+
+model PausedSchedule {
+  kind: "Paused";
+  pausedAt: offsetDateTime;
+}
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union ScheduleState {
+  Armed: ArmedSchedule,
+  Paused: PausedSchedule,
+}
+
+model NeverRun {
+  kind: "Never";
+}
+
+model LastRun {
+  kind: "Ran";
+  @doc("The due time that fired, which is the delivery id of the run.")
+  dueAt: offsetDateTime;
+  firedAt: offsetDateTime;
+}
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union ScheduleLastRun {
+  Never: NeverRun,
+  Ran: LastRun,
+}
+
+@doc("""
+  A time. The prompt is sent as written and takes no placeholders. With sessionId, the trigger
+  sends that session a regular turn through the path of Turns_send, and repository is refused
+  InvalidRequest. Without sessionId, including with handover, the trigger starts each session on
+  repository, which is required.
+  """)
+model ScheduleTriggerSource {
+  kind: "Schedule";
+  when: ScheduleWhen;
+
+  @doc("The repository every started session runs on. Required without sessionId, including for a handover; refused with sessionId.")
+  repository?: RepositoryUrl;
+  @visibility(Lifecycle.Read) state: ScheduleState;
+  @visibility(Lifecycle.Read) lastRun: ScheduleLastRun;
+}
+
 @doc("Where a trigger's events come from and which of them it matches. Each source names its own event types and filter.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
 union TriggerSource {
   GitHub: GitHubTriggerSource,
   Connector: ConnectorTriggerSource,
+  Schedule: ScheduleTriggerSource,
+}
+
+@doc("""
+  The session a started session takes over from. The started session gets the trigger's prompt
+  followed by a line naming the old session and telling it to read the old transcript with
+  tumpel_transcript_read. It carries the old session's tags, so a Foreman's crew events still
+  reach the Foreman. The old session may be in any state but deleted.
+  """)
+model TriggerHandover {
+  sessionId: EntityId;
 }
 
 @doc("""
@@ -91,10 +178,13 @@ union TriggerSource {
   delivery starts at most one session. Tumpel only listens: the session reports back to the source
   because its prompt tells it to.
 
-  A trigger with a sessionId targets that session instead: on the first matching delivery it sends
-  the session one turn with the filled prompt, through the path of Turns_send, and deletes itself
-  in the same transaction. A targeted trigger never changes; to change one, delete it and create
-  another. Config never declares one, and config apply never changes or deletes one.
+  A trigger with a sessionId targets that session instead. For a GitHub or Connector trigger, the
+  first matching delivery sends the session one turn with the filled prompt, through the path of
+  Turns_send, and deletes itself in the same transaction. Cron schedules stay armed for their next
+  match after firing, and At schedules delete themselves after firing, for session targets, fresh
+  starts and handovers alike. A Cron schedule targeting a session instead deletes itself on firing
+  when that session is Archived or Failed. A targeted trigger cannot be patched; to change one,
+  delete it and create another. Config never declares one, and config apply never changes or deletes one.
   """)
 model Trigger {
   @key @visibility(Lifecycle.Read) triggerId: EntityId;
@@ -105,12 +195,13 @@ model Trigger {
 
   source: TriggerSource;
 
-  @doc("""
-    The session the trigger sends its one turn to. Left out, the trigger starts a fresh session on
-    every matching delivery. It must name a session of the tenant that is not Archived or Failed.
-    """)
+  @doc("The session the trigger sends to. It must name a session of the tenant that is not Archived or Failed.")
   @visibility(Lifecycle.Read, Lifecycle.Create)
   sessionId?: EntityId;
+
+  @doc("Only a Schedule source supports a handover. It starts a session on the source's required repository instead of starting a plain one. Refused with sessionId or on any other source.")
+  @visibility(Lifecycle.Read, Lifecycle.Create)
+  handover?: TriggerHandover;
 
   @doc("The persona of every session the trigger starts. A start after the persona is deleted is refused. A targeted trigger names its session's persona.")
   personaId: EntityId;
@@ -204,20 +295,30 @@ namespace V1 {
   @route("/triggers")
   interface Triggers {
     @doc("""
-      Creates a trigger that runs as the caller. Only an Owner creates an untargeted one: a Member is
-      refused OwnerRequired and a call with a turn token Forbidden. A call with a turn token may
-      create a trigger whose sessionId is the turn's own session, which runs as the turn's principal;
-      any other target is refused Forbidden. Refused NotFound for an unknown persona or target
+      Creates a trigger that runs as the caller. An Owner may create any trigger, and a Member is
+      refused OwnerRequired. A call with a turn token may create only a trigger whose sessionId is
+      the turn's own session, or a Schedule trigger whose handover.sessionId is that session; any
+      other call with a turn token is refused Forbidden. Either turn-created form runs as the turn's
+      principal.
+      Refused NotFound for an unknown persona or target
       session, ModelUnsupported for a model the persona's harness does not run, Conflict when the
       tenant has a trigger of the same name, SessionArchived or SessionFailed for a target in that
       state, and InvalidRequest when personaId or model differs from the target session's, with a
-      detail naming the session's. Refused TriggerLimitReached when the target session already has
-      10 targeted triggers or the tenant 50, with a detail naming which. A Connector source is
+      detail naming the session's. Creating a targeted GitHub or Connector trigger is refused
+      TriggerLimitReached when its target session already has 10 or the tenant already has 50
+      targeted GitHub or Connector triggers, with a detail naming which. Both caps count only
+      targeted GitHub and Connector triggers; Schedule triggers are exempt and do not count toward
+      them. A Connector source is
       refused NotFound for an unknown connector and InvalidRequest for an event outside the
       connector's webhook catalog. A targeted one is refused Forbidden when the target session does not have the
       connector attached, and InvalidRequest when the source carries a repository. An untargeted one
       is refused InvalidRequest when the repository is missing or is not a repository URL, and when
-      the persona does not list the connector.
+      the persona does not list the connector. A Schedule source is refused InvalidRequest for an
+      expression cron-parser rejects, an unknown time zone, a prompt with placeholders, a missing
+      repository on a trigger that starts sessions, including a handover, or a repository with
+      sessionId. A handover is Schedule-only and starts its session on that required repository.
+      handover with sessionId or on any other source is refused InvalidRequest, and a handover from
+      an unknown or deleted session NotFound.
       """)
     @post
     create(@body body: TriggerCreate): Trigger | ProblemResponse;
@@ -233,21 +334,45 @@ namespace V1 {
 
     @doc("""
       Changes the fields the patch names and keeps the rest; the trigger then runs as the caller.
-      Only an Owner changes one, and refusals are those of create. A targeted trigger is refused
-      InvalidRequest for every caller: delete it and create another.
+      Only an Owner changes one, and refusals are those of create. A targeted trigger or a stored
+      handover trigger is refused InvalidRequest for every caller: delete it and create another.
+      Changing a Cron schedule's when re-arms it from now.
       """)
     @route("/{triggerId}")
     @patch(#{ implicitOptionality: false })
     update(...TriggerPath, @body body: TriggerPatch): Trigger | ProblemResponse;
 
     @doc("""
-      Deletes a trigger; sessions it started stay. Only an Owner deletes an untargeted one, and
-      refusals are those of create. A call with a turn token may delete a trigger targeting the turn's
-      own session; any other trigger is refused Forbidden.
+      Deletes a trigger; sessions it started stay. A turn may delete a trigger whose sessionId is
+      its own session or, for a Schedule trigger, whose handover.sessionId is its own session.
+      Anything else is Owner-only, with any other turn refused Forbidden. Other refusals are those
+      of create.
       """)
     @route("/{triggerId}")
     @delete
     delete(...TriggerPath): NoContentResponse | ProblemResponse;
+
+    @doc("""
+      Pauses a schedule: drops its due time so it never fires. Pausing a paused schedule answers it
+      unchanged. A turn may pause a Schedule trigger only when sessionId or handover.sessionId is
+      its own session; anything else is Owner-only. Refused InvalidRequest for a trigger whose
+      source is not Schedule, NotFound for an unknown trigger, OwnerRequired for a Member, and
+      Forbidden for a turn whose session is neither the target nor the handover source.
+      """)
+    @route("/{triggerId}/pause")
+    @post
+    pause(...TriggerPath): Trigger | ProblemResponse;
+
+    @doc("""
+      Resumes a paused schedule from now: a Cron schedule at its next matching minute, an At schedule
+      at its time or at once if that is past. Resuming an already armed schedule answers it
+      unchanged, including its current nextRunAt. A turn may resume a Schedule trigger only when
+      sessionId or handover.sessionId is its own session; anything else is Owner-only. Other
+      refusals are those of pause.
+      """)
+    @route("/{triggerId}/resume")
+    @post
+    resume(...TriggerPath): Trigger | ProblemResponse;
 
     @doc("""
       Matches a stored or draft trigger against a pasted payload and answers each condition's
