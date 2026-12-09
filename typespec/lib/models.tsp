@@ -85,7 +85,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 51;
+const ChannelProtocolVersion = 52;
 
 @doc("""
   DigestsPerPart is the most chunks one SnapshotChunks, SnapshotPacks or RestoreChunks part names,
@@ -152,7 +152,8 @@ enum BoxMemoryLimit {
   that names no boxDiskMib runs its boxes with DefaultMib; one that names it may ask for up to MaxMib.
   """)
 enum BoxDiskLimit {
-  DefaultMib: 32768,
+  @doc("The host is a 2 TB NVMe, so the default box disk grows to 128 GiB; the drive stays sparse and costs only written bytes.")
+  DefaultMib: 131072,
   MaxMib: 262144,
 }
 
@@ -164,7 +165,7 @@ enum BoxRetention {
   @doc("The box stays paused until a person stops or archives the session. Idleness never tears it down and placement never evicts it. A deteriorated host stops a running box without a snapshot.")
   Warm: "Warm",
 
-  @doc("The box stays paused until it has been idle for the turn offer's idleSeconds, when the host tears it down and reports BoxGone, or until placement evicts it sooner to free room for another session's turn, when the eviction snapshots the box when needed and tears it down; either way the session reads Stopped. A deteriorated host stops a running box without a snapshot, and stops an idle box early, losing a completed turn not yet in a snapshot.")
+  @doc("The box stays paused until it has been idle for the turn offer's idleSeconds, when the host suspends it: it stops the box and keeps its overlay disk on the host, and reports BoxSuspended, so the session reads Suspended and its next turn boots from the retained disk. A person's stop and a placement eviction take the same path. The host evicts the retained disk least-recently-used first under its own disk pressure and reports SuspendedDiskEvicted, which archives the session, and a disk the host loses without pressure reports BoxGone and reads Stopped. A deteriorated host stops a running box without a snapshot, and stops an idle box early, losing a completed turn not yet in a snapshot.")
   Auto: "Auto",
 }
 
@@ -428,7 +429,9 @@ enum HostArchitecture {
   What a host holds at one moment, sent on Hello and on every host Heartbeat. `loadAverage` is the one-minute load average of the host,
   and `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB. `diskBudgetMib` is the disk the
   host gives box disks: the free disk under its dataDir and what its boxes already wrote, less the
-  headroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds. A host
+  headroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds, and
+  `suspendedDiskMib`, from channel 52, is the disk the retained suspended overlays it holds take;
+  the control plane counts both as held disk in its disk budget and floor checks. A host
   admits a box only while its disk fits the budget beside the held ones and, from channel 44,
   leaves its disk floor free. `memoryBudgetMib` is the memory the host gives boxes: MemTotal
   less the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib` of the boxes it
@@ -439,6 +442,7 @@ model HostUsage {
   @minValue(0) memoryAvailableMib: int64;
   @minValue(0) diskBudgetMib: int64;
   @minValue(0) diskHeldMib: int64;
+  @minValue(0) suspendedDiskMib: int64;
   @minValue(0) memoryBudgetMib: int64;
   @minValue(0) memoryHeldMib: int64;
 }
@@ -492,6 +496,9 @@ enum SessionState {
 
   @doc("The session has no box; its next turn boots a fresh box from its snapshots.")
   Stopped: "Stopped",
+
+  @doc("The box is stopped and its overlay disk stays on the host; the next turn boots from it.")
+  Suspended: "Suspended",
 
   @doc("The session's snapshots are deleted and its transcript stays readable; it takes no more turns.")
   Archived: "Archived",
@@ -1109,6 +1116,12 @@ model StoppedSession {
   @visibility(Lifecycle.Read) state: SessionState.Stopped;
 }
 
+model SuspendedSession {
+  ...SessionBase;
+  ...SessionPlacement;
+  @visibility(Lifecycle.Read) state: SessionState.Suspended;
+}
+
 model ArchivedSession {
   ...SessionBase;
   ...SessionPlacement;
@@ -1141,6 +1154,7 @@ union Session {
   Running: RunningSession,
   Stopping: StoppingSession,
   Stopped: StoppedSession,
+  Suspended: SuspendedSession,
   Archived: ArchivedSession,
   Failed: FailedSession,
   Unknown: UnknownSession,

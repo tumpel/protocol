@@ -957,6 +957,13 @@ model BoxDiscard {
   boxId: EntityId;
 }
 
+@doc("Asks the host to stop the box of a session and keep its overlay disk; the host answers BoxSuspended.")
+model BoxSuspend {
+  type: "BoxSuspend";
+  sessionId: EntityId;
+  boxId: EntityId;
+}
+
 @doc("""
   The host runs no box of the session any more and returned its TAP device to the pool. It answers
   BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for the
@@ -972,6 +979,22 @@ model BoxGone {
   type: "BoxGone";
   sessionId: EntityId;
   boxId: EntityId;
+}
+
+@doc("The host stopped the box and kept its overlay disk, which holds diskBytes on the host.")
+model BoxSuspended {
+  type: "BoxSuspended";
+  sessionId: EntityId;
+  boxId: EntityId;
+  @minValue(0) diskBytes: int64;
+}
+
+@doc("The host evicted a retained suspended disk under its own disk pressure and deleted it; the control plane archives the session.")
+model SuspendedDiskEvicted {
+  type: "SuspendedDiskEvicted";
+  sessionId: EntityId;
+  boxId: EntityId;
+  @minValue(0) diskBytes: int64;
 }
 
 @doc("Why the host kept a box it was asked to tear down.")
@@ -1123,6 +1146,8 @@ union HostMessage {
   SnapshotDone: SnapshotDone,
   SnapshotFailed: SnapshotFailed,
   BoxGone: BoxGone,
+  BoxSuspended: BoxSuspended,
+  SuspendedDiskEvicted: SuspendedDiskEvicted,
   BoxTeardownFailed: BoxTeardownFailed,
   ClaudeSetupBoxUrl: ClaudeSetupBoxUrl,
   ClaudeSetupBoxFailed: ClaudeSetupBoxFailed,
@@ -1144,6 +1169,7 @@ union ControlMessage {
   RestoreDownloads: RestoreDownloads,
   BoxTeardown: BoxTeardown,
   BoxDiscard: BoxDiscard,
+  BoxSuspend: BoxSuspend,
   ClaudeSetupBoxOffer: ClaudeSetupBoxOffer,
   ClaudeSetupBoxCode: ClaudeSetupBoxCode,
   ClaudeSetupBoxDiscard: ClaudeSetupBoxDiscard,
