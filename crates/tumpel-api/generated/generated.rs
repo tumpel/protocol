@@ -8171,6 +8171,18 @@ pub mod types {
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
+    ///One connector event as Standard Webhooks defines the payload. Conditions and placeholders address it from its root, such as data.runId.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(deny_unknown_fields)]
+    pub struct ConnectorWebhookDelivery {
+        ///The event's own fields.
+        pub data: TriggerPayload,
+        ///When the event happened, as RFC 3339.
+        pub timestamp: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The event name, which must be in the connector's catalog to match a trigger.
+        #[serde(rename = "type")]
+        pub type_: WebhookEventName,
+    }
     ///`ConnectorWebhookFailed`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ConnectorWebhookFailed {
@@ -31602,6 +31614,136 @@ pub mod types {
             value.parse()
         }
     }
+    ///Verify a connector webhook delivery, check its body and fire the triggers it matches.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiConnectorDeliveredInput {
+        ///The raw signed body in base64, up to 4,000,000 bytes before encoding.
+        pub body: TenantApiConnectorDeliveredInputBody,
+        #[serde(rename = "connectorId")]
+        pub connector_id: EntityId,
+        pub headers: TenantApiRecallDeliveryHeaders,
+        pub now: i64,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///The raw signed body in base64, up to 4,000,000 bytes before encoding.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct TenantApiConnectorDeliveredInputBody(::std::string::String);
+    impl TenantApiConnectorDeliveredInputBody {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for TenantApiConnectorDeliveredInputBody {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for TenantApiConnectorDeliveredInputBody {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for TenantApiConnectorDeliveredInputBody {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for TenantApiConnectorDeliveredInputBody {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<TenantApiConnectorDeliveredInputBody> for ::std::string::String {
+        fn from(value: TenantApiConnectorDeliveredInputBody) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for TenantApiConnectorDeliveredInputBody {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 5333336usize {
+                return Err("TenantApiConnectorDeliveredInputBody: longer than 5333336 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiConnectorDeliveredInputBody {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiConnectorDeliveredInputBody {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiConnectorDeliveredInputBody {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`TenantApiConnectorDeliveredRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiConnectorDeliveredRequest {
+        pub input: TenantApiConnectorDeliveredInput,
+        pub operation: TenantApiConnectorDeliveredRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiConnectorDeliveredRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiConnectorDeliveredRequestOperation {
+        #[serde(rename = "connectorDelivered")]
+        ConnectorDelivered,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiConnectorDeliveredRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::ConnectorDelivered => f.write_str("connectorDelivered"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiConnectorDeliveredRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "connectorDelivered" => Ok(Self::ConnectorDelivered),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiConnectorDeliveredRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiConnectorDeliveredRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiConnectorDeliveredResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct TenantApiConnectorDeliveredResult {
+        ///Absent once every turn, start and receipt is committed; otherwise the problem the route answers.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub refusal: ::std::option::Option<ProblemCode>,
+    }
     ///`TenantApiConnectorDiscoveryFailed`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiConnectorDiscoveryFailed {
@@ -46611,6 +46753,7 @@ pub mod types {
         DeleteTriggerRequest(TenantApiDeleteTriggerRequest),
         TriggerFiredRequest(TenantApiTriggerFiredRequest),
         RecallDeliveredRequest(TenantApiRecallDeliveredRequest),
+        ConnectorDeliveredRequest(TenantApiConnectorDeliveredRequest),
         GetTurnFailureRequest(TenantApiGetTurnFailureRequest),
         ListStopFailuresRequest(TenantApiListStopFailuresRequest),
         ListSnapshotsRequest(TenantApiListSnapshotsRequest),
@@ -47167,6 +47310,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiRecallDeliveredRequest> for TenantApiTenantRequest {
         fn from(value: TenantApiRecallDeliveredRequest) -> Self {
             Self::RecallDeliveredRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiConnectorDeliveredRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiConnectorDeliveredRequest) -> Self {
+            Self::ConnectorDeliveredRequest(value)
         }
     }
     impl ::std::convert::From<TenantApiGetTurnFailureRequest> for TenantApiTenantRequest {
@@ -57216,6 +57364,10 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiRecallDeliveredRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("connectorDelivered") => Self::ConnectorDeliveredRequest(
+                    ::serde_json::from_value::<TenantApiConnectorDeliveredRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 Some("getTurnFailure") => Self::GetTurnFailureRequest(
                     ::serde_json::from_value::<TenantApiGetTurnFailureRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
@@ -58421,6 +58573,7 @@ pub mod types {
     unrecognised_union!(ConnectorWebhook, [Registered, Failed], []);
     fields_contain_unrecognised!(ConnectorWebhookDeliveriesDeliverWebhookSignature, 0);
     fields_contain_unrecognised!(ConnectorWebhookDeliveriesDeliverWebhookTimestamp, 0);
+    fields_contain_unrecognised!(ConnectorWebhookDelivery, data, timestamp, type_);
     fields_contain_unrecognised!(ConnectorWebhookFailed, detail, events, state, updated_at);
     unrecognised_union!(ConnectorWebhookFailedState, [], [Failed]);
     fields_contain_unrecognised!(ConnectorWebhookRegistered, events, state, updated_at);
@@ -60828,6 +60981,18 @@ pub mod types {
     unrecognised_union!(TenantApiConnectorChangedKind, [], [Changed]);
     fields_contain_unrecognised!(TenantApiConnectorDeletedOk, kind);
     unrecognised_union!(TenantApiConnectorDeletedOkKind, [], [Deleted]);
+    fields_contain_unrecognised!(
+        TenantApiConnectorDeliveredInput,
+        body,
+        connector_id,
+        headers,
+        now,
+        tenant_id
+    );
+    fields_contain_unrecognised!(TenantApiConnectorDeliveredInputBody, 0);
+    fields_contain_unrecognised!(TenantApiConnectorDeliveredRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiConnectorDeliveredRequestOperation, [], [ConnectorDelivered]);
+    fields_contain_unrecognised!(TenantApiConnectorDeliveredResult, refusal);
     fields_contain_unrecognised!(TenantApiConnectorDiscoveryFailed, detail, kind);
     unrecognised_union!(TenantApiConnectorDiscoveryFailedKind, [], [DiscoveryFailed]);
     fields_contain_unrecognised!(TenantApiConnectorInUse, detail, kind);
@@ -62649,6 +62814,7 @@ pub mod types {
             DeleteTriggerRequest,
             TriggerFiredRequest,
             RecallDeliveredRequest,
+            ConnectorDeliveredRequest,
             GetTurnFailureRequest,
             ListStopFailuresRequest,
             ListSnapshotsRequest,
@@ -64253,8 +64419,9 @@ impl Client {
     ///triggers it matches: one turn to each targeted session, and one fresh session per untargeted
     ///trigger. Answers 204 once every turn, start and receipt is committed, also for a delivery seen
     ///before and one that matched nothing; a refused send answers 204 too, because its receipt
-    ///records the refusal. Refused InvalidRequest (400) for a header out of bounds, ConnectorWebhookRefused (401) for a bad signature, a timestamp
-    ///more than five minutes off or a delivery under a replaced credential, NotFound (404) for an
+    ///records the refusal. Refused InvalidRequest (400) for a header out of bounds or a verified body
+    ///that is not a ConnectorWebhookDelivery, ConnectorWebhookRefused (401) for a bad signature, a
+    ///timestamp more than five minutes off or a delivery under a replaced credential, NotFound (404) for an
     ///unknown tenant or a connector without a webhook, BodyTooLarge (413) and RateLimited (429).
     ///
     ///Sends a `POST` request to `/v1/connector-webhooks/{tenantId}/{connectorId}`
@@ -64265,7 +64432,7 @@ impl Client {
     ///- `webhook_id`
     ///- `webhook_signature`: One or more space-separated signatures, each a version, a comma and the base64 signature, such as v1,K5oZ.
     ///- `webhook_timestamp`: Seconds since the Unix epoch when the sender signed the delivery.
-    ///- `body`: The event as JSON. Its top-level type is the event name, such as answer.posted, and its data sits under data.
+    ///- `body`
     pub async fn connector_webhook_deliveries_deliver<'a>(
         &'a self,
         tenant_id: &'a types::EntityId,
@@ -64273,7 +64440,7 @@ impl Client {
         webhook_id: &'a types::TriggerDeliveryId,
         webhook_signature: &'a types::ConnectorWebhookDeliveriesDeliverWebhookSignature,
         webhook_timestamp: &'a types::ConnectorWebhookDeliveriesDeliverWebhookTimestamp,
-        body: &'a types::TriggerPayload,
+        body: &'a types::ConnectorWebhookDelivery,
     ) -> Result<ResponseValue<()>, Error<types::Problem>> {
         let url = format!(
             "{}/v1/connector-webhooks/{}/{}",
