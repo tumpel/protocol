@@ -3423,7 +3423,7 @@ pub mod types {
     ///ToolsUnsupported and GuestFrameTooLarge. Versions 39 to 49 lack the Deteriorated health.
     ///Versions 39 to 50 lack the failure reason StorageFailed and reconnect on a StoreFailed close
     ///without the 10-close bound. Antigravity turn and setup offers require a negotiated host channel
-    ///of at least 53 and a host whose guest protocol range includes 17. Check both before sending
+    ///of at least 50 and a host whose guest protocol range includes 17. Check both before sending
     ///or replaying either offer. When a reconnected host no longer meets both, the replay sends
     ///TurnWithdrawn in place of the turn offer and ClaudeSetupBoxDiscard in place of the setup offer,
     ///at the offer's original seq.
