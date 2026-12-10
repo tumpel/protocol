@@ -614,7 +614,7 @@ fn main() -> ExitCode {
     let task = std::env::args().nth(1);
     let result = match task.as_deref() {
         Some("generate-api") => generate_api(&repo_root()),
-        _ => Err("usage: cargo run -p xtask -- generate-api".to_string()),
+        _ => Err("usage: cargo run --release -p xtask -- generate-api".to_string()),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
