@@ -288,6 +288,13 @@ enum GuestHarnessProtocol {
   GeminiStreamJson: "GeminiStreamJson",
 
   @doc("""
+    Antigravity CLI with streaming JSON input and output: one process per turn. The guest sends
+    the prompt as a user event on standard input, closes it, and resumes the conversation by ID
+    on later turns. The result event carries usage. Exit status zero ends the turn Completed.
+    """)
+  AntigravityStreamJson: "AntigravityStreamJson",
+
+  @doc("""
     Vibe with -p --output streaming: one process per turn. The guest starts the command with
     --model and the turn's model on the session's first turn only, and with --continue instead from
     the second turn on, writes the prompt to standard input and closes it. Every line on standard
@@ -591,6 +598,9 @@ model GuestMetric {
   one-year expiry of a Claude Code token: the file's `expiry_date` is the access token's, which
   Gemini CLI refreshes itself. When the CLI prints "Failed to authenticate with authorization code"
   or a second sign-in URL, the guest stops it and sends GuestClaudeSetupFailed CodeRejected.
+  An Antigravity image runs `agy acp --login`, sends GuestClaudeSetupUrl once the command prints
+  a Google sign-in URL, and passes the person's code to the same process. After a successful exit
+  the guest POSTs the whole antigravity-oauth-token file with no expiry.
   """)
 model GuestClaudeSetupStart {
   type: "ClaudeSetupStart";

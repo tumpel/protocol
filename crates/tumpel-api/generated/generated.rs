@@ -3422,7 +3422,7 @@ pub mod types {
     ///resetsAt on TurnFailed. Versions 39 to 48 lack tools on TurnOffer and the failure reasons
     ///ToolsUnsupported and GuestFrameTooLarge. Versions 39 to 49 lack the Deteriorated health.
     ///Versions 39 to 50 lack the failure reason StorageFailed and reconnect on a StoreFailed close
-    ///without the 10-close bound.
+    ///without the 10-close bound. Versions 39 to 52 lack the Antigravity harness.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ChannelProtocol(pub i32);
@@ -5821,7 +5821,8 @@ pub mod types {
     ///and stores the auth.json it writes as the CredentialFile member CODEX_AUTH_JSON for OpenAi, or
     ///`gemini` from the pinned Gemini CLI with NO_BROWSER=true and stores the oauth_creds.json it writes
     ///as the CredentialFile member GEMINI_OAUTH_CREDS_JSON for Google. The box gets no secret set member and no GitHub token,
-    ///and the token never appears in any response.
+    ///and the token never appears in any response. Antigravity runs `agy acp --login` and stores its
+    ///antigravity-oauth-token file as the CredentialFile member ANTIGRAVITY_OAUTH_TOKEN for Google.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ClaudeSetup {
         #[serde(rename = "boxId")]
@@ -5974,10 +5975,10 @@ pub mod types {
     pub struct ClaudeSetupCompleted {
         #[serde(rename = "completedAt")]
         pub completed_at: ::chrono::DateTime<::chrono::FixedOffset>,
-        ///When the stored token stops working; for Codex, when the access token in the file does, which Codex refreshes itself; for Gemini, a year after the setup, as for Claude Code.
+        ///When the stored token stops working; for Codex, when the access token in the file does, which Codex refreshes itself; for Antigravity and Gemini, a year after the setup, as for Claude Code.
         #[serde(rename = "expiresAt")]
         pub expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
-        ///The member the setup wrote: the SubscriptionToken CLAUDE_CODE_OAUTH_TOKEN for Anthropic, the CredentialFile CODEX_AUTH_JSON for OpenAi, or the CredentialFile GEMINI_OAUTH_CREDS_JSON for Google.
+        ///The member the setup wrote: the SubscriptionToken CLAUDE_CODE_OAUTH_TOKEN for Anthropic, the CredentialFile CODEX_AUTH_JSON for OpenAi, or the CredentialFile ANTIGRAVITY_OAUTH_TOKEN or GEMINI_OAUTH_CREDS_JSON for Google.
         #[serde(rename = "memberName")]
         pub member_name: ClaudeSetupMember,
         pub state: ClaudeSetupCompletedState,
@@ -6121,12 +6122,13 @@ pub mod types {
             value.parse()
         }
     }
-    ///The harness a Claude setup signs in to: Claude Code with claude setup-token, Codex with codex login --device-auth, or Gemini CLI with its Google account sign-in.
+    ///The harness a Claude setup signs in to: Claude Code with claude setup-token, Codex with codex login --device-auth, or Antigravity and Gemini CLI with Google account sign-in.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum ClaudeSetupHarness {
         ClaudeCode,
         Codex,
         Gemini,
+        Antigravity,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -6136,6 +6138,7 @@ pub mod types {
                 Self::ClaudeCode => f.write_str("ClaudeCode"),
                 Self::Codex => f.write_str("Codex"),
                 Self::Gemini => f.write_str("Gemini"),
+                Self::Antigravity => f.write_str("Antigravity"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -6147,6 +6150,7 @@ pub mod types {
                 "ClaudeCode" => Ok(Self::ClaudeCode),
                 "Codex" => Ok(Self::Codex),
                 "Gemini" => Ok(Self::Gemini),
+                "Antigravity" => Ok(Self::Antigravity),
                 _ => Err("invalid value".into()),
             }
         }
@@ -6172,6 +6176,8 @@ pub mod types {
         CodexAuthJson,
         #[serde(rename = "GEMINI_OAUTH_CREDS_JSON")]
         GeminiOauthCredsJson,
+        #[serde(rename = "ANTIGRAVITY_OAUTH_TOKEN")]
+        AntigravityOauthToken,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -6181,6 +6187,7 @@ pub mod types {
                 Self::ClaudeCodeOauthToken => f.write_str("CLAUDE_CODE_OAUTH_TOKEN"),
                 Self::CodexAuthJson => f.write_str("CODEX_AUTH_JSON"),
                 Self::GeminiOauthCredsJson => f.write_str("GEMINI_OAUTH_CREDS_JSON"),
+                Self::AntigravityOauthToken => f.write_str("ANTIGRAVITY_OAUTH_TOKEN"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -6192,6 +6199,7 @@ pub mod types {
                 "CLAUDE_CODE_OAUTH_TOKEN" => Ok(Self::ClaudeCodeOauthToken),
                 "CODEX_AUTH_JSON" => Ok(Self::CodexAuthJson),
                 "GEMINI_OAUTH_CREDS_JSON" => Ok(Self::GeminiOauthCredsJson),
+                "ANTIGRAVITY_OAUTH_TOKEN" => Ok(Self::AntigravityOauthToken),
                 _ => Err("invalid value".into()),
             }
         }
@@ -11697,6 +11705,9 @@ pub mod types {
     ///one-year expiry of a Claude Code token: the file's `expiry_date` is the access token's, which
     ///Gemini CLI refreshes itself. When the CLI prints "Failed to authenticate with authorization code"
     ///or a second sign-in URL, the guest stops it and sends GuestClaudeSetupFailed CodeRejected.
+    ///An Antigravity image runs `agy acp --login`, sends GuestClaudeSetupUrl once the command prints
+    ///a Google sign-in URL, and passes the person's code to the same process. After a successful exit
+    ///the guest POSTs the whole antigravity-oauth-token file with no expiry.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct GuestClaudeSetupStart {
         #[serde(rename = "claudeSetupId")]
@@ -12294,6 +12305,7 @@ pub mod types {
         PromptOnStdin,
         CodexExecJson,
         GeminiStreamJson,
+        AntigravityStreamJson,
         VibeStreaming,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
@@ -12307,6 +12319,7 @@ pub mod types {
                 Self::PromptOnStdin => f.write_str("PromptOnStdin"),
                 Self::CodexExecJson => f.write_str("CodexExecJson"),
                 Self::GeminiStreamJson => f.write_str("GeminiStreamJson"),
+                Self::AntigravityStreamJson => f.write_str("AntigravityStreamJson"),
                 Self::VibeStreaming => f.write_str("VibeStreaming"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
@@ -12322,6 +12335,7 @@ pub mod types {
                 "PromptOnStdin" => Ok(Self::PromptOnStdin),
                 "CodexExecJson" => Ok(Self::CodexExecJson),
                 "GeminiStreamJson" => Ok(Self::GeminiStreamJson),
+                "AntigravityStreamJson" => Ok(Self::AntigravityStreamJson),
                 "VibeStreaming" => Ok(Self::VibeStreaming),
                 _ => Err("invalid value".into()),
             }
@@ -13070,7 +13084,7 @@ pub mod types {
     }
     ///A guest protocol version, from Oldest, the oldest version the supervisor still speaks, to Version,
     ///the one this build's guest names in GuestHello; the supervisor fails a box whose guest speaks a
-    ///version outside it. Guest protocol 16 adds tools to the turn start.
+    ///version outside it. Guest protocol 16 adds tools to the turn start. Guest protocol 17 adds the Antigravity harness.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct GuestProtocol(pub i32);
@@ -13803,6 +13817,7 @@ pub mod types {
         PiDev,
         MistralAgent,
         Gemini,
+        Antigravity,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -13815,6 +13830,7 @@ pub mod types {
                 Self::PiDev => f.write_str("PiDev"),
                 Self::MistralAgent => f.write_str("MistralAgent"),
                 Self::Gemini => f.write_str("Gemini"),
+                Self::Antigravity => f.write_str("Antigravity"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -13829,6 +13845,7 @@ pub mod types {
                 "PiDev" => Ok(Self::PiDev),
                 "MistralAgent" => Ok(Self::MistralAgent),
                 "Gemini" => Ok(Self::Gemini),
+                "Antigravity" => Ok(Self::Antigravity),
                 _ => Err("invalid value".into()),
             }
         }
@@ -15383,6 +15400,7 @@ pub mod types {
         PiDev,
         MistralAgent,
         Gemini,
+        Antigravity,
         Shell,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
@@ -15396,6 +15414,7 @@ pub mod types {
                 Self::PiDev => f.write_str("PiDev"),
                 Self::MistralAgent => f.write_str("MistralAgent"),
                 Self::Gemini => f.write_str("Gemini"),
+                Self::Antigravity => f.write_str("Antigravity"),
                 Self::Shell => f.write_str("Shell"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
@@ -15411,6 +15430,7 @@ pub mod types {
                 "PiDev" => Ok(Self::PiDev),
                 "MistralAgent" => Ok(Self::MistralAgent),
                 "Gemini" => Ok(Self::Gemini),
+                "Antigravity" => Ok(Self::Antigravity),
                 "Shell" => Ok(Self::Shell),
                 _ => Err("invalid value".into()),
             }
@@ -58246,11 +58266,16 @@ pub mod types {
             RateLimited
         ]
     );
-    unrecognised_union!(ClaudeSetupHarness, [], [ClaudeCode, Codex, Gemini]);
+    unrecognised_union!(ClaudeSetupHarness, [], [ClaudeCode, Codex, Gemini, Antigravity]);
     unrecognised_union!(
         ClaudeSetupMember,
         [],
-        [ClaudeCodeOauthToken, CodexAuthJson, GeminiOauthCredsJson]
+        [
+            ClaudeCodeOauthToken,
+            CodexAuthJson,
+            GeminiOauthCredsJson,
+            AntigravityOauthToken
+        ]
     );
     fields_contain_unrecognised!(ClaudeSetupMinting, state, token_due_at);
     unrecognised_union!(ClaudeSetupMintingState, [], [Minting]);
@@ -58779,6 +58804,7 @@ pub mod types {
             PromptOnStdin,
             CodexExecJson,
             GeminiStreamJson,
+            AntigravityStreamJson,
             VibeStreaming
         ]
     );
@@ -58889,7 +58915,11 @@ pub mod types {
     );
     fields_contain_unrecognised!(GuestTurnStartPrebuildCommitSha, 0);
     unrecognised_union!(GuestTurnStartType, [], [TurnStart]);
-    unrecognised_union!(Harness, [], [ClaudeCode, Codex, OpenCode, PiDev, MistralAgent, Gemini]);
+    unrecognised_union!(
+        Harness,
+        [],
+        [ClaudeCode, Codex, OpenCode, PiDev, MistralAgent, Gemini, Antigravity]
+    );
     fields_contain_unrecognised!(
         HarnessCatalogEntry,
         compact_transcript,
@@ -59042,7 +59072,16 @@ pub mod types {
     unrecognised_union!(
         ImageHarness,
         [],
-        [ClaudeCode, Codex, OpenCode, PiDev, MistralAgent, Gemini, Shell]
+        [
+            ClaudeCode,
+            Codex,
+            OpenCode,
+            PiDev,
+            MistralAgent,
+            Gemini,
+            Antigravity,
+            Shell
+        ]
     );
     fields_contain_unrecognised!(
         ImageRelease,
@@ -71759,7 +71798,7 @@ impl types::ChannelCloseCode {
 }
 impl types::ChannelProtocol {
     pub const OLDEST: u16 = 39;
-    pub const VERSION: u16 = 52;
+    pub const VERSION: u16 = 53;
 }
 impl types::ChunkExchange {
     pub const DIGESTS_PER_PART: u16 = 500;
@@ -71767,7 +71806,7 @@ impl types::ChunkExchange {
 }
 impl types::GuestProtocol {
     pub const OLDEST: u16 = 9;
-    pub const VERSION: u16 = 16;
+    pub const VERSION: u16 = 17;
 }
 impl types::PersonaFileLimit {
     pub const INLINE_FILE_BYTES: i64 = 65536;
@@ -71778,7 +71817,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 64;
+    pub const VERSION: u16 = 65;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;
