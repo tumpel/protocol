@@ -10,13 +10,15 @@ enum ClaudeSetupMember {
   ClaudeCodeOauthToken: "CLAUDE_CODE_OAUTH_TOKEN",
   CodexAuthJson: "CODEX_AUTH_JSON",
   GeminiOauthCredsJson: "GEMINI_OAUTH_CREDS_JSON",
+  AntigravityOauthToken: "ANTIGRAVITY_OAUTH_TOKEN",
 }
 
-@doc("The harness a Claude setup signs in to: Claude Code with claude setup-token, Codex with codex login --device-auth, or Gemini CLI with its Google account sign-in.")
+@doc("The harness a Claude setup signs in to: Claude Code with claude setup-token, Codex with codex login --device-auth, or Antigravity and Gemini CLI with Google account sign-in.")
 enum ClaudeSetupHarness {
   ClaudeCode: "ClaudeCode",
   Codex: "Codex",
   Gemini: "Gemini",
+  Antigravity: "Antigravity",
 }
 
 @doc("The one-time code Codex prints for the person to enter at the sign-in URL.")
@@ -108,10 +110,10 @@ model ClaudeSetupMinting {
 model ClaudeSetupCompleted {
   state: ClaudeSetupState.Completed;
 
-  @doc("The member the setup wrote: the SubscriptionToken CLAUDE_CODE_OAUTH_TOKEN for Anthropic, the CredentialFile CODEX_AUTH_JSON for OpenAi, or the CredentialFile GEMINI_OAUTH_CREDS_JSON for Google.")
+  @doc("The member the setup wrote: the SubscriptionToken CLAUDE_CODE_OAUTH_TOKEN for Anthropic, the CredentialFile CODEX_AUTH_JSON for OpenAi, or the CredentialFile ANTIGRAVITY_OAUTH_TOKEN or GEMINI_OAUTH_CREDS_JSON for Google.")
   memberName: ClaudeSetupMember;
 
-  @doc("When the stored token stops working; for Codex, when the access token in the file does, which Codex refreshes itself; for Gemini, a year after the setup, as for Claude Code.")
+  @doc("The expiry Tumpel records. For Codex this is the access token expiry. For Antigravity and Gemini this is one year after setup, and the provider can revoke the credential earlier. For Claude Code this is one year after setup.")
   expiresAt: offsetDateTime;
 
   completedAt: offsetDateTime;
@@ -145,7 +147,8 @@ union ClaudeSetupStatus {
   and stores the auth.json it writes as the CredentialFile member CODEX_AUTH_JSON for OpenAi, or
   `gemini` from the pinned Gemini CLI with NO_BROWSER=true and stores the oauth_creds.json it writes
   as the CredentialFile member GEMINI_OAUTH_CREDS_JSON for Google. The box gets no secret set member and no GitHub token,
-  and the token never appears in any response.
+  and the token never appears in any response. Antigravity runs `agy acp --login` and stores its
+  antigravity-oauth-token file as the CredentialFile member ANTIGRAVITY_OAUTH_TOKEN for Google.
   """)
 model ClaudeSetup {
   @key claudeSetupId: EntityId;

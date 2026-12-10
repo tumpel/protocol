@@ -77,7 +77,11 @@ scalar Sha256Digest extends string;
   resetsAt on TurnFailed. Versions 39 to 48 lack tools on TurnOffer and the failure reasons
   ToolsUnsupported and GuestFrameTooLarge. Versions 39 to 49 lack the Deteriorated health.
   Versions 39 to 50 lack the failure reason StorageFailed and reconnect on a StoreFailed close
-  without the 10-close bound.
+  without the 10-close bound. Antigravity turn and setup offers require a negotiated host channel
+  of at least 53 and a host whose guest protocol range includes 17. Check both before sending
+  or replaying either offer. When a reconnected host no longer meets both, the replay sends
+  TurnWithdrawn in place of the turn offer and ClaudeSetupBoxDiscard in place of the setup offer,
+  at the offer's original seq.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -85,7 +89,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 52;
+const ChannelProtocolVersion = 53;
 
 @doc("""
   DigestsPerPart is the most chunks one SnapshotChunks, SnapshotPacks or RestoreChunks part names,
@@ -103,7 +107,7 @@ const DigestsPerCheck = 100;
 @doc("""
   A guest protocol version, from Oldest, the oldest version the supervisor still speaks, to Version,
   the one this build's guest names in GuestHello; the supervisor fails a box whose guest speaks a
-  version outside it. Guest protocol 16 adds tools to the turn start.
+  version outside it. Guest protocol 16 adds tools to the turn start. Guest protocol 17 adds the Antigravity harness.
   """)
 @minValue(GuestProtocolOldest)
 @maxValue(GuestProtocolVersion)
@@ -111,7 +115,7 @@ const DigestsPerCheck = 100;
 scalar GuestProtocol extends int32;
 
 const GuestProtocolOldest = 9;
-const GuestProtocolVersion = 16;
+const GuestProtocolVersion = 17;
 
 @doc("""
   The contract between the base image's stub init and the guest drive's init: the base writes it to
@@ -648,6 +652,7 @@ enum Harness {
   PiDev: "PiDev",
   MistralAgent: "MistralAgent",
   Gemini: "Gemini",
+  Antigravity: "Antigravity",
 }
 
 enum ModelProvider {

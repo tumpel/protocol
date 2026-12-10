@@ -317,7 +317,8 @@
                 "OpenCode",
                 "PiDev",
                 "MistralAgent",
-                "Gemini"
+                "Gemini",
+                "Antigravity"
             ]
         },
         "HarnessVersion": {
