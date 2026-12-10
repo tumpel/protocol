@@ -518,7 +518,7 @@ model TurnOffer {
   @minValue(1)
   turnSeconds: int32;
 
-  @doc("The idle time after which an Auto box is torn down, as BoxRetention defines; the control plane's idle policy.")
+  @doc("The idle time after which an Auto box is suspended or torn down, as BoxRetention defines; the control plane's idle policy.")
   @minValue(1)
   idleSeconds: int32;
 
@@ -936,10 +936,11 @@ model SnapshotFailed {
 
 @doc("""
   Asks the host to tear down the box of a session once a snapshot holds its last completed turn:
-  when a person stops or archives the session, after each turn of an Off session, and when placement
-  evicts an Auto box. A host keeps a paused box until BoxTeardown or BoxDiscard names it, except that it
-  tears down an Auto box idle for the offer's idleSeconds itself and reports it with an unsolicited BoxGone. The host
-  answers BoxGone, also when it runs no box of the session with that boxId, or BoxTeardownFailed.
+  when a person stops or archives the session, after each turn of an Off session, and when
+  placement evicts an Auto box, unless BoxRetention.Auto routes the stop or the eviction to
+  BoxSuspend from channel 52. The ask deletes the retained disk of a suspended session
+  too, so an archive never leaves an overlay behind. The host answers BoxGone, also when it runs
+  no box of the session with that boxId, or BoxTeardownFailed.
   """)
 model BoxTeardown {
   type: "BoxTeardown";
@@ -958,20 +959,58 @@ model BoxDiscard {
 }
 
 @doc("""
+  Asks the host to stop the box of a session and keep its overlay disk; the host answers
+  BoxSuspended. From channel 52; below it the stop and the placement eviction of an Auto box ask
+  BoxTeardown instead, as BoxRetention defines.
+  """)
+model BoxSuspend {
+  type: "BoxSuspend";
+  sessionId: EntityId;
+  boxId: EntityId;
+}
+
+@doc("""
   The host runs no box of the session any more and returned its TAP device to the pool. It answers
-  BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for the
-  offer's idleSeconds, and from channel 47 for any box the host stopped or does not run, such as a
-  Welcome hold whose box it does not run or a box it could not adopt. An unsolicited BoxGone is
-  valid. It acts only on the session's current assignment in the control plane: when that
-  assignment names the sending host and `boxId`, the control plane releases the box and fails its
-  Running turn with a reason, whether the host stopped the box or found it missing. Otherwise, such
-  as a report resent after the session moved to a replacement box, the control plane acks it and
-  changes nothing, so the replacement box and its turn carry on.
+  BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for
+  the offer's idleSeconds below channel 52, the legacy path of BoxRetention.Auto,
+  after the host lost the retained disk of a session it suspended, for example after a restart,
+  and from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose
+  box it does not run or a box it could not adopt. An unsolicited BoxGone is valid. It acts only
+  on the session's current assignment in the control plane: when that assignment names the sending
+  host and `boxId`, the control plane releases the box and fails its Running turn with a reason,
+  whether the host stopped the box or found it missing. Otherwise, such as a report resent after
+  the session moved to a replacement box, the control plane acks it and changes nothing, so the
+  replacement box and its turn carry on.
   """)
 model BoxGone {
   type: "BoxGone";
   sessionId: EntityId;
   boxId: EntityId;
+}
+
+@doc("""
+  From channel 52, the host reports that it stopped the box and kept its overlay disk, which holds
+  `diskBytes` on the host. The control plane applies the report only when the sending host and
+  `boxId` match the session's current assignment. It acknowledges other reports without changing
+  the session.
+  """)
+model BoxSuspended {
+  type: "BoxSuspended";
+  sessionId: EntityId;
+  boxId: EntityId;
+  @minValue(0) diskBytes: int64;
+}
+
+@doc("""
+  The host reports the disk it deleted under pressure from channel 52. The control plane archives
+  only a Suspended session whose retained disk matches the sending host and `boxId`. It acknowledges
+  other reports without changing state or snapshots.
+  """)
+model SuspendedDiskEvicted {
+  type: "SuspendedDiskEvicted";
+  sessionId: EntityId;
+  boxId: EntityId;
+  @minValue(0) diskBytes: int64;
 }
 
 @doc("Why the host kept a box it was asked to tear down.")
@@ -1123,6 +1162,8 @@ union HostMessage {
   SnapshotDone: SnapshotDone,
   SnapshotFailed: SnapshotFailed,
   BoxGone: BoxGone,
+  BoxSuspended: BoxSuspended,
+  SuspendedDiskEvicted: SuspendedDiskEvicted,
   BoxTeardownFailed: BoxTeardownFailed,
   ClaudeSetupBoxUrl: ClaudeSetupBoxUrl,
   ClaudeSetupBoxFailed: ClaudeSetupBoxFailed,
@@ -1144,6 +1185,7 @@ union ControlMessage {
   RestoreDownloads: RestoreDownloads,
   BoxTeardown: BoxTeardown,
   BoxDiscard: BoxDiscard,
+  BoxSuspend: BoxSuspend,
   ClaudeSetupBoxOffer: ClaudeSetupBoxOffer,
   ClaudeSetupBoxCode: ClaudeSetupBoxCode,
   ClaudeSetupBoxDiscard: ClaudeSetupBoxDiscard,

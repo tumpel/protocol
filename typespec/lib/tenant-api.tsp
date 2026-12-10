@@ -24,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 63;
+const TenantApiVersion = 64;
 
 namespace TenantApi {
 
@@ -1241,10 +1241,35 @@ model PrepareOfferInput {
   now: int64;
 }
 
+@doc("A host message as the control plane forwards it to the tenant that owns the session it names.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
+union ForwardedHostMessage {
+  TurnImageFetching: Channel.TurnImageFetching,
+  TurnClaim: Channel.TurnClaim,
+  TurnRepositoryReady: Channel.TurnRepositoryReady,
+  TurnLines: Channel.TurnLines,
+  TurnComplete: Channel.TurnComplete,
+  TurnRepositoryCloneFailed: Channel.TurnRepositoryCloneFailed,
+  TurnFailed: Channel.TurnFailed,
+  SnapshotChunks: Channel.SnapshotChunks,
+  SnapshotChunkCheck: Channel.SnapshotChunkCheck,
+  SnapshotIndexAsk: Channel.SnapshotIndexAsk,
+  SnapshotPacks: Channel.SnapshotPacks,
+  RestoreChunks: Channel.RestoreChunks,
+  SnapshotDone: Channel.SnapshotDone,
+  SnapshotFailed: Channel.SnapshotFailed,
+  BoxGone: Channel.BoxGone,
+  BoxSuspended: Channel.BoxSuspended,
+  SuspendedDiskEvicted: Channel.SuspendedDiskEvicted,
+  BoxTeardownFailed: Channel.BoxTeardownFailed,
+  ClaudeSetupBoxUrl: Channel.ClaudeSetupBoxUrl,
+  ClaudeSetupBoxFailed: Channel.ClaudeSetupBoxFailed,
+}
+
 model HostMessageInput {
   tenantId: EntityId;
   hostId: EntityId;
-  message: Channel.TurnImageFetching | Channel.TurnClaim | Channel.TurnRepositoryReady | Channel.TurnLines | Channel.TurnComplete | Channel.TurnRepositoryCloneFailed | Channel.TurnFailed | Channel.SnapshotChunks | Channel.SnapshotChunkCheck | Channel.SnapshotIndexAsk | Channel.SnapshotPacks | Channel.RestoreChunks | Channel.SnapshotDone | Channel.SnapshotFailed | Channel.BoxGone | Channel.BoxTeardownFailed | Channel.ClaudeSetupBoxUrl | Channel.ClaudeSetupBoxFailed;
+  message: ForwardedHostMessage;
 }
 
 model TurnDeadline {

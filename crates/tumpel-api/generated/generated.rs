@@ -591,7 +591,7 @@ pub mod types {
     impl ::std::convert::TryFrom<i64> for BoxDiskLimit {
         type Error = self::error::ConversionError;
         fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if ![32768_i64, 262144_i64].contains(&value) {
+            if ![131072_i64, 262144_i64].contains(&value) {
                 Err("invalid value".into())
             } else {
                 Ok(Self(value))
@@ -913,14 +913,16 @@ pub mod types {
         }
     }
     ///The host runs no box of the session any more and returned its TAP device to the pool. It answers
-    ///BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for the
-    ///offer's idleSeconds, and from channel 47 for any box the host stopped or does not run, such as a
-    ///Welcome hold whose box it does not run or a box it could not adopt. An unsolicited BoxGone is
-    ///valid. It acts only on the session's current assignment in the control plane: when that
-    ///assignment names the sending host and `boxId`, the control plane releases the box and fails its
-    ///Running turn with a reason, whether the host stopped the box or found it missing. Otherwise, such
-    ///as a report resent after the session moved to a replacement box, the control plane acks it and
-    ///changes nothing, so the replacement box and its turn carry on.
+    ///BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for
+    ///the offer's idleSeconds below channel 52, the legacy path of BoxRetention.Auto,
+    ///after the host lost the retained disk of a session it suspended, for example after a restart,
+    ///and from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose
+    ///box it does not run or a box it could not adopt. An unsolicited BoxGone is valid. It acts only
+    ///on the session's current assignment in the control plane: when that assignment names the sending
+    ///host and `boxId`, the control plane releases the box and fails its Running turn with a reason,
+    ///whether the host stopped the box or found it missing. Otherwise, such as a report resent after
+    ///the session moved to a replacement box, the control plane acks it and changes nothing, so the
+    ///replacement box and its turn carry on.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBoxGone {
         #[serde(rename = "boxId")]
@@ -999,11 +1001,111 @@ pub mod types {
         #[serde(rename = "turnId")]
         pub turn_id: EntityId,
     }
+    ///Asks the host to stop the box of a session and keep its overlay disk; the host answers
+    ///BoxSuspended. From channel 52; below it the stop and the placement eviction of an Auto box ask
+    ///BoxTeardown instead, as BoxRetention defines.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ChannelBoxSuspend {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        #[serde(rename = "type")]
+        pub type_: ChannelBoxSuspendType,
+    }
+    ///`ChannelBoxSuspendType`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ChannelBoxSuspendType {
+        BoxSuspend,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ChannelBoxSuspendType {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::BoxSuspend => f.write_str("BoxSuspend"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ChannelBoxSuspendType {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "BoxSuspend" => Ok(Self::BoxSuspend),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ChannelBoxSuspendType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ChannelBoxSuspendType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///From channel 52, the host reports that it stopped the box and kept its overlay disk, which holds
+    ///`diskBytes` on the host. The control plane applies the report only when the sending host and
+    ///`boxId` match the session's current assignment. It acknowledges other reports without changing
+    ///the session.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ChannelBoxSuspended {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        #[serde(rename = "diskBytes")]
+        pub disk_bytes: i64,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        #[serde(rename = "type")]
+        pub type_: ChannelBoxSuspendedType,
+    }
+    ///`ChannelBoxSuspendedType`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ChannelBoxSuspendedType {
+        BoxSuspended,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ChannelBoxSuspendedType {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::BoxSuspended => f.write_str("BoxSuspended"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ChannelBoxSuspendedType {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "BoxSuspended" => Ok(Self::BoxSuspended),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ChannelBoxSuspendedType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ChannelBoxSuspendedType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///Asks the host to tear down the box of a session once a snapshot holds its last completed turn:
-    ///when a person stops or archives the session, after each turn of an Off session, and when placement
-    ///evicts an Auto box. A host keeps a paused box until BoxTeardown or BoxDiscard names it, except that it
-    ///tears down an Auto box idle for the offer's idleSeconds itself and reports it with an unsolicited BoxGone. The host
-    ///answers BoxGone, also when it runs no box of the session with that boxId, or BoxTeardownFailed.
+    ///when a person stops or archives the session, after each turn of an Off session, and when
+    ///placement evicts an Auto box, unless BoxRetention.Auto routes the stop or the eviction to
+    ///BoxSuspend from channel 52. The ask deletes the retained disk of a suspended session
+    ///too, so an archive never leaves an overlay behind. The host answers BoxGone, also when it runs
+    ///no box of the session with that boxId, or BoxTeardownFailed.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBoxTeardown {
         #[serde(rename = "boxId")]
@@ -1826,6 +1928,7 @@ pub mod types {
         RestoreDownloads(ChannelRestoreDownloads),
         BoxTeardown(ChannelBoxTeardown),
         BoxDiscard(ChannelBoxDiscard),
+        BoxSuspend(ChannelBoxSuspend),
         ClaudeSetupBoxOffer(ChannelClaudeSetupBoxOffer),
         ClaudeSetupBoxCode(ChannelClaudeSetupBoxCode),
         ClaudeSetupBoxDiscard(ChannelClaudeSetupBoxDiscard),
@@ -1890,6 +1993,11 @@ pub mod types {
     impl ::std::convert::From<ChannelBoxDiscard> for ChannelControlMessage {
         fn from(value: ChannelBoxDiscard) -> Self {
             Self::BoxDiscard(value)
+        }
+    }
+    impl ::std::convert::From<ChannelBoxSuspend> for ChannelControlMessage {
+        fn from(value: ChannelBoxSuspend) -> Self {
+            Self::BoxSuspend(value)
         }
     }
     impl ::std::convert::From<ChannelClaudeSetupBoxOffer> for ChannelControlMessage {
@@ -3089,6 +3197,8 @@ pub mod types {
         SnapshotDone(ChannelSnapshotDone),
         SnapshotFailed(ChannelSnapshotFailed),
         BoxGone(ChannelBoxGone),
+        BoxSuspended(ChannelBoxSuspended),
+        SuspendedDiskEvicted(ChannelSuspendedDiskEvicted),
         BoxTeardownFailed(ChannelBoxTeardownFailed),
         ClaudeSetupBoxUrl(ChannelClaudeSetupBoxUrl),
         ClaudeSetupBoxFailed(ChannelClaudeSetupBoxFailed),
@@ -3174,6 +3284,16 @@ pub mod types {
     impl ::std::convert::From<ChannelBoxGone> for ChannelHostMessage {
         fn from(value: ChannelBoxGone) -> Self {
             Self::BoxGone(value)
+        }
+    }
+    impl ::std::convert::From<ChannelBoxSuspended> for ChannelHostMessage {
+        fn from(value: ChannelBoxSuspended) -> Self {
+            Self::BoxSuspended(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSuspendedDiskEvicted> for ChannelHostMessage {
+        fn from(value: ChannelSuspendedDiskEvicted) -> Self {
+            Self::SuspendedDiskEvicted(value)
         }
     }
     impl ::std::convert::From<ChannelBoxTeardownFailed> for ChannelHostMessage {
@@ -4601,6 +4721,56 @@ pub mod types {
             value.parse()
         }
     }
+    ///The host reports the disk it deleted under pressure from channel 52. The control plane archives
+    ///only a Suspended session whose retained disk matches the sending host and `boxId`. It acknowledges
+    ///other reports without changing state or snapshots.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ChannelSuspendedDiskEvicted {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        #[serde(rename = "diskBytes")]
+        pub disk_bytes: i64,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        #[serde(rename = "type")]
+        pub type_: ChannelSuspendedDiskEvictedType,
+    }
+    ///`ChannelSuspendedDiskEvictedType`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ChannelSuspendedDiskEvictedType {
+        SuspendedDiskEvicted,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ChannelSuspendedDiskEvictedType {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SuspendedDiskEvicted => f.write_str("SuspendedDiskEvicted"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ChannelSuspendedDiskEvictedType {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SuspendedDiskEvicted" => Ok(Self::SuspendedDiskEvicted),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ChannelSuspendedDiskEvictedType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ChannelSuspendedDiskEvictedType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///A verified tool zip pinned to the turn. The supervisor checks its size and digest before sending the bytes to the guest.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelToolDownload {
@@ -5206,7 +5376,7 @@ pub mod types {
         pub harness: Harness,
         #[serde(rename = "harnessVersion")]
         pub harness_version: ChannelTurnOfferHarnessVersion,
-        ///The idle time after which an Auto box is torn down, as BoxRetention defines; the control plane's idle policy.
+        ///The idle time after which an Auto box is suspended or torn down, as BoxRetention defines; the control plane's idle policy.
         #[serde(rename = "idleSeconds")]
         pub idle_seconds: ::std::num::NonZeroU32,
         pub image: ChannelBootImage,
@@ -10117,6 +10287,7 @@ pub mod types {
         TurnCompletedEvent(TurnCompletedEvent),
         TurnFailedEvent(TurnFailedEvent),
         SessionIdleEvent(SessionIdleEvent),
+        SessionSuspendedEvent(SessionSuspendedEvent),
         SessionStoppedEvent(SessionStoppedEvent),
         SessionFailedEvent(SessionFailedEvent),
         SessionArchivedEvent(SessionArchivedEvent),
@@ -10157,6 +10328,11 @@ pub mod types {
     impl ::std::convert::From<SessionIdleEvent> for EventFrame {
         fn from(value: SessionIdleEvent) -> Self {
             Self::SessionIdleEvent(value)
+        }
+    }
+    impl ::std::convert::From<SessionSuspendedEvent> for EventFrame {
+        fn from(value: SessionSuspendedEvent) -> Self {
+            Self::SessionSuspendedEvent(value)
         }
     }
     impl ::std::convert::From<SessionStoppedEvent> for EventFrame {
@@ -15012,11 +15188,13 @@ pub mod types {
     ///What a host holds at one moment, sent on Hello and on every host Heartbeat. `loadAverage` is the one-minute load average of the host,
     ///and `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB. `diskBudgetMib` is the disk the
     ///host gives box disks: the free disk under its dataDir and what its boxes already wrote, less the
-    ///headroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds. A host
-    ///admits a box only while its disk fits the budget beside the held ones and, from channel 44,
-    ///leaves its disk floor free. `memoryBudgetMib` is the memory the host gives boxes: MemTotal
-    ///less the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib` of the boxes it
-    ///holds.
+    ///headroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds, and
+    ///`suspendedDiskMib`, from channel 52 and left out below it, is the disk the retained
+    ///suspended overlays it holds take; the control plane counts both as held disk in its disk budget
+    ///and floor checks. A host admits a box only while its disk fits the budget beside the held ones
+    ///and, from channel 44, leaves its disk floor free. `memoryBudgetMib` is the memory the host gives
+    ///boxes: MemTotal less the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib`
+    ///of the boxes it holds.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct HostUsage {
         #[serde(rename = "diskBudgetMib")]
@@ -15031,6 +15209,8 @@ pub mod types {
         pub memory_budget_mib: i64,
         #[serde(rename = "memoryHeldMib")]
         pub memory_held_mib: i64,
+        #[serde(rename = "suspendedDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub suspended_disk_mib: ::std::option::Option<i64>,
     }
     ///A URL the API checks as one.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -23040,6 +23220,8 @@ pub mod types {
         ///The health the host reported in its latest Heartbeat; Healthy until its first Heartbeat.
         #[serde(rename = "reportedHealth")]
         pub reported_health: HostReportedHealth,
+        #[serde(rename = "suspendedDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub suspended_disk_mib: ::std::option::Option<i64>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
         #[serde(rename = "updatedAt")]
@@ -24062,6 +24244,7 @@ pub mod types {
         RunningSession(RunningSession),
         StoppingSession(StoppingSession),
         StoppedSession(StoppedSession),
+        SuspendedSession(SuspendedSession),
         ArchivedSession(ArchivedSession),
         FailedSession(FailedSession),
         UnknownSession(UnknownSession),
@@ -24095,6 +24278,11 @@ pub mod types {
     impl ::std::convert::From<StoppedSession> for Session {
         fn from(value: StoppedSession) -> Self {
             Self::StoppedSession(value)
+        }
+    }
+    impl ::std::convert::From<SuspendedSession> for Session {
+        fn from(value: SuspendedSession) -> Self {
+            Self::SuspendedSession(value)
         }
     }
     impl ::std::convert::From<ArchivedSession> for Session {
@@ -24760,6 +24948,7 @@ pub mod types {
         Running,
         Stopping,
         Stopped,
+        Suspended,
         Archived,
         Failed,
         Unknown,
@@ -24775,6 +24964,7 @@ pub mod types {
                 Self::Running => f.write_str("Running"),
                 Self::Stopping => f.write_str("Stopping"),
                 Self::Stopped => f.write_str("Stopped"),
+                Self::Suspended => f.write_str("Suspended"),
                 Self::Archived => f.write_str("Archived"),
                 Self::Failed => f.write_str("Failed"),
                 Self::Unknown => f.write_str("Unknown"),
@@ -24792,6 +24982,7 @@ pub mod types {
                 "Running" => Ok(Self::Running),
                 "Stopping" => Ok(Self::Stopping),
                 "Stopped" => Ok(Self::Stopped),
+                "Suspended" => Ok(Self::Suspended),
                 "Archived" => Ok(Self::Archived),
                 "Failed" => Ok(Self::Failed),
                 "Unknown" => Ok(Self::Unknown),
@@ -24855,6 +25046,55 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for SessionStoppedEventEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`SessionSuspendedEvent`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SessionSuspendedEvent {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub event: SessionSuspendedEventEvent,
+        #[serde(rename = "eventId")]
+        pub event_id: Sequence,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`SessionSuspendedEventEvent`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum SessionSuspendedEventEvent {
+        SessionSuspended,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for SessionSuspendedEventEvent {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SessionSuspended => f.write_str("SessionSuspended"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for SessionSuspendedEventEvent {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SessionSuspended" => Ok(Self::SessionSuspended),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for SessionSuspendedEventEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for SessionSuspendedEventEvent {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -28811,7 +29051,7 @@ pub mod types {
     ///tumpel<boxCapacity - 1>, device k with gateway 172.16.<k>.1/30 and guest 172.16.<k>.2. Each box
     ///claims one device and returns it at teardown; a turn past the pool fails PoolExhausted.
     ///`memoryMib` is the memory of a box whose TurnOffer names no boxMemoryMib, BoxMemoryLimit.DefaultMib by default.
-    ///`overlayMib` is the disk of a box whose TurnOffer names no boxDiskMib, 32768 by default; the drive
+    ///`overlayMib` is the disk of a box whose TurnOffer names no boxDiskMib, BoxDiskLimit.DefaultMib by default; the drive
     ///is a sparse file, so the host's disk holds only what the box wrote.
     ///A paused box stays as BoxRetention defines or until BoxTeardown or BoxDiscard names it, and a box that does not fit is
     ///refused PoolExhausted without touching another box.
@@ -29448,6 +29688,102 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for SupervisorUpdateStepReportedState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`SuspendedSession`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SuspendedSession {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///The session's latest turn, with why it failed once it is Failed.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: Turn,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: SuspendedSessionState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`SuspendedSessionState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum SuspendedSessionState {
+        Suspended,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for SuspendedSessionState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Suspended => f.write_str("Suspended"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for SuspendedSessionState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Suspended" => Ok(Self::Suspended),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for SuspendedSessionState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for SuspendedSessionState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -34301,6 +34637,132 @@ pub mod types {
             Self(value)
         }
     }
+    ///A host message as the control plane forwards it to the tenant that owns the session it names.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiForwardedHostMessage {
+        TurnImageFetching(ChannelTurnImageFetching),
+        TurnClaim(ChannelTurnClaim),
+        TurnRepositoryReady(ChannelTurnRepositoryReady),
+        TurnLines(ChannelTurnLines),
+        TurnComplete(ChannelTurnComplete),
+        TurnRepositoryCloneFailed(ChannelTurnRepositoryCloneFailed),
+        TurnFailed(ChannelTurnFailed),
+        SnapshotChunks(ChannelSnapshotChunks),
+        SnapshotChunkCheck(ChannelSnapshotChunkCheck),
+        SnapshotIndexAsk(ChannelSnapshotIndexAsk),
+        SnapshotPacks(ChannelSnapshotPacks),
+        RestoreChunks(ChannelRestoreChunks),
+        SnapshotDone(ChannelSnapshotDone),
+        SnapshotFailed(ChannelSnapshotFailed),
+        BoxGone(ChannelBoxGone),
+        BoxSuspended(ChannelBoxSuspended),
+        SuspendedDiskEvicted(ChannelSuspendedDiskEvicted),
+        BoxTeardownFailed(ChannelBoxTeardownFailed),
+        ClaudeSetupBoxUrl(ChannelClaudeSetupBoxUrl),
+        ClaudeSetupBoxFailed(ChannelClaudeSetupBoxFailed),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<ChannelTurnImageFetching> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelTurnImageFetching) -> Self {
+            Self::TurnImageFetching(value)
+        }
+    }
+    impl ::std::convert::From<ChannelTurnClaim> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelTurnClaim) -> Self {
+            Self::TurnClaim(value)
+        }
+    }
+    impl ::std::convert::From<ChannelTurnRepositoryReady> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelTurnRepositoryReady) -> Self {
+            Self::TurnRepositoryReady(value)
+        }
+    }
+    impl ::std::convert::From<ChannelTurnLines> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelTurnLines) -> Self {
+            Self::TurnLines(value)
+        }
+    }
+    impl ::std::convert::From<ChannelTurnComplete> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelTurnComplete) -> Self {
+            Self::TurnComplete(value)
+        }
+    }
+    impl ::std::convert::From<ChannelTurnRepositoryCloneFailed> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelTurnRepositoryCloneFailed) -> Self {
+            Self::TurnRepositoryCloneFailed(value)
+        }
+    }
+    impl ::std::convert::From<ChannelTurnFailed> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelTurnFailed) -> Self {
+            Self::TurnFailed(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSnapshotChunks> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelSnapshotChunks) -> Self {
+            Self::SnapshotChunks(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSnapshotChunkCheck> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelSnapshotChunkCheck) -> Self {
+            Self::SnapshotChunkCheck(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSnapshotIndexAsk> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelSnapshotIndexAsk) -> Self {
+            Self::SnapshotIndexAsk(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSnapshotPacks> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelSnapshotPacks) -> Self {
+            Self::SnapshotPacks(value)
+        }
+    }
+    impl ::std::convert::From<ChannelRestoreChunks> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelRestoreChunks) -> Self {
+            Self::RestoreChunks(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSnapshotDone> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelSnapshotDone) -> Self {
+            Self::SnapshotDone(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSnapshotFailed> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelSnapshotFailed) -> Self {
+            Self::SnapshotFailed(value)
+        }
+    }
+    impl ::std::convert::From<ChannelBoxGone> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelBoxGone) -> Self {
+            Self::BoxGone(value)
+        }
+    }
+    impl ::std::convert::From<ChannelBoxSuspended> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelBoxSuspended) -> Self {
+            Self::BoxSuspended(value)
+        }
+    }
+    impl ::std::convert::From<ChannelSuspendedDiskEvicted> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelSuspendedDiskEvicted) -> Self {
+            Self::SuspendedDiskEvicted(value)
+        }
+    }
+    impl ::std::convert::From<ChannelBoxTeardownFailed> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelBoxTeardownFailed) -> Self {
+            Self::BoxTeardownFailed(value)
+        }
+    }
+    impl ::std::convert::From<ChannelClaudeSetupBoxUrl> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelClaudeSetupBoxUrl) -> Self {
+            Self::ClaudeSetupBoxUrl(value)
+        }
+    }
+    impl ::std::convert::From<ChannelClaudeSetupBoxFailed> for TenantApiForwardedHostMessage {
+        fn from(value: ChannelClaudeSetupBoxFailed) -> Self {
+            Self::ClaudeSetupBoxFailed(value)
+        }
+    }
     ///`TenantApiGetClaudeSetupInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiGetClaudeSetupInput {
@@ -35737,123 +36199,9 @@ pub mod types {
     pub struct TenantApiHostMessageInput {
         #[serde(rename = "hostId")]
         pub host_id: EntityId,
-        pub message: TenantApiHostMessageInputMessage,
+        pub message: TenantApiForwardedHostMessage,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
-    }
-    ///`TenantApiHostMessageInputMessage`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    #[serde(untagged)]
-    pub enum TenantApiHostMessageInputMessage {
-        TurnImageFetching(ChannelTurnImageFetching),
-        TurnClaim(ChannelTurnClaim),
-        TurnRepositoryReady(ChannelTurnRepositoryReady),
-        TurnLines(ChannelTurnLines),
-        TurnComplete(ChannelTurnComplete),
-        TurnRepositoryCloneFailed(ChannelTurnRepositoryCloneFailed),
-        TurnFailed(ChannelTurnFailed),
-        SnapshotChunks(ChannelSnapshotChunks),
-        SnapshotChunkCheck(ChannelSnapshotChunkCheck),
-        SnapshotIndexAsk(ChannelSnapshotIndexAsk),
-        SnapshotPacks(ChannelSnapshotPacks),
-        RestoreChunks(ChannelRestoreChunks),
-        SnapshotDone(ChannelSnapshotDone),
-        SnapshotFailed(ChannelSnapshotFailed),
-        BoxGone(ChannelBoxGone),
-        BoxTeardownFailed(ChannelBoxTeardownFailed),
-        ClaudeSetupBoxUrl(ChannelClaudeSetupBoxUrl),
-        ClaudeSetupBoxFailed(ChannelClaudeSetupBoxFailed),
-        Unrecognised(::serde_json::Value),
-    }
-    impl ::std::convert::From<ChannelTurnImageFetching> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelTurnImageFetching) -> Self {
-            Self::TurnImageFetching(value)
-        }
-    }
-    impl ::std::convert::From<ChannelTurnClaim> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelTurnClaim) -> Self {
-            Self::TurnClaim(value)
-        }
-    }
-    impl ::std::convert::From<ChannelTurnRepositoryReady> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelTurnRepositoryReady) -> Self {
-            Self::TurnRepositoryReady(value)
-        }
-    }
-    impl ::std::convert::From<ChannelTurnLines> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelTurnLines) -> Self {
-            Self::TurnLines(value)
-        }
-    }
-    impl ::std::convert::From<ChannelTurnComplete> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelTurnComplete) -> Self {
-            Self::TurnComplete(value)
-        }
-    }
-    impl ::std::convert::From<ChannelTurnRepositoryCloneFailed> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelTurnRepositoryCloneFailed) -> Self {
-            Self::TurnRepositoryCloneFailed(value)
-        }
-    }
-    impl ::std::convert::From<ChannelTurnFailed> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelTurnFailed) -> Self {
-            Self::TurnFailed(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotChunks> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelSnapshotChunks) -> Self {
-            Self::SnapshotChunks(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotChunkCheck> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelSnapshotChunkCheck) -> Self {
-            Self::SnapshotChunkCheck(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotIndexAsk> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelSnapshotIndexAsk) -> Self {
-            Self::SnapshotIndexAsk(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotPacks> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelSnapshotPacks) -> Self {
-            Self::SnapshotPacks(value)
-        }
-    }
-    impl ::std::convert::From<ChannelRestoreChunks> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelRestoreChunks) -> Self {
-            Self::RestoreChunks(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotDone> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelSnapshotDone) -> Self {
-            Self::SnapshotDone(value)
-        }
-    }
-    impl ::std::convert::From<ChannelSnapshotFailed> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelSnapshotFailed) -> Self {
-            Self::SnapshotFailed(value)
-        }
-    }
-    impl ::std::convert::From<ChannelBoxGone> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelBoxGone) -> Self {
-            Self::BoxGone(value)
-        }
-    }
-    impl ::std::convert::From<ChannelBoxTeardownFailed> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelBoxTeardownFailed) -> Self {
-            Self::BoxTeardownFailed(value)
-        }
-    }
-    impl ::std::convert::From<ChannelClaudeSetupBoxUrl> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelClaudeSetupBoxUrl) -> Self {
-            Self::ClaudeSetupBoxUrl(value)
-        }
-    }
-    impl ::std::convert::From<ChannelClaudeSetupBoxFailed> for TenantApiHostMessageInputMessage {
-        fn from(value: ChannelClaudeSetupBoxFailed) -> Self {
-            Self::ClaudeSetupBoxFailed(value)
-        }
     }
     ///`TenantApiHostMessageRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -45198,7 +45546,7 @@ pub mod types {
         pub harness: Harness,
         #[serde(rename = "harnessVersion")]
         pub harness_version: TenantApiStoredTurnOfferHarnessVersion,
-        ///The idle time after which an Auto box is torn down, as BoxRetention defines; the control plane's idle policy.
+        ///The idle time after which an Auto box is suspended or torn down, as BoxRetention defines; the control plane's idle policy.
         #[serde(rename = "idleSeconds")]
         pub idle_seconds: ::std::num::NonZeroU32,
         pub model: ModelName,
@@ -50740,6 +51088,7 @@ pub mod types {
         TurnCompletedEvent(TurnCompletedEvent),
         TurnFailedEvent(TurnFailedEvent),
         SessionIdleEvent(SessionIdleEvent),
+        SessionSuspendedEvent(SessionSuspendedEvent),
         SessionStoppedEvent(SessionStoppedEvent),
         SessionFailedEvent(SessionFailedEvent),
         SessionArchivedEvent(SessionArchivedEvent),
@@ -50775,6 +51124,11 @@ pub mod types {
     impl ::std::convert::From<SessionIdleEvent> for TenantEvent {
         fn from(value: SessionIdleEvent) -> Self {
             Self::SessionIdleEvent(value)
+        }
+    }
+    impl ::std::convert::From<SessionSuspendedEvent> for TenantEvent {
+        fn from(value: SessionSuspendedEvent) -> Self {
+            Self::SessionSuspendedEvent(value)
         }
     }
     impl ::std::convert::From<SessionStoppedEvent> for TenantEvent {
@@ -50870,6 +51224,7 @@ pub mod types {
         TurnCompleted,
         TurnFailed,
         SessionIdle,
+        SessionSuspended,
         SessionStopped,
         SessionFailed,
         SessionArchived,
@@ -50895,6 +51250,7 @@ pub mod types {
                 Self::TurnCompleted => f.write_str("TurnCompleted"),
                 Self::TurnFailed => f.write_str("TurnFailed"),
                 Self::SessionIdle => f.write_str("SessionIdle"),
+                Self::SessionSuspended => f.write_str("SessionSuspended"),
                 Self::SessionStopped => f.write_str("SessionStopped"),
                 Self::SessionFailed => f.write_str("SessionFailed"),
                 Self::SessionArchived => f.write_str("SessionArchived"),
@@ -50922,6 +51278,7 @@ pub mod types {
                 "TurnCompleted" => Ok(Self::TurnCompleted),
                 "TurnFailed" => Ok(Self::TurnFailed),
                 "SessionIdle" => Ok(Self::SessionIdle),
+                "SessionSuspended" => Ok(Self::SessionSuspended),
                 "SessionStopped" => Ok(Self::SessionStopped),
                 "SessionFailed" => Ok(Self::SessionFailed),
                 "SessionArchived" => Ok(Self::SessionArchived),
@@ -54880,6 +55237,9 @@ pub mod types {
                 Some("BoxDiscard") => Self::BoxDiscard(
                     ::serde_json::from_value::<ChannelBoxDiscard>(value.clone()).map_err(::serde::de::Error::custom)?,
                 ),
+                Some("BoxSuspend") => Self::BoxSuspend(
+                    ::serde_json::from_value::<ChannelBoxSuspend>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
                 Some("ClaudeSetupBoxOffer") => Self::ClaudeSetupBoxOffer(
                     ::serde_json::from_value::<ChannelClaudeSetupBoxOffer>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
@@ -54987,6 +55347,14 @@ pub mod types {
                 ),
                 Some("BoxGone") => Self::BoxGone(
                     ::serde_json::from_value::<ChannelBoxGone>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("BoxSuspended") => Self::BoxSuspended(
+                    ::serde_json::from_value::<ChannelBoxSuspended>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SuspendedDiskEvicted") => Self::SuspendedDiskEvicted(
+                    ::serde_json::from_value::<ChannelSuspendedDiskEvicted>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
                 ),
                 Some("BoxTeardownFailed") => Self::BoxTeardownFailed(
                     ::serde_json::from_value::<ChannelBoxTeardownFailed>(value.clone())
@@ -55209,6 +55577,10 @@ pub mod types {
                 ),
                 Some("SessionIdle") => Self::SessionIdleEvent(
                     ::serde_json::from_value::<SessionIdleEvent>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SessionSuspended") => Self::SessionSuspendedEvent(
+                    ::serde_json::from_value::<SessionSuspendedEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
                 ),
                 Some("SessionStopped") => Self::SessionStoppedEvent(
                     ::serde_json::from_value::<SessionStoppedEvent>(value.clone())
@@ -55838,6 +56210,9 @@ pub mod types {
                 Some("Stopped") => Self::StoppedSession(
                     ::serde_json::from_value::<StoppedSession>(value.clone()).map_err(::serde::de::Error::custom)?,
                 ),
+                Some("Suspended") => Self::SuspendedSession(
+                    ::serde_json::from_value::<SuspendedSession>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
                 Some("Archived") => Self::ArchivedSession(
                     ::serde_json::from_value::<ArchivedSession>(value.clone()).map_err(::serde::de::Error::custom)?,
                 ),
@@ -56175,6 +56550,93 @@ pub mod types {
                 ),
                 Some("CursorExpired") => Self::FollowCursorExpired(
                     ::serde_json::from_value::<TenantApiFollowCursorExpired>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiForwardedHostMessage {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("type").and_then(::serde_json::Value::as_str) {
+                Some("TurnImageFetching") => Self::TurnImageFetching(
+                    ::serde_json::from_value::<ChannelTurnImageFetching>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TurnClaim") => Self::TurnClaim(
+                    ::serde_json::from_value::<ChannelTurnClaim>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TurnRepositoryReady") => Self::TurnRepositoryReady(
+                    ::serde_json::from_value::<ChannelTurnRepositoryReady>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TurnLines") => Self::TurnLines(
+                    ::serde_json::from_value::<ChannelTurnLines>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TurnComplete") => Self::TurnComplete(
+                    ::serde_json::from_value::<ChannelTurnComplete>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TurnRepositoryCloneFailed") => Self::TurnRepositoryCloneFailed(
+                    ::serde_json::from_value::<ChannelTurnRepositoryCloneFailed>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TurnFailed") => Self::TurnFailed(
+                    ::serde_json::from_value::<ChannelTurnFailed>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SnapshotChunks") => Self::SnapshotChunks(
+                    ::serde_json::from_value::<ChannelSnapshotChunks>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SnapshotChunkCheck") => Self::SnapshotChunkCheck(
+                    ::serde_json::from_value::<ChannelSnapshotChunkCheck>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SnapshotIndexAsk") => Self::SnapshotIndexAsk(
+                    ::serde_json::from_value::<ChannelSnapshotIndexAsk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SnapshotPacks") => Self::SnapshotPacks(
+                    ::serde_json::from_value::<ChannelSnapshotPacks>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("RestoreChunks") => Self::RestoreChunks(
+                    ::serde_json::from_value::<ChannelRestoreChunks>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SnapshotDone") => Self::SnapshotDone(
+                    ::serde_json::from_value::<ChannelSnapshotDone>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SnapshotFailed") => Self::SnapshotFailed(
+                    ::serde_json::from_value::<ChannelSnapshotFailed>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("BoxGone") => Self::BoxGone(
+                    ::serde_json::from_value::<ChannelBoxGone>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("BoxSuspended") => Self::BoxSuspended(
+                    ::serde_json::from_value::<ChannelBoxSuspended>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SuspendedDiskEvicted") => Self::SuspendedDiskEvicted(
+                    ::serde_json::from_value::<ChannelSuspendedDiskEvicted>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("BoxTeardownFailed") => Self::BoxTeardownFailed(
+                    ::serde_json::from_value::<ChannelBoxTeardownFailed>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ClaudeSetupBoxUrl") => Self::ClaudeSetupBoxUrl(
+                    ::serde_json::from_value::<ChannelClaudeSetupBoxUrl>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ClaudeSetupBoxFailed") => Self::ClaudeSetupBoxFailed(
+                    ::serde_json::from_value::<ChannelClaudeSetupBoxFailed>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -56913,6 +57375,10 @@ pub mod types {
                 Some("SessionIdle") => Self::SessionIdleEvent(
                     ::serde_json::from_value::<SessionIdleEvent>(value.clone()).map_err(::serde::de::Error::custom)?,
                 ),
+                Some("SessionSuspended") => Self::SessionSuspendedEvent(
+                    ::serde_json::from_value::<SessionSuspendedEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 Some("SessionStopped") => Self::SessionStoppedEvent(
                     ::serde_json::from_value::<SessionStoppedEvent>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
@@ -57291,6 +57757,10 @@ pub mod types {
         turn
     );
     fields_contain_unrecognised!(ChannelBoxHoldTurn, cancel_pending, deadline, turn_id);
+    fields_contain_unrecognised!(ChannelBoxSuspend, box_id, session_id, type_);
+    unrecognised_union!(ChannelBoxSuspendType, [], [BoxSuspend]);
+    fields_contain_unrecognised!(ChannelBoxSuspended, box_id, disk_bytes, session_id, type_);
+    unrecognised_union!(ChannelBoxSuspendedType, [], [BoxSuspended]);
     fields_contain_unrecognised!(ChannelBoxTeardown, box_id, session_id, type_);
     fields_contain_unrecognised!(
         ChannelBoxTeardownFailed,
@@ -57382,6 +57852,7 @@ pub mod types {
             RestoreDownloads,
             BoxTeardown,
             BoxDiscard,
+            BoxSuspend,
             ClaudeSetupBoxOffer,
             ClaudeSetupBoxCode,
             ClaudeSetupBoxDiscard,
@@ -57500,6 +57971,8 @@ pub mod types {
             SnapshotDone,
             SnapshotFailed,
             BoxGone,
+            BoxSuspended,
+            SuspendedDiskEvicted,
             BoxTeardownFailed,
             ClaudeSetupBoxUrl,
             ClaudeSetupBoxFailed,
@@ -57647,6 +58120,8 @@ pub mod types {
     );
     fields_contain_unrecognised!(ChannelSupervisorUpdateStepReleaseVersion, 0);
     unrecognised_union!(ChannelSupervisorUpdateStepType, [], [SupervisorUpdateStep]);
+    fields_contain_unrecognised!(ChannelSuspendedDiskEvicted, box_id, disk_bytes, session_id, type_);
+    unrecognised_union!(ChannelSuspendedDiskEvictedType, [], [SuspendedDiskEvicted]);
     fields_contain_unrecognised!(
         ChannelToolDownload,
         digest,
@@ -58148,6 +58623,7 @@ pub mod types {
             TurnCompletedEvent,
             TurnFailedEvent,
             SessionIdleEvent,
+            SessionSuspendedEvent,
             SessionStoppedEvent,
             SessionFailedEvent,
             SessionArchivedEvent,
@@ -58531,7 +59007,8 @@ pub mod types {
         load_average,
         memory_available_mib,
         memory_budget_mib,
-        memory_held_mib
+        memory_held_mib,
+        suspended_disk_mib
     );
     fields_contain_unrecognised!(HttpUrl, 0);
     fields_contain_unrecognised!(
@@ -59404,6 +59881,7 @@ pub mod types {
         memory_held_mib,
         present,
         reported_health,
+        suspended_disk_mib,
         tenant_id,
         updated_at
     );
@@ -59517,6 +59995,7 @@ pub mod types {
             RunningSession,
             StoppingSession,
             StoppedSession,
+            SuspendedSession,
             ArchivedSession,
             FailedSession,
             UnknownSession
@@ -59598,10 +60077,19 @@ pub mod types {
     unrecognised_union!(
         SessionState,
         [],
-        [Queued, Starting, Idle, Running, Stopping, Stopped, Archived, Failed, Unknown]
+        [Queued, Starting, Idle, Running, Stopping, Stopped, Suspended, Archived, Failed, Unknown]
     );
     fields_contain_unrecognised!(SessionStoppedEvent, created_at, event, event_id, session_id, tenant_id);
     unrecognised_union!(SessionStoppedEventEvent, [], [SessionStopped]);
+    fields_contain_unrecognised!(
+        SessionSuspendedEvent,
+        created_at,
+        event,
+        event_id,
+        session_id,
+        tenant_id
+    );
+    unrecognised_union!(SessionSuspendedEventEvent, [], [SessionSuspended]);
     fields_contain_unrecognised!(SessionTag, 0);
     fields_contain_unrecognised!(SessionTags, tags);
     fields_contain_unrecognised!(SessionTagsPatch, add, remove);
@@ -60144,6 +60632,34 @@ pub mod types {
     fields_contain_unrecognised!(SupervisorUpdateStepReportReleaseVersion, 0);
     fields_contain_unrecognised!(SupervisorUpdateStepReported, state, step);
     unrecognised_union!(SupervisorUpdateStepReportedState, [], [Reported]);
+    fields_contain_unrecognised!(
+        SuspendedSession,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(SuspendedSessionState, [], [Suspended]);
     fields_contain_unrecognised!(Tenant, created_at, name, tenant_id, tier, updated_at);
     fields_contain_unrecognised!(TenantApiApplyConfigInput, now, tenant_id, writes);
     fields_contain_unrecognised!(TenantApiApplyConfigRequest, input, operation, tenant_api_version);
@@ -60608,6 +61124,32 @@ pub mod types {
         [ForgetPushSubscription]
     );
     fields_contain_unrecognised!(TenantApiForgetPushSubscriptionResult, 0);
+    unrecognised_union!(
+        TenantApiForwardedHostMessage,
+        [
+            TurnImageFetching,
+            TurnClaim,
+            TurnRepositoryReady,
+            TurnLines,
+            TurnComplete,
+            TurnRepositoryCloneFailed,
+            TurnFailed,
+            SnapshotChunks,
+            SnapshotChunkCheck,
+            SnapshotIndexAsk,
+            SnapshotPacks,
+            RestoreChunks,
+            SnapshotDone,
+            SnapshotFailed,
+            BoxGone,
+            BoxSuspended,
+            SuspendedDiskEvicted,
+            BoxTeardownFailed,
+            ClaudeSetupBoxUrl,
+            ClaudeSetupBoxFailed
+        ],
+        []
+    );
     fields_contain_unrecognised!(TenantApiGetClaudeSetupInput, claude_setup_id, now, tenant_id);
     fields_contain_unrecognised!(TenantApiGetClaudeSetupRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiGetClaudeSetupRequestOperation, [], [GetClaudeSetup]);
@@ -60755,30 +61297,6 @@ pub mod types {
     unrecognised_union!(TenantApiHostHelloRequestOperation, [], [HostHello]);
     fields_contain_unrecognised!(TenantApiHostHelloResult, wake_disk_available_mib);
     fields_contain_unrecognised!(TenantApiHostMessageInput, host_id, message, tenant_id);
-    unrecognised_union!(
-        TenantApiHostMessageInputMessage,
-        [
-            TurnImageFetching,
-            TurnClaim,
-            TurnRepositoryReady,
-            TurnLines,
-            TurnComplete,
-            TurnRepositoryCloneFailed,
-            TurnFailed,
-            SnapshotChunks,
-            SnapshotChunkCheck,
-            SnapshotIndexAsk,
-            SnapshotPacks,
-            RestoreChunks,
-            SnapshotDone,
-            SnapshotFailed,
-            BoxGone,
-            BoxTeardownFailed,
-            ClaudeSetupBoxUrl,
-            ClaudeSetupBoxFailed
-        ],
-        []
-    );
     fields_contain_unrecognised!(TenantApiHostMessageRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiHostMessageRequestOperation, [], [HostMessage]);
     fields_contain_unrecognised!(TenantApiHostMessageResult, reply);
@@ -62517,6 +63035,7 @@ pub mod types {
             TurnCompletedEvent,
             TurnFailedEvent,
             SessionIdleEvent,
+            SessionSuspendedEvent,
             SessionStoppedEvent,
             SessionFailedEvent,
             SessionArchivedEvent,
@@ -62544,6 +63063,7 @@ pub mod types {
             TurnCompleted,
             TurnFailed,
             SessionIdle,
+            SessionSuspended,
             SessionStopped,
             SessionFailed,
             SessionArchived,
@@ -71220,7 +71740,7 @@ impl types::BaseLayout {
     pub const VERSION: u16 = 1;
 }
 impl types::BoxDiskLimit {
-    pub const DEFAULT_MIB: i64 = 32768;
+    pub const DEFAULT_MIB: i64 = 131072;
     pub const MAX_MIB: i64 = 262144;
 }
 impl types::BoxMemoryLimit {
@@ -71239,7 +71759,7 @@ impl types::ChannelCloseCode {
 }
 impl types::ChannelProtocol {
     pub const OLDEST: u16 = 39;
-    pub const VERSION: u16 = 51;
+    pub const VERSION: u16 = 52;
 }
 impl types::ChunkExchange {
     pub const DIGESTS_PER_PART: u16 = 500;
@@ -71258,7 +71778,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 63;
+    pub const VERSION: u16 = 64;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

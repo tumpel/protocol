@@ -23,6 +23,9 @@ enum TenantEventType {
   @doc("A session entered Idle: no turn of it is in flight.")
   SessionIdle: "SessionIdle",
 
+  @doc("A session entered Suspended: its box stopped and its disk stayed on the host.")
+  SessionSuspended: "SessionSuspended",
+
   @doc("A session entered Stopped: its box is gone and its snapshots remain.")
   SessionStopped: "SessionStopped",
 
@@ -111,6 +114,12 @@ model SessionIdleEvent {
 
   @doc("The turn whose end left the session Idle.")
   turnId: EntityId;
+}
+
+model SessionSuspendedEvent {
+  event: "SessionSuspended";
+  ...TenantEventEnvelope;
+  sessionId: EntityId;
 }
 
 model SessionStoppedEvent {
@@ -293,6 +302,7 @@ union TenantEvent {
   TurnCompleted: TurnCompletedEvent,
   TurnFailed: TurnFailedEvent,
   SessionIdle: SessionIdleEvent,
+  SessionSuspended: SessionSuspendedEvent,
   SessionStopped: SessionStoppedEvent,
   SessionFailed: SessionFailedEvent,
   SessionArchived: SessionArchivedEvent,
@@ -372,6 +382,7 @@ union EventFrame {
   TurnCompleted: TurnCompletedEvent,
   TurnFailed: TurnFailedEvent,
   SessionIdle: SessionIdleEvent,
+  SessionSuspended: SessionSuspendedEvent,
   SessionStopped: SessionStoppedEvent,
   SessionFailed: SessionFailedEvent,
   SessionArchived: SessionArchivedEvent,
