@@ -3422,7 +3422,9 @@ pub mod types {
     ///resetsAt on TurnFailed. Versions 39 to 48 lack tools on TurnOffer and the failure reasons
     ///ToolsUnsupported and GuestFrameTooLarge. Versions 39 to 49 lack the Deteriorated health.
     ///Versions 39 to 50 lack the failure reason StorageFailed and reconnect on a StoreFailed close
-    ///without the 10-close bound. Versions 39 to 52 lack the Antigravity harness.
+    ///without the 10-close bound. Antigravity turn and setup offers require a negotiated host channel
+    ///of at least 53 and a host whose guest protocol range includes 17. Check both before sending
+    ///or replaying either offer.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ChannelProtocol(pub i32);
@@ -5975,7 +5977,7 @@ pub mod types {
     pub struct ClaudeSetupCompleted {
         #[serde(rename = "completedAt")]
         pub completed_at: ::chrono::DateTime<::chrono::FixedOffset>,
-        ///When the stored token stops working; for Codex, when the access token in the file does, which Codex refreshes itself; for Antigravity and Gemini, a year after the setup, as for Claude Code.
+        ///The expiry Tumpel records. For Codex this is the access token expiry. For Antigravity and Gemini this is one year after setup, and the provider can revoke the credential earlier. For Claude Code this is one year after setup.
         #[serde(rename = "expiresAt")]
         pub expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
         ///The member the setup wrote: the SubscriptionToken CLAUDE_CODE_OAUTH_TOKEN for Anthropic, the CredentialFile CODEX_AUTH_JSON for OpenAi, or the CredentialFile ANTIGRAVITY_OAUTH_TOKEN or GEMINI_OAUTH_CREDS_JSON for Google.
@@ -11707,7 +11709,10 @@ pub mod types {
     ///or a second sign-in URL, the guest stops it and sends GuestClaudeSetupFailed CodeRejected.
     ///An Antigravity image runs `agy acp --login`, sends GuestClaudeSetupUrl once the command prints
     ///a Google sign-in URL, and passes the person's code to the same process. After a successful exit
-    ///the guest POSTs the whole antigravity-oauth-token file with no expiry.
+    ///the guest reads the antigravity-oauth-token file once and POSTs it with no expiry. The guest
+    ///shares the child-exit wait and credential-file handoff with Codex, with the mint deadline
+    ///covering Antigravity through child exit. An explicit code rejection sends CodeRejected.
+    ///Other unsuccessful exits send ClaudeCodeExited.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct GuestClaudeSetupStart {
         #[serde(rename = "claudeSetupId")]

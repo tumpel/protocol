@@ -113,7 +113,7 @@ model ClaudeSetupCompleted {
   @doc("The member the setup wrote: the SubscriptionToken CLAUDE_CODE_OAUTH_TOKEN for Anthropic, the CredentialFile CODEX_AUTH_JSON for OpenAi, or the CredentialFile ANTIGRAVITY_OAUTH_TOKEN or GEMINI_OAUTH_CREDS_JSON for Google.")
   memberName: ClaudeSetupMember;
 
-  @doc("When the stored token stops working; for Codex, when the access token in the file does, which Codex refreshes itself; for Antigravity and Gemini, a year after the setup, as for Claude Code.")
+  @doc("The expiry Tumpel records. For Codex this is the access token expiry. For Antigravity and Gemini this is one year after setup, and the provider can revoke the credential earlier. For Claude Code this is one year after setup.")
   expiresAt: offsetDateTime;
 
   completedAt: offsetDateTime;

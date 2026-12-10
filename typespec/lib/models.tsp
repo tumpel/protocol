@@ -77,7 +77,9 @@ scalar Sha256Digest extends string;
   resetsAt on TurnFailed. Versions 39 to 48 lack tools on TurnOffer and the failure reasons
   ToolsUnsupported and GuestFrameTooLarge. Versions 39 to 49 lack the Deteriorated health.
   Versions 39 to 50 lack the failure reason StorageFailed and reconnect on a StoreFailed close
-  without the 10-close bound. Versions 39 to 52 lack the Antigravity harness.
+  without the 10-close bound. Antigravity turn and setup offers require a negotiated host channel
+  of at least 53 and a host whose guest protocol range includes 17. Check both before sending
+  or replaying either offer.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
