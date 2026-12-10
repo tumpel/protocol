@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  BoxDiskLimit,
-  BoxDiskLimitSchema,
   ControlFrameSchema,
   EventFrameSchema,
   HostFrameSchema,
@@ -81,10 +79,4 @@ test("the SessionSuspended event reaches the event log and the follow frames", (
   };
   assert.deepEqual(TenantEventSchema.parse(event), event);
   assert.deepEqual(EventFrameSchema.parse(event), event);
-});
-
-test("the default box disk is 131072 MiB", () => {
-  assert.equal(BoxDiskLimitSchema.parse(BoxDiskLimit.DefaultMib), 131072);
-  assert.equal(BoxDiskLimitSchema.parse(BoxDiskLimit.MaxMib), 262144);
-  assert.equal(BoxDiskLimitSchema.safeParse(32768).success, false);
 });

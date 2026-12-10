@@ -939,10 +939,8 @@ model SnapshotFailed {
   when a person stops or archives the session, after each turn of an Off session, and when
   placement evicts an Auto box, unless BoxRetention.Auto routes the stop or the eviction to
   BoxSuspend from channel 52. The ask deletes the retained disk of a suspended session
-  too, so an archive never leaves an overlay behind. A host keeps a paused box until BoxTeardown
-  or BoxDiscard names it, except that an Auto box idle for the offer's idleSeconds leaves as
-  BoxRetention.Auto defines. The host answers BoxGone, also when it runs no box of the session
-  with that boxId, or BoxTeardownFailed.
+  too, so an archive never leaves an overlay behind. The host answers BoxGone, also when it runs
+  no box of the session with that boxId, or BoxTeardownFailed.
   """)
 model BoxTeardown {
   type: "BoxTeardown";
@@ -991,9 +989,10 @@ model BoxGone {
 }
 
 @doc("""
-  The host stopped the box and kept its overlay disk, which holds diskBytes on the host. From
-  channel 52; below it the host tears an idle Auto box down and reports BoxGone instead, as
-  BoxRetention defines.
+  From channel 52, the host reports that it stopped the box and kept its overlay disk, which holds
+  `diskBytes` on the host. The control plane applies the report only when the sending host and
+  `boxId` match the session's current assignment. It acknowledges other reports without changing
+  the session.
   """)
 model BoxSuspended {
   type: "BoxSuspended";
@@ -1003,14 +1002,9 @@ model BoxSuspended {
 }
 
 @doc("""
-  The host evicted a retained suspended disk of a session under its own disk pressure and deleted
-  it. From channel 52. It acts only on the session's current state in the control plane: when the
-  session reads Suspended and holds the retained disk on the sending host and `boxId`, the control
-  plane archives
-  it, deleting the disk and the session's snapshots as an explicit archive does. Otherwise, such as
-  a report replayed after the session resumed on a replacement box, the control plane acks it and
-  changes nothing, keeping the session's state and its snapshots, so the replacement box and its
-  turn carry on.
+  The host reports the disk it deleted under pressure from channel 52. The control plane archives
+  only a Suspended session whose retained disk matches the sending host and `boxId`. It acknowledges
+  other reports without changing state or snapshots.
   """)
 model SuspendedDiskEvicted {
   type: "SuspendedDiskEvicted";

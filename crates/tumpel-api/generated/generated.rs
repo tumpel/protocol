@@ -1049,9 +1049,10 @@ pub mod types {
             value.parse()
         }
     }
-    ///The host stopped the box and kept its overlay disk, which holds diskBytes on the host. From
-    ///channel 52; below it the host tears an idle Auto box down and reports BoxGone instead, as
-    ///BoxRetention defines.
+    ///From channel 52, the host reports that it stopped the box and kept its overlay disk, which holds
+    ///`diskBytes` on the host. The control plane applies the report only when the sending host and
+    ///`boxId` match the session's current assignment. It acknowledges other reports without changing
+    ///the session.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBoxSuspended {
         #[serde(rename = "boxId")]
@@ -1103,10 +1104,8 @@ pub mod types {
     ///when a person stops or archives the session, after each turn of an Off session, and when
     ///placement evicts an Auto box, unless BoxRetention.Auto routes the stop or the eviction to
     ///BoxSuspend from channel 52. The ask deletes the retained disk of a suspended session
-    ///too, so an archive never leaves an overlay behind. A host keeps a paused box until BoxTeardown
-    ///or BoxDiscard names it, except that an Auto box idle for the offer's idleSeconds leaves as
-    ///BoxRetention.Auto defines. The host answers BoxGone, also when it runs no box of the session
-    ///with that boxId, or BoxTeardownFailed.
+    ///too, so an archive never leaves an overlay behind. The host answers BoxGone, also when it runs
+    ///no box of the session with that boxId, or BoxTeardownFailed.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBoxTeardown {
         #[serde(rename = "boxId")]
@@ -4722,14 +4721,9 @@ pub mod types {
             value.parse()
         }
     }
-    ///The host evicted a retained suspended disk of a session under its own disk pressure and deleted
-    ///it. From channel 52. It acts only on the session's current state in the control plane: when the
-    ///session reads Suspended and holds the retained disk on the sending host and `boxId`, the control
-    ///plane archives
-    ///it, deleting the disk and the session's snapshots as an explicit archive does. Otherwise, such as
-    ///a report replayed after the session resumed on a replacement box, the control plane acks it and
-    ///changes nothing, keeping the session's state and its snapshots, so the replacement box and its
-    ///turn carry on.
+    ///The host reports the disk it deleted under pressure from channel 52. The control plane archives
+    ///only a Suspended session whose retained disk matches the sending host and `boxId`. It acknowledges
+    ///other reports without changing state or snapshots.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelSuspendedDiskEvicted {
         #[serde(rename = "boxId")]
@@ -29057,7 +29051,7 @@ pub mod types {
     ///tumpel<boxCapacity - 1>, device k with gateway 172.16.<k>.1/30 and guest 172.16.<k>.2. Each box
     ///claims one device and returns it at teardown; a turn past the pool fails PoolExhausted.
     ///`memoryMib` is the memory of a box whose TurnOffer names no boxMemoryMib, BoxMemoryLimit.DefaultMib by default.
-    ///`overlayMib` is the disk of a box whose TurnOffer names no boxDiskMib, 131072 by default; the drive
+    ///`overlayMib` is the disk of a box whose TurnOffer names no boxDiskMib, BoxDiskLimit.DefaultMib by default; the drive
     ///is a sparse file, so the host's disk holds only what the box wrote.
     ///A paused box stays as BoxRetention defines or until BoxTeardown or BoxDiscard names it, and a box that does not fit is
     ///refused PoolExhausted without touching another box.
@@ -71784,7 +71778,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 63;
+    pub const VERSION: u16 = 64;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

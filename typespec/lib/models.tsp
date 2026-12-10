@@ -499,7 +499,7 @@ enum SessionState {
   @doc("The box is stopped and its overlay disk stays on the host; the next turn boots from it.")
   Suspended: "Suspended",
 
-  @doc("The session's snapshots are deleted and its transcript stays readable; it takes no more turns.")
+  @doc("The session's snapshots are deleted and its transcript stays readable; its next turn boots a fresh box and clones the repository.")
   Archived: "Archived",
 
   @doc("The box could not clone the session's repository, and the failure of its last turn says why. The session takes no more turns; archive it and start a new session.")
