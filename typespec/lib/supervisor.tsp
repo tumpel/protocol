@@ -291,7 +291,9 @@ enum GuestHarnessProtocol {
     Antigravity CLI with streaming JSON input and output: one process per turn. The guest sends
     the prompt as a user event on standard input, closes it, and resumes the conversation by ID
     on later turns. The result event carries usage. Exit status zero ends the turn Completed.
-    A nonzero exit ends the turn HarnessExited.
+    A nonzero exit ends the turn HarnessExited. The supervisor translates an error result into the
+    normalized failure reasons shared by every harness: an authentication failure becomes
+    CredentialRefused and any other error becomes HarnessReportedError.
     """)
   AntigravityStreamJson: "AntigravityStreamJson",
 
