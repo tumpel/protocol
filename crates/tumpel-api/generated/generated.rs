@@ -7206,6 +7206,52 @@ pub mod types {
             value.parse()
         }
     }
+    ///A schedule source declared in a tenant config file. Pause state and last run stay operational on the tenant.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(deny_unknown_fields)]
+    pub struct ConfigScheduleTriggerSource {
+        pub kind: ConfigScheduleTriggerSourceKind,
+        ///The repository every started session runs on. Required without sessionId, including for a handover; refused with sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub repository: ::std::option::Option<RepositoryUrl>,
+        pub when: ScheduleWhen,
+    }
+    ///`ConfigScheduleTriggerSourceKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ConfigScheduleTriggerSourceKind {
+        Schedule,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ConfigScheduleTriggerSourceKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Schedule => f.write_str("Schedule"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ConfigScheduleTriggerSourceKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Schedule" => Ok(Self::Schedule),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ConfigScheduleTriggerSourceKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ConfigScheduleTriggerSourceKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///One member of a secret set: its kind, name and provider, and the variable its value is read from.
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
@@ -7346,8 +7392,26 @@ pub mod types {
         ///value at that path. An array fills as a comma-separated list. A placeholder the event lacks
         ///refuses the start.
         pub prompt: Prompt,
-        ///Config declares repository triggers only, so its source is the GitHub one.
-        pub source: GitHubTriggerSource,
+        ///Config declares untargeted GitHub and Schedule triggers.
+        pub source: ConfigTriggerSource,
+    }
+    ///Where a config trigger's events come from: a GitHub repository event or an untargeted schedule.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum ConfigTriggerSource {
+        GitHubTriggerSource(GitHubTriggerSource),
+        ConfigScheduleTriggerSource(ConfigScheduleTriggerSource),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<GitHubTriggerSource> for ConfigTriggerSource {
+        fn from(value: GitHubTriggerSource) -> Self {
+            Self::GitHubTriggerSource(value)
+        }
+    }
+    impl ::std::convert::From<ConfigScheduleTriggerSource> for ConfigTriggerSource {
+        fn from(value: ConfigScheduleTriggerSource) -> Self {
+            Self::ConfigScheduleTriggerSource(value)
+        }
     }
     ///`ConnectedConnection`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -30957,7 +31021,13 @@ pub mod types {
     ///`TenantApiConfigApplied`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiConfigApplied {
+        ///Webhook routes removed by this apply, with the revision bound when a trigger converted to a Schedule.
+        #[serde(rename = "droppedRoutes")]
+        pub dropped_routes: ::std::vec::Vec<TenantApiDroppedTriggerRoute>,
         pub kind: TenantApiConfigAppliedKind,
+        ///Webhook triggers created or updated by this apply whose D1 routes must be projected.
+        #[serde(rename = "projectedTriggers")]
+        pub projected_triggers: ::std::vec::Vec<Trigger>,
     }
     ///`TenantApiConfigAppliedKind`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -34208,6 +34278,15 @@ pub mod types {
     pub struct TenantApiDeleteWebhookEndpointResult {
         ///False when the tenant has no webhook endpoint with the id.
         pub deleted: bool,
+    }
+    ///A webhook route that a config apply removed, either by deleting the trigger or by changing it to a schedule at updatedAt.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiDroppedTriggerRoute {
+        #[serde(rename = "triggerId")]
+        pub trigger_id: EntityId,
+        ///Present when the trigger stayed and changed to a Schedule; dropRoute deletes only routes at or before this revision.
+        #[serde(rename = "updatedAt", skip_serializing_if = "::std::option::Option::is_none")]
+        pub updated_at: ::std::option::Option<i64>,
     }
     ///The afterEventId is older than the oldest event the log keeps.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -55476,6 +55555,25 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for ConfigTriggerSource {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("GitHub") => Self::GitHubTriggerSource(
+                    ::serde_json::from_value::<GitHubTriggerSource>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Schedule") => Self::ConfigScheduleTriggerSource(
+                    ::serde_json::from_value::<ConfigScheduleTriggerSource>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for ConnectionSummary {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -58372,6 +58470,8 @@ pub mod types {
     );
     fields_contain_unrecognised!(ConfigPlan, changes);
     unrecognised_union!(ConfigResource, [], [Persona, SecretSet, HarnessPin, Host, Trigger]);
+    fields_contain_unrecognised!(ConfigScheduleTriggerSource, kind, repository, when);
+    unrecognised_union!(ConfigScheduleTriggerSourceKind, [], [Schedule]);
     unrecognised_union!(ConfigSecret, [SecretVariable, ApiKey, SubscriptionToken], []);
     fields_contain_unrecognised!(ConfigSecretSet, name, secrets);
     fields_contain_unrecognised!(ConfigSecretValue, env, value);
@@ -58380,6 +58480,11 @@ pub mod types {
     fields_contain_unrecognised!(ConfigSubscriptionToken, expires_at, kind, name, provider, value_from);
     unrecognised_union!(ConfigSubscriptionTokenKind, [], [SubscriptionToken]);
     fields_contain_unrecognised!(ConfigTrigger, model, name, persona_name, prompt, source);
+    unrecognised_union!(
+        ConfigTriggerSource,
+        [GitHubTriggerSource, ConfigScheduleTriggerSource],
+        []
+    );
     fields_contain_unrecognised!(ConnectedConnection, account, kind, state);
     unrecognised_union!(ConnectedConnectionState, [], [Connected]);
     unrecognised_union!(ConnectionKind, [], [GitHub, OpenRouter]);
@@ -60820,7 +60925,7 @@ pub mod types {
         [ChangedOk, NotFound, EndedState],
         []
     );
-    fields_contain_unrecognised!(TenantApiConfigApplied, kind);
+    fields_contain_unrecognised!(TenantApiConfigApplied, dropped_routes, kind, projected_triggers);
     unrecognised_union!(TenantApiConfigAppliedKind, [], [Applied]);
     fields_contain_unrecognised!(TenantApiConfigConflict, constraint, kind);
     unrecognised_union!(TenantApiConfigConflictKind, [], [Conflict]);
@@ -61131,6 +61236,7 @@ pub mod types {
         [DeleteWebhookEndpoint]
     );
     fields_contain_unrecognised!(TenantApiDeleteWebhookEndpointResult, deleted);
+    fields_contain_unrecognised!(TenantApiDroppedTriggerRoute, trigger_id, updated_at);
     fields_contain_unrecognised!(TenantApiEventCursorExpired, kind, oldest_event_id);
     unrecognised_union!(TenantApiEventCursorExpiredKind, [], [CursorExpired]);
     fields_contain_unrecognised!(TenantApiEventsFollowed, kind, last_event_id);
@@ -71824,7 +71930,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 65;
+    pub const VERSION: u16 = 66;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

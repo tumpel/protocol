@@ -101,13 +101,27 @@ union ConfigPersona {
   ConfigPersonaWithSecretSetNames,
 }
 
+@doc("A schedule source declared in a tenant config file. Pause state and last run stay operational on the tenant.")
+@extension("additionalProperties", false)
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
+model ConfigScheduleTriggerSource {
+  ...OmitProperties<ScheduleTriggerSource, "state" | "lastRun">;
+}
+
+@doc("Where a config trigger's events come from: a GitHub repository event or an untargeted schedule.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union ConfigTriggerSource {
+  GitHub: GitHubTriggerSource,
+  Schedule: ConfigScheduleTriggerSource,
+}
+
 @doc("A trigger of the file. It names its persona by the persona's name in the same file.")
 @extension("additionalProperties", false)
 model ConfigTrigger {
   ...OmitProperties<TriggerCreate, "personaId" | "sessionId" | "handover" | "source">;
 
-  @doc("Config declares repository triggers only, so its source is the GitHub one.")
-  source: GitHubTriggerSource;
+  @doc("Config declares untargeted GitHub and Schedule triggers.")
+  source: ConfigTriggerSource;
 
   personaName: DisplayName;
 

@@ -24,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 65;
+const TenantApiVersion = 66;
 
 namespace TenantApi {
 
@@ -2537,8 +2537,19 @@ model LandToolVersionResult {
     deleted: SecretSetDeleted | SecretSetNotFound | SecretSetInUse;
   }
 
+  @doc("A webhook route that a config apply removed, either by deleting the trigger or by changing it to a schedule at updatedAt.")
+  model DroppedTriggerRoute {
+    triggerId: EntityId;
+    @doc("Present when the trigger stayed and changed to a Schedule; dropRoute deletes only routes at or before this revision.")
+    updatedAt?: int64;
+  }
+
   model ConfigApplied {
     kind: "Applied";
+    @doc("Webhook triggers created or updated by this apply whose D1 routes must be projected.")
+    @maxItems(1000) projectedTriggers: Trigger[];
+    @doc("Webhook routes removed by this apply, with the revision bound when a trigger converted to a Schedule.")
+    @maxItems(1000) droppedRoutes: DroppedTriggerRoute[];
   }
 
   model ConfigConflict {
