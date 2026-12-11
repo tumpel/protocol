@@ -144,8 +144,8 @@
                     "description": "The first prompt, with {{field}} placeholders, each a TriggerFieldPath filled with the event's\nvalue at that path. An array fills as a comma-separated list. A placeholder the event lacks\nrefuses the start."
                 },
                 "source": {
-                    "$ref": "#/$defs/GitHubTriggerSource",
-                    "description": "Config declares repository triggers only, so its source is the GitHub one."
+                    "$ref": "#/$defs/ConfigTriggerSource",
+                    "description": "Config declares untargeted GitHub and Schedule triggers."
                 },
                 "personaName": {
                     "$ref": "#/$defs/DisplayName"
@@ -347,31 +347,16 @@
             "minLength": 1,
             "maxLength": 100000
         },
-        "GitHubTriggerSource": {
-            "type": "object",
-            "properties": {
-                "kind": {
-                    "type": "string",
-                    "const": "GitHub"
+        "ConfigTriggerSource": {
+            "anyOf": [
+                {
+                    "$ref": "#/$defs/GitHubTriggerSource"
                 },
-                "event": {
-                    "$ref": "#/$defs/GitHubTriggerEvent"
-                },
-                "conditions": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/$defs/TriggerCondition"
-                    },
-                    "maxItems": 20,
-                    "description": "None matches every event of the type."
+                {
+                    "$ref": "#/$defs/ConfigScheduleTriggerSource"
                 }
-            },
-            "required": [
-                "kind",
-                "event",
-                "conditions"
             ],
-            "description": "Events of the stage's GitHub App: the event type and the conditions on its payload that must all hold."
+            "description": "Where a config trigger's events come from: a GitHub repository event or an untargeted schedule."
         },
         "BoxRetention": {
             "type": "string",
@@ -474,38 +459,53 @@
             ],
             "additionalProperties": false
         },
-        "GitHubTriggerEvent": {
-            "type": "string",
-            "enum": [
-                "pull_request",
-                "push",
-                "status",
-                "issues",
-                "check_suite",
-                "pull_request_review"
-            ],
-            "description": "A GitHub webhook event type a trigger listens to, as GitHub names it in X-GitHub-Event."
-        },
-        "TriggerCondition": {
+        "GitHubTriggerSource": {
             "type": "object",
             "properties": {
-                "field": {
-                    "$ref": "#/$defs/TriggerFieldPath"
+                "kind": {
+                    "type": "string",
+                    "const": "GitHub"
                 },
-                "values": {
+                "event": {
+                    "$ref": "#/$defs/GitHubTriggerEvent"
+                },
+                "conditions": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/$defs/TriggerConditionValue"
+                        "$ref": "#/$defs/TriggerCondition"
                     },
-                    "minItems": 1,
-                    "maxItems": 20
+                    "maxItems": 20,
+                    "description": "None matches every event of the type."
                 }
             },
             "required": [
-                "field",
-                "values"
+                "kind",
+                "event",
+                "conditions"
             ],
-            "description": "Holds when the event's value at `field` equals one of `values`. When the path crosses an array,\nit holds when any element equals one. A path the event leaves absent or null holds for no value."
+            "description": "Events of the stage's GitHub App: the event type and the conditions on its payload that must all hold."
+        },
+        "ConfigScheduleTriggerSource": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string",
+                    "const": "Schedule"
+                },
+                "when": {
+                    "$ref": "#/$defs/ScheduleWhen"
+                },
+                "repository": {
+                    "$ref": "#/$defs/RepositoryUrl",
+                    "description": "The repository every started session runs on. Required without sessionId, including for a handover; refused with sessionId."
+                }
+            },
+            "required": [
+                "kind",
+                "when"
+            ],
+            "description": "A schedule source declared in a tenant config file. Pause state and last run stay operational on the tenant.",
+            "additionalProperties": false
         },
         "PersonaFilePath": {
             "type": "string",
@@ -560,6 +560,60 @@
             ],
             "description": "When a subscription token stops working: an offset date-time, or the environment variable that holds one when the file is read."
         },
+        "GitHubTriggerEvent": {
+            "type": "string",
+            "enum": [
+                "pull_request",
+                "push",
+                "status",
+                "issues",
+                "check_suite",
+                "pull_request_review"
+            ],
+            "description": "A GitHub webhook event type a trigger listens to, as GitHub names it in X-GitHub-Event."
+        },
+        "TriggerCondition": {
+            "type": "object",
+            "properties": {
+                "field": {
+                    "$ref": "#/$defs/TriggerFieldPath"
+                },
+                "values": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/TriggerConditionValue"
+                    },
+                    "minItems": 1,
+                    "maxItems": 20
+                }
+            },
+            "required": [
+                "field",
+                "values"
+            ],
+            "description": "Holds when the event's value at `field` equals one of `values`. When the path crosses an array,\nit holds when any element equals one. A path the event leaves absent or null holds for no value."
+        },
+        "ScheduleWhen": {
+            "anyOf": [
+                {
+                    "$ref": "#/$defs/CronSchedule"
+                },
+                {
+                    "$ref": "#/$defs/AtSchedule"
+                }
+            ]
+        },
+        "RepositoryUrl": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+        },
+        "EnvironmentVariableName": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[A-Z_][A-Z0-9_]*$",
+            "description": "The name of an environment variable, such as ANTHROPIC_API_KEY."
+        },
         "TriggerFieldPath": {
             "type": "string",
             "maxLength": 200,
@@ -571,11 +625,54 @@
             "maxLength": 500,
             "description": "A value a condition compares against: the JSON text of a scalar, so true matches a boolean and 42 a number."
         },
-        "EnvironmentVariableName": {
+        "CronSchedule": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string",
+                    "const": "Cron"
+                },
+                "expression": {
+                    "$ref": "#/$defs/CronExpression"
+                },
+                "timeZone": {
+                    "$ref": "#/$defs/TimeZoneName"
+                }
+            },
+            "required": [
+                "kind",
+                "expression",
+                "timeZone"
+            ],
+            "description": "Fires at every minute the expression matches, read in the time zone."
+        },
+        "AtSchedule": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string",
+                    "const": "At"
+                },
+                "at": {
+                    "type": "string",
+                    "format": "date-time"
+                }
+            },
+            "required": [
+                "kind",
+                "at"
+            ],
+            "description": "Fires once at the time. A time already past fires at once."
+        },
+        "CronExpression": {
             "type": "string",
             "maxLength": 200,
-            "pattern": "^[A-Z_][A-Z0-9_]*$",
-            "description": "The name of an environment variable, such as ANTHROPIC_API_KEY."
+            "description": "A five-field cron expression: minute, hour, day of month, month, day of week. Ranges, lists, steps and names work as in the real cron."
+        },
+        "TimeZoneName": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "An IANA time zone name, such as Europe/Amsterdam or UTC."
         }
     }
 }

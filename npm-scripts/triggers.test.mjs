@@ -47,6 +47,35 @@ test("a config trigger naming a target session or handover is refused", () => {
   assert.equal(handover.success, false);
 });
 
+test("a config trigger accepts untargeted Schedule sources without runtime state", () => {
+  const cron = {
+    name: "morning-briefing",
+    source: {
+      kind: "Schedule",
+      when: { kind: "Cron", expression: "0 7 * * *", timeZone: "Europe/Amsterdam" },
+      repository: "https://github.com/acme/app",
+    },
+    model: "claude-opus-5-5",
+    prompt: "Plan the day",
+    personaName: "reviewer",
+  };
+  assert.deepEqual(ConfigTriggerSchema.parse(cron), cron);
+  const at = {
+    ...cron,
+    source: {
+      kind: "Schedule",
+      when: { kind: "At", at: "2026-12-11T07:00:00Z" },
+      repository: "https://github.com/acme/app",
+    },
+  };
+  assert.deepEqual(ConfigTriggerSchema.parse(at), at);
+  const withState = {
+    ...cron,
+    source: { ...cron.source, state: { kind: "Paused", pausedAt: "2026-12-10T06:00:00Z" } },
+  };
+  assert.equal(ConfigTriggerSchema.safeParse(withState).success, false);
+});
+
 test("a config trigger with a Connector source is refused", () => {
   const configTrigger = {
     name: "answer-posted",
