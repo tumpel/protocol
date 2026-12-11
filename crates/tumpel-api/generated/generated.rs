@@ -39799,6 +39799,50 @@ pub mod types {
         #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
         pub tumpel_mcp: ::std::option::Option<bool>,
     }
+    ///The union of a persona's sets, with the persona it belongs to.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPersonaSecretKeys {
+        pub kind: TenantApiPersonaSecretKeysKind,
+        pub members: ::std::vec::Vec<SecretKey>,
+        pub names: ::std::vec::Vec<DisplayName>,
+        pub persona: TenantApiStoredPersona,
+    }
+    ///`TenantApiPersonaSecretKeysKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPersonaSecretKeysKind {
+        Resolved,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPersonaSecretKeysKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Resolved => f.write_str("Resolved"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPersonaSecretKeysKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Resolved" => Ok(Self::Resolved),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPersonaSecretKeysKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPersonaSecretKeysKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///A Member's write would change the stored toolIds. The tenant compares the lists in the write's transaction and changes nothing.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiPersonaToolsOwnerRequired {
@@ -40631,6 +40675,182 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiReadLimitsResult {
         pub limits: TenantLimits,
+    }
+    ///`TenantApiReadPersonaSecretKeysInput`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiReadPersonaSecretKeysInput {
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`TenantApiReadPersonaSecretKeysRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiReadPersonaSecretKeysRequest {
+        pub input: TenantApiReadPersonaSecretKeysInput,
+        pub operation: TenantApiReadPersonaSecretKeysRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiReadPersonaSecretKeysRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiReadPersonaSecretKeysRequestOperation {
+        #[serde(rename = "readPersonaSecretKeys")]
+        ReadPersonaSecretKeys,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiReadPersonaSecretKeysRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::ReadPersonaSecretKeys => f.write_str("readPersonaSecretKeys"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiReadPersonaSecretKeysRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "readPersonaSecretKeys" => Ok(Self::ReadPersonaSecretKeys),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiReadPersonaSecretKeysRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiReadPersonaSecretKeysRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiReadPersonaSecretKeysResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiReadPersonaSecretKeysResult {
+        pub read: TenantApiReadPersonaSecretKeysResultRead,
+    }
+    ///`TenantApiReadPersonaSecretKeysResultRead`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiReadPersonaSecretKeysResultRead {
+        PersonaSecretKeys(TenantApiPersonaSecretKeys),
+        TriggerPersonaNotFound(TenantApiTriggerPersonaNotFound),
+        SecretSetUnreadable(TenantApiSecretSetUnreadable),
+        SecretSetUnionRefused(TenantApiSecretSetUnionRefused),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiPersonaSecretKeys> for TenantApiReadPersonaSecretKeysResultRead {
+        fn from(value: TenantApiPersonaSecretKeys) -> Self {
+            Self::PersonaSecretKeys(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiTriggerPersonaNotFound> for TenantApiReadPersonaSecretKeysResultRead {
+        fn from(value: TenantApiTriggerPersonaNotFound) -> Self {
+            Self::TriggerPersonaNotFound(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetUnreadable> for TenantApiReadPersonaSecretKeysResultRead {
+        fn from(value: TenantApiSecretSetUnreadable) -> Self {
+            Self::SecretSetUnreadable(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetUnionRefused> for TenantApiReadPersonaSecretKeysResultRead {
+        fn from(value: TenantApiSecretSetUnionRefused) -> Self {
+            Self::SecretSetUnionRefused(value)
+        }
+    }
+    ///`TenantApiReadSecretSetKeysInput`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiReadSecretSetKeysInput {
+        #[serde(rename = "secretSetIds")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`TenantApiReadSecretSetKeysRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiReadSecretSetKeysRequest {
+        pub input: TenantApiReadSecretSetKeysInput,
+        pub operation: TenantApiReadSecretSetKeysRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiReadSecretSetKeysRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiReadSecretSetKeysRequestOperation {
+        #[serde(rename = "readSecretSetKeys")]
+        ReadSecretSetKeys,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiReadSecretSetKeysRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::ReadSecretSetKeys => f.write_str("readSecretSetKeys"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiReadSecretSetKeysRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "readSecretSetKeys" => Ok(Self::ReadSecretSetKeys),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiReadSecretSetKeysRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiReadSecretSetKeysRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiReadSecretSetKeysResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiReadSecretSetKeysResult {
+        pub read: TenantApiReadSecretSetKeysResultRead,
+    }
+    ///`TenantApiReadSecretSetKeysResultRead`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiReadSecretSetKeysResultRead {
+        Keys(TenantApiSecretSetKeys),
+        IdNotFound(TenantApiSecretSetIdNotFound),
+        Unreadable(TenantApiSecretSetUnreadable),
+        UnionRefused(TenantApiSecretSetUnionRefused),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiSecretSetKeys> for TenantApiReadSecretSetKeysResultRead {
+        fn from(value: TenantApiSecretSetKeys) -> Self {
+            Self::Keys(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetIdNotFound> for TenantApiReadSecretSetKeysResultRead {
+        fn from(value: TenantApiSecretSetIdNotFound) -> Self {
+            Self::IdNotFound(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetUnreadable> for TenantApiReadSecretSetKeysResultRead {
+        fn from(value: TenantApiSecretSetUnreadable) -> Self {
+            Self::Unreadable(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetUnionRefused> for TenantApiReadSecretSetKeysResultRead {
+        fn from(value: TenantApiSecretSetUnionRefused) -> Self {
+            Self::UnionRefused(value)
+        }
     }
     ///`TenantApiReadTokenOk`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -42140,6 +42360,49 @@ pub mod types {
             value.parse()
         }
     }
+    ///The tenant has no secret set with this secretSetId.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiSecretSetIdNotFound {
+        pub kind: TenantApiSecretSetIdNotFoundKind,
+        #[serde(rename = "secretSetId")]
+        pub secret_set_id: EntityId,
+    }
+    ///`TenantApiSecretSetIdNotFoundKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiSecretSetIdNotFoundKind {
+        NotFound,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiSecretSetIdNotFoundKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NotFound => f.write_str("NotFound"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiSecretSetIdNotFoundKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NotFound" => Ok(Self::NotFound),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiSecretSetIdNotFoundKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiSecretSetIdNotFoundKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`TenantApiSecretSetInUse`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiSecretSetInUse {
@@ -42177,6 +42440,49 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TenantApiSecretSetInUseKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The union of the sets' members as names and kinds, at most PersonaSecretLimit.UnionMembers, and the sets' names in name order. Values never leave the tenant.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiSecretSetKeys {
+        pub kind: TenantApiSecretSetKeysKind,
+        pub members: ::std::vec::Vec<SecretKey>,
+        pub names: ::std::vec::Vec<DisplayName>,
+    }
+    ///`TenantApiSecretSetKeysKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiSecretSetKeysKind {
+        Resolved,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiSecretSetKeysKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Resolved => f.write_str("Resolved"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiSecretSetKeysKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Resolved" => Ok(Self::Resolved),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiSecretSetKeysKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiSecretSetKeysKind {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -46533,6 +46839,8 @@ pub mod types {
     pub enum TenantApiTenantRequest {
         ListPersonasRequest(TenantApiListPersonasRequest),
         GetPersonaRequest(TenantApiGetPersonaRequest),
+        ReadPersonaSecretKeysRequest(TenantApiReadPersonaSecretKeysRequest),
+        ReadSecretSetKeysRequest(TenantApiReadSecretSetKeysRequest),
         CreatePersonaRequest(TenantApiCreatePersonaRequest),
         UpdatePersonaRequest(TenantApiUpdatePersonaRequest),
         PatchPersonaRequest(TenantApiPatchPersonaRequest),
@@ -46669,6 +46977,16 @@ pub mod types {
     impl ::std::convert::From<TenantApiGetPersonaRequest> for TenantApiTenantRequest {
         fn from(value: TenantApiGetPersonaRequest) -> Self {
             Self::GetPersonaRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiReadPersonaSecretKeysRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiReadPersonaSecretKeysRequest) -> Self {
+            Self::ReadPersonaSecretKeysRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiReadSecretSetKeysRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiReadSecretSetKeysRequest) -> Self {
+            Self::ReadSecretSetKeysRequest(value)
         }
     }
     impl ::std::convert::From<TenantApiCreatePersonaRequest> for TenantApiTenantRequest {
@@ -48690,7 +49008,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///The tenant has no persona with the trigger's personaId.
+    ///The tenant has no persona with this personaId.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiTriggerPersonaNotFound {
         pub kind: TenantApiTriggerPersonaNotFoundKind,
@@ -56823,6 +57141,14 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiGetPersonaRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("readPersonaSecretKeys") => Self::ReadPersonaSecretKeysRequest(
+                    ::serde_json::from_value::<TenantApiReadPersonaSecretKeysRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("readSecretSetKeys") => Self::ReadSecretSetKeysRequest(
+                    ::serde_json::from_value::<TenantApiReadSecretSetKeysRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 Some("createPersona") => Self::CreatePersonaRequest(
                     ::serde_json::from_value::<TenantApiCreatePersonaRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
@@ -61777,6 +62103,8 @@ pub mod types {
         tool_ids,
         tumpel_mcp
     );
+    fields_contain_unrecognised!(TenantApiPersonaSecretKeys, kind, members, names, persona);
+    unrecognised_union!(TenantApiPersonaSecretKeysKind, [], [Resolved]);
     fields_contain_unrecognised!(TenantApiPersonaToolsOwnerRequired, ok, reason);
     unrecognised_union!(TenantApiPersonaToolsOwnerRequiredReason, [], [ToolsOwnerRequired]);
     fields_contain_unrecognised!(TenantApiPersonaUpdated, ok, value);
@@ -61859,6 +62187,38 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiReadLimitsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiReadLimitsRequestOperation, [], [ReadLimits]);
     fields_contain_unrecognised!(TenantApiReadLimitsResult, limits);
+    fields_contain_unrecognised!(TenantApiReadPersonaSecretKeysInput, persona_id, tenant_id);
+    fields_contain_unrecognised!(
+        TenantApiReadPersonaSecretKeysRequest,
+        input,
+        operation,
+        tenant_api_version
+    );
+    unrecognised_union!(
+        TenantApiReadPersonaSecretKeysRequestOperation,
+        [],
+        [ReadPersonaSecretKeys]
+    );
+    fields_contain_unrecognised!(TenantApiReadPersonaSecretKeysResult, read);
+    unrecognised_union!(
+        TenantApiReadPersonaSecretKeysResultRead,
+        [
+            PersonaSecretKeys,
+            TriggerPersonaNotFound,
+            SecretSetUnreadable,
+            SecretSetUnionRefused
+        ],
+        []
+    );
+    fields_contain_unrecognised!(TenantApiReadSecretSetKeysInput, secret_set_ids, tenant_id);
+    fields_contain_unrecognised!(TenantApiReadSecretSetKeysRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiReadSecretSetKeysRequestOperation, [], [ReadSecretSetKeys]);
+    fields_contain_unrecognised!(TenantApiReadSecretSetKeysResult, read);
+    unrecognised_union!(
+        TenantApiReadSecretSetKeysResultRead,
+        [Keys, IdNotFound, Unreadable, UnionRefused],
+        []
+    );
     fields_contain_unrecognised!(TenantApiReadTokenOk, kind, token);
     unrecognised_union!(TenantApiReadTokenOkKind, [], [Token]);
     fields_contain_unrecognised!(TenantApiReadUsageInput, tenant_id);
@@ -62017,8 +62377,12 @@ pub mod types {
     unrecognised_union!(TenantApiSecretSetForbiddenKind, [], [Forbidden]);
     fields_contain_unrecognised!(TenantApiSecretSetFound, kind, secret_set);
     unrecognised_union!(TenantApiSecretSetFoundKind, [], [Found]);
+    fields_contain_unrecognised!(TenantApiSecretSetIdNotFound, kind, secret_set_id);
+    unrecognised_union!(TenantApiSecretSetIdNotFoundKind, [], [NotFound]);
     fields_contain_unrecognised!(TenantApiSecretSetInUse, kind, personas);
     unrecognised_union!(TenantApiSecretSetInUseKind, [], [InUse]);
+    fields_contain_unrecognised!(TenantApiSecretSetKeys, kind, members, names);
+    unrecognised_union!(TenantApiSecretSetKeysKind, [], [Resolved]);
     fields_contain_unrecognised!(TenantApiSecretSetMissing, kind);
     unrecognised_union!(TenantApiSecretSetMissingKind, [], [SetNotFound]);
     fields_contain_unrecognised!(TenantApiSecretSetNoStoredValue, kind, name, source);
@@ -62590,6 +62954,8 @@ pub mod types {
         [
             ListPersonasRequest,
             GetPersonaRequest,
+            ReadPersonaSecretKeysRequest,
+            ReadSecretSetKeysRequest,
             CreatePersonaRequest,
             UpdatePersonaRequest,
             PatchPersonaRequest,

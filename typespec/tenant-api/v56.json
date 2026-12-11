@@ -15164,6 +15164,42 @@
       },
       "description": "What a persona patch writes: each field it names replaces the stored one, files as the persona's whole file set, and every field it leaves out stays as it is."
     },
+    "TenantApi.PersonaSecretKeys": {
+      "type": "object",
+      "required": [
+        "kind",
+        "members",
+        "names",
+        "persona"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Resolved"
+          ]
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SecretKey"
+          },
+          "maxItems": 900
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DisplayName"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "persona": {
+          "$ref": "#/components/schemas/TenantApi.StoredPersona"
+        }
+      },
+      "description": "The union of a persona's sets, with the persona it belongs to."
+    },
     "TenantApi.PersonaToolsOwnerRequired": {
       "type": "object",
       "required": [
@@ -15830,6 +15866,133 @@
       "properties": {
         "limits": {
           "$ref": "#/components/schemas/TenantLimits"
+        }
+      }
+    },
+    "TenantApi.ReadPersonaSecretKeysInput": {
+      "type": "object",
+      "required": [
+        "tenantId",
+        "personaId"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "personaId": {
+          "$ref": "#/components/schemas/EntityId"
+        }
+      }
+    },
+    "TenantApi.ReadPersonaSecretKeysRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "readPersonaSecretKeys"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.ReadPersonaSecretKeysInput"
+        }
+      }
+    },
+    "TenantApi.ReadPersonaSecretKeysResult": {
+      "type": "object",
+      "required": [
+        "read"
+      ],
+      "properties": {
+        "read": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TenantApi.PersonaSecretKeys"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.TriggerPersonaNotFound"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetUnreadable"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetUnionRefused"
+            }
+          ]
+        }
+      }
+    },
+    "TenantApi.ReadSecretSetKeysInput": {
+      "type": "object",
+      "required": [
+        "tenantId",
+        "secretSetIds"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "secretSetIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      }
+    },
+    "TenantApi.ReadSecretSetKeysRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "readSecretSetKeys"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.ReadSecretSetKeysInput"
+        }
+      }
+    },
+    "TenantApi.ReadSecretSetKeysResult": {
+      "type": "object",
+      "required": [
+        "read"
+      ],
+      "properties": {
+        "read": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetKeys"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetIdNotFound"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetUnreadable"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetUnionRefused"
+            }
+          ]
         }
       }
     },
@@ -16617,6 +16780,25 @@
         }
       }
     },
+    "TenantApi.SecretSetIdNotFound": {
+      "type": "object",
+      "required": [
+        "kind",
+        "secretSetId"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "NotFound"
+          ]
+        },
+        "secretSetId": {
+          "$ref": "#/components/schemas/EntityId"
+        }
+      },
+      "description": "The tenant has no secret set with this secretSetId."
+    },
     "TenantApi.SecretSetInUse": {
       "type": "object",
       "required": [
@@ -16638,6 +16820,38 @@
           "maxItems": 1000
         }
       }
+    },
+    "TenantApi.SecretSetKeys": {
+      "type": "object",
+      "required": [
+        "kind",
+        "members",
+        "names"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Resolved"
+          ]
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SecretKey"
+          },
+          "maxItems": 900
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DisplayName"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "description": "The union of the sets' members as names and kinds, at most PersonaSecretLimit.UnionMembers, and the sets' names in name order. Values never leave the tenant."
     },
     "TenantApi.SecretSetMissing": {
       "type": "object",
@@ -19400,6 +19614,12 @@
           "$ref": "#/components/schemas/TenantApi.GetPersonaRequest"
         },
         {
+          "$ref": "#/components/schemas/TenantApi.ReadPersonaSecretKeysRequest"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.ReadSecretSetKeysRequest"
+        },
+        {
           "$ref": "#/components/schemas/TenantApi.CreatePersonaRequest"
         },
         {
@@ -19774,6 +19994,8 @@
         "mapping": {
           "listPersonas": "#/components/schemas/TenantApi.ListPersonasRequest",
           "getPersona": "#/components/schemas/TenantApi.GetPersonaRequest",
+          "readPersonaSecretKeys": "#/components/schemas/TenantApi.ReadPersonaSecretKeysRequest",
+          "readSecretSetKeys": "#/components/schemas/TenantApi.ReadSecretSetKeysRequest",
           "createPersona": "#/components/schemas/TenantApi.CreatePersonaRequest",
           "updatePersona": "#/components/schemas/TenantApi.UpdatePersonaRequest",
           "patchPersona": "#/components/schemas/TenantApi.PatchPersonaRequest",
@@ -20610,7 +20832,7 @@
           ]
         }
       },
-      "description": "The tenant has no persona with the trigger's personaId."
+      "description": "The tenant has no persona with this personaId."
     },
     "TenantApi.TriggerSendGone": {
       "type": "object",

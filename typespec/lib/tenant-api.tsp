@@ -92,6 +92,16 @@ model GetPersonaInput {
   personaId: EntityId;
 }
 
+model ReadPersonaSecretKeysInput {
+  tenantId: EntityId;
+  personaId: EntityId;
+}
+
+model ReadSecretSetKeysInput {
+  tenantId: EntityId;
+  @minItems(1) @maxItems(100) secretSetIds: EntityId[];
+}
+
 model CreatePersonaInput {
   tenantId: EntityId;
   caller: RequestCaller;
@@ -1310,6 +1320,18 @@ model GetPersonaRequest {
   input: GetPersonaInput;
 }
 
+model ReadPersonaSecretKeysRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "readPersonaSecretKeys";
+  input: ReadPersonaSecretKeysInput;
+}
+
+model ReadSecretSetKeysRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "readSecretSetKeys";
+  input: ReadSecretSetKeysInput;
+}
+
 model CreatePersonaRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "createPersona";
@@ -2059,6 +2081,8 @@ model DeadlineReachedRequest {
 union TenantRequest {
   listPersonas: ListPersonasRequest,
   getPersona: GetPersonaRequest,
+  readPersonaSecretKeys: ReadPersonaSecretKeysRequest,
+  readSecretSetKeys: ReadSecretSetKeysRequest,
   createPersona: CreatePersonaRequest,
   updatePersona: UpdatePersonaRequest,
   patchPersona: PatchPersonaRequest,
@@ -2430,6 +2454,33 @@ model LandToolVersionResult {
     name: ShortText;
     member: ShortText;
     detail: Detail;
+  }
+
+  @doc("The union of the sets' members as names and kinds, at most PersonaSecretLimit.UnionMembers, and the sets' names in name order. Values never leave the tenant.")
+  model SecretSetKeys {
+    kind: "Resolved";
+    @maxItems(900) members: SecretKey[];
+    @minItems(1) @maxItems(100) names: DisplayName[];
+  }
+
+  @doc("The union of a persona's sets, with the persona it belongs to.")
+  model PersonaSecretKeys {
+    ...SecretSetKeys;
+    persona: StoredPersona;
+  }
+
+  @doc("The tenant has no secret set with this secretSetId.")
+  model SecretSetIdNotFound {
+    kind: "NotFound";
+    secretSetId: EntityId;
+  }
+
+  model ReadPersonaSecretKeysResult {
+    read: PersonaSecretKeys | TriggerPersonaNotFound | SecretSetUnreadable | SecretSetUnionRefused;
+  }
+
+  model ReadSecretSetKeysResult {
+    read: SecretSetKeys | SecretSetIdNotFound | SecretSetUnreadable | SecretSetUnionRefused;
   }
 
   model SecretSetsRead {
@@ -3456,7 +3507,7 @@ model TriggerNameTaken {
   kind: "NameTaken";
 }
 
-@doc("The tenant has no persona with the trigger's personaId.")
+@doc("The tenant has no persona with this personaId.")
 model TriggerPersonaNotFound {
   kind: "PersonaNotFound";
 }
