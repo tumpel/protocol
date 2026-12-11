@@ -2549,7 +2549,7 @@ model LandToolVersionResult {
     @doc("Webhook triggers created or updated by this apply whose D1 routes must be projected.")
     @maxItems(1000) projectedTriggers: Trigger[];
     @doc("Webhook routes removed by this apply, with the revision bound when a trigger converted to a Schedule.")
-    @maxItems(1000) droppedRoutes: DroppedTriggerRoute[];
+    @maxItems(5000) droppedRoutes: DroppedTriggerRoute[];
   }
 
   model ConfigConflict {
