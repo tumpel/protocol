@@ -8376,6 +8376,9 @@ pub mod types {
         ///The heartbeat interval of the channel, 10 in production: the control plane answers a host message with a Heartbeat once it has sent nothing for half of it. It matches heartbeatIntervalSeconds of the hosts' runtime.json.
         #[serde(rename = "heartbeatIntervalSeconds")]
         pub heartbeat_interval_seconds: ::std::num::NonZeroU32,
+        ///How long after a session stops its archive queue message becomes due, 43200 in production.
+        #[serde(rename = "sessionArchiveDelaySeconds")]
+        pub session_archive_delay_seconds: i32,
         ///How long the host may take to answer a SnapshotRequest before the snapshot fails NotAnswered; its presigned upload expires then too.
         #[serde(rename = "snapshotDeadlineSeconds")]
         pub snapshot_deadline_seconds: ::std::num::NonZeroU32,
@@ -58479,6 +58482,7 @@ pub mod types {
         dispatch_grant_ttl_seconds,
         heartbeat_deadline_seconds,
         heartbeat_interval_seconds,
+        session_archive_delay_seconds,
         snapshot_deadline_seconds,
         transcript_chunk_lines,
         turn_image_fetch_budget_seconds,
