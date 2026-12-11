@@ -2019,6 +2019,11 @@ model ControlPlaneSettings {
   @minValue(1)
   snapshotDeadlineSeconds: int32;
 
+  @doc("How long after a session stops its archive queue message becomes due, 43200 in production.")
+  @minValue(0)
+  @maxValue(43200)
+  sessionArchiveDelaySeconds: int32;
+
   @doc("How long the credential, restore URLs and image URLs of each send of a TurnOffer stay valid, plus turnImageFetchBudgetSeconds for the image. It bounds no turn: a turn no host claims stays Offered.")
   @minValue(1)
   turnOfferTtlSeconds: int32;
