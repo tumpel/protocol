@@ -153,9 +153,10 @@ enum BoxMemoryLimit {
 
 @doc("""
   The disk of a box in MiB, a sparse drive that costs the host only what the box writes. A persona
-  that names no boxDiskMib runs its boxes with DefaultMib; one that names it may ask for up to MaxMib.
+  that names no boxDiskMib runs its boxes with DefaultMib; one that names it may ask for MinMib up to MaxMib.
   """)
 enum BoxDiskLimit {
+  MinMib: 1024,
   DefaultMib: 131072,
   MaxMib: 262144,
 }
@@ -1763,11 +1764,11 @@ model Persona {
   boxMemoryMib?: int32;
 
   @doc("""
-    The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
+    The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.MinMib up to BoxDiskLimit.MaxMib; left
     out, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk
     budget, and a box already running keeps the disk it booted with.
     """)
-  @minValue(32768)
+  @minValue(1024)
   @maxValue(262144)
   boxDiskMib?: int32;
 
