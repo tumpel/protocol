@@ -105,7 +105,11 @@ union ConfigPersona {
 @extension("additionalProperties", false)
 @TypeSpec.OpenAPI.extension("additionalProperties", false)
 model ConfigScheduleTriggerSource {
-  ...OmitProperties<ScheduleTriggerSource, "state" | "lastRun">;
+  kind: "Schedule";
+  when: ScheduleWhen;
+
+  @doc("The repository every started session runs on.")
+  repository: RepositoryUrl;
 }
 
 @doc("Where a config trigger's events come from: a GitHub repository event or an untargeted schedule.")

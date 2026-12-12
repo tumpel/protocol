@@ -497,12 +497,13 @@
                 },
                 "repository": {
                     "$ref": "#/$defs/RepositoryUrl",
-                    "description": "The repository every started session runs on. Required without sessionId, including for a handover; refused with sessionId."
+                    "description": "The repository every started session runs on."
                 }
             },
             "required": [
                 "kind",
-                "when"
+                "when",
+                "repository"
             ],
             "description": "A schedule source declared in a tenant config file. Pause state and last run stay operational on the tenant.",
             "additionalProperties": false

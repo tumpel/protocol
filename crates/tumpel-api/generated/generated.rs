@@ -7211,9 +7211,8 @@ pub mod types {
     #[serde(deny_unknown_fields)]
     pub struct ConfigScheduleTriggerSource {
         pub kind: ConfigScheduleTriggerSourceKind,
-        ///The repository every started session runs on. Required without sessionId, including for a handover; refused with sessionId.
-        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-        pub repository: ::std::option::Option<RepositoryUrl>,
+        ///The repository every started session runs on.
+        pub repository: RepositoryUrl,
         pub when: ScheduleWhen,
     }
     ///`ConfigScheduleTriggerSourceKind`

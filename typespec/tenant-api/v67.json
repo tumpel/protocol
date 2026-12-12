@@ -2488,7 +2488,8 @@
       "type": "object",
       "required": [
         "kind",
-        "when"
+        "when",
+        "repository"
       ],
       "properties": {
         "kind": {
@@ -2506,7 +2507,7 @@
               "$ref": "#/components/schemas/RepositoryUrl"
             }
           ],
-          "description": "The repository every started session runs on. Required without sessionId, including for a handover; refused with sessionId."
+          "description": "The repository every started session runs on."
         }
       },
       "description": "A schedule source declared in a tenant config file. Pause state and last run stay operational on the tenant.",
@@ -9982,7 +9983,7 @@
           "items": {
             "$ref": "#/components/schemas/Trigger"
           },
-          "maxItems": 1000,
+          "maxItems": 5000,
           "description": "Webhook triggers created or updated by this apply whose D1 routes must be projected."
         },
         "droppedRoutes": {
