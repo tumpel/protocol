@@ -187,9 +187,9 @@
                 },
                 "boxDiskMib": {
                     "type": "integer",
-                    "minimum": 32768,
+                    "minimum": 1024,
                     "maximum": 262144,
-                    "description": "The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left\nout, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk\nbudget, and a box already running keeps the disk it booted with."
+                    "description": "The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.MinMib up to BoxDiskLimit.MaxMib; left\nout, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk\nbudget, and a box already running keeps the disk it booted with."
                 },
                 "boxRetention": {
                     "$ref": "#/$defs/BoxRetention",
@@ -245,9 +245,9 @@
                 },
                 "boxDiskMib": {
                     "type": "integer",
-                    "minimum": 32768,
+                    "minimum": 1024,
                     "maximum": 262144,
-                    "description": "The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left\nout, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk\nbudget, and a box already running keeps the disk it booted with."
+                    "description": "The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.MinMib up to BoxDiskLimit.MaxMib; left\nout, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk\nbudget, and a box already running keeps the disk it booted with."
                 },
                 "boxRetention": {
                     "$ref": "#/$defs/BoxRetention",

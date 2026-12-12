@@ -573,7 +573,7 @@ pub mod types {
         pub snapshot_seconds: ::std::num::NonZeroU32,
     }
     ///The disk of a box in MiB, a sparse drive that costs the host only what the box writes. A persona
-    ///that names no boxDiskMib runs its boxes with DefaultMib; one that names it may ask for up to MaxMib.
+    ///that names no boxDiskMib runs its boxes with DefaultMib; one that names it may ask for MinMib up to MaxMib.
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct BoxDiskLimit(i64);
@@ -591,7 +591,7 @@ pub mod types {
     impl ::std::convert::TryFrom<i64> for BoxDiskLimit {
         type Error = self::error::ConversionError;
         fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if ![131072_i64, 262144_i64].contains(&value) {
+            if ![1024_i64, 131072_i64, 262144_i64].contains(&value) {
                 Err("invalid value".into())
             } else {
                 Ok(Self(value))
@@ -7097,7 +7097,7 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(deny_unknown_fields)]
     pub struct ConfigPersonaWithSecretSetName {
-        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
+        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.MinMib up to BoxDiskLimit.MaxMib; left
         ///out, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk
         ///budget, and a box already running keeps the disk it booted with.
         #[serde(rename = "boxDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
@@ -7127,7 +7127,7 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(deny_unknown_fields)]
     pub struct ConfigPersonaWithSecretSetNames {
-        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
+        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.MinMib up to BoxDiskLimit.MaxMib; left
         ///out, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk
         ///budget, and a box already running keeps the disk it booted with.
         #[serde(rename = "boxDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
@@ -19623,7 +19623,7 @@ pub mod types {
     ///A persona's harness, its config files and the secret sets its sessions run on.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct Persona {
-        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
+        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.MinMib up to BoxDiskLimit.MaxMib; left
         ///out, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk
         ///budget, and a box already running keeps the disk it booted with.
         #[serde(rename = "boxDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
@@ -19672,7 +19672,7 @@ pub mod types {
     ///A new persona with its whole file set: at most PersonaFileLimit.PersonaBytes together, each at a path its harness accepts.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct PersonaCreate {
-        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
+        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.MinMib up to BoxDiskLimit.MaxMib; left
         ///out, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk
         ///budget, and a box already running keeps the disk it booted with.
         #[serde(rename = "boxDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
@@ -20103,7 +20103,7 @@ pub mod types {
     ///A persona's metadata, with file paths, digests, sizes and timestamps and no file content or download URLs.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct PersonaMetadata {
-        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
+        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.MinMib up to BoxDiskLimit.MaxMib; left
         ///out, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk
         ///budget, and a box already running keeps the disk it booted with.
         #[serde(rename = "boxDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
@@ -20171,7 +20171,7 @@ pub mod types {
     ///Changes the persona fields it names and keeps every other field and file. A patch with secretSetIds replaces the list. A patch with only secretSetId for a persona listing several sets returns Conflict (409), lists the sets and asks for secretSetIds. The harness is fixed at create, and files change through a file patch.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
     pub struct PersonaPatch {
-        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
+        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.MinMib up to BoxDiskLimit.MaxMib; left
         ///out, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk
         ///budget, and a box already running keeps the disk it booted with.
         #[serde(rename = "boxDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
@@ -20239,7 +20239,7 @@ pub mod types {
     ///Replaces the persona's name, connectors, box memory, box retention, Tumpel MCP and whole file set: a file the update leaves out is deleted, a box memory it leaves out goes back to BoxMemoryLimit.DefaultMib, a box retention it leaves out goes back to Auto, and a tumpelMcp it leaves out goes back to false. The harness is fixed at create.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct PersonaUpdate {
-        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
+        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.MinMib up to BoxDiskLimit.MaxMib; left
         ///out, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk
         ///budget, and a box already running keeps the disk it booted with.
         #[serde(rename = "boxDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
@@ -71790,6 +71790,7 @@ impl types::BaseLayout {
     pub const VERSION: u16 = 1;
 }
 impl types::BoxDiskLimit {
+    pub const MIN_MIB: i64 = 1024;
     pub const DEFAULT_MIB: i64 = 131072;
     pub const MAX_MIB: i64 = 262144;
 }
@@ -71828,7 +71829,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 65;
+    pub const VERSION: u16 = 66;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

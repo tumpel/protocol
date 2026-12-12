@@ -24,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 65;
+const TenantApiVersion = 66;
 
 namespace TenantApi {
 
@@ -54,7 +54,7 @@ model StoredPersona {
   @maxItems(100) connectorIds: EntityId[];
   @maxItems(4) toolIds: EntityId[];
   @minValue(512) @maxValue(65536) boxMemoryMib?: int32;
-  @minValue(32768) @maxValue(262144) boxDiskMib?: int32;
+  @minValue(1024) @maxValue(262144) boxDiskMib?: int32;
   boxRetention: BoxRetention;
   tumpelMcp: boolean;
   @maxItems(100) files: StoredFileRead[];
@@ -70,7 +70,7 @@ model PersonaChange {
   @maxItems(100) connectorIds: EntityId[];
   @maxItems(4) toolIds?: EntityId[];
   @minValue(512) @maxValue(65536) boxMemoryMib: int32;
-  @minValue(32768) @maxValue(262144) boxDiskMib: int32;
+  @minValue(1024) @maxValue(262144) boxDiskMib: int32;
   boxRetention: BoxRetention;
   tumpelMcp: boolean;
   @maxItems(100) files: StoredFile[];
