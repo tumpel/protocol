@@ -2484,34 +2484,6 @@
         }
       }
     },
-    "ConfigScheduleTriggerSource": {
-      "type": "object",
-      "required": [
-        "kind",
-        "when"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "Schedule"
-          ]
-        },
-        "when": {
-          "$ref": "#/components/schemas/ScheduleWhen"
-        },
-        "repository": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/RepositoryUrl"
-            }
-          ],
-          "description": "The repository every started session runs on. Required without sessionId, including for a handover; refused with sessionId."
-        }
-      },
-      "description": "A schedule source declared in a tenant config file. Pause state and last run stay operational on the tenant.",
-      "additionalProperties": false
-    },
     "ConfigTrigger": {
       "type": "object",
       "required": [
@@ -2549,35 +2521,16 @@
         "source": {
           "allOf": [
             {
-              "$ref": "#/components/schemas/ConfigTriggerSource"
+              "$ref": "#/components/schemas/GitHubTriggerSource"
             }
           ],
-          "description": "Config declares untargeted GitHub and Schedule triggers."
+          "description": "Config declares repository triggers only, so its source is the GitHub one."
         },
         "personaName": {
           "$ref": "#/components/schemas/DisplayName"
         }
       },
       "description": "A trigger of the file. It names its persona by the persona's name in the same file."
-    },
-    "ConfigTriggerSource": {
-      "type": "object",
-      "oneOf": [
-        {
-          "$ref": "#/components/schemas/GitHubTriggerSource"
-        },
-        {
-          "$ref": "#/components/schemas/ConfigScheduleTriggerSource"
-        }
-      ],
-      "discriminator": {
-        "propertyName": "kind",
-        "mapping": {
-          "GitHub": "#/components/schemas/GitHubTriggerSource",
-          "Schedule": "#/components/schemas/ConfigScheduleTriggerSource"
-        }
-      },
-      "description": "Where a config trigger's events come from: a GitHub repository event or an untargeted schedule."
     },
     "Connector": {
       "type": "object",
@@ -9966,9 +9919,7 @@
     "TenantApi.ConfigApplied": {
       "type": "object",
       "required": [
-        "kind",
-        "projectedTriggers",
-        "droppedRoutes"
+        "kind"
       ],
       "properties": {
         "kind": {
@@ -9976,22 +9927,6 @@
           "enum": [
             "Applied"
           ]
-        },
-        "projectedTriggers": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/Trigger"
-          },
-          "maxItems": 1000,
-          "description": "Webhook triggers created or updated by this apply whose D1 routes must be projected."
-        },
-        "droppedRoutes": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/TenantApi.DroppedTriggerRoute"
-          },
-          "maxItems": 5000,
-          "description": "Webhook routes removed by this apply, with the revision bound when a trigger converted to a Schedule."
         }
       }
     },
@@ -11884,23 +11819,6 @@
           "description": "False when the tenant has no webhook endpoint with the id."
         }
       }
-    },
-    "TenantApi.DroppedTriggerRoute": {
-      "type": "object",
-      "required": [
-        "triggerId"
-      ],
-      "properties": {
-        "triggerId": {
-          "$ref": "#/components/schemas/EntityId"
-        },
-        "updatedAt": {
-          "type": "integer",
-          "format": "int64",
-          "description": "Present when the trigger stayed and changed to a Schedule; dropRoute deletes only routes at or before this revision."
-        }
-      },
-      "description": "A webhook route that a config apply removed, either by deleting the trigger or by changing it to a schedule at updatedAt."
     },
     "TenantApi.EventCursorExpired": {
       "type": "object",
@@ -16300,7 +16218,7 @@
         "boxDiskMib": {
           "type": "integer",
           "format": "int32",
-          "minimum": 32768,
+          "minimum": 1024,
           "maximum": 262144
         },
         "boxRetention": {
@@ -16431,7 +16349,7 @@
         "boxDiskMib": {
           "type": "integer",
           "format": "int32",
-          "minimum": 32768,
+          "minimum": 1024,
           "maximum": 262144
         },
         "boxRetention": {
@@ -16534,7 +16452,7 @@
         "boxDiskMib": {
           "type": "integer",
           "format": "int32",
-          "minimum": 32768,
+          "minimum": 1024,
           "maximum": 262144
         },
         "boxRetention": {
@@ -20016,7 +19934,7 @@
         "boxDiskMib": {
           "type": "integer",
           "format": "int32",
-          "minimum": 32768,
+          "minimum": 1024,
           "maximum": 262144
         },
         "boxRetention": {

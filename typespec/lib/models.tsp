@@ -153,9 +153,10 @@ enum BoxMemoryLimit {
 
 @doc("""
   The disk of a box in MiB, a sparse drive that costs the host only what the box writes. A persona
-  that names no boxDiskMib runs its boxes with DefaultMib; one that names it may ask for up to MaxMib.
+  that names no boxDiskMib runs its boxes with DefaultMib; one that names it may ask for MinMib up to MaxMib.
   """)
 enum BoxDiskLimit {
+  MinMib: 1024,
   DefaultMib: 131072,
   MaxMib: 262144,
 }
@@ -1763,11 +1764,11 @@ model Persona {
   boxMemoryMib?: int32;
 
   @doc("""
-    The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.DefaultMib up to BoxDiskLimit.MaxMib; left
+    The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.MinMib up to BoxDiskLimit.MaxMib; left
     out, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk
     budget, and a box already running keeps the disk it booted with.
     """)
-  @minValue(32768)
+  @minValue(1024)
   @maxValue(262144)
   boxDiskMib?: int32;
 
@@ -2018,6 +2019,11 @@ model ControlPlaneSettings {
   @doc("How long the host may take to answer a SnapshotRequest before the snapshot fails NotAnswered; its presigned upload expires then too.")
   @minValue(1)
   snapshotDeadlineSeconds: int32;
+
+  @doc("How long after a session stops its archive queue message becomes due, 43200 in production.")
+  @minValue(0)
+  @maxValue(43200)
+  sessionArchiveDelaySeconds: int32;
 
   @doc("How long the credential, restore URLs and image URLs of each send of a TurnOffer stay valid, plus turnImageFetchBudgetSeconds for the image. It bounds no turn: a turn no host claims stays Offered.")
   @minValue(1)
