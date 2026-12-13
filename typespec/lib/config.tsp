@@ -2,6 +2,7 @@ import "@typespec/json-schema";
 import "./models.tsp";
 import "./operations.tsp";
 import "./triggers.tsp";
+import "./arbiters.tsp";
 
 using TypeSpec.JsonSchema;
 
@@ -141,6 +142,13 @@ model ConfigTrigger {
   handover?: never;
 }
 
+@doc("An arbiter of the file. It names its secret set by the set's name in the same file.")
+@extension("additionalProperties", false)
+model ConfigArbiter {
+  ...OmitProperties<ArbiterCreate, "secretSetId">;
+  secretSetName: DisplayName;
+}
+
 @@extension(HarnessPinCreate, "additionalProperties", false);
 
 @doc("The labels of one enrolled host, named by the hostId `tumpel host list` prints.")
@@ -173,6 +181,12 @@ model TenantConfig {
     changes or deletes a trigger.
     """)
   @maxItems(1000) triggers?: ConfigTrigger[];
+
+  @doc("""
+    The tenant's arbiters, matched by name; an arbiter the list leaves out is deleted. Left out,
+    apply keeps the tenant's arbiters as they are.
+    """)
+  @maxItems(1000) arbiters?: ConfigArbiter[];
 }
 
 @doc("The value of one environment variable a secret of the config names in valueFrom, entered where the config is applied.")
@@ -259,14 +273,15 @@ enum ConfigResource {
   HarnessPin: "HarnessPin",
   Host: "Host",
   Trigger: "Trigger",
+  Arbiter: "Arbiter",
 }
 
-@doc("One change of a plan: what it does to which persona, secret set, pin, host or trigger, and the line tumpel config plan prints for it.")
+@doc("One change of a plan: what it does to which persona, secret set, pin, host, trigger or arbiter, and the line tumpel config plan prints for it.")
 model ConfigChange {
   action: ConfigChangeAction;
   resource: ConfigResource;
 
-  @doc("The persona, secret set or trigger name, the harness of a pin, or the hostId of a host.")
+  @doc("The persona, secret set, trigger or arbiter name, the harness of a pin, or the hostId of a host.")
   name: ShortText;
 
   description: Detail;

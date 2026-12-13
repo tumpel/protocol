@@ -7194,12 +7194,24 @@ pub mod types {
             value.parse()
         }
     }
-    ///One change of a plan: what it does to which persona, secret set, pin, host or trigger, and the line tumpel config plan prints for it.
+    ///An arbiter of the file. It names its secret set by the set's name in the same file.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ConfigArbiter {
+        ///The model as the provider names it, such as jev-latest at TypeSafe or typesafe/jev-1.14 at OpenRouter.
+        pub model: ModelName,
+        ///Unique in the tenant.
+        pub name: DisplayName,
+        ///Where the control plane sends the call: TypeSafe's System One API, or OpenRouter's, which serves decision models from several makers with the same body.
+        pub provider: ArbiterProvider,
+        #[serde(rename = "secretSetName")]
+        pub secret_set_name: DisplayName,
+    }
+    ///One change of a plan: what it does to which persona, secret set, pin, host, trigger or arbiter, and the line tumpel config plan prints for it.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ConfigChange {
         pub action: ConfigChangeAction,
         pub description: Detail,
-        ///The persona, secret set or trigger name, the harness of a pin, or the hostId of a host.
+        ///The persona, secret set, trigger or arbiter name, the harness of a pin, or the hostId of a host.
         pub name: ShortText,
         pub resource: ConfigResource,
     }
@@ -7413,6 +7425,7 @@ pub mod types {
         HarnessPin,
         Host,
         Trigger,
+        Arbiter,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -7424,6 +7437,7 @@ pub mod types {
                 Self::HarnessPin => f.write_str("HarnessPin"),
                 Self::Host => f.write_str("Host"),
                 Self::Trigger => f.write_str("Trigger"),
+                Self::Arbiter => f.write_str("Arbiter"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -7437,6 +7451,7 @@ pub mod types {
                 "HarnessPin" => Ok(Self::HarnessPin),
                 "Host" => Ok(Self::Host),
                 "Trigger" => Ok(Self::Trigger),
+                "Arbiter" => Ok(Self::Arbiter),
                 _ => Err("invalid value".into()),
             }
         }
@@ -52398,6 +52413,10 @@ pub mod types {
     ///matched by name, pins by harness and hosts by hostId; a persona names its secret sets by name.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantConfig {
+        ///The tenant's arbiters, matched by name; an arbiter the list leaves out is deleted. Left out,
+        ///apply keeps the tenant's arbiters as they are.
+        #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub arbiters: ::std::vec::Vec<ConfigArbiter>,
         #[serde(rename = "harnessPins")]
         pub harness_pins: ::std::vec::Vec<HarnessPinCreate>,
         pub hosts: ::std::vec::Vec<ConfigHost>,
@@ -59840,6 +59859,7 @@ pub mod types {
     fields_contain_unrecognised!(CompletedTurnWarning, 0);
     fields_contain_unrecognised!(ConfigApiKey, kind, name, provider, value_from);
     unrecognised_union!(ConfigApiKeyKind, [], [ApiKey]);
+    fields_contain_unrecognised!(ConfigArbiter, model, name, provider, secret_set_name);
     fields_contain_unrecognised!(ConfigChange, action, description, name, resource);
     unrecognised_union!(ConfigChangeAction, [], [Create, Update, Delete, Rewrite]);
     unrecognised_union!(ConfigExpiry, [DateTime, SecretValueSource], []);
@@ -59876,7 +59896,11 @@ pub mod types {
         tumpel_mcp
     );
     fields_contain_unrecognised!(ConfigPlan, changes);
-    unrecognised_union!(ConfigResource, [], [Persona, SecretSet, HarnessPin, Host, Trigger]);
+    unrecognised_union!(
+        ConfigResource,
+        [],
+        [Persona, SecretSet, HarnessPin, Host, Trigger, Arbiter]
+    );
     fields_contain_unrecognised!(ConfigScheduleTriggerSource, kind, repository, when);
     unrecognised_union!(ConfigScheduleTriggerSourceKind, [], [Schedule]);
     unrecognised_union!(ConfigSecret, [SecretVariable, ApiKey, SubscriptionToken], []);
@@ -64690,6 +64714,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiWriteConflict, constraint, ok);
     fields_contain_unrecognised!(
         TenantConfig,
+        arbiters,
         harness_pins,
         hosts,
         personas,
