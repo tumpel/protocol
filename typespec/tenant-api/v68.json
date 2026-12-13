@@ -16320,12 +16320,6 @@
           "minimum": 1024,
           "maximum": 262144
         },
-        "maxIdleSeconds": {
-          "type": "integer",
-          "format": "int32",
-          "minimum": 0,
-          "description": "Left out, the stored value stays as it is."
-        },
         "boxRetention": {
           "$ref": "#/components/schemas/BoxRetention"
         },
@@ -16457,12 +16451,6 @@
           "minimum": 1024,
           "maximum": 262144
         },
-        "maxIdleSeconds": {
-          "type": "integer",
-          "format": "int32",
-          "minimum": 0,
-          "description": "Left out, the stored value stays as it is."
-        },
         "boxRetention": {
           "$ref": "#/components/schemas/BoxRetention"
         },
@@ -16565,12 +16553,6 @@
           "format": "int32",
           "minimum": 1024,
           "maximum": 262144
-        },
-        "maxIdleSeconds": {
-          "type": "integer",
-          "format": "int32",
-          "minimum": 0,
-          "description": "Left out, the stored value stays as it is."
         },
         "boxRetention": {
           "$ref": "#/components/schemas/BoxRetention"
@@ -20054,11 +20036,6 @@
           "minimum": 1024,
           "maximum": 262144
         },
-        "maxIdleSeconds": {
-          "type": "integer",
-          "format": "int32",
-          "minimum": 0
-        },
         "boxRetention": {
           "$ref": "#/components/schemas/BoxRetention"
         },
@@ -20408,12 +20385,6 @@
           "format": "int32",
           "minimum": 1,
           "description": "The idle time after which an Auto box is suspended or torn down, as BoxRetention defines; the control plane's idle policy."
-        },
-        "maxIdleSeconds": {
-          "type": "integer",
-          "format": "int32",
-          "minimum": 1,
-          "description": "The persona's maxIdleSeconds when it is above zero. The host suspends a Warm box idle this long, and\nan Auto box at the shorter of this and idleSeconds, through the same path as the Auto idle timer.\nLeft out, the box idles as BoxRetention defines."
         },
         "boxMemoryMib": {
           "type": "integer",

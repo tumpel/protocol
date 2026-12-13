@@ -78,6 +78,7 @@ alias ConfigPersonaFields = {
 
   @doc("The longest a box stays idle before the host suspends it, as Persona defines. Left out, the persona has no maximum.")
   @minValue(1)
+  @maxValue(MaxIdleSecondsCeiling)
   maxIdleSeconds?: int32;
 
   @doc("The connectors of the persona, by name. The tenant creates and connects them; config apply never writes a connector or its credential, and fails the plan on a name the tenant has no connector for.")

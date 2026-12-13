@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ConfigPersonaSchema, ControlFrameSchema, PersonaSchema } from "../build/schemas/schemas.ts";
+import {
+  ConfigPersonaSchema,
+  ControlFrameSchema,
+  PersonaCreateSchema,
+  PersonaPatchSchema,
+  PersonaSchema,
+  PersonaUpdateSchema,
+} from "../build/schemas/schemas.ts";
 
 test("a persona takes a maxIdleSeconds of 0 or more, or none", () => {
   const persona = {
@@ -24,6 +31,21 @@ test("a persona takes a maxIdleSeconds of 0 or more, or none", () => {
   assert.equal(PersonaSchema.safeParse({ ...persona, maxIdleSeconds: -1 }).success, false);
 });
 
+test("persona writes take a maxIdleSeconds from 0 up to the int32 ceiling", () => {
+  const create = { name: "foreman", harness: "ClaudeCode", secretSetId: "secret-set-1", connectorIds: [] };
+  const update = { name: "foreman", connectorIds: [], files: [] };
+  for (const [schema, write] of [
+    [PersonaCreateSchema, create],
+    [PersonaUpdateSchema, update],
+    [PersonaPatchSchema, {}],
+  ]) {
+    assert.deepEqual(schema.parse({ ...write, maxIdleSeconds: 0 }), { ...write, maxIdleSeconds: 0 });
+    assert.deepEqual(schema.parse({ ...write, maxIdleSeconds: 2147483647 }), { ...write, maxIdleSeconds: 2147483647 });
+    assert.equal(schema.safeParse({ ...write, maxIdleSeconds: 2147483648 }).success, false);
+    assert.equal(schema.safeParse({ ...write, maxIdleSeconds: 4294967296 }).success, false);
+  }
+});
+
 test("a config persona takes a maxIdleSeconds of 1 or more, or none", () => {
   const persona = { name: "foreman", harness: "ClaudeCode", connectorNames: [], files: [], secretSetNames: ["team"] };
   assert.deepEqual(ConfigPersonaSchema.parse(persona), persona);
@@ -32,6 +54,8 @@ test("a config persona takes a maxIdleSeconds of 1 or more, or none", () => {
     maxIdleSeconds: 1800,
   });
   assert.equal(ConfigPersonaSchema.safeParse({ ...persona, maxIdleSeconds: 0 }).success, false);
+  assert.equal(ConfigPersonaSchema.safeParse({ ...persona, maxIdleSeconds: 2147483648 }).success, false);
+  assert.equal(ConfigPersonaSchema.safeParse({ ...persona, maxIdleSeconds: 4294967296 }).success, false);
 });
 
 test("a turn offer takes a maxIdleSeconds of 1 or more, or none", () => {
@@ -77,4 +101,6 @@ test("a turn offer takes a maxIdleSeconds of 1 or more, or none", () => {
   const capped = { ...offer, maxIdleSeconds: 600 };
   assert.deepEqual(ControlFrameSchema.parse(frame(capped)), frame(capped));
   assert.equal(ControlFrameSchema.safeParse(frame({ ...offer, maxIdleSeconds: 0 })).success, false);
+  assert.equal(ControlFrameSchema.safeParse(frame({ ...offer, maxIdleSeconds: 2147483648 })).success, false);
+  assert.equal(ControlFrameSchema.safeParse(frame({ ...offer, maxIdleSeconds: 4294967296 })).success, false);
 });

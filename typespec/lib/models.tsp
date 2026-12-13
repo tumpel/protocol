@@ -91,6 +91,8 @@ scalar ChannelProtocol extends int32;
 const ChannelProtocolOldest = 39;
 const ChannelProtocolVersion = 53;
 
+const MaxIdleSecondsCeiling = 2147483647;
+
 @doc("""
   DigestsPerPart is the most chunks one SnapshotChunks, SnapshotPacks or RestoreChunks part names,
   and so the most placements or packs one answer carries. DigestsPerCheck is the most digests one
@@ -169,7 +171,7 @@ enum BoxRetention {
   @doc("The box stays paused until a person stops or archives the session, or, when the persona sets maxIdleSeconds above zero, until it has been idle that long, when the host suspends it as it suspends an Auto box. Placement and host admission never evict it. A deteriorated host stops a running box without a snapshot.")
   Warm: "Warm",
 
-  @doc("The box stays paused until it has been idle for the turn offer's idleSeconds, or the persona's maxIdleSeconds when that is shorter, when the host suspends it from channel 52: it stops the box and keeps its overlay disk on the host, and reports BoxSuspended, so the session reads Suspended and its next turn boots from the retained disk. Below channel 52 the host tears the box down instead and reports BoxGone, so the session reads Stopped. A person's stop and a placement eviction take the same path. The host evicts the retained disk least-recently-used first under its own disk pressure and reports SuspendedDiskEvicted, which archives the session, and a disk the host loses without pressure reports BoxGone and reads Stopped. A deteriorated host stops a running box without a snapshot, and stops an idle box early, losing a completed turn not yet in a snapshot.")
+  @doc("The box stays paused until it has been idle for the turn offer's idleSeconds, or the persona's maxIdleSeconds when it is above zero and shorter, when the host suspends it from channel 52: it stops the box and keeps its overlay disk on the host, and reports BoxSuspended, so the session reads Suspended and its next turn boots from the retained disk. Below channel 52 the host tears the box down instead and reports BoxGone, so the session reads Stopped. A person's stop and a placement eviction take the same path. The host evicts the retained disk least-recently-used first under its own disk pressure and reports SuspendedDiskEvicted, which archives the session, and a disk the host loses without pressure reports BoxGone and reads Stopped. A deteriorated host stops a running box without a snapshot, and stops an idle box early, losing a completed turn not yet in a snapshot.")
   Auto: "Auto",
 }
 
@@ -1788,11 +1790,13 @@ model Persona {
   @doc("""
     The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
     in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
-    ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A change
-    applies from each session's next turn.
+    ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A create
+    that leaves it out stores no maximum; an update or patch that leaves it out keeps the stored
+    value, and a person clears it by setting zero. A change applies from each session's next turn.
     """)
-  @visibility(Lifecycle.Read)
+  @visibility(Lifecycle.Read, Lifecycle.Create, Lifecycle.Update)
   @minValue(0)
+  @maxValue(MaxIdleSecondsCeiling)
   maxIdleSeconds?: int32;
 
   @doc("What happens to the box of each of the persona's sessions after each turn, unless the start names another mode.")

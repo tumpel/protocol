@@ -106,12 +106,18 @@ model SupervisorHandoverBox {
   @doc("What the box does after each turn, from the offer that booted it; the successor tears an Off box down and keeps a Warm or Auto one as BoxRetention defines.")
   boxRetention: BoxRetention;
 
-  @doc("The idle time an Auto box has left at the handover, as BoxRetention defines, counting down from the offer's idleSeconds as turnMilliseconds does for the turn, so an update does not reset it.")
+  @doc("The idle time a paused box with an idle limit has left at the handover, counting down from that limit as turnMilliseconds does for the turn, so an update does not reset it. The limit is idleSeconds for an Auto box, or the shorter of it and maxIdleSeconds, and maxIdleSeconds for a Warm box, as BoxRetention defines.")
   @minValue(0)
   idleMilliseconds: int64;
 
-  @doc("The maxIdleSeconds of the offer that last warmed the box. Left out, a Warm box has no idle limit and the successor arms no timer for it; set, the successor arms the idle time left, idleMilliseconds.")
+  @doc("""
+    The maxIdleSeconds of the offer that last warmed the box. A paused box with an idle limit resumes
+    its remaining idle time, idleMilliseconds, on the successor. A box handed over mid-turn starts its
+    full idle limit when that turn ends on the successor. Left out, a Warm box has no idle limit and the
+    successor arms no timer for it, and an Auto box idles at idleSeconds.
+    """)
   @minValue(1)
+  @maxValue(MaxIdleSecondsCeiling)
   maxIdleSeconds?: int32;
 
   state: SupervisorHandoverBoxState;

@@ -528,6 +528,7 @@ model TurnOffer {
     Left out, the box idles as BoxRetention defines.
     """)
   @minValue(1)
+  @maxValue(MaxIdleSecondsCeiling)
   maxIdleSeconds?: int32;
 
   @doc("""

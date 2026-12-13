@@ -758,10 +758,6 @@ model PersonaCreate is Create<Persona> {
 
   @doc("Whether the persona's sessions reach the Tumpel MCP server; left out, false.")
   tumpelMcp?: boolean;
-
-  @doc("The longest a box stays idle before the host suspends it, as Persona defines; zero means no maximum. Left out, the persona has no maximum.")
-  @minValue(0)
-  maxIdleSeconds?: int32;
 }
 
 @doc("Replaces the persona's name, connectors, box memory, box retention, Tumpel MCP and whole file set: a file the update leaves out is deleted, a box memory it leaves out goes back to BoxMemoryLimit.DefaultMib, a box retention it leaves out goes back to Auto, and a tumpelMcp it leaves out goes back to false. The harness is fixed at create.")
@@ -782,10 +778,6 @@ model PersonaUpdate is Update<Persona> {
 
   @doc("Whether the persona's sessions reach the Tumpel MCP server; left out, false.")
   tumpelMcp?: boolean;
-
-  @doc("The longest a box stays idle before the host suspends it, as Persona defines; zero means no maximum. Left out, it stays as it is.")
-  @minValue(0)
-  maxIdleSeconds?: int32;
 }
 
 @doc("Changes the persona fields it names and keeps every other field and file. A patch with secretSetIds replaces the list. A patch with only secretSetId for a persona listing several sets returns Conflict (409), lists the sets and asks for secretSetIds. The harness is fixed at create, and files change through a file patch.")
@@ -804,10 +796,6 @@ model PersonaPatch is OptionalProperties<Update<Persona>> {
 
   @doc("Whether the persona's sessions reach the Tumpel MCP server; left out, it stays as it is.")
   tumpelMcp?: boolean;
-
-  @doc("The longest a box stays idle before the host suspends it, as Persona defines; zero means no maximum. Left out, it stays as it is.")
-  @minValue(0)
-  maxIdleSeconds?: int32;
 }
 
 enum PersonaFilePatchKind {

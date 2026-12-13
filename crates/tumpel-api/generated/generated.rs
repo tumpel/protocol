@@ -19775,8 +19775,9 @@ pub mod types {
         pub harness: Harness,
         ///The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
         ///in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
-        ///ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A change
-        ///applies from each session's next turn.
+        ///ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A create
+        ///that leaves it out stores no maximum; an update or patch that leaves it out keeps the stored
+        ///value, and a person clears it by setting zero. A change applies from each session's next turn.
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<i32>,
         pub name: DisplayName,
@@ -19827,7 +19828,11 @@ pub mod types {
         pub files: ::std::vec::Vec<PersonaFileWrite>,
         ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
         pub harness: Harness,
-        ///The longest a box stays idle before the host suspends it, as Persona defines; zero means no maximum. Left out, the persona has no maximum.
+        ///The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
+        ///in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
+        ///ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A create
+        ///that leaves it out stores no maximum; an update or patch that leaves it out keeps the stored
+        ///value, and a person clears it by setting zero. A change applies from each session's next turn.
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<i32>,
         pub name: DisplayName,
@@ -20263,8 +20268,9 @@ pub mod types {
         pub harness: Harness,
         ///The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
         ///in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
-        ///ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A change
-        ///applies from each session's next turn.
+        ///ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A create
+        ///that leaves it out stores no maximum; an update or patch that leaves it out keeps the stored
+        ///value, and a person clears it by setting zero. A change applies from each session's next turn.
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<i32>,
         pub name: DisplayName,
@@ -20330,7 +20336,11 @@ pub mod types {
         ///The connectors every session of the persona reaches, each once; a repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts; a later edit changes later sessions only.
         #[serde(rename = "connectorIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub connector_ids: ::std::vec::Vec<EntityId>,
-        ///The longest a box stays idle before the host suspends it, as Persona defines; zero means no maximum. Left out, it stays as it is.
+        ///The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
+        ///in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
+        ///ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A create
+        ///that leaves it out stores no maximum; an update or patch that leaves it out keeps the stored
+        ///value, and a person clears it by setting zero. A change applies from each session's next turn.
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<i32>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
@@ -20402,7 +20412,11 @@ pub mod types {
         #[serde(rename = "connectorIds")]
         pub connector_ids: ::std::vec::Vec<EntityId>,
         pub files: ::std::vec::Vec<PersonaFileWrite>,
-        ///The longest a box stays idle before the host suspends it, as Persona defines; zero means no maximum. Left out, it stays as it is.
+        ///The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
+        ///in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
+        ///ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A create
+        ///that leaves it out stores no maximum; an update or patch that leaves it out keeps the stored
+        ///value, and a person clears it by setting zero. A change applies from each session's next turn.
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<i32>,
         pub name: DisplayName,
@@ -28475,12 +28489,15 @@ pub mod types {
         #[serde(rename = "credentialFile", skip_serializing_if = "::std::option::Option::is_none")]
         pub credential_file: ::std::option::Option<CredentialText>,
         pub dirty: bool,
-        ///The idle time an Auto box has left at the handover, as BoxRetention defines, counting down from the offer's idleSeconds as turnMilliseconds does for the turn, so an update does not reset it.
+        ///The idle time a paused box with an idle limit has left at the handover, counting down from that limit as turnMilliseconds does for the turn, so an update does not reset it. The limit is idleSeconds for an Auto box, or the shorter of it and maxIdleSeconds, and maxIdleSeconds for a Warm box, as BoxRetention defines.
         #[serde(rename = "idleMilliseconds")]
         pub idle_milliseconds: i64,
         pub image: SupervisorHandoverImage,
         pub machine: SupervisorHandoverMachine,
-        ///The maxIdleSeconds of the offer that last warmed the box. Left out, a Warm box has no idle limit and the successor arms no timer for it; set, the successor arms the idle time left, idleMilliseconds.
+        ///The maxIdleSeconds of the offer that last warmed the box. A paused box with an idle limit resumes
+        ///its remaining idle time, idleMilliseconds, on the successor. A box handed over mid-turn starts its
+        ///full idle limit when that turn ends on the successor. Left out, a Warm box has no idle limit and the
+        ///successor arms no timer for it, and an Auto box idles at idleSeconds.
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<::std::num::NonZeroU32>,
         pub queued: ::std::vec::Vec<SupervisorHandoverCommand>,
@@ -72156,7 +72173,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 68;
+    pub const VERSION: u16 = 69;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;
