@@ -252,6 +252,10 @@ model PersonaPath {
   @path personaId: EntityId;
 }
 
+model CrewPath {
+  @path crewId: EntityId;
+}
+
 model MemberPath {
   @path principalId: EntityId;
 }
@@ -1468,10 +1472,36 @@ namespace V1 {
     @post
     patchFile(...PersonaPath, @body body: PersonaFilePatch): Persona | ProblemResponse;
 
-    @doc("Deletes a persona and its files; a file another persona holds stays. Refused with 409 naming the persona's sessions that are neither Failed nor Archived.")
+    @doc("Deletes a persona and its files; a file another persona holds stays. Refused with 409 naming the persona's sessions that are neither Failed nor Archived, and with 409 naming the crews that name the persona as foreman or member.")
     @route("/{personaId}")
     @delete
     delete(...PersonaPath): NoContentResponse | ProblemResponse;
+  }
+
+  @route("/crews")
+  interface Crews {
+    @doc("Creates a crew. Refused NotFound naming the persona or arbiter it names that the tenant lacks, InvalidRequest when a persona and model pair repeats, and Conflict when another crew of the tenant has the name.")
+    @post
+    create(@body body: CrewCreate): Crew | ProblemResponse;
+
+    @doc("Lists the tenant's crews.")
+    @get
+    list(): Crew[] | ProblemResponse;
+
+    @doc("Reads one crew with everything an arbiter needs to choose a member.")
+    @route("/{crewId}")
+    @get
+    get(...CrewPath): Crew | ProblemResponse;
+
+    @doc("Replaces a crew's name, foreman, members and picker, with the same refusals as create.")
+    @route("/{crewId}")
+    @put
+    update(...CrewPath, @body body: CrewUpdate): Crew | ProblemResponse;
+
+    @doc("Deletes a crew. Once auto dispatch exists, its dispatch records go with it and their metric points stay.")
+    @route("/{crewId}")
+    @delete
+    delete(...CrewPath): NoContentResponse | ProblemResponse;
   }
 
   @route("/github-connection")
