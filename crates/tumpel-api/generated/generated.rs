@@ -6958,12 +6958,12 @@ pub mod types {
             value.parse()
         }
     }
-    ///One change of a plan: what it does to which persona, secret set, pin, host or trigger, and the line tumpel config plan prints for it.
+    ///One change of a plan: what it does to which persona, secret set, pin, host, trigger or crew, and the line tumpel config plan prints for it.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ConfigChange {
         pub action: ConfigChangeAction,
         pub description: Detail,
-        ///The persona, secret set or trigger name, the harness of a pin, or the hostId of a host.
+        ///The persona, secret set, trigger or crew name, the harness of a pin, or the hostId of a host.
         pub name: ShortText,
         pub resource: ConfigResource,
     }
@@ -7010,6 +7010,154 @@ pub mod types {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
+        }
+    }
+    ///A crew of the file. It names its foreman, its members' personas and its arbiter by their names in the same file.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ConfigCrew {
+        #[serde(rename = "foremanPersonaName")]
+        pub foreman_persona_name: DisplayName,
+        pub members: ::std::vec::Vec<ConfigCrewMember>,
+        pub name: DisplayName,
+        pub picker: ConfigCrewPicker,
+    }
+    ///`ConfigCrewArbiterPicker`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ConfigCrewArbiterPicker {
+        #[serde(rename = "arbiterName")]
+        pub arbiter_name: DisplayName,
+        pub kind: ConfigCrewArbiterPickerKind,
+    }
+    ///`ConfigCrewArbiterPickerKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ConfigCrewArbiterPickerKind {
+        Arbiter,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ConfigCrewArbiterPickerKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Arbiter => f.write_str("Arbiter"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ConfigCrewArbiterPickerKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Arbiter" => Ok(Self::Arbiter),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ConfigCrewArbiterPickerKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ConfigCrewArbiterPickerKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`ConfigCrewMember`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ConfigCrewMember {
+        pub description: ConfigCrewMemberDescription,
+        ///The model every session started for this member runs.
+        pub model: ModelName,
+        #[serde(rename = "personaName")]
+        pub persona_name: DisplayName,
+    }
+    ///What work the member is for, in one line, such as: Small UI fixes, themes and padding; cheap and fast.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct ConfigCrewMemberDescription(::std::string::String);
+    impl ConfigCrewMemberDescription {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for ConfigCrewMemberDescription {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for ConfigCrewMemberDescription {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for ConfigCrewMemberDescription {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for ConfigCrewMemberDescription {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<ConfigCrewMemberDescription> for ::std::string::String {
+        fn from(value: ConfigCrewMemberDescription) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for ConfigCrewMemberDescription {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 1024usize {
+                return Err("ConfigCrewMemberDescription: longer than 1024 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("ConfigCrewMemberDescription: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ConfigCrewMemberDescription {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ConfigCrewMemberDescription {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for ConfigCrewMemberDescription {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`ConfigCrewPicker`
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum ConfigCrewPicker {
+        ConfigCrewArbiterPicker(ConfigCrewArbiterPicker),
+        CrewForemanPicker(CrewForemanPicker),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<ConfigCrewArbiterPicker> for ConfigCrewPicker {
+        fn from(value: ConfigCrewArbiterPicker) -> Self {
+            Self::ConfigCrewArbiterPicker(value)
+        }
+    }
+    impl ::std::convert::From<CrewForemanPicker> for ConfigCrewPicker {
+        fn from(value: CrewForemanPicker) -> Self {
+            Self::CrewForemanPicker(value)
         }
     }
     ///When a subscription token stops working: an offset date-time, or the environment variable that holds one when the file is read.
@@ -7177,6 +7325,7 @@ pub mod types {
         HarnessPin,
         Host,
         Trigger,
+        Crew,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -7188,6 +7337,7 @@ pub mod types {
                 Self::HarnessPin => f.write_str("HarnessPin"),
                 Self::Host => f.write_str("Host"),
                 Self::Trigger => f.write_str("Trigger"),
+                Self::Crew => f.write_str("Crew"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -7201,6 +7351,7 @@ pub mod types {
                 "HarnessPin" => Ok(Self::HarnessPin),
                 "Host" => Ok(Self::Host),
                 "Trigger" => Ok(Self::Trigger),
+                "Crew" => Ok(Self::Crew),
                 _ => Err("invalid value".into()),
             }
         }
@@ -51532,6 +51683,9 @@ pub mod types {
     ///matched by name, pins by harness and hosts by hostId; a persona names its secret sets by name.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantConfig {
+        ///The tenant's crews, matched by name; a crew the list leaves out is deleted. Left out, apply keeps the tenant's crews as they are.
+        #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub crews: ::std::vec::Vec<ConfigCrew>,
         #[serde(rename = "harnessPins")]
         pub harness_pins: ::std::vec::Vec<HarnessPinCreate>,
         pub hosts: ::std::vec::Vec<ConfigHost>,
@@ -55906,6 +56060,24 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for ConfigCrewPicker {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Arbiter") => Self::ConfigCrewArbiterPicker(
+                    ::serde_json::from_value::<ConfigCrewArbiterPicker>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Foreman") => Self::CrewForemanPicker(
+                    ::serde_json::from_value::<CrewForemanPicker>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for ConfigFileWrite {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -58845,6 +59017,12 @@ pub mod types {
     unrecognised_union!(ConfigApiKeyKind, [], [ApiKey]);
     fields_contain_unrecognised!(ConfigChange, action, description, name, resource);
     unrecognised_union!(ConfigChangeAction, [], [Create, Update, Delete, Rewrite]);
+    fields_contain_unrecognised!(ConfigCrew, foreman_persona_name, members, name, picker);
+    fields_contain_unrecognised!(ConfigCrewArbiterPicker, arbiter_name, kind);
+    unrecognised_union!(ConfigCrewArbiterPickerKind, [], [Arbiter]);
+    fields_contain_unrecognised!(ConfigCrewMember, description, model, persona_name);
+    fields_contain_unrecognised!(ConfigCrewMemberDescription, 0);
+    unrecognised_union!(ConfigCrewPicker, [ConfigCrewArbiterPicker, CrewForemanPicker], []);
     unrecognised_union!(ConfigExpiry, [DateTime, SecretValueSource], []);
     fields_contain_unrecognised!(ConfigExpiryValue, env, expires_at);
     fields_contain_unrecognised!(ConfigFileDigest, digest, from, size_bytes);
@@ -58879,7 +59057,11 @@ pub mod types {
         tumpel_mcp
     );
     fields_contain_unrecognised!(ConfigPlan, changes);
-    unrecognised_union!(ConfigResource, [], [Persona, SecretSet, HarnessPin, Host, Trigger]);
+    unrecognised_union!(
+        ConfigResource,
+        [],
+        [Persona, SecretSet, HarnessPin, Host, Trigger, Crew]
+    );
     fields_contain_unrecognised!(ConfigScheduleTriggerSource, kind, repository, when);
     unrecognised_union!(ConfigScheduleTriggerSourceKind, [], [Schedule]);
     unrecognised_union!(ConfigSecret, [SecretVariable, ApiKey, SubscriptionToken], []);
@@ -63617,6 +63799,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiWriteConflict, constraint, ok);
     fields_contain_unrecognised!(
         TenantConfig,
+        crews,
         harness_pins,
         hosts,
         personas,
