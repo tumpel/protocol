@@ -1815,6 +1815,57 @@ model Persona {
   @visibility(Lifecycle.Read) updatedAt: int64;
 }
 
+@doc("One persona a crew draws on, on one model, with the line an arbiter reads to choose it.")
+model CrewMember {
+  personaId: EntityId;
+
+  @doc("The model every session started for this member runs.")
+  `model`: ModelName;
+
+  @doc("What work the member is for, in one line, such as: Small UI fixes, themes and padding; cheap and fast.")
+  @minLength(1)
+  description: Summary;
+}
+
+model CrewArbiterPicker {
+  kind: "Arbiter";
+  arbiterId: EntityId;
+}
+
+model CrewForemanPicker {
+  kind: "Foreman";
+}
+
+@doc("Who picks the member for a task: the crew's arbiter, or the foreman itself.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union CrewPicker {
+  Arbiter: CrewArbiterPicker,
+  Foreman: CrewForemanPicker,
+}
+
+@doc("A named group of personas a foreman hands work to by default. Each persona and model pair appears once.")
+model Crew {
+  @key @visibility(Lifecycle.Read) crewId: EntityId;
+  @visibility(Lifecycle.Read) tenantId: EntityId;
+
+  @doc("Unique in the tenant.")
+  name: DisplayName;
+
+  @doc("The persona the crew's foreman sessions run.")
+  foremanPersonaId: EntityId;
+
+  @doc("In the order a person lists them; a ruling offers them in this order.")
+  @minItems(1) @maxItems(100) members: CrewMember[];
+
+  picker: CrewPicker;
+
+  @visibility(Lifecycle.Read) createdAt: int64;
+  @visibility(Lifecycle.Read) updatedAt: int64;
+}
+
+model CrewCreate is Create<Crew>;
+model CrewUpdate is Update<Crew>;
+
 @doc("A persona's metadata, with file paths, digests, sizes and timestamps and no file content or download URLs.")
 model PersonaMetadata {
   ...OmitProperties<Persona, "files">;

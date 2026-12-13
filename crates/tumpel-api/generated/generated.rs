@@ -8949,6 +8949,230 @@ pub mod types {
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
+    ///A named group of personas a foreman hands work to by default. Each persona and model pair appears once.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct Crew {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        #[serde(rename = "crewId")]
+        pub crew_id: EntityId,
+        ///The persona the crew's foreman sessions run.
+        #[serde(rename = "foremanPersonaId")]
+        pub foreman_persona_id: EntityId,
+        ///In the order a person lists them; a ruling offers them in this order.
+        pub members: ::std::vec::Vec<CrewMember>,
+        ///Unique in the tenant.
+        pub name: DisplayName,
+        pub picker: CrewPicker,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`CrewArbiterPicker`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct CrewArbiterPicker {
+        #[serde(rename = "arbiterId")]
+        pub arbiter_id: EntityId,
+        pub kind: CrewArbiterPickerKind,
+    }
+    ///`CrewArbiterPickerKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum CrewArbiterPickerKind {
+        Arbiter,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for CrewArbiterPickerKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Arbiter => f.write_str("Arbiter"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for CrewArbiterPickerKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Arbiter" => Ok(Self::Arbiter),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for CrewArbiterPickerKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for CrewArbiterPickerKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///A named group of personas a foreman hands work to by default. Each persona and model pair appears once.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct CrewCreate {
+        ///The persona the crew's foreman sessions run.
+        #[serde(rename = "foremanPersonaId")]
+        pub foreman_persona_id: EntityId,
+        ///In the order a person lists them; a ruling offers them in this order.
+        pub members: ::std::vec::Vec<CrewMember>,
+        ///Unique in the tenant.
+        pub name: DisplayName,
+        pub picker: CrewPicker,
+    }
+    ///`CrewForemanPicker`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct CrewForemanPicker {
+        pub kind: CrewForemanPickerKind,
+    }
+    ///`CrewForemanPickerKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum CrewForemanPickerKind {
+        Foreman,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for CrewForemanPickerKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Foreman => f.write_str("Foreman"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for CrewForemanPickerKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Foreman" => Ok(Self::Foreman),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for CrewForemanPickerKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for CrewForemanPickerKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///One persona a crew draws on, on one model, with the line an arbiter reads to choose it.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct CrewMember {
+        pub description: CrewMemberDescription,
+        ///The model every session started for this member runs.
+        pub model: ModelName,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+    }
+    ///What work the member is for, in one line, such as: Small UI fixes, themes and padding; cheap and fast.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct CrewMemberDescription(::std::string::String);
+    impl CrewMemberDescription {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for CrewMemberDescription {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for CrewMemberDescription {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for CrewMemberDescription {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for CrewMemberDescription {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<CrewMemberDescription> for ::std::string::String {
+        fn from(value: CrewMemberDescription) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for CrewMemberDescription {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 1024usize {
+                return Err("CrewMemberDescription: longer than 1024 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("CrewMemberDescription: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for CrewMemberDescription {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for CrewMemberDescription {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for CrewMemberDescription {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///Who picks the member for a task: the crew's arbiter, or the foreman itself.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum CrewPicker {
+        ArbiterPicker(CrewArbiterPicker),
+        ForemanPicker(CrewForemanPicker),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<CrewArbiterPicker> for CrewPicker {
+        fn from(value: CrewArbiterPicker) -> Self {
+            Self::ArbiterPicker(value)
+        }
+    }
+    impl ::std::convert::From<CrewForemanPicker> for CrewPicker {
+        fn from(value: CrewForemanPicker) -> Self {
+            Self::ForemanPicker(value)
+        }
+    }
+    ///A named group of personas a foreman hands work to by default. Each persona and model pair appears once.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct CrewUpdate {
+        ///The persona the crew's foreman sessions run.
+        #[serde(rename = "foremanPersonaId")]
+        pub foreman_persona_id: EntityId,
+        ///In the order a person lists them; a ruling offers them in this order.
+        pub members: ::std::vec::Vec<CrewMember>,
+        ///Unique in the tenant.
+        pub name: DisplayName,
+        pub picker: CrewPicker,
+    }
     ///A five-field cron expression: minute, hour, day of month, month, day of week. Ranges, lists, steps and names work as in the real cron.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -55849,6 +56073,23 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for CrewPicker {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Arbiter") => Self::ArbiterPicker(
+                    ::serde_json::from_value::<CrewArbiterPicker>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Foreman") => Self::ForemanPicker(
+                    ::serde_json::from_value::<CrewForemanPicker>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for EventFrame {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -58799,6 +59040,26 @@ pub mod types {
     );
     unrecognised_union!(CredentialKind, [], [ApiKey, SubscriptionToken, CredentialFile]);
     fields_contain_unrecognised!(CredentialText, 0);
+    fields_contain_unrecognised!(
+        Crew,
+        created_at,
+        crew_id,
+        foreman_persona_id,
+        members,
+        name,
+        picker,
+        tenant_id,
+        updated_at
+    );
+    fields_contain_unrecognised!(CrewArbiterPicker, arbiter_id, kind);
+    unrecognised_union!(CrewArbiterPickerKind, [], [Arbiter]);
+    fields_contain_unrecognised!(CrewCreate, foreman_persona_id, members, name, picker);
+    fields_contain_unrecognised!(CrewForemanPicker, kind);
+    unrecognised_union!(CrewForemanPickerKind, [], [Foreman]);
+    fields_contain_unrecognised!(CrewMember, description, model, persona_id);
+    fields_contain_unrecognised!(CrewMemberDescription, 0);
+    unrecognised_union!(CrewPicker, [ArbiterPicker, ForemanPicker], []);
+    fields_contain_unrecognised!(CrewUpdate, foreman_persona_id, members, name, picker);
     fields_contain_unrecognised!(CronExpression, 0);
     fields_contain_unrecognised!(CronSchedule, expression, kind, time_zone);
     unrecognised_union!(CronScheduleKind, [], [Cron]);
@@ -64937,6 +65198,248 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
+    ///Lists the tenant's crews.
+    ///
+    ///Sends a `GET` request to `/v1/crews`
+    ///
+    pub async fn crews_list<'a>(
+        &'a self,
+    ) -> Result<ResponseValue<::std::vec::Vec<types::Crew>>, Error<types::Problem>> {
+        let url = format!("{}/v1/crews", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "crews_list",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Creates a crew. Refused NotFound naming the persona or arbiter it names that the tenant lacks, InvalidRequest when a persona and model pair repeats, and Conflict when another crew of the tenant has the name.
+    ///
+    ///Sends a `POST` request to `/v1/crews`
+    ///
+    pub async fn crews_create<'a>(
+        &'a self,
+        body: &'a types::CrewCreate,
+    ) -> Result<ResponseValue<types::Crew>, Error<types::Problem>> {
+        let url = format!("{}/v1/crews", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "crews_create",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Reads one crew with everything an arbiter needs to choose a member.
+    ///
+    ///Sends a `GET` request to `/v1/crews/{crewId}`
+    ///
+    pub async fn crews_get<'a>(
+        &'a self,
+        crew_id: &'a types::EntityId,
+    ) -> Result<ResponseValue<types::Crew>, Error<types::Problem>> {
+        let url = format!("{}/v1/crews/{}", self.baseurl, encode_path(&crew_id.to_string()),);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "crews_get",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Replaces a crew's name, foreman, members and picker, with the same refusals as create.
+    ///
+    ///Sends a `PUT` request to `/v1/crews/{crewId}`
+    ///
+    pub async fn crews_update<'a>(
+        &'a self,
+        crew_id: &'a types::EntityId,
+        body: &'a types::CrewUpdate,
+    ) -> Result<ResponseValue<types::Crew>, Error<types::Problem>> {
+        let url = format!("{}/v1/crews/{}", self.baseurl, encode_path(&crew_id.to_string()),);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .put(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "crews_update",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Deletes a crew. Once auto dispatch exists, its dispatch records go with it and their metric points stay.
+    ///
+    ///Sends a `DELETE` request to `/v1/crews/{crewId}`
+    ///
+    pub async fn crews_delete<'a>(
+        &'a self,
+        crew_id: &'a types::EntityId,
+    ) -> Result<ResponseValue<()>, Error<types::Problem>> {
+        let url = format!("{}/v1/crews/{}", self.baseurl, encode_path(&crew_id.to_string()),);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .delete(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "crews_delete",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            204u16 => Ok(ResponseValue::empty(response)),
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
     ///Approves a user code for the signed-in principal in one of its tenants, from the browser; the device acts in that tenant.
     ///
     ///Sends a `POST` request to `/v1/device/approve`
@@ -67633,7 +68136,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Deletes a persona and its files; a file another persona holds stays. Refused with 409 naming the persona's sessions that are neither Failed nor Archived.
+    ///Deletes a persona and its files; a file another persona holds stays. Refused with 409 naming the persona's sessions that are neither Failed nor Archived, and with 409 naming the crews that name the persona as foreman or member.
     ///
     ///Sends a `DELETE` request to `/v1/personas/{personaId}`
     ///
