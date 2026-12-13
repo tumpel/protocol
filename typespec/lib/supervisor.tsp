@@ -110,6 +110,10 @@ model SupervisorHandoverBox {
   @minValue(0)
   idleMilliseconds: int64;
 
+  @doc("The maxIdleSeconds of the offer that last warmed the box. Left out, a Warm box has no idle limit and the successor arms no timer for it; set, the successor arms the idle time left, idleMilliseconds.")
+  @minValue(1)
+  maxIdleSeconds?: int32;
+
   state: SupervisorHandoverBoxState;
   @maxItems(1000) queued: SupervisorHandoverCommand[];
 }

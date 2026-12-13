@@ -5386,6 +5386,11 @@ pub mod types {
         pub image: ChannelBootImage,
         #[serde(rename = "lastLineSeq")]
         pub last_line_seq: Sequence,
+        ///The persona's maxIdleSeconds when it is above zero. The host suspends a Warm box idle this long, and
+        ///an Auto box at the shorter of this and idleSeconds, through the same path as the Auto idle timer.
+        ///Left out, the box idles as BoxRetention defines.
+        #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_idle_seconds: ::std::option::Option<::std::num::NonZeroU32>,
         pub model: ModelName,
         #[serde(rename = "personaFiles")]
         pub persona_files: ::std::vec::Vec<ChannelPersonaFileDownload>,
@@ -7116,6 +7121,9 @@ pub mod types {
         pub files: ::std::vec::Vec<ConfigPersonaFile>,
         ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
         pub harness: Harness,
+        ///The longest a box stays idle before the host suspends it, as Persona defines. Left out, the persona has no maximum.
+        #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_idle_seconds: ::std::option::Option<::std::num::NonZeroU32>,
         pub name: DisplayName,
         #[serde(rename = "secretSetName")]
         pub secret_set_name: DisplayName,
@@ -7146,6 +7154,9 @@ pub mod types {
         pub files: ::std::vec::Vec<ConfigPersonaFile>,
         ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
         pub harness: Harness,
+        ///The longest a box stays idle before the host suspends it, as Persona defines. Left out, the persona has no maximum.
+        #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_idle_seconds: ::std::option::Option<::std::num::NonZeroU32>,
         pub name: DisplayName,
         #[serde(rename = "secretSetNames")]
         pub secret_set_names: ::std::vec::Vec<DisplayName>,
@@ -19762,6 +19773,12 @@ pub mod types {
         pub files: ::std::vec::Vec<PersonaFile>,
         ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
         pub harness: Harness,
+        ///The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
+        ///in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
+        ///ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A change
+        ///applies from each session's next turn.
+        #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_idle_seconds: ::std::option::Option<i32>,
         pub name: DisplayName,
         #[serde(rename = "personaId")]
         pub persona_id: EntityId,
@@ -19810,6 +19827,9 @@ pub mod types {
         pub files: ::std::vec::Vec<PersonaFileWrite>,
         ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
         pub harness: Harness,
+        ///The longest a box stays idle before the host suspends it, as Persona defines; zero means no maximum. Left out, the persona has no maximum.
+        #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_idle_seconds: ::std::option::Option<i32>,
         pub name: DisplayName,
         ///On reads, the first of the persona's secret sets by name. When a write sends both secretSetId and secretSetIds, secretSetId must appear in secretSetIds.
         #[serde(rename = "secretSetId")]
@@ -20241,6 +20261,12 @@ pub mod types {
         pub files: ::std::vec::Vec<PersonaFileMetadata>,
         ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
         pub harness: Harness,
+        ///The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
+        ///in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
+        ///ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A change
+        ///applies from each session's next turn.
+        #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_idle_seconds: ::std::option::Option<i32>,
         pub name: DisplayName,
         #[serde(rename = "personaId")]
         pub persona_id: EntityId,
@@ -20304,6 +20330,9 @@ pub mod types {
         ///The connectors every session of the persona reaches, each once; a repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts; a later edit changes later sessions only.
         #[serde(rename = "connectorIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub connector_ids: ::std::vec::Vec<EntityId>,
+        ///The longest a box stays idle before the host suspends it, as Persona defines; zero means no maximum. Left out, it stays as it is.
+        #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_idle_seconds: ::std::option::Option<i32>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub name: ::std::option::Option<DisplayName>,
         ///The singleton secret set for a legacy write. When the patch sends both fields, secretSetId must appear in secretSetIds.
@@ -20373,6 +20402,9 @@ pub mod types {
         #[serde(rename = "connectorIds")]
         pub connector_ids: ::std::vec::Vec<EntityId>,
         pub files: ::std::vec::Vec<PersonaFileWrite>,
+        ///The longest a box stays idle before the host suspends it, as Persona defines; zero means no maximum. Left out, it stays as it is.
+        #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_idle_seconds: ::std::option::Option<i32>,
         pub name: DisplayName,
         ///The singleton secret set for a legacy write. When the write sends both fields, secretSetId must appear in secretSetIds. A write with only secretSetId for a persona listing several sets returns Conflict (409), lists the sets and asks for secretSetIds. Leave out both set fields to keep the list.
         #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
@@ -28448,6 +28480,9 @@ pub mod types {
         pub idle_milliseconds: i64,
         pub image: SupervisorHandoverImage,
         pub machine: SupervisorHandoverMachine,
+        ///The maxIdleSeconds of the offer that last warmed the box. Left out, a Warm box has no idle limit and the successor arms no timer for it; set, the successor arms the idle time left, idleMilliseconds.
+        #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_idle_seconds: ::std::option::Option<::std::num::NonZeroU32>,
         pub queued: ::std::vec::Vec<SupervisorHandoverCommand>,
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
@@ -39737,6 +39772,9 @@ pub mod types {
         #[serde(rename = "connectorIds")]
         pub connector_ids: ::std::vec::Vec<EntityId>,
         pub files: ::std::vec::Vec<TenantApiStoredFile>,
+        ///Left out, the stored value stays as it is.
+        #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_idle_seconds: ::std::option::Option<i32>,
         pub name: DisplayName,
         #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
         pub secret_set_id: ::std::option::Option<EntityId>,
@@ -39926,6 +39964,9 @@ pub mod types {
         pub connector_ids: ::std::vec::Vec<EntityId>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub files: ::std::option::Option<TenantApiStoredFileSet>,
+        ///Left out, the stored value stays as it is.
+        #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_idle_seconds: ::std::option::Option<i32>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub name: ::std::option::Option<DisplayName>,
         #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
@@ -40000,6 +40041,9 @@ pub mod types {
         pub connector_ids: ::std::vec::Vec<EntityId>,
         pub files: ::std::vec::Vec<TenantApiStoredFile>,
         pub harness: Harness,
+        ///Left out, the stored value stays as it is.
+        #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_idle_seconds: ::std::option::Option<i32>,
         pub name: DisplayName,
         #[serde(rename = "secretSetIds")]
         pub secret_set_ids: ::std::vec::Vec<EntityId>,
@@ -45366,6 +45410,8 @@ pub mod types {
         pub created_at: i64,
         pub files: ::std::vec::Vec<TenantApiStoredFileRead>,
         pub harness: Harness,
+        #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_idle_seconds: ::std::option::Option<i32>,
         pub name: DisplayName,
         #[serde(rename = "personaId")]
         pub persona_id: EntityId,
@@ -45714,6 +45760,11 @@ pub mod types {
         ///The idle time after which an Auto box is suspended or torn down, as BoxRetention defines; the control plane's idle policy.
         #[serde(rename = "idleSeconds")]
         pub idle_seconds: ::std::num::NonZeroU32,
+        ///The persona's maxIdleSeconds when it is above zero. The host suspends a Warm box idle this long, and
+        ///an Auto box at the shorter of this and idleSeconds, through the same path as the Auto idle timer.
+        ///Left out, the box idles as BoxRetention defines.
+        #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_idle_seconds: ::std::option::Option<::std::num::NonZeroU32>,
         pub model: ModelName,
         #[serde(rename = "prebuildCommitSha", skip_serializing_if = "::std::option::Option::is_none")]
         pub prebuild_commit_sha: ::std::option::Option<TenantApiStoredTurnOfferPrebuildCommitSha>,
@@ -58452,6 +58503,7 @@ pub mod types {
         idle_seconds,
         image,
         last_line_seq,
+        max_idle_seconds,
         model,
         persona_files,
         prebuild_commit_sha,
@@ -58600,6 +58652,7 @@ pub mod types {
         connector_names,
         files,
         harness,
+        max_idle_seconds,
         name,
         secret_set_name,
         tumpel_mcp
@@ -58612,6 +58665,7 @@ pub mod types {
         connector_names,
         files,
         harness,
+        max_idle_seconds,
         name,
         secret_set_names,
         tumpel_mcp
@@ -59720,6 +59774,7 @@ pub mod types {
         created_at,
         files,
         harness,
+        max_idle_seconds,
         name,
         persona_id,
         secret_set_id,
@@ -59737,6 +59792,7 @@ pub mod types {
         connector_ids,
         files,
         harness,
+        max_idle_seconds,
         name,
         secret_set_id,
         secret_set_ids,
@@ -59768,6 +59824,7 @@ pub mod types {
         created_at,
         files,
         harness,
+        max_idle_seconds,
         name,
         persona_id,
         secret_set_id,
@@ -59784,6 +59841,7 @@ pub mod types {
         box_memory_mib,
         box_retention,
         connector_ids,
+        max_idle_seconds,
         name,
         secret_set_id,
         secret_set_ids,
@@ -59798,6 +59856,7 @@ pub mod types {
         box_retention,
         connector_ids,
         files,
+        max_idle_seconds,
         name,
         secret_set_id,
         secret_set_ids,
@@ -60806,6 +60865,7 @@ pub mod types {
         idle_milliseconds,
         image,
         machine,
+        max_idle_seconds,
         queued,
         session_id,
         state,
@@ -62012,6 +62072,7 @@ pub mod types {
         box_retention,
         connector_ids,
         files,
+        max_idle_seconds,
         name,
         secret_set_id,
         secret_set_ids,
@@ -62033,6 +62094,7 @@ pub mod types {
         box_retention,
         connector_ids,
         files,
+        max_idle_seconds,
         name,
         secret_set_id,
         secret_set_ids,
@@ -62050,6 +62112,7 @@ pub mod types {
         connector_ids,
         files,
         harness,
+        max_idle_seconds,
         name,
         secret_set_ids,
         tool_ids,
@@ -62671,6 +62734,7 @@ pub mod types {
         created_at,
         files,
         harness,
+        max_idle_seconds,
         name,
         persona_id,
         secret_set_id,
@@ -62730,6 +62794,7 @@ pub mod types {
         harness,
         harness_version,
         idle_seconds,
+        max_idle_seconds,
         model,
         prebuild_commit_sha,
         prompt,

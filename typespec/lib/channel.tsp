@@ -523,6 +523,14 @@ model TurnOffer {
   idleSeconds: int32;
 
   @doc("""
+    The persona's maxIdleSeconds when it is above zero. The host suspends a Warm box idle this long, and
+    an Auto box at the shorter of this and idleSeconds, through the same path as the Auto idle timer.
+    Left out, the box idles as BoxRetention defines.
+    """)
+  @minValue(1)
+  maxIdleSeconds?: int32;
+
+  @doc("""
     The memory in MiB the box boots with: the persona's boxMemoryMib, or BoxMemoryLimit.DefaultMib. A box
     that is already warm keeps the memory it booted with. A supervisor given an offer without it boots
     the box with memoryMib of its runtime config.

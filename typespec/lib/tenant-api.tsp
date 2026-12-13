@@ -55,6 +55,7 @@ model StoredPersona {
   @maxItems(4) toolIds: EntityId[];
   @minValue(512) @maxValue(65536) boxMemoryMib?: int32;
   @minValue(1024) @maxValue(262144) boxDiskMib?: int32;
+  @minValue(0) maxIdleSeconds?: int32;
   boxRetention: BoxRetention;
   tumpelMcp: boolean;
   @maxItems(100) files: StoredFileRead[];
@@ -71,6 +72,8 @@ model PersonaChange {
   @maxItems(4) toolIds?: EntityId[];
   @minValue(512) @maxValue(65536) boxMemoryMib: int32;
   @minValue(1024) @maxValue(262144) boxDiskMib: int32;
+  @doc("Left out, the stored value stays as it is.")
+  @minValue(0) maxIdleSeconds?: int32;
   boxRetention: BoxRetention;
   tumpelMcp: boolean;
   @maxItems(100) files: StoredFile[];
