@@ -20,6 +20,7 @@ import "./lib/notifications.tsp";
 import "./lib/subscriptions.tsp";
 import "./lib/triggers.tsp";
 import "./lib/tool.tsp";
+import "./lib/arbiters.tsp";
 import "./lib/tenant-api.tsp";
 
 using TypeSpec.Http;

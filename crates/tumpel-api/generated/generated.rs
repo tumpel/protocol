@@ -259,6 +259,236 @@ pub mod types {
             value.parse()
         }
     }
+    ///A decision model the control plane calls for a ruling: one question about a state, a set of choices, one pick. It has no harness, no box and no turns.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct Arbiter {
+        #[serde(rename = "arbiterId")]
+        pub arbiter_id: EntityId,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///The model as the provider names it, such as jev-latest at TypeSafe or typesafe/jev-1.14 at OpenRouter.
+        pub model: ModelName,
+        ///Unique in the tenant.
+        pub name: DisplayName,
+        ///Where the control plane sends the call: TypeSafe's System One API, or OpenRouter's, which serves decision models from several makers with the same body.
+        pub provider: ArbiterProvider,
+        ///The secret set whose ApiKey for the provider authenticates the call. A turn may name only a set its session owns, under the rule persona writes follow.
+        #[serde(rename = "secretSetId")]
+        pub secret_set_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///One answer a ruling may pick: the key the model returns, and when the answer applies.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ArbiterChoice {
+        pub description: ArbiterChoiceDescription,
+        pub key: ArbiterChoiceKey,
+    }
+    ///`ArbiterChoiceDescription`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct ArbiterChoiceDescription(::std::string::String);
+    impl ArbiterChoiceDescription {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for ArbiterChoiceDescription {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for ArbiterChoiceDescription {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for ArbiterChoiceDescription {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for ArbiterChoiceDescription {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<ArbiterChoiceDescription> for ::std::string::String {
+        fn from(value: ArbiterChoiceDescription) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for ArbiterChoiceDescription {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 16384usize {
+                return Err("ArbiterChoiceDescription: longer than 16384 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("ArbiterChoiceDescription: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ArbiterChoiceDescription {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ArbiterChoiceDescription {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for ArbiterChoiceDescription {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`ArbiterChoiceKey`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct ArbiterChoiceKey(::std::string::String);
+    impl ArbiterChoiceKey {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for ArbiterChoiceKey {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for ArbiterChoiceKey {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for ArbiterChoiceKey {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for ArbiterChoiceKey {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<ArbiterChoiceKey> for ::std::string::String {
+        fn from(value: ArbiterChoiceKey) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for ArbiterChoiceKey {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 256usize {
+                return Err("ArbiterChoiceKey: longer than 256 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("ArbiterChoiceKey: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ArbiterChoiceKey {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ArbiterChoiceKey {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for ArbiterChoiceKey {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///A decision model the control plane calls for a ruling: one question about a state, a set of choices, one pick. It has no harness, no box and no turns.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ArbiterCreate {
+        ///The model as the provider names it, such as jev-latest at TypeSafe or typesafe/jev-1.14 at OpenRouter.
+        pub model: ModelName,
+        ///Unique in the tenant.
+        pub name: DisplayName,
+        ///Where the control plane sends the call: TypeSafe's System One API, or OpenRouter's, which serves decision models from several makers with the same body.
+        pub provider: ArbiterProvider,
+        ///The secret set whose ApiKey for the provider authenticates the call. A turn may name only a set its session owns, under the rule persona writes follow.
+        #[serde(rename = "secretSetId")]
+        pub secret_set_id: EntityId,
+    }
+    ///The providers an arbiter calls: the ModelProvider values that speak System One.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ArbiterProvider {
+        TypeSafe,
+        OpenRouter,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ArbiterProvider {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::TypeSafe => f.write_str("TypeSafe"),
+                Self::OpenRouter => f.write_str("OpenRouter"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ArbiterProvider {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "TypeSafe" => Ok(Self::TypeSafe),
+                "OpenRouter" => Ok(Self::OpenRouter),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ArbiterProvider {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ArbiterProvider {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///A decision model the control plane calls for a ruling: one question about a state, a set of choices, one pick. It has no harness, no box and no turns.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ArbiterUpdate {
+        ///The model as the provider names it, such as jev-latest at TypeSafe or typesafe/jev-1.14 at OpenRouter.
+        pub model: ModelName,
+        ///Unique in the tenant.
+        pub name: DisplayName,
+        ///Where the control plane sends the call: TypeSafe's System One API, or OpenRouter's, which serves decision models from several makers with the same body.
+        pub provider: ArbiterProvider,
+        ///The secret set whose ApiKey for the provider authenticates the call. A turn may name only a set its session owns, under the rule persona writes follow.
+        #[serde(rename = "secretSetId")]
+        pub secret_set_id: EntityId,
+    }
     ///The pinned release tarball the harness ships as, one per architecture; the build refuses an archive whose sha256 differs.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ArchiveInstallRecipe {
@@ -5788,6 +6018,12 @@ pub mod types {
             value.parse()
         }
     }
+    ///The probability the model gave one choice.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ChoiceProbability {
+        pub key: ShortText,
+        pub probability: f64,
+    }
     ///DigestsPerPart is the most chunks one SnapshotChunks, SnapshotPacks or RestoreChunks part names,
     ///and so the most placements or packs one answer carries. DigestsPerCheck is the most digests one
     ///SnapshotChunkCheck asks, and so the most placements its answer carries.
@@ -8423,6 +8659,9 @@ pub mod types {
     ///a named failure.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ControlPlaneSettings {
+        ///How long the control plane waits for an arbiter's provider to answer a ruling before the ruling fails ArbiterProviderFailed.
+        #[serde(rename = "arbiterCallSeconds")]
+        pub arbiter_call_seconds: ::std::num::NonZeroU32,
         ///How long a person may take from the sign-in URL to submitting the code before the setup fails SetupTimedOut.
         #[serde(rename = "claudeSetupCodeBudgetSeconds")]
         pub claude_setup_code_budget_seconds: ::std::num::NonZeroU32,
@@ -17808,6 +18047,7 @@ pub mod types {
         Mistral,
         Google,
         OpenRouter,
+        TypeSafe,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -17819,6 +18059,7 @@ pub mod types {
                 Self::Mistral => f.write_str("Mistral"),
                 Self::Google => f.write_str("Google"),
                 Self::OpenRouter => f.write_str("OpenRouter"),
+                Self::TypeSafe => f.write_str("TypeSafe"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -17832,6 +18073,7 @@ pub mod types {
                 "Mistral" => Ok(Self::Mistral),
                 "Google" => Ok(Self::Google),
                 "OpenRouter" => Ok(Self::OpenRouter),
+                "TypeSafe" => Ok(Self::TypeSafe),
                 _ => Err("invalid value".into()),
             }
         }
@@ -22085,6 +22327,9 @@ pub mod types {
         AboveFreeTier,
         MistralUnavailable,
         UnexpectedFault,
+        ArbiterCredentialMissing,
+        ArbiterProviderFailed,
+        ArbiterDeclined,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -22168,6 +22413,9 @@ pub mod types {
                 Self::AboveFreeTier => f.write_str("AboveFreeTier"),
                 Self::MistralUnavailable => f.write_str("MistralUnavailable"),
                 Self::UnexpectedFault => f.write_str("UnexpectedFault"),
+                Self::ArbiterCredentialMissing => f.write_str("ArbiterCredentialMissing"),
+                Self::ArbiterProviderFailed => f.write_str("ArbiterProviderFailed"),
+                Self::ArbiterDeclined => f.write_str("ArbiterDeclined"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -22253,6 +22501,9 @@ pub mod types {
                 "AboveFreeTier" => Ok(Self::AboveFreeTier),
                 "MistralUnavailable" => Ok(Self::MistralUnavailable),
                 "UnexpectedFault" => Ok(Self::UnexpectedFault),
+                "ArbiterCredentialMissing" => Ok(Self::ArbiterCredentialMissing),
+                "ArbiterProviderFailed" => Ok(Self::ArbiterProviderFailed),
+                "ArbiterDeclined" => Ok(Self::ArbiterDeclined),
                 _ => Err("invalid value".into()),
             }
         }
@@ -23839,6 +24090,621 @@ pub mod types {
         pub running_turns: i32,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
+    }
+    ///One answer of an arbiter, with what it cost, how long it took and what the caller did with it.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct Ruling {
+        #[serde(rename = "arbiterId")]
+        pub arbiter_id: EntityId,
+        pub caller: RulingCaller,
+        pub choices: ::std::vec::Vec<ArbiterChoice>,
+        pub confidence: f64,
+        pub cost: RulingCost,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        #[serde(rename = "inputTokens")]
+        pub input_tokens: i64,
+        #[serde(rename = "latencyMilliseconds")]
+        pub latency_milliseconds: i64,
+        ///The model version the provider says answered, such as jev-1.14.0.
+        pub model: ModelName,
+        pub outcome: RulingOutcome,
+        #[serde(rename = "outputTokens")]
+        pub output_tokens: i64,
+        ///The key of the choice the model picked; always one of the choices.
+        pub pick: ShortText,
+        pub probabilities: ::std::vec::Vec<ChoiceProbability>,
+        pub provider: ModelProvider,
+        pub question: RulingQuestion,
+        #[serde(rename = "rulingId")]
+        pub ruling_id: EntityId,
+        ///What the question is about, such as a task prompt, a review summary or a turn failure, as the caller writes it.
+        pub state: Prompt,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`RulingBilled`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct RulingBilled {
+        #[serde(rename = "costBasis")]
+        pub cost_basis: RulingBilledCostBasis,
+        ///What the provider billed for the call, in micro-US-dollars.
+        #[serde(rename = "costMicroUsd")]
+        pub cost_micro_usd: i64,
+    }
+    ///`RulingBilledCostBasis`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum RulingBilledCostBasis {
+        Billed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for RulingBilledCostBasis {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Billed => f.write_str("Billed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for RulingBilledCostBasis {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Billed" => Ok(Self::Billed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for RulingBilledCostBasis {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for RulingBilledCostBasis {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The person or turn that asked for a ruling.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum RulingCaller {
+        PersonOrigin(PersonOrigin),
+        TurnOrigin(TurnOrigin),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<PersonOrigin> for RulingCaller {
+        fn from(value: PersonOrigin) -> Self {
+            Self::PersonOrigin(value)
+        }
+    }
+    impl ::std::convert::From<TurnOrigin> for RulingCaller {
+        fn from(value: TurnOrigin) -> Self {
+            Self::TurnOrigin(value)
+        }
+    }
+    ///The cost of a ruling as the provider reports it. TypeSafe reports tokens only; OpenRouter reports usage.cost.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum RulingCost {
+        Billed(RulingBilled),
+        CostNotReported(RulingCostNotReported),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<RulingBilled> for RulingCost {
+        fn from(value: RulingBilled) -> Self {
+            Self::Billed(value)
+        }
+    }
+    impl ::std::convert::From<RulingCostNotReported> for RulingCost {
+        fn from(value: RulingCostNotReported) -> Self {
+            Self::CostNotReported(value)
+        }
+    }
+    ///`RulingCostNotReported`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct RulingCostNotReported {
+        #[serde(rename = "costBasis")]
+        pub cost_basis: RulingCostNotReportedCostBasis,
+    }
+    ///`RulingCostNotReportedCostBasis`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum RulingCostNotReportedCostBasis {
+        NotReported,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for RulingCostNotReportedCostBasis {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NotReported => f.write_str("NotReported"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for RulingCostNotReportedCostBasis {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NotReported" => Ok(Self::NotReported),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for RulingCostNotReportedCostBasis {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for RulingCostNotReportedCostBasis {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The caller took the choice the arbiter picked.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct RulingFollowed {
+        pub verdict: RulingFollowedVerdict,
+    }
+    ///`RulingFollowedVerdict`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum RulingFollowedVerdict {
+        Followed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for RulingFollowedVerdict {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Followed => f.write_str("Followed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for RulingFollowedVerdict {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Followed" => Ok(Self::Followed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for RulingFollowedVerdict {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for RulingFollowedVerdict {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///A ruling without the content the control plane keeps in object storage.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct RulingMetadata {
+        #[serde(rename = "arbiterId")]
+        pub arbiter_id: EntityId,
+        pub caller: RulingCaller,
+        pub confidence: f64,
+        pub cost: RulingCost,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        #[serde(rename = "inputTokens")]
+        pub input_tokens: i64,
+        #[serde(rename = "latencyMilliseconds")]
+        pub latency_milliseconds: i64,
+        ///The model version the provider says answered, such as jev-1.14.0.
+        pub model: ModelName,
+        pub outcome: RulingOutcome,
+        #[serde(rename = "outputTokens")]
+        pub output_tokens: i64,
+        ///The key of the choice the model picked; always one of the choices.
+        pub pick: ShortText,
+        pub provider: ModelProvider,
+        pub question: RulingMetadataQuestion,
+        #[serde(rename = "rulingId")]
+        pub ruling_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`RulingMetadataQuestion`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct RulingMetadataQuestion(::std::string::String);
+    impl RulingMetadataQuestion {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for RulingMetadataQuestion {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for RulingMetadataQuestion {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for RulingMetadataQuestion {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for RulingMetadataQuestion {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<RulingMetadataQuestion> for ::std::string::String {
+        fn from(value: RulingMetadataQuestion) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for RulingMetadataQuestion {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 1024usize {
+                return Err("RulingMetadataQuestion: longer than 1024 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("RulingMetadataQuestion: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for RulingMetadataQuestion {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for RulingMetadataQuestion {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for RulingMetadataQuestion {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`RulingOutcome`
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum RulingOutcome {
+        Pending(RulingOutcomePending),
+        Recorded(RulingOutcomeRecorded),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<RulingOutcomePending> for RulingOutcome {
+        fn from(value: RulingOutcomePending) -> Self {
+            Self::Pending(value)
+        }
+    }
+    impl ::std::convert::From<RulingOutcomeRecorded> for RulingOutcome {
+        fn from(value: RulingOutcomeRecorded) -> Self {
+            Self::Recorded(value)
+        }
+    }
+    ///No caller has recorded an outcome yet.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct RulingOutcomePending {
+        pub kind: RulingOutcomePendingKind,
+    }
+    ///`RulingOutcomePendingKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum RulingOutcomePendingKind {
+        Pending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for RulingOutcomePendingKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Pending => f.write_str("Pending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for RulingOutcomePendingKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Pending" => Ok(Self::Pending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for RulingOutcomePendingKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for RulingOutcomePendingKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The outcome a caller recorded last, and who recorded it when.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct RulingOutcomeRecorded {
+        pub kind: RulingOutcomeRecordedKind,
+        pub note: Summary,
+        #[serde(rename = "recordedAt")]
+        pub recorded_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        #[serde(rename = "recordedBy")]
+        pub recorded_by: RequestCaller,
+        pub result: WorkResult,
+        pub verdict: RulingVerdict,
+    }
+    ///`RulingOutcomeRecordedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum RulingOutcomeRecordedKind {
+        Recorded,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for RulingOutcomeRecordedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Recorded => f.write_str("Recorded"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for RulingOutcomeRecordedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Recorded" => Ok(Self::Recorded),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for RulingOutcomeRecordedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for RulingOutcomeRecordedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///What the caller did with a ruling and how the work turned out.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct RulingOutcomeWrite {
+        pub note: Summary,
+        pub result: WorkResult,
+        pub verdict: RulingVerdict,
+    }
+    ///The caller took another choice than the one the arbiter picked.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct RulingOverruled {
+        ///The key of the choice the caller took instead.
+        #[serde(rename = "chosenKey")]
+        pub chosen_key: ShortText,
+        pub verdict: RulingOverruledVerdict,
+    }
+    ///`RulingOverruledVerdict`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum RulingOverruledVerdict {
+        Overruled,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for RulingOverruledVerdict {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Overruled => f.write_str("Overruled"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for RulingOverruledVerdict {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Overruled" => Ok(Self::Overruled),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for RulingOverruledVerdict {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for RulingOverruledVerdict {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`RulingQuestion`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct RulingQuestion(::std::string::String);
+    impl RulingQuestion {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for RulingQuestion {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for RulingQuestion {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for RulingQuestion {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for RulingQuestion {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<RulingQuestion> for ::std::string::String {
+        fn from(value: RulingQuestion) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for RulingQuestion {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 1024usize {
+                return Err("RulingQuestion: longer than 1024 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("RulingQuestion: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for RulingQuestion {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for RulingQuestion {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for RulingQuestion {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///A question for an arbiter about a state, with the choices it picks from. Each key appears once.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct RulingRequest {
+        pub choices: ::std::vec::Vec<ArbiterChoice>,
+        pub question: RulingRequestQuestion,
+        ///What the question is about, such as a task prompt, a review summary or a turn failure, as the caller writes it.
+        pub state: Prompt,
+    }
+    ///`RulingRequestQuestion`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct RulingRequestQuestion(::std::string::String);
+    impl RulingRequestQuestion {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for RulingRequestQuestion {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for RulingRequestQuestion {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for RulingRequestQuestion {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for RulingRequestQuestion {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<RulingRequestQuestion> for ::std::string::String {
+        fn from(value: RulingRequestQuestion) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for RulingRequestQuestion {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 1024usize {
+                return Err("RulingRequestQuestion: longer than 1024 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("RulingRequestQuestion: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for RulingRequestQuestion {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for RulingRequestQuestion {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for RulingRequestQuestion {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///Whether the caller followed the ruling.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum RulingVerdict {
+        Followed(RulingFollowed),
+        Overruled(RulingOverruled),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<RulingFollowed> for RulingVerdict {
+        fn from(value: RulingFollowed) -> Self {
+            Self::Followed(value)
+        }
+    }
+    impl ::std::convert::From<RulingOverruled> for RulingVerdict {
+        fn from(value: RulingOverruled) -> Self {
+            Self::Overruled(value)
+        }
     }
     ///`RunningSession`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -55552,6 +56418,48 @@ pub mod types {
         pub principal: Principal,
         pub tenant: Tenant,
     }
+    ///How the work a ruling decided turned out.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum WorkResult {
+        Succeeded,
+        Failed,
+        Abandoned,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for WorkResult {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Succeeded => f.write_str("Succeeded"),
+                Self::Failed => f.write_str("Failed"),
+                Self::Abandoned => f.write_str("Abandoned"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for WorkResult {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Succeeded" => Ok(Self::Succeeded),
+                "Failed" => Ok(Self::Failed),
+                "Abandoned" => Ok(Self::Abandoned),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for WorkResult {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for WorkResult {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///The pinned release zip the harness ships as, one per architecture, which may all name the same file; the build refuses an archive whose sha256 differs.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ZipInstallRecipe {
@@ -56585,6 +57493,77 @@ pub mod types {
                 ),
                 Some("Turn") => Self::TurnOrigin(
                     ::serde_json::from_value::<TurnOrigin>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for RulingCaller {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Person") => Self::PersonOrigin(
+                    ::serde_json::from_value::<PersonOrigin>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Turn") => Self::TurnOrigin(
+                    ::serde_json::from_value::<TurnOrigin>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for RulingCost {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("costBasis").and_then(::serde_json::Value::as_str) {
+                Some("Billed") => Self::Billed(
+                    ::serde_json::from_value::<RulingBilled>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotReported") => Self::CostNotReported(
+                    ::serde_json::from_value::<RulingCostNotReported>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for RulingOutcome {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Pending") => Self::Pending(
+                    ::serde_json::from_value::<RulingOutcomePending>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Recorded") => Self::Recorded(
+                    ::serde_json::from_value::<RulingOutcomeRecorded>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for RulingVerdict {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("verdict").and_then(::serde_json::Value::as_str) {
+                Some("Followed") => Self::Followed(
+                    ::serde_json::from_value::<RulingFollowed>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Overruled") => Self::Overruled(
+                    ::serde_json::from_value::<RulingOverruled>(value.clone()).map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
             })
@@ -58183,6 +59162,23 @@ pub mod types {
     unrecognised_union!(ApiKeyUpdateKind, [], [ApiKey]);
     fields_contain_unrecognised!(ApiKeyValue, kind, name, provider, value);
     unrecognised_union!(ApiKeyValueKind, [], [ApiKey]);
+    fields_contain_unrecognised!(
+        Arbiter,
+        arbiter_id,
+        created_at,
+        model,
+        name,
+        provider,
+        secret_set_id,
+        tenant_id,
+        updated_at
+    );
+    fields_contain_unrecognised!(ArbiterChoice, description, key);
+    fields_contain_unrecognised!(ArbiterChoiceDescription, 0);
+    fields_contain_unrecognised!(ArbiterChoiceKey, 0);
+    fields_contain_unrecognised!(ArbiterCreate, model, name, provider, secret_set_id);
+    unrecognised_union!(ArbiterProvider, [], [TypeSafe, OpenRouter]);
+    fields_contain_unrecognised!(ArbiterUpdate, model, name, provider, secret_set_id);
     fields_contain_unrecognised!(ArchiveInstallRecipe, archives, kind, strip_components);
     unrecognised_union!(ArchiveInstallRecipeKind, [], [Archive]);
     fields_contain_unrecognised!(
@@ -58742,6 +59738,7 @@ pub mod types {
     unrecognised_union!(ChannelTurnWithdrawnType, [], [TurnWithdrawn]);
     fields_contain_unrecognised!(ChannelWelcome, holds, host_id, protocol_version, type_);
     unrecognised_union!(ChannelWelcomeType, [], [Welcome]);
+    fields_contain_unrecognised!(ChoiceProbability, key, probability);
     fields_contain_unrecognised!(ChunkExchange, 0);
     fields_contain_unrecognised!(
         ClaudeSetup,
@@ -58985,6 +59982,7 @@ pub mod types {
     );
     fields_contain_unrecognised!(
         ControlPlaneSettings,
+        arbiter_call_seconds,
         claude_setup_code_budget_seconds,
         claude_setup_mint_budget_seconds,
         claude_setup_mint_grace_seconds,
@@ -59744,7 +60742,11 @@ pub mod types {
     fields_contain_unrecognised!(MistralSignInStart, secret_set_id);
     unrecognised_union!(MistralSignInStatus, [Awaiting, Exchanging, Completed, Failed], []);
     fields_contain_unrecognised!(ModelName, 0);
-    unrecognised_union!(ModelProvider, [], [Anthropic, OpenAi, Mistral, Google, OpenRouter]);
+    unrecognised_union!(
+        ModelProvider,
+        [],
+        [Anthropic, OpenAi, Mistral, Google, OpenRouter, TypeSafe]
+    );
     unrecognised_union!(ModelSupport, [Listed, ProviderChecked], []);
     fields_contain_unrecognised!(ModelSupportListed, kind, models);
     unrecognised_union!(ModelSupportListedKind, [], [Listed]);
@@ -60316,7 +61318,10 @@ pub mod types {
             ToolLimitReached,
             AboveFreeTier,
             MistralUnavailable,
-            UnexpectedFault
+            UnexpectedFault,
+            ArbiterCredentialMissing,
+            ArbiterProviderFailed,
+            ArbiterDeclined
         ]
     );
     fields_contain_unrecognised!(Prompt, 0);
@@ -60489,6 +61494,74 @@ pub mod types {
     unrecognised_union!(RequestCaller, [PersonOrigin, TurnOrigin], []);
     fields_contain_unrecognised!(RolloutChannelProtocol, channel_protocol_version, host_count);
     fields_contain_unrecognised!(RolloutHost, host_id, running_turns, tenant_id);
+    fields_contain_unrecognised!(
+        Ruling,
+        arbiter_id,
+        caller,
+        choices,
+        confidence,
+        cost,
+        created_at,
+        input_tokens,
+        latency_milliseconds,
+        model,
+        outcome,
+        output_tokens,
+        pick,
+        probabilities,
+        provider,
+        question,
+        ruling_id,
+        state,
+        tenant_id
+    );
+    fields_contain_unrecognised!(RulingBilled, cost_basis, cost_micro_usd);
+    unrecognised_union!(RulingBilledCostBasis, [], [Billed]);
+    unrecognised_union!(RulingCaller, [PersonOrigin, TurnOrigin], []);
+    unrecognised_union!(RulingCost, [Billed, CostNotReported], []);
+    fields_contain_unrecognised!(RulingCostNotReported, cost_basis);
+    unrecognised_union!(RulingCostNotReportedCostBasis, [], [NotReported]);
+    fields_contain_unrecognised!(RulingFollowed, verdict);
+    unrecognised_union!(RulingFollowedVerdict, [], [Followed]);
+    fields_contain_unrecognised!(
+        RulingMetadata,
+        arbiter_id,
+        caller,
+        confidence,
+        cost,
+        created_at,
+        input_tokens,
+        latency_milliseconds,
+        model,
+        outcome,
+        output_tokens,
+        pick,
+        provider,
+        question,
+        ruling_id,
+        tenant_id
+    );
+    fields_contain_unrecognised!(RulingMetadataQuestion, 0);
+    unrecognised_union!(RulingOutcome, [Pending, Recorded], []);
+    fields_contain_unrecognised!(RulingOutcomePending, kind);
+    unrecognised_union!(RulingOutcomePendingKind, [], [Pending]);
+    fields_contain_unrecognised!(
+        RulingOutcomeRecorded,
+        kind,
+        note,
+        recorded_at,
+        recorded_by,
+        result,
+        verdict
+    );
+    unrecognised_union!(RulingOutcomeRecordedKind, [], [Recorded]);
+    fields_contain_unrecognised!(RulingOutcomeWrite, note, result, verdict);
+    fields_contain_unrecognised!(RulingOverruled, chosen_key, verdict);
+    unrecognised_union!(RulingOverruledVerdict, [], [Overruled]);
+    fields_contain_unrecognised!(RulingQuestion, 0);
+    fields_contain_unrecognised!(RulingRequest, choices, question, state);
+    fields_contain_unrecognised!(RulingRequestQuestion, 0);
+    unrecognised_union!(RulingVerdict, [Followed, Overruled], []);
     fields_contain_unrecognised!(
         RunningSession,
         box_id,
@@ -64067,6 +65140,7 @@ pub mod types {
     fields_contain_unrecognised!(WebhookUrl, 0);
     fields_contain_unrecognised!(Whoami, principal, tenant);
     fields_contain_unrecognised!(WhoamiWithEndpoint, caller, endpoint, principal, tenant);
+    unrecognised_union!(WorkResult, [], [Succeeded, Failed, Abandoned]);
     fields_contain_unrecognised!(ZipInstallRecipe, archives, kind, strip_components);
     unrecognised_union!(ZipInstallRecipeKind, [], [Zip]);
 }
@@ -64527,6 +65601,307 @@ impl Client {
             400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             405u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Lists the tenant's arbiters.
+    ///
+    ///Sends a `GET` request to `/v1/arbiters`
+    ///
+    pub async fn arbiters_list<'a>(
+        &'a self,
+    ) -> Result<ResponseValue<::std::vec::Vec<types::Arbiter>>, Error<types::Problem>> {
+        let url = format!("{}/v1/arbiters", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "arbiters_list",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Creates an arbiter. A person may name any secret set in the tenant. A turn that names a set
+    ///its session does not own is refused Forbidden, under the rule persona writes follow. Refused
+    ///Conflict when the name is taken.
+    ///
+    ///Sends a `POST` request to `/v1/arbiters`
+    ///
+    pub async fn arbiters_create<'a>(
+        &'a self,
+        body: &'a types::ArbiterCreate,
+    ) -> Result<ResponseValue<types::Arbiter>, Error<types::Problem>> {
+        let url = format!("{}/v1/arbiters", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "arbiters_create",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Reads one arbiter.
+    ///
+    ///Sends a `GET` request to `/v1/arbiters/{arbiterId}`
+    ///
+    pub async fn arbiters_get<'a>(
+        &'a self,
+        arbiter_id: &'a types::EntityId,
+    ) -> Result<ResponseValue<types::Arbiter>, Error<types::Problem>> {
+        let url = format!("{}/v1/arbiters/{}", self.baseurl, encode_path(&arbiter_id.to_string()),);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "arbiters_get",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Replaces an arbiter's name, provider, model and secret set, under the same rules as create.
+    ///
+    ///Sends a `PUT` request to `/v1/arbiters/{arbiterId}`
+    ///
+    pub async fn arbiters_update<'a>(
+        &'a self,
+        arbiter_id: &'a types::EntityId,
+        body: &'a types::ArbiterUpdate,
+    ) -> Result<ResponseValue<types::Arbiter>, Error<types::Problem>> {
+        let url = format!("{}/v1/arbiters/{}", self.baseurl, encode_path(&arbiter_id.to_string()),);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .put(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "arbiters_update",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Deletes an arbiter and its rulings. Their metric points stay.
+    ///
+    ///Sends a `DELETE` request to `/v1/arbiters/{arbiterId}`
+    ///
+    pub async fn arbiters_delete<'a>(
+        &'a self,
+        arbiter_id: &'a types::EntityId,
+    ) -> Result<ResponseValue<()>, Error<types::Problem>> {
+        let url = format!("{}/v1/arbiters/{}", self.baseurl, encode_path(&arbiter_id.to_string()),);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .delete(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "arbiters_delete",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            204u16 => Ok(ResponseValue::empty(response)),
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Asks the arbiter one question, with one call to its provider and no retry. Refused
+    ///ArbiterCredentialMissing when its set holds no ApiKey for its provider, ArbiterProviderFailed
+    ///on any provider error, timeout or invalid answer, and ArbiterDeclined when the model refuses
+    ///the question. A ruling exists only when the call succeeded.
+    ///
+    ///Sends a `POST` request to `/v1/arbiters/{arbiterId}/rulings`
+    ///
+    pub async fn arbiters_rule<'a>(
+        &'a self,
+        arbiter_id: &'a types::EntityId,
+        body: &'a types::RulingRequest,
+    ) -> Result<ResponseValue<types::Ruling>, Error<types::Problem>> {
+        let url = format!(
+            "{}/v1/arbiters/{}/rulings",
+            self.baseurl,
+            encode_path(&arbiter_id.to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "arbiters_rule",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
@@ -69239,6 +70614,168 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
+    ///Lists the tenant's rulings without their state, choices and probabilities, newest first.
+    ///
+    ///Sends a `GET` request to `/v1/rulings`
+    ///
+    ///Arguments:
+    ///- `after`: Starts after this ruling, newest first.
+    ///- `arbiter_id`: Keeps the rulings of this arbiter.
+    ///- `limit`
+    ///- `session_id`: Keeps the rulings a turn of this session asked for.
+    pub async fn rulings_list<'a>(
+        &'a self,
+        after: Option<&'a types::EntityId>,
+        arbiter_id: Option<&'a types::EntityId>,
+        limit: Option<::std::num::NonZeroU32>,
+        session_id: Option<&'a types::EntityId>,
+    ) -> Result<ResponseValue<::std::vec::Vec<types::RulingMetadata>>, Error<types::Problem>> {
+        let url = format!("{}/v1/rulings", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("arbiterId", &arbiter_id))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("sessionId", &session_id))
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "rulings_list",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Reads one ruling in full.
+    ///
+    ///Sends a `GET` request to `/v1/rulings/{rulingId}`
+    ///
+    pub async fn rulings_get<'a>(
+        &'a self,
+        ruling_id: &'a types::EntityId,
+    ) -> Result<ResponseValue<types::Ruling>, Error<types::Problem>> {
+        let url = format!("{}/v1/rulings/{}", self.baseurl, encode_path(&ruling_id.to_string()),);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "rulings_get",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Records, or replaces, what the caller did with the ruling and how the work turned out. Refused InvalidRequest when chosenKey names no choice of the ruling.
+    ///
+    ///Sends a `PUT` request to `/v1/rulings/{rulingId}/outcome`
+    ///
+    pub async fn rulings_record_outcome<'a>(
+        &'a self,
+        ruling_id: &'a types::EntityId,
+        body: &'a types::RulingOutcomeWrite,
+    ) -> Result<ResponseValue<types::Ruling>, Error<types::Problem>> {
+        let url = format!(
+            "{}/v1/rulings/{}/outcome",
+            self.baseurl,
+            encode_path(&ruling_id.to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .put(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "rulings_record_outcome",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
     ///Lists the tenant's secret sets with their member names and kinds; values are write-only and never returned.
     ///
     ///Sends a `GET` request to `/v1/secret-sets`
@@ -72769,7 +74306,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 71;
+    pub const VERSION: u16 = 72;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;
