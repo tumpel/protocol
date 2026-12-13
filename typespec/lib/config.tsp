@@ -141,6 +141,33 @@ model ConfigTrigger {
   handover?: never;
 }
 
+@extension("additionalProperties", false)
+model ConfigCrewMember {
+  ...OmitProperties<CrewMember, "personaId">;
+  personaName: DisplayName;
+}
+
+@extension("additionalProperties", false)
+model ConfigCrewArbiterPicker {
+  kind: "Arbiter";
+  arbiterName: DisplayName;
+}
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union ConfigCrewPicker {
+  Arbiter: ConfigCrewArbiterPicker,
+  Foreman: CrewForemanPicker,
+}
+
+@doc("A crew of the file. It names its foreman, its members' personas and its arbiter by their names in the same file.")
+@extension("additionalProperties", false)
+model ConfigCrew {
+  name: DisplayName;
+  foremanPersonaName: DisplayName;
+  @minItems(1) @maxItems(100) members: ConfigCrewMember[];
+  picker: ConfigCrewPicker;
+}
+
 @@extension(HarnessPinCreate, "additionalProperties", false);
 
 @doc("The labels of one enrolled host, named by the hostId `tumpel host list` prints.")
@@ -173,6 +200,9 @@ model TenantConfig {
     changes or deletes a trigger.
     """)
   @maxItems(1000) triggers?: ConfigTrigger[];
+
+  @doc("The tenant's crews, matched by name; a crew the list leaves out is deleted. Left out, apply keeps the tenant's crews as they are.")
+  @maxItems(1000) crews?: ConfigCrew[];
 }
 
 @doc("The value of one environment variable a secret of the config names in valueFrom, entered where the config is applied.")
@@ -259,14 +289,15 @@ enum ConfigResource {
   HarnessPin: "HarnessPin",
   Host: "Host",
   Trigger: "Trigger",
+  Crew: "Crew",
 }
 
-@doc("One change of a plan: what it does to which persona, secret set, pin, host or trigger, and the line tumpel config plan prints for it.")
+@doc("One change of a plan: what it does to which persona, secret set, pin, host, trigger or crew, and the line tumpel config plan prints for it.")
 model ConfigChange {
   action: ConfigChangeAction;
   resource: ConfigResource;
 
-  @doc("The persona, secret set or trigger name, the harness of a pin, or the hostId of a host.")
+  @doc("The persona, secret set, trigger or crew name, the harness of a pin, or the hostId of a host.")
   name: ShortText;
 
   description: Detail;
