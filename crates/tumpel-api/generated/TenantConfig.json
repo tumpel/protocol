@@ -43,13 +43,13 @@
             "maxItems": 1000,
             "description": "The tenant's triggers, matched by name; a trigger the list leaves out is deleted. Left out,\napply keeps the tenant's triggers as they are. Only an Owner applies a config that creates,\nchanges or deletes a trigger."
         },
-        "arbiters": {
+        "crews": {
             "type": "array",
             "items": {
-                "$ref": "#/$defs/ConfigArbiter"
+                "$ref": "#/$defs/ConfigCrew"
             },
             "maxItems": 1000,
-            "description": "The tenant's arbiters, matched by name; an arbiter the list leaves out is deleted. Left out,\napply keeps the tenant's arbiters as they are."
+            "description": "The tenant's crews, matched by name; a crew the list leaves out is deleted. Left out, apply keeps the tenant's crews as they are."
         }
     },
     "required": [
@@ -177,32 +177,34 @@
             "description": "A trigger of the file. It names its persona by the persona's name in the same file.",
             "additionalProperties": false
         },
-        "ConfigArbiter": {
+        "ConfigCrew": {
             "type": "object",
             "properties": {
                 "name": {
-                    "$ref": "#/$defs/DisplayName",
-                    "description": "Unique in the tenant."
-                },
-                "provider": {
-                    "$ref": "#/$defs/ArbiterProvider",
-                    "description": "Where the control plane sends the call: TypeSafe's System One API, or OpenRouter's, which serves decision models from several makers with the same body."
-                },
-                "model": {
-                    "$ref": "#/$defs/ModelName",
-                    "description": "The model as the provider names it, such as jev-latest at TypeSafe or typesafe/jev-1.14 at OpenRouter."
-                },
-                "secretSetName": {
                     "$ref": "#/$defs/DisplayName"
+                },
+                "foremanPersonaName": {
+                    "$ref": "#/$defs/DisplayName"
+                },
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/ConfigCrewMember"
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                },
+                "picker": {
+                    "$ref": "#/$defs/ConfigCrewPicker"
                 }
             },
             "required": [
                 "name",
-                "provider",
-                "model",
-                "secretSetName"
+                "foremanPersonaName",
+                "members",
+                "picker"
             ],
-            "description": "An arbiter of the file. It names its secret set by the set's name in the same file.",
+            "description": "A crew of the file. It names its foreman, its members' personas and its arbiter by their names in the same file.",
             "additionalProperties": false
         },
         "ConfigPersonaWithSecretSetName": {
@@ -406,13 +408,38 @@
             ],
             "description": "Where a config trigger's events come from: a GitHub repository event or an untargeted schedule."
         },
-        "ArbiterProvider": {
-            "type": "string",
-            "enum": [
-                "TypeSafe",
-                "OpenRouter"
+        "ConfigCrewMember": {
+            "type": "object",
+            "properties": {
+                "model": {
+                    "$ref": "#/$defs/ModelName",
+                    "description": "The model every session started for this member runs."
+                },
+                "description": {
+                    "$ref": "#/$defs/Summary",
+                    "minLength": 1,
+                    "description": "What work the member is for, in one line, such as: Small UI fixes, themes and padding; cheap and fast."
+                },
+                "personaName": {
+                    "$ref": "#/$defs/DisplayName"
+                }
+            },
+            "required": [
+                "model",
+                "description",
+                "personaName"
             ],
-            "description": "The providers an arbiter calls: the ModelProvider values that speak System One."
+            "additionalProperties": false
+        },
+        "ConfigCrewPicker": {
+            "anyOf": [
+                {
+                    "$ref": "#/$defs/ConfigCrewArbiterPicker"
+                },
+                {
+                    "$ref": "#/$defs/CrewForemanPicker"
+                }
+            ]
         },
         "BoxRetention": {
             "type": "string",
@@ -563,6 +590,40 @@
             ],
             "description": "A schedule source declared in a tenant config file. Pause state and last run stay operational on the tenant.",
             "additionalProperties": false
+        },
+        "Summary": {
+            "type": "string",
+            "maxLength": 1024,
+            "description": "One line a person reads: a title, a client name, a cursor or an OAuth scope list."
+        },
+        "ConfigCrewArbiterPicker": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string",
+                    "const": "Arbiter"
+                },
+                "arbiterName": {
+                    "$ref": "#/$defs/DisplayName"
+                }
+            },
+            "required": [
+                "kind",
+                "arbiterName"
+            ],
+            "additionalProperties": false
+        },
+        "CrewForemanPicker": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string",
+                    "const": "Foreman"
+                }
+            },
+            "required": [
+                "kind"
+            ]
         },
         "PersonaFilePath": {
             "type": "string",
