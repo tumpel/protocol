@@ -9089,6 +9089,9 @@ pub mod types {
         ///The channel protocol version the host's latest Hello negotiated.
         #[serde(rename = "negotiatedChannelProtocol")]
         pub negotiated_channel_protocol: i32,
+        ///Whether placement may put new boxes on the host, Open by default.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub placement: ::std::option::Option<HostPlacement>,
         pub presence: DegradedHostPresence,
         #[serde(rename = "publicKey")]
         pub public_key: DegradedHostPublicKey,
@@ -14217,6 +14220,9 @@ pub mod types {
         #[serde(rename = "memoryOversubscriptionPercent")]
         pub memory_oversubscription_percent: i32,
         pub name: DisplayName,
+        ///Whether placement may put new boxes on the host, Open by default.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub placement: ::std::option::Option<HostPlacement>,
         #[serde(rename = "publicKey")]
         pub public_key: HostBasePublicKey,
         ///The health the host reported in its latest Heartbeat, Healthy for a host that reports none.
@@ -15095,6 +15101,48 @@ pub mod types {
         pub memory_oversubscription_percent: ::std::option::Option<i32>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub name: ::std::option::Option<DisplayName>,
+        ///Whether placement may put new boxes on the host, Open by default.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub placement: ::std::option::Option<HostPlacement>,
+    }
+    ///Whether placement may put new boxes on the host. A person sets it; boxes already on the host keep running.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum HostPlacement {
+        Open,
+        Paused,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for HostPlacement {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Open => f.write_str("Open"),
+                Self::Paused => f.write_str("Paused"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for HostPlacement {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Open" => Ok(Self::Open),
+                "Paused" => Ok(Self::Paused),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for HostPlacement {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for HostPlacement {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
     }
     ///Whether the control plane has heard from a host lately, derived when read from the time of the host's latest Hello or Heartbeat. Nothing is written when it changes.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -18464,6 +18512,9 @@ pub mod types {
         #[serde(rename = "memoryOversubscriptionPercent")]
         pub memory_oversubscription_percent: i32,
         pub name: DisplayName,
+        ///Whether placement may put new boxes on the host, Open by default.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub placement: ::std::option::Option<HostPlacement>,
         pub presence: OfflineHostPresence,
         #[serde(rename = "publicKey")]
         pub public_key: OfflineHostPublicKey,
@@ -18699,6 +18750,9 @@ pub mod types {
         ///The channel protocol version the host's latest Hello negotiated.
         #[serde(rename = "negotiatedChannelProtocol")]
         pub negotiated_channel_protocol: i32,
+        ///Whether placement may put new boxes on the host, Open by default.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub placement: ::std::option::Option<HostPlacement>,
         pub presence: OnlineHostPresence,
         #[serde(rename = "publicKey")]
         pub public_key: OnlineHostPublicKey,
@@ -36460,6 +36514,9 @@ pub mod types {
         #[serde(rename = "memoryOversubscriptionPercent")]
         pub memory_oversubscription_percent: i32,
         pub name: DisplayName,
+        ///Whether placement may put new boxes on the host, Open by default.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub placement: ::std::option::Option<HostPlacement>,
         #[serde(rename = "publicKey")]
         pub public_key: TenantApiHostRecordPublicKey,
         ///The health the host reported in its latest Heartbeat, Healthy for a host that reports none.
@@ -49750,6 +49807,7 @@ pub mod types {
         NoConnectors(TenantApiUnplaceableNoConnectors),
         NoTools(TenantApiUnplaceableNoTools),
         UnderPressure(TenantApiUnplaceableUnderPressure),
+        Paused(TenantApiUnplaceablePaused),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiUnplaceableNotOnline> for TenantApiUnplaceable {
@@ -49800,6 +49858,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiUnplaceableUnderPressure> for TenantApiUnplaceable {
         fn from(value: TenantApiUnplaceableUnderPressure) -> Self {
             Self::UnderPressure(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiUnplaceablePaused> for TenantApiUnplaceable {
+        fn from(value: TenantApiUnplaceablePaused) -> Self {
+            Self::Paused(value)
         }
     }
     ///`TenantApiUnplaceableFull`
@@ -50521,6 +50584,85 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TenantApiUnplaceableNotOnlineReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///A person paused the host, so placement puts no new box on it.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiUnplaceablePaused {
+        pub host: TenantApiHostRecord,
+        pub kind: TenantApiUnplaceablePausedKind,
+        pub reason: TenantApiUnplaceablePausedReason,
+    }
+    ///`TenantApiUnplaceablePausedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiUnplaceablePausedKind {
+        Unplaceable,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiUnplaceablePausedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Unplaceable => f.write_str("Unplaceable"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiUnplaceablePausedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Unplaceable" => Ok(Self::Unplaceable),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiUnplaceablePausedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiUnplaceablePausedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiUnplaceablePausedReason`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiUnplaceablePausedReason {
+        Paused,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiUnplaceablePausedReason {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Paused => f.write_str("Paused"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiUnplaceablePausedReason {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Paused" => Ok(Self::Paused),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiUnplaceablePausedReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiUnplaceablePausedReason {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -57478,6 +57620,10 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiUnplaceableUnderPressure>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("Paused") => Self::Paused(
+                    ::serde_json::from_value::<TenantApiUnplaceablePaused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 _ => Self::Unrecognised(value),
             })
         }
@@ -58651,6 +58797,7 @@ pub mod types {
         memory_oversubscription_percent,
         name,
         negotiated_channel_protocol,
+        placement,
         presence,
         public_key,
         reported_health,
@@ -59079,6 +59226,7 @@ pub mod types {
         memory_bytes,
         memory_oversubscription_percent,
         name,
+        placement,
         public_key,
         reported_health,
         state,
@@ -59137,8 +59285,10 @@ pub mod types {
         HostPatch,
         disk_oversubscription_percent,
         memory_oversubscription_percent,
-        name
+        name,
+        placement
     );
+    unrecognised_union!(HostPlacement, [], [Open, Paused]);
     unrecognised_union!(HostPresence, [], [Online, Degraded, Offline]);
     fields_contain_unrecognised!(HostProjection, negotiated_channel_protocol, usage);
     fields_contain_unrecognised!(HostProtocolNotReported, state);
@@ -59427,6 +59577,7 @@ pub mod types {
         memory_bytes,
         memory_oversubscription_percent,
         name,
+        placement,
         presence,
         public_key,
         reported_health,
@@ -59456,6 +59607,7 @@ pub mod types {
         memory_oversubscription_percent,
         name,
         negotiated_channel_protocol,
+        placement,
         presence,
         public_key,
         reported_health,
@@ -61484,6 +61636,7 @@ pub mod types {
         memory_bytes,
         memory_oversubscription_percent,
         name,
+        placement,
         public_key,
         reported_health,
         state,
@@ -63032,7 +63185,8 @@ pub mod types {
             NoDisk,
             NoConnectors,
             NoTools,
-            UnderPressure
+            UnderPressure,
+            Paused
         ],
         []
     );
@@ -63070,6 +63224,9 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiUnplaceableNotOnline, host, kind, reason);
     unrecognised_union!(TenantApiUnplaceableNotOnlineKind, [], [Unplaceable]);
     unrecognised_union!(TenantApiUnplaceableNotOnlineReason, [], [NotOnline]);
+    fields_contain_unrecognised!(TenantApiUnplaceablePaused, host, kind, reason);
+    unrecognised_union!(TenantApiUnplaceablePausedKind, [], [Unplaceable]);
+    unrecognised_union!(TenantApiUnplaceablePausedReason, [], [Paused]);
     fields_contain_unrecognised!(TenantApiUnplaceableUnderPressure, host, kind, reason, usage);
     unrecognised_union!(TenantApiUnplaceableUnderPressureKind, [], [Unplaceable]);
     unrecognised_union!(TenantApiUnplaceableUnderPressureReason, [], [UnderPressure]);
@@ -65952,7 +66109,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Changes the name, the memory oversubscription percentage or the disk oversubscription percentage of a host and keeps every other field; refused HostRevoked for a revoked host and Conflict when the host changed during the patch.
+    ///Changes the name, the memory or disk oversubscription percentage, or the placement of a host and keeps every other field; refused HostRevoked for a revoked host and Conflict when the host changed during the patch.
     ///
     ///Sends a `PATCH` request to `/v1/hosts/{hostId}`
     ///
@@ -71934,7 +72091,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 67;
+    pub const VERSION: u16 = 68;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

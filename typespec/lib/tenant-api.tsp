@@ -24,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 67;
+const TenantApiVersion = 68;
 
 namespace TenantApi {
 
@@ -2871,6 +2871,13 @@ model UnplaceableUnderPressure {
   usage: ReportedHostUsage;
 }
 
+@doc("A person paused the host, so placement puts no new box on it.")
+model UnplaceablePaused {
+  kind: "Unplaceable";
+  host: HostRecord;
+  reason: "Paused";
+}
+
 @doc("Why placement passed over a host.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "reason" })
 union Unplaceable {
@@ -2884,6 +2891,7 @@ union Unplaceable {
   NoConnectors: UnplaceableNoConnectors,
   NoTools: UnplaceableNoTools,
   UnderPressure: UnplaceableUnderPressure,
+  Paused: UnplaceablePaused,
 }
 
 model ClaudeSetupStartedOk {

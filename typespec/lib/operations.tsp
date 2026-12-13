@@ -512,10 +512,10 @@ model HostEnrol is Create<HostBase> {
   """)
 @TypeSpec.OpenAPI.extension("minProperties", 1)
 @TypeSpec.OpenAPI.extension("additionalProperties", false)
-model HostPatch is OptionalProperties<PickProperties<HostBase, "name" | "memoryOversubscriptionPercent" | "diskOversubscriptionPercent">>;
+model HostPatch is OptionalProperties<PickProperties<HostBase, "name" | "memoryOversubscriptionPercent" | "diskOversubscriptionPercent" | "placement">>;
 
 @doc("A host as enrolment returns it to the supervisor, without the admission policy the control plane keeps.")
-model EnrolledHost is OmitProperties<TenantApi.HostRecord, "memoryOversubscriptionPercent" | "diskOversubscriptionPercent">;
+model EnrolledHost is OmitProperties<TenantApi.HostRecord, "memoryOversubscriptionPercent" | "diskOversubscriptionPercent" | "placement">;
 
 @doc("Replaces every label of a host.")
 model HostLabels {
@@ -1098,7 +1098,7 @@ namespace V1 {
     @get
     get(...HostPath): Host | ProblemResponse;
 
-    @doc("Changes the name, the memory oversubscription percentage or the disk oversubscription percentage of a host and keeps every other field; refused HostRevoked for a revoked host and Conflict when the host changed during the patch.")
+    @doc("Changes the name, the memory or disk oversubscription percentage, or the placement of a host and keeps every other field; refused HostRevoked for a revoked host and Conflict when the host changed during the patch.")
     @route("/{hostId}")
     @patch(#{ implicitOptionality: false })
     patch(...HostPath, @body body: HostPatch): Host | ProblemResponse;
