@@ -193,6 +193,9 @@ enum ProblemCode {
 
   @doc("Mistral did not start a sign-in: it failed, did not answer within 15 seconds, or answered without a valid attempt. Nothing was stored. Status 502.")
   MistralUnavailable: "MistralUnavailable",
+
+  @doc("The control plane met a fault it does not expect while it served the request, and the operator's logs hold the error. Part of the request may already be written. Read the resource before you send a write again. Status 500.")
+  UnexpectedFault: "UnexpectedFault",
 }
 
 @doc("Every refusal: what failed and what fixes it.")
@@ -205,7 +208,7 @@ model Problem {
 
 @error
 model ProblemResponse {
-  @statusCode statusCode: 400 | 401 | 403 | 404 | 409 | 410 | 413 | 422 | 429 | 502 | 503;
+  @statusCode statusCode: 400 | 401 | 403 | 404 | 409 | 410 | 413 | 422 | 429 | 500 | 502 | 503;
   @body body: Problem;
 }
 
