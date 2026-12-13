@@ -432,166 +432,45 @@ pub mod types {
         ///Unique in the tenant.
         pub name: DisplayName,
         ///Where the control plane sends the call: TypeSafe's System One API, or OpenRouter's, which serves decision models from several makers with the same body.
-        pub provider: ArbiterCreateProvider,
+        pub provider: ArbiterProvider,
         ///The secret set whose ApiKey for the provider authenticates the call. A turn may name only a set its session owns, under the rule persona writes follow.
         #[serde(rename = "secretSetId")]
         pub secret_set_id: EntityId,
     }
-    ///Where the control plane sends the call: TypeSafe's System One API, or OpenRouter's, which serves decision models from several makers with the same body.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
-    pub struct ArbiterCreateProvider {
-        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_0: ::std::option::Option<ArbiterCreateProviderSubtype0>,
-        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_1: ::std::option::Option<ArbiterCreateProviderSubtype1>,
-    }
-    ///`ArbiterCreateProviderSubtype0`
+    ///The providers an arbiter calls: the ModelProvider values that speak System One.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum ArbiterCreateProviderSubtype0 {
+    pub enum ArbiterProvider {
         TypeSafe,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for ArbiterCreateProviderSubtype0 {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::TypeSafe => f.write_str("TypeSafe"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for ArbiterCreateProviderSubtype0 {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "TypeSafe" => Ok(Self::TypeSafe),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ArbiterCreateProviderSubtype0 {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for ArbiterCreateProviderSubtype0 {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`ArbiterCreateProviderSubtype1`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum ArbiterCreateProviderSubtype1 {
         OpenRouter,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
-    impl ::std::fmt::Display for ArbiterCreateProviderSubtype1 {
+    impl ::std::fmt::Display for ArbiterProvider {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             match *self {
+                Self::TypeSafe => f.write_str("TypeSafe"),
                 Self::OpenRouter => f.write_str("OpenRouter"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
     }
-    impl ::std::str::FromStr for ArbiterCreateProviderSubtype1 {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "OpenRouter" => Ok(Self::OpenRouter),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ArbiterCreateProviderSubtype1 {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for ArbiterCreateProviderSubtype1 {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///Where the control plane sends the call: TypeSafe's System One API, or OpenRouter's, which serves decision models from several makers with the same body.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
-    pub struct ArbiterProvider {
-        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_0: ::std::option::Option<ArbiterProviderSubtype0>,
-        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_1: ::std::option::Option<ArbiterProviderSubtype1>,
-    }
-    ///`ArbiterProviderSubtype0`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum ArbiterProviderSubtype0 {
-        TypeSafe,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for ArbiterProviderSubtype0 {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::TypeSafe => f.write_str("TypeSafe"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for ArbiterProviderSubtype0 {
+    impl ::std::str::FromStr for ArbiterProvider {
         type Err = self::error::ConversionError;
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "TypeSafe" => Ok(Self::TypeSafe),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ArbiterProviderSubtype0 {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for ArbiterProviderSubtype0 {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`ArbiterProviderSubtype1`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum ArbiterProviderSubtype1 {
-        OpenRouter,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for ArbiterProviderSubtype1 {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::OpenRouter => f.write_str("OpenRouter"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for ArbiterProviderSubtype1 {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
                 "OpenRouter" => Ok(Self::OpenRouter),
                 _ => Err("invalid value".into()),
             }
         }
     }
-    impl ::std::convert::TryFrom<&str> for ArbiterProviderSubtype1 {
+    impl ::std::convert::TryFrom<&str> for ArbiterProvider {
         type Error = self::error::ConversionError;
         fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ArbiterProviderSubtype1 {
+    impl ::std::convert::TryFrom<::std::string::String> for ArbiterProvider {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -605,90 +484,10 @@ pub mod types {
         ///Unique in the tenant.
         pub name: DisplayName,
         ///Where the control plane sends the call: TypeSafe's System One API, or OpenRouter's, which serves decision models from several makers with the same body.
-        pub provider: ArbiterUpdateProvider,
+        pub provider: ArbiterProvider,
         ///The secret set whose ApiKey for the provider authenticates the call. A turn may name only a set its session owns, under the rule persona writes follow.
         #[serde(rename = "secretSetId")]
         pub secret_set_id: EntityId,
-    }
-    ///Where the control plane sends the call: TypeSafe's System One API, or OpenRouter's, which serves decision models from several makers with the same body.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
-    pub struct ArbiterUpdateProvider {
-        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_0: ::std::option::Option<ArbiterUpdateProviderSubtype0>,
-        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_1: ::std::option::Option<ArbiterUpdateProviderSubtype1>,
-    }
-    ///`ArbiterUpdateProviderSubtype0`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum ArbiterUpdateProviderSubtype0 {
-        TypeSafe,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for ArbiterUpdateProviderSubtype0 {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::TypeSafe => f.write_str("TypeSafe"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for ArbiterUpdateProviderSubtype0 {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "TypeSafe" => Ok(Self::TypeSafe),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ArbiterUpdateProviderSubtype0 {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for ArbiterUpdateProviderSubtype0 {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`ArbiterUpdateProviderSubtype1`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum ArbiterUpdateProviderSubtype1 {
-        OpenRouter,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for ArbiterUpdateProviderSubtype1 {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::OpenRouter => f.write_str("OpenRouter"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for ArbiterUpdateProviderSubtype1 {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "OpenRouter" => Ok(Self::OpenRouter),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ArbiterUpdateProviderSubtype1 {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for ArbiterUpdateProviderSubtype1 {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
     }
     ///The pinned release tarball the harness ships as, one per architecture; the build refuses an archive whose sha256 differs.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -59137,16 +58936,8 @@ pub mod types {
     fields_contain_unrecognised!(ArbiterChoiceDescription, 0);
     fields_contain_unrecognised!(ArbiterChoiceKey, 0);
     fields_contain_unrecognised!(ArbiterCreate, model, name, provider, secret_set_id);
-    fields_contain_unrecognised!(ArbiterCreateProvider, subtype_0, subtype_1);
-    unrecognised_union!(ArbiterCreateProviderSubtype0, [], [TypeSafe]);
-    unrecognised_union!(ArbiterCreateProviderSubtype1, [], [OpenRouter]);
-    fields_contain_unrecognised!(ArbiterProvider, subtype_0, subtype_1);
-    unrecognised_union!(ArbiterProviderSubtype0, [], [TypeSafe]);
-    unrecognised_union!(ArbiterProviderSubtype1, [], [OpenRouter]);
+    unrecognised_union!(ArbiterProvider, [], [TypeSafe, OpenRouter]);
     fields_contain_unrecognised!(ArbiterUpdate, model, name, provider, secret_set_id);
-    fields_contain_unrecognised!(ArbiterUpdateProvider, subtype_0, subtype_1);
-    unrecognised_union!(ArbiterUpdateProviderSubtype0, [], [TypeSafe]);
-    unrecognised_union!(ArbiterUpdateProviderSubtype1, [], [OpenRouter]);
     fields_contain_unrecognised!(ArchiveInstallRecipe, archives, kind, strip_components);
     unrecognised_union!(ArchiveInstallRecipeKind, [], [Archive]);
     fields_contain_unrecognised!(

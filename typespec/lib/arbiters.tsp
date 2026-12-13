@@ -6,6 +6,15 @@ using TypeSpec.Http;
 
 namespace Tumpel;
 
+@doc("The providers an arbiter calls: the ModelProvider values that speak System One.")
+enum ArbiterProvider {
+  @doc("TypeSafe's System One API.")
+  TypeSafe: "TypeSafe",
+
+  @doc("OpenRouter's System One API, which serves decision models from several makers with the same body.")
+  OpenRouter: "OpenRouter",
+}
+
 @doc("A decision model the control plane calls for a ruling: one question about a state, a set of choices, one pick. It has no harness, no box and no turns.")
 model Arbiter {
   @key @visibility(Lifecycle.Read) arbiterId: EntityId;
@@ -15,7 +24,7 @@ model Arbiter {
   name: DisplayName;
 
   @doc("Where the control plane sends the call: TypeSafe's System One API, or OpenRouter's, which serves decision models from several makers with the same body.")
-  provider: ModelProvider.TypeSafe | ModelProvider.OpenRouter;
+  provider: ArbiterProvider;
 
   @doc("The model as the provider names it, such as jev-latest at TypeSafe or typesafe/jev-1.14 at OpenRouter.")
   `model`: ModelName;
