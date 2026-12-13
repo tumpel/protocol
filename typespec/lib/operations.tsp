@@ -590,7 +590,10 @@ model StartedSessionFromIssue {
 
 model SessionListQuery {
   @query state?: SessionState;
-  @query hostId?: EntityId;
+
+  @query
+  @format("uuid")
+  hostId?: EntityId;
 
   @doc("Keep only the sessions whose latest turn last changed state at or before this time.")
   @query
