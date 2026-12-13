@@ -10,6 +10,15 @@ test("session list accepts whole page sizes from 1 through 50", () => {
   assert.equal(SessionListQuerySchema.safeParse({ limit: 51 }).success, false);
 });
 
+test("session list accepts only UUID host filters", () => {
+  const hostId = "07db0f71-049a-4985-af8b-117cb62f3510";
+  assert.deepEqual(SessionListQuerySchema.parse({ hostId, limit: 50 }), { hostId, limit: 50 });
+  assert.equal(
+    SessionListQuerySchema.safeParse({ hostId: "07db0f71-049a-4985-af8b-117cb62f3b510", limit: 50 }).success,
+    false,
+  );
+});
+
 test("session list refuses a query without a page size", () => {
   assert.equal(SessionListQuerySchema.safeParse({}).success, false);
   assert.equal(SessionListQuerySchema.safeParse({ after: "session-1" }).success, false);
