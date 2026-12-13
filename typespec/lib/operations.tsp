@@ -196,6 +196,15 @@ enum ProblemCode {
 
   @doc("The control plane met a fault it does not expect while it served the request, and the operator's logs hold the error. Part of the request may already be written. Read the resource before you send a write again. Status 500.")
   UnexpectedFault: "UnexpectedFault",
+
+  @doc("The arbiter's secret set holds no ApiKey for the arbiter's provider, so no call was made. Add the key to the set, or name a set that holds one. Status 409.")
+  ArbiterCredentialMissing: "ArbiterCredentialMissing",
+
+  @doc("The arbiter's provider answered an error, did not answer within arbiterCallSeconds, or answered without a choice and a confidence or with a choice outside the keys sent. The detail names the provider's status and message. Nothing was recorded and nothing is retried. Status 502.")
+  ArbiterProviderFailed: "ArbiterProviderFailed",
+
+  @doc("The arbiter's model refused to answer the question; the detail quotes its refusal. Nothing was recorded. Status 422.")
+  ArbiterDeclined: "ArbiterDeclined",
 }
 
 @doc("Every refusal: what failed and what fixes it.")

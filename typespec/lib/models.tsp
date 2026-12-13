@@ -673,6 +673,9 @@ enum ModelProvider {
   Mistral: "Mistral",
   Google: "Google",
   OpenRouter: "OpenRouter",
+
+  @doc("TypeSafe's System One API, which serves Jev. Only an arbiter reads a TypeSafe key; no harness accepts one.")
+  TypeSafe: "TypeSafe",
 }
 
 @doc("""
@@ -2051,6 +2054,10 @@ model ControlPlaneSettings {
   @minValue(0)
   @maxValue(43200)
   sessionArchiveDelaySeconds: int32;
+
+  @doc("How long the control plane waits for an arbiter's provider to answer a ruling before the ruling fails ArbiterProviderFailed.")
+  @minValue(1)
+  arbiterCallSeconds: int32;
 
   @doc("How long the credential, restore URLs and image URLs of each send of a TurnOffer stay valid, plus turnImageFetchBudgetSeconds for the image. It bounds no turn: a turn no host claims stays Offered.")
   @minValue(1)

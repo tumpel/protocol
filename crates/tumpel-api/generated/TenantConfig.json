@@ -558,7 +558,8 @@
                 "OpenAi",
                 "Mistral",
                 "Google",
-                "OpenRouter"
+                "OpenRouter",
+                "TypeSafe"
             ]
         },
         "ConfigExpiry": {
