@@ -43,6 +43,14 @@
             "maxItems": 1000,
             "description": "The tenant's triggers, matched by name; a trigger the list leaves out is deleted. Left out,\napply keeps the tenant's triggers as they are. Only an Owner applies a config that creates,\nchanges or deletes a trigger."
         },
+        "arbiters": {
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/ConfigArbiter"
+            },
+            "maxItems": 1000,
+            "description": "The tenant's arbiters, matched by name; an arbiter the list leaves out is deleted. Left out,\napply keeps the tenant's arbiters as they are."
+        },
         "crews": {
             "type": "array",
             "items": {
@@ -175,6 +183,34 @@
                 "personaName"
             ],
             "description": "A trigger of the file. It names its persona by the persona's name in the same file.",
+            "additionalProperties": false
+        },
+        "ConfigArbiter": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "$ref": "#/$defs/DisplayName",
+                    "description": "Unique in the tenant."
+                },
+                "provider": {
+                    "$ref": "#/$defs/ArbiterProvider",
+                    "description": "Where the control plane sends the call: TypeSafe's System One API, or OpenRouter's, which serves decision models from several makers with the same body."
+                },
+                "model": {
+                    "$ref": "#/$defs/ModelName",
+                    "description": "The model as the provider names it, such as jev-latest at TypeSafe or typesafe/jev-1.14 at OpenRouter."
+                },
+                "secretSetName": {
+                    "$ref": "#/$defs/DisplayName"
+                }
+            },
+            "required": [
+                "name",
+                "provider",
+                "model",
+                "secretSetName"
+            ],
+            "description": "An arbiter of the file. It names its secret set by the set's name in the same file.",
             "additionalProperties": false
         },
         "ConfigCrew": {
@@ -407,6 +443,14 @@
                 }
             ],
             "description": "Where a config trigger's events come from: a GitHub repository event or an untargeted schedule."
+        },
+        "ArbiterProvider": {
+            "type": "string",
+            "enum": [
+                "TypeSafe",
+                "OpenRouter"
+            ],
+            "description": "The providers an arbiter calls: the ModelProvider values that speak System One."
         },
         "ConfigCrewMember": {
             "type": "object",
