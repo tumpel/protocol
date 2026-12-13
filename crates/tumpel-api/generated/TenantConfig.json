@@ -199,6 +199,12 @@
                     "type": "boolean",
                     "description": "Whether the persona's sessions reach the Tumpel MCP server; left out, false."
                 },
+                "maxIdleSeconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "description": "The longest a box stays idle before the host suspends it, as Persona defines. Left out, the persona has no maximum."
+                },
                 "connectorNames": {
                     "type": "array",
                     "items": {
@@ -256,6 +262,12 @@
                 "tumpelMcp": {
                     "type": "boolean",
                     "description": "Whether the persona's sessions reach the Tumpel MCP server; left out, false."
+                },
+                "maxIdleSeconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647,
+                    "description": "The longest a box stays idle before the host suspends it, as Persona defines. Left out, the persona has no maximum."
                 },
                 "connectorNames": {
                     "type": "array",
