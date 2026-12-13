@@ -24,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 69;
+const TenantApiVersion = 70;
 
 namespace TenantApi {
 
@@ -2217,13 +2217,6 @@ model TenantLimitReached {
   ...TenantUsageCounter;
 }
 
-@doc("Object storage failed while the instance served the call, in the handler or in the work after it. The Worker answers 503 StorageFailed, and the host channel closes with StoreFailed so the host resends the frame.")
-model TenantStorageFailed {
-  refusal: "TenantStorageFailed";
-  operation: ShortText;
-  detail: Detail;
-}
-
 @doc("Why the tenant Durable Object served no result.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "refusal" })
 union TenantRefusal {
@@ -2231,7 +2224,6 @@ union TenantRefusal {
   TenantOperationUnknown: TenantOperationUnknown,
   TenantRequestInvalid: TenantRequestInvalid,
   TenantLimitReached: TenantLimitReached,
-  TenantStorageFailed: TenantStorageFailed,
 }
 
 @doc("A unique constraint refused the write.")
