@@ -217,6 +217,15 @@ enum HostState {
   Revoked: "Revoked",
 }
 
+@doc("Whether placement may put new boxes on the host. A person sets it; boxes already on the host keep running.")
+enum HostPlacement {
+  @doc("Placement may put new boxes on the host.")
+  Open: "Open",
+
+  @doc("Placement puts no new box on the host after the pause commits. Boxes placed before it start and finish their turns, and the host stays enrolled and connected.")
+  Paused: "Paused",
+}
+
 @doc("Whether the control plane offers a host work. It is the control plane's own judgement of the host, kept by its tenant and written once per change.")
 enum HostHealth {
   @doc("The host stays within the tenant's limits and gets offers.")
@@ -933,6 +942,10 @@ model HostBase {
   @minValue(0)
   @maxValue(300)
   diskOversubscriptionPercent: int32;
+
+  @doc("Whether placement may put new boxes on the host, Open by default.")
+  @visibility(Lifecycle.Read, Lifecycle.Update)
+  placement?: HostPlacement;
 
   @doc("The latest supervisor update phase the host reported, kept by its tenant.")
   @visibility(Lifecycle.Read)

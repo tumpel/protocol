@@ -16,11 +16,47 @@ test("a host patch names at least one known field and keeps an explicit 0", () =
       accepts({ memoryOversubscriptionPercent: 0 }),
       accepts({ diskOversubscriptionPercent: 300 }),
       accepts({ diskOversubscriptionPercent: 301 }),
+      accepts({ placement: "Open" }),
+      accepts({ placement: "Paused" }),
+      accepts({ placement: "Draining" }),
     ],
-    [false, false, false, true, true, false],
+    [false, false, false, true, true, false, true, true, false],
   );
   assert.deepEqual(HostPatchSchema.parse({ memoryOversubscriptionPercent: 0 }), { memoryOversubscriptionPercent: 0 });
   assert.deepEqual(HostPatchSchema.parse({ diskOversubscriptionPercent: 0 }), { diskOversubscriptionPercent: 0 });
+  assert.deepEqual(HostPatchSchema.parse({ placement: "Paused" }), { placement: "Paused" });
+});
+
+test("decode keeps a host whose placement is missing or unknown", () => {
+  const host = {
+    hostId: "host-1",
+    tenantId: "tenant-1",
+    name: "tumpel",
+    state: "Enrolled",
+    health: "Healthy",
+    reportedHealth: "Healthy",
+    architecture: "Amd64",
+    cpuCount: 4,
+    memoryBytes: 8589934592,
+    publicKey: "cHVibGljLWtleQ==",
+    supervisorVersion: "1.0.0",
+    labels: [],
+    memoryOversubscriptionPercent: 25,
+    diskOversubscriptionPercent: 100,
+    supervisorUpdateStep: { state: "NotReported" },
+    supervisorUpdateFailure: { state: "NotReported" },
+    channelProtocol: { state: "NotReported" },
+    guestProtocol: { state: "NotReported" },
+    createdAt: 0,
+    updatedAt: 0,
+    presence: "Offline",
+  };
+  assert.deepEqual(decode("HostSchema", host), { success: true, data: host, unrecognised: [] });
+  assert.deepEqual(decode("HostSchema", { ...host, placement: "Draining" }), {
+    success: true,
+    data: { ...host, placement: "Unrecognised" },
+    unrecognised: ["Draining"],
+  });
 });
 
 test("decode reads an unknown enum value as Unrecognised and names it", () => {
