@@ -24,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 77;
+const TenantApiVersion = 78;
 
 namespace TenantApi {
 
@@ -810,6 +810,9 @@ model SessionFilter {
 
   @doc("Keep only the sessions this trigger started.")
   triggerId?: EntityId;
+
+  @doc("Keep only the sessions of this persona.")
+  personaId?: EntityId;
 
   @minValue(1)
   @maxValue(50)
