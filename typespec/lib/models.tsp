@@ -1259,6 +1259,9 @@ enum StopFailureReason {
   @doc("The host kept the box: it holds a completed turn no snapshot holds yet.")
   BoxDirty: "BoxDirty",
 
+  @doc("The host could not stop the box or delete its files after it stopped; detail names the failure and its fix.")
+  BoxNotStopped: "BoxNotStopped",
+
   @doc("The control plane's own: the host did not answer the teardown within snapshotDeadlineSeconds.")
   NotAnswered: "NotAnswered",
 }

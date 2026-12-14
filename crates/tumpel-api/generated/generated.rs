@@ -28197,6 +28197,7 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum StopFailureReason {
         BoxDirty,
+        BoxNotStopped,
         NotAnswered,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
@@ -28205,6 +28206,7 @@ pub mod types {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             match *self {
                 Self::BoxDirty => f.write_str("BoxDirty"),
+                Self::BoxNotStopped => f.write_str("BoxNotStopped"),
                 Self::NotAnswered => f.write_str("NotAnswered"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
@@ -28215,6 +28217,7 @@ pub mod types {
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "BoxDirty" => Ok(Self::BoxDirty),
+                "BoxNotStopped" => Ok(Self::BoxNotStopped),
                 "NotAnswered" => Ok(Self::NotAnswered),
                 _ => Err("invalid value".into()),
             }
@@ -62324,7 +62327,7 @@ pub mod types {
         stop_failure_id,
         tenant_id
     );
-    unrecognised_union!(StopFailureReason, [], [BoxDirty, NotAnswered]);
+    unrecognised_union!(StopFailureReason, [], [BoxDirty, BoxNotStopped, NotAnswered]);
     fields_contain_unrecognised!(
         StoppedSession,
         box_id,
@@ -74713,7 +74716,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 75;
+    pub const VERSION: u16 = 76;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;
