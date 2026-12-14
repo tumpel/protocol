@@ -24,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 74;
+const TenantApiVersion = 75;
 
 namespace TenantApi {
 
@@ -2282,12 +2282,19 @@ model PersonaToolsOwnerRequired {
   reason: "ToolsOwnerRequired";
 }
 
+@doc("The persona edit would disable tumpel MCP while these crew subscriptions are Active or Paused. The tenant writes nothing.")
+model PersonaHasCrewSubscriptions {
+  kind: "PersonaHasCrewSubscriptions";
+  personaId: EntityId;
+  @maxItems(10000) subscriptionIds: EntityId[];
+}
+
 model UpdatePersonaResult {
-  written: PersonaUpdated | WriteConflict | PersonaWriteRefused | PersonaToolsOwnerRequired;
+  written: PersonaUpdated | WriteConflict | PersonaWriteRefused | PersonaToolsOwnerRequired | PersonaHasCrewSubscriptions;
 }
 
 model PatchPersonaResult {
-  written: PersonaUpdated | WriteConflict | PersonaWriteRefused | PersonaToolsOwnerRequired;
+  written: PersonaUpdated | WriteConflict | PersonaWriteRefused | PersonaToolsOwnerRequired | PersonaHasCrewSubscriptions;
 }
 
 @doc("The stored files no longer equal expectedFiles: another write changed them after the patch read them.")

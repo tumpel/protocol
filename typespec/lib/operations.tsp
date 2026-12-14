@@ -98,6 +98,9 @@ enum ProblemCode {
   @doc("The subscription stayed Paused past the 7 days the event log keeps, so events after its cursor are gone. Delete it and create a new one.")
   SubscriptionCursorExpired: "SubscriptionCursorExpired",
 
+  @doc("The persona edit would disable tumpel MCP while the named crew subscriptions are Active or Paused. End or complete those subscriptions first. Status 409.")
+  PersonaHasCrewSubscriptions: "PersonaHasCrewSubscriptions",
+
   @doc("No host of the tenant is Online with a free box slot and a guest image of the pinned Claude Code for its architecture.")
   NoHostOnline: "NoHostOnline",
 

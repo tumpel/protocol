@@ -22506,6 +22506,7 @@ pub mod types {
         EventCursorExpired,
         SubscriptionEnded,
         SubscriptionCursorExpired,
+        PersonaHasCrewSubscriptions,
         NoHostOnline,
         TriggerFieldMissing,
         ClaudeSetupNotWaiting,
@@ -22592,6 +22593,7 @@ pub mod types {
                 Self::EventCursorExpired => f.write_str("EventCursorExpired"),
                 Self::SubscriptionEnded => f.write_str("SubscriptionEnded"),
                 Self::SubscriptionCursorExpired => f.write_str("SubscriptionCursorExpired"),
+                Self::PersonaHasCrewSubscriptions => f.write_str("PersonaHasCrewSubscriptions"),
                 Self::NoHostOnline => f.write_str("NoHostOnline"),
                 Self::TriggerFieldMissing => f.write_str("TriggerFieldMissing"),
                 Self::ClaudeSetupNotWaiting => f.write_str("ClaudeSetupNotWaiting"),
@@ -22680,6 +22682,7 @@ pub mod types {
                 "EventCursorExpired" => Ok(Self::EventCursorExpired),
                 "SubscriptionEnded" => Ok(Self::SubscriptionEnded),
                 "SubscriptionCursorExpired" => Ok(Self::SubscriptionCursorExpired),
+                "PersonaHasCrewSubscriptions" => Ok(Self::PersonaHasCrewSubscriptions),
                 "NoHostOnline" => Ok(Self::NoHostOnline),
                 "TriggerFieldMissing" => Ok(Self::TriggerFieldMissing),
                 "ClaudeSetupNotWaiting" => Ok(Self::ClaudeSetupNotWaiting),
@@ -40696,6 +40699,7 @@ pub mod types {
         WriteConflict(TenantApiWriteConflict),
         PersonaWriteRefused(TenantApiPersonaWriteRefused),
         PersonaToolsOwnerRequired(TenantApiPersonaToolsOwnerRequired),
+        PersonaHasCrewSubscriptions(TenantApiPersonaHasCrewSubscriptions),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiPersonaUpdated> for TenantApiPatchPersonaResultWritten {
@@ -40716,6 +40720,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiPersonaToolsOwnerRequired> for TenantApiPatchPersonaResultWritten {
         fn from(value: TenantApiPersonaToolsOwnerRequired) -> Self {
             Self::PersonaToolsOwnerRequired(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPersonaHasCrewSubscriptions> for TenantApiPatchPersonaResultWritten {
+        fn from(value: TenantApiPersonaHasCrewSubscriptions) -> Self {
+            Self::PersonaHasCrewSubscriptions(value)
         }
     }
     ///A secret set patch, which the tenant Durable Object reads, merges and writes in one transaction, so a concurrent write never loses a member neither names.
@@ -41185,6 +41194,51 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TenantApiPersonaFilesChangedReason {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The persona edit would disable tumpel MCP while these crew subscriptions are Active or Paused. The tenant writes nothing.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPersonaHasCrewSubscriptions {
+        pub kind: TenantApiPersonaHasCrewSubscriptionsKind,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        #[serde(rename = "subscriptionIds")]
+        pub subscription_ids: ::std::vec::Vec<EntityId>,
+    }
+    ///`TenantApiPersonaHasCrewSubscriptionsKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPersonaHasCrewSubscriptionsKind {
+        PersonaHasCrewSubscriptions,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPersonaHasCrewSubscriptionsKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::PersonaHasCrewSubscriptions => f.write_str("PersonaHasCrewSubscriptions"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPersonaHasCrewSubscriptionsKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "PersonaHasCrewSubscriptions" => Ok(Self::PersonaHasCrewSubscriptions),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPersonaHasCrewSubscriptionsKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPersonaHasCrewSubscriptionsKind {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -52235,6 +52289,7 @@ pub mod types {
         WriteConflict(TenantApiWriteConflict),
         PersonaWriteRefused(TenantApiPersonaWriteRefused),
         PersonaToolsOwnerRequired(TenantApiPersonaToolsOwnerRequired),
+        PersonaHasCrewSubscriptions(TenantApiPersonaHasCrewSubscriptions),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiPersonaUpdated> for TenantApiUpdatePersonaResultWritten {
@@ -52255,6 +52310,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiPersonaToolsOwnerRequired> for TenantApiUpdatePersonaResultWritten {
         fn from(value: TenantApiPersonaToolsOwnerRequired) -> Self {
             Self::PersonaToolsOwnerRequired(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPersonaHasCrewSubscriptions> for TenantApiUpdatePersonaResultWritten {
+        fn from(value: TenantApiPersonaHasCrewSubscriptions) -> Self {
+            Self::PersonaHasCrewSubscriptions(value)
         }
     }
     ///`TenantApiUpdatePersonaWrite`
@@ -61600,6 +61660,7 @@ pub mod types {
             EventCursorExpired,
             SubscriptionEnded,
             SubscriptionCursorExpired,
+            PersonaHasCrewSubscriptions,
             NoHostOnline,
             TriggerFieldMissing,
             ClaudeSetupNotWaiting,
@@ -63628,7 +63689,8 @@ pub mod types {
             PersonaUpdated,
             WriteConflict,
             PersonaWriteRefused,
-            PersonaToolsOwnerRequired
+            PersonaToolsOwnerRequired,
+            PersonaHasCrewSubscriptions
         ],
         []
     );
@@ -63699,6 +63761,12 @@ pub mod types {
     unrecognised_union!(TenantApiPersonaDeletedKind, [], [Deleted]);
     fields_contain_unrecognised!(TenantApiPersonaFilesChanged, ok, reason);
     unrecognised_union!(TenantApiPersonaFilesChangedReason, [], [FilesChanged]);
+    fields_contain_unrecognised!(TenantApiPersonaHasCrewSubscriptions, kind, persona_id, subscription_ids);
+    unrecognised_union!(
+        TenantApiPersonaHasCrewSubscriptionsKind,
+        [],
+        [PersonaHasCrewSubscriptions]
+    );
     fields_contain_unrecognised!(TenantApiPersonaInUse, kind, sessions);
     unrecognised_union!(TenantApiPersonaInUseKind, [], [InUse]);
     fields_contain_unrecognised!(TenantApiPersonaNotFound, kind);
@@ -64951,7 +65019,8 @@ pub mod types {
             PersonaUpdated,
             WriteConflict,
             PersonaWriteRefused,
-            PersonaToolsOwnerRequired
+            PersonaToolsOwnerRequired,
+            PersonaHasCrewSubscriptions
         ],
         []
     );
@@ -74644,7 +74713,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 74;
+    pub const VERSION: u16 = 75;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;
