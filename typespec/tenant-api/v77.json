@@ -15520,7 +15520,9 @@
         "tools",
         "image",
         "gitAuthorName",
-        "gitAuthorEmail"
+        "gitAuthorEmail",
+        "personaId",
+        "personaName"
       ],
       "properties": {
         "kind": {
@@ -15565,6 +15567,22 @@
         },
         "gitAuthorEmail": {
           "$ref": "#/components/schemas/EmailAddress"
+        },
+        "personaId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The persona the session runs, for grouping and display in metrics. Sent only on channel 55 or later."
+        },
+        "personaName": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/DisplayName"
+            }
+          ],
+          "description": "The display name of the persona the session runs. Sent only on channel 55 or later."
         }
       }
     },
@@ -20442,8 +20460,6 @@
         "harnessVersion",
         "model",
         "prompt",
-        "personaId",
-        "personaName",
         "boxRetention",
         "turnSeconds",
         "idleSeconds"
@@ -20483,22 +20499,6 @@
         },
         "prompt": {
           "$ref": "#/components/schemas/Prompt"
-        },
-        "personaId": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/EntityId"
-            }
-          ],
-          "description": "The persona the session runs, for grouping and display in metrics. Sent only on channel 55 or later."
-        },
-        "personaName": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/DisplayName"
-            }
-          ],
-          "description": "The display name of the persona the session runs. Sent only on channel 55 or later."
         },
         "boxRetention": {
           "allOf": [

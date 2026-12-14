@@ -40109,6 +40109,12 @@ pub mod types {
         pub last_line_seq: Sequence,
         #[serde(rename = "personaFiles")]
         pub persona_files: ::std::vec::Vec<ChannelPersonaFileDownload>,
+        ///The persona the session runs, for grouping and display in metrics. Sent only on channel 55 or later.
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The display name of the persona the session runs. Sent only on channel 55 or later.
+        #[serde(rename = "personaName")]
+        pub persona_name: DisplayName,
         pub snapshots: ::std::vec::Vec<ChannelSnapshotDownload>,
         ///Tools in PATH order, empty when the turn uses none. Resends keep the pinned versions and digests and can renew the download URLs. The field is sent only on channel 49 or later.
         pub tools: ::std::vec::Vec<ChannelToolDownload>,
@@ -47322,12 +47328,6 @@ pub mod types {
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<::std::num::NonZeroU32>,
         pub model: ModelName,
-        ///The persona the session runs, for grouping and display in metrics. Sent only on channel 55 or later.
-        #[serde(rename = "personaId")]
-        pub persona_id: EntityId,
-        ///The display name of the persona the session runs. Sent only on channel 55 or later.
-        #[serde(rename = "personaName")]
-        pub persona_name: DisplayName,
         #[serde(rename = "prebuildCommitSha", skip_serializing_if = "::std::option::Option::is_none")]
         pub prebuild_commit_sha: ::std::option::Option<TenantApiStoredTurnOfferPrebuildCommitSha>,
         pub prompt: Prompt,
@@ -63809,6 +63809,8 @@ pub mod types {
         kind,
         last_line_seq,
         persona_files,
+        persona_id,
+        persona_name,
         snapshots,
         tools
     );
@@ -64697,8 +64699,6 @@ pub mod types {
         idle_seconds,
         max_idle_seconds,
         model,
-        persona_id,
-        persona_name,
         prebuild_commit_sha,
         prompt,
         repository,
