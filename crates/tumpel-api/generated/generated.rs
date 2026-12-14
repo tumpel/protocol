@@ -15990,6 +15990,49 @@ pub mod types {
         #[serde(rename = "suspendedDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
         pub suspended_disk_mib: ::std::option::Option<i64>,
     }
+    ///A host's usage as Hosts.listUsage returns it. `boxesRunning` stays the count of the tenant's
+    ///Offered and Running turns on the host. `freeSlots` is the smaller of the unused box slots and the
+    ///default-size boxes that still fit the memory and disk reservation limits.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct HostUsageRead {
+        #[serde(rename = "boxCapacity")]
+        pub box_capacity: ::std::num::NonZeroU32,
+        #[serde(rename = "boxesRunning")]
+        pub boxes_running: i32,
+        #[serde(rename = "channelProtocol")]
+        pub channel_protocol: i32,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        #[serde(rename = "diskBudgetMib")]
+        pub disk_budget_mib: i64,
+        #[serde(rename = "diskFree")]
+        pub disk_free: HostDiskFree,
+        #[serde(rename = "diskHeldMib")]
+        pub disk_held_mib: i64,
+        #[serde(rename = "freeSlots")]
+        pub free_slots: i32,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        #[serde(rename = "loadAverage")]
+        pub load_average: f64,
+        #[serde(rename = "memoryAvailableMib")]
+        pub memory_available_mib: i64,
+        #[serde(rename = "memoryBudgetMib")]
+        pub memory_budget_mib: i64,
+        #[serde(rename = "memoryHeldMib")]
+        pub memory_held_mib: i64,
+        ///True from a Hello or forwarded Heartbeat until hostGone.
+        pub present: bool,
+        ///The health the host reported in its latest Heartbeat; Healthy until its first Heartbeat.
+        #[serde(rename = "reportedHealth")]
+        pub reported_health: HostReportedHealth,
+        #[serde(rename = "suspendedDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub suspended_disk_mib: ::std::option::Option<i64>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
     ///A URL the API checks as one.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -38396,7 +38439,7 @@ pub mod types {
     ///`TenantApiListHostUsageResult`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListHostUsageResult {
-        pub usage: ::std::vec::Vec<ReportedHostUsage>,
+        pub usage: ::std::vec::Vec<TenantApiTenantHostUsage>,
     }
     ///`TenantApiListLatestPrebuildsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -47865,6 +47908,51 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///A host's usage as listHostUsage returns it. `boxesWarm` counts the tenant's Idle and Stopping
+    ///boxes on the host. `diskAllowanceHeldMib` is the disk allowance those boxes and the running ones
+    ///hold: each box's disk size, capped at the per-box allowance.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiTenantHostUsage {
+        #[serde(rename = "boxCapacity")]
+        pub box_capacity: ::std::num::NonZeroU32,
+        #[serde(rename = "boxesRunning")]
+        pub boxes_running: i32,
+        #[serde(rename = "boxesWarm")]
+        pub boxes_warm: i32,
+        #[serde(rename = "channelProtocol")]
+        pub channel_protocol: i32,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        #[serde(rename = "diskAllowanceHeldMib")]
+        pub disk_allowance_held_mib: i64,
+        #[serde(rename = "diskBudgetMib")]
+        pub disk_budget_mib: i64,
+        #[serde(rename = "diskFree")]
+        pub disk_free: HostDiskFree,
+        #[serde(rename = "diskHeldMib")]
+        pub disk_held_mib: i64,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        #[serde(rename = "loadAverage")]
+        pub load_average: f64,
+        #[serde(rename = "memoryAvailableMib")]
+        pub memory_available_mib: i64,
+        #[serde(rename = "memoryBudgetMib")]
+        pub memory_budget_mib: i64,
+        #[serde(rename = "memoryHeldMib")]
+        pub memory_held_mib: i64,
+        ///True from a Hello or forwarded Heartbeat until hostGone.
+        pub present: bool,
+        ///The health the host reported in its latest Heartbeat; Healthy until its first Heartbeat.
+        #[serde(rename = "reportedHealth")]
+        pub reported_health: HostReportedHealth,
+        #[serde(rename = "suspendedDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub suspended_disk_mib: ::std::option::Option<i64>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
     }
     ///The tenant reached one of its limits and the instance served nothing. The caller answers 429 naming the limit, retryable after the window resets.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -60787,6 +60875,27 @@ pub mod types {
         memory_held_mib,
         suspended_disk_mib
     );
+    fields_contain_unrecognised!(
+        HostUsageRead,
+        box_capacity,
+        boxes_running,
+        channel_protocol,
+        created_at,
+        disk_budget_mib,
+        disk_free,
+        disk_held_mib,
+        free_slots,
+        host_id,
+        load_average,
+        memory_available_mib,
+        memory_budget_mib,
+        memory_held_mib,
+        present,
+        reported_health,
+        suspended_disk_mib,
+        tenant_id,
+        updated_at
+    );
     fields_contain_unrecognised!(HttpUrl, 0);
     fields_contain_unrecognised!(
         IdleSession,
@@ -64391,6 +64500,28 @@ pub mod types {
         TenantApiTenantApiVersionUnsupportedRefusal,
         [],
         [TenantApiVersionUnsupported]
+    );
+    fields_contain_unrecognised!(
+        TenantApiTenantHostUsage,
+        box_capacity,
+        boxes_running,
+        boxes_warm,
+        channel_protocol,
+        created_at,
+        disk_allowance_held_mib,
+        disk_budget_mib,
+        disk_free,
+        disk_held_mib,
+        host_id,
+        load_average,
+        memory_available_mib,
+        memory_budget_mib,
+        memory_held_mib,
+        present,
+        reported_health,
+        suspended_disk_mib,
+        tenant_id,
+        updated_at
     );
     fields_contain_unrecognised!(
         TenantApiTenantLimitReached,
@@ -68115,7 +68246,7 @@ impl Client {
     ///
     pub async fn hosts_list_usage<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::ReportedHostUsage>>, Error<types::Problem>> {
+    ) -> Result<ResponseValue<::std::vec::Vec<types::HostUsageRead>>, Error<types::Problem>> {
         let url = format!("{}/v1/hosts/usage", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -74510,7 +74641,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 72;
+    pub const VERSION: u16 = 73;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

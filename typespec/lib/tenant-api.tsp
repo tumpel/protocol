@@ -24,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 72;
+const TenantApiVersion = 73;
 
 namespace TenantApi {
 
@@ -3660,8 +3660,19 @@ model SetLimitsResult {
   limits: TenantLimits;
 }
 
+@doc("""
+  A host's usage as listHostUsage returns it. `boxesWarm` counts the tenant's Idle and Stopping
+  boxes on the host. `diskAllowanceHeldMib` is the disk allowance those boxes and the running ones
+  hold: each box's disk size, capped at the per-box allowance.
+  """)
+model TenantHostUsage {
+  ...ReportedHostUsage;
+  @minValue(0) boxesWarm: int32;
+  @minValue(0) diskAllowanceHeldMib: int64;
+}
+
 model ListHostUsageResult {
-  @maxItems(10000) usage: ReportedHostUsage[];
+  @maxItems(10000) usage: TenantHostUsage[];
 }
 
 @doc("A turn offer as the control plane stores it, before it adds the parts minted at each send.")
