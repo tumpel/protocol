@@ -89,7 +89,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 53;
+const ChannelProtocolVersion = 54;
 
 const MaxIdleSecondsCeiling = 2147483647;
 

@@ -1399,6 +1399,7 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum ChannelBoxTeardownFailureReason {
         BoxDirty,
+        BoxNotStopped,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -1406,6 +1407,7 @@ pub mod types {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             match *self {
                 Self::BoxDirty => f.write_str("BoxDirty"),
+                Self::BoxNotStopped => f.write_str("BoxNotStopped"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -1415,6 +1417,7 @@ pub mod types {
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "BoxDirty" => Ok(Self::BoxDirty),
+                "BoxNotStopped" => Ok(Self::BoxNotStopped),
                 _ => Err("invalid value".into()),
             }
         }
@@ -59579,7 +59582,7 @@ pub mod types {
         type_
     );
     unrecognised_union!(ChannelBoxTeardownFailedType, [], [BoxTeardownFailed]);
-    unrecognised_union!(ChannelBoxTeardownFailureReason, [], [BoxDirty]);
+    unrecognised_union!(ChannelBoxTeardownFailureReason, [], [BoxDirty, BoxNotStopped]);
     unrecognised_union!(ChannelBoxTeardownType, [], [BoxTeardown]);
     fields_contain_unrecognised!(ChannelChallenge, nonce, type_);
     fields_contain_unrecognised!(ChannelChallengeNonce, 0);
@@ -74622,7 +74625,7 @@ impl types::ChannelCloseCode {
 }
 impl types::ChannelProtocol {
     pub const OLDEST: u16 = 39;
-    pub const VERSION: u16 = 53;
+    pub const VERSION: u16 = 54;
 }
 impl types::ChunkExchange {
     pub const DIGESTS_PER_PART: u16 = 500;
@@ -74641,7 +74644,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 73;
+    pub const VERSION: u16 = 74;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

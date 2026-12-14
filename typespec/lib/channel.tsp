@@ -1026,6 +1026,9 @@ model SuspendedDiskEvicted {
 enum BoxTeardownFailureReason {
   @doc("The box holds a completed turn no snapshot holds yet.")
   BoxDirty: "BoxDirty",
+
+  @doc("The host could not stop the box, or could not delete its files after it stopped. The host keeps the box, its device and its record until a person stops it by hand or the supervisor starts again; `detail` names the box scope and the command. A supervisor sends it only on channel 54 or later, unasked when the stop fails and in answer to each BoxTeardown or BoxDiscard after that.")
+  BoxNotStopped: "BoxNotStopped",
 }
 
 @doc("The host kept the box. `detail` states what failed and what fixes it.")
