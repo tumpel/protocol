@@ -89,7 +89,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 54;
+const ChannelProtocolVersion = 55;
 
 const MaxIdleSecondsCeiling = 2147483647;
 
@@ -1681,6 +1681,15 @@ enum TokenKind {
   Output: "Output",
   CacheRead: "CacheRead",
   CacheWrite: "CacheWrite",
+}
+
+@doc("The kind of lines a change.lines point counts, as its lineKind dimension.")
+enum LineKind {
+  @doc("Source code files.")
+  Code: "Code",
+
+  @doc("Prose, documentation and configuration files.")
+  Text: "Text",
 }
 
 @doc("""

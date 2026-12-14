@@ -92,6 +92,8 @@ test("a turn offer takes a maxIdleSeconds of 1 or more, or none", () => {
     },
     gitAuthorName: "Tumpel",
     gitAuthorEmail: "agent@example.test",
+    personaId: "persona-1",
+    personaName: "foreman",
     boxRetention: "Warm",
     turnSeconds: 14400,
     idleSeconds: 900,
