@@ -488,6 +488,16 @@ model ReportedHostUsage {
   @visibility(Lifecycle.Read) updatedAt: int64;
 }
 
+@doc("""
+  A host's usage as Hosts.listUsage returns it. `boxesRunning` stays the count of the tenant's
+  Offered and Running turns on the host. `freeSlots` is the smaller of the unused box slots and the
+  default-size boxes that still fit the memory and disk reservation limits.
+  """)
+model HostUsageRead {
+  ...ReportedHostUsage;
+  @minValue(0) freeSlots: int32;
+}
+
 enum EnrolmentTokenState {
   Unused: "Unused",
   Spent: "Spent",

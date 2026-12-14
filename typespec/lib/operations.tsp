@@ -1107,7 +1107,7 @@ namespace V1 {
     @doc("Lists the box slots, running and warm boxes, load and available memory of each of the tenant's hosts that has connected since it enrolled and is not revoked.")
     @route("/usage")
     @get
-    listUsage(): ReportedHostUsage[] | ProblemResponse;
+    listUsage(): HostUsageRead[] | ProblemResponse;
 
     @doc("Reads one host with its presence and labels.")
     @route("/{hostId}")
