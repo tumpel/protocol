@@ -70,6 +70,9 @@ enum TenantEventType {
 
   @doc("The tenant reached one of its limits; requests it counts are refused until the window ends.")
   UsageLimitReached: "UsageLimitReached",
+
+  @doc("A change merged into a session's repository; the session's forge adapter emitted it.")
+  ChangeMerged: "ChangeMerged",
 }
 
 @doc("""
@@ -291,6 +294,20 @@ model UsageLimitReachedEvent {
   ...TenantUsageCounter;
 }
 
+@doc("A change merged into a session's repository. Any forge adapter emits this; the event names no forge.")
+model ChangeMergedEvent {
+  event: "ChangeMerged";
+  ...TenantEventEnvelope;
+  repository: RepositoryUrl;
+
+  @doc("The merged commit range as base..head, both 40-character SHAs.")
+  @pattern("^[0-9a-f]{40}\\.\\.[0-9a-f]{40}$")
+  commitRange: ShortText;
+
+  @doc("The session whose work merged.")
+  sessionId: EntityId;
+}
+
 @doc("""
   A record that something happened in a tenant. The control plane appends it in the same
   transaction as the state change it reports. It holds ids and the fact that changed; read the
@@ -318,6 +335,7 @@ union TenantEvent {
   CapacityAvailable: CapacityAvailableEvent,
   UsageNearLimit: UsageNearLimitEvent,
   UsageLimitReached: UsageLimitReachedEvent,
+  ChangeMerged: ChangeMergedEvent,
 }
 
 @doc("Sent after any replay to report the cursor where the WebSocket follow starts.")
@@ -398,6 +416,7 @@ union EventFrame {
   CapacityAvailable: CapacityAvailableEvent,
   UsageNearLimit: UsageNearLimitEvent,
   UsageLimitReached: UsageLimitReachedEvent,
+  ChangeMerged: ChangeMergedEvent,
   EventsReady: EventsReady,
   EventsReset: EventsReset,
   TranscriptAppended: TranscriptAppended,

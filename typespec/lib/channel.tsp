@@ -511,6 +511,12 @@ model TurnOffer {
   gitAuthorName: DisplayName;
   gitAuthorEmail: EmailAddress;
 
+  @doc("The persona the session runs, for grouping and display in metrics. Sent only on channel 55 or later.")
+  personaId: EntityId;
+
+  @doc("The display name of the persona the session runs. Sent only on channel 55 or later.")
+  personaName: DisplayName;
+
   @doc("What the host does with the session's box after the turn ends; BoxRetention defines how long the box stays.")
   boxRetention: BoxRetention;
 

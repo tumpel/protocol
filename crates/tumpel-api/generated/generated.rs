@@ -1010,6 +1010,132 @@ pub mod types {
             value.parse()
         }
     }
+    ///A change merged into a session's repository. Any forge adapter emits this; the event names no forge.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ChangeMergedEvent {
+        #[serde(rename = "commitRange")]
+        pub commit_range: ChangeMergedEventCommitRange,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub event: ChangeMergedEventEvent,
+        #[serde(rename = "eventId")]
+        pub event_id: Sequence,
+        pub repository: RepositoryUrl,
+        ///The session whose work merged.
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///The merged commit range as base..head, both 40-character SHAs.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct ChangeMergedEventCommitRange(::std::string::String);
+    impl ChangeMergedEventCommitRange {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for ChangeMergedEventCommitRange {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for ChangeMergedEventCommitRange {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for ChangeMergedEventCommitRange {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for ChangeMergedEventCommitRange {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<ChangeMergedEventCommitRange> for ::std::string::String {
+        fn from(value: ChangeMergedEventCommitRange) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for ChangeMergedEventCommitRange {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 256usize {
+                return Err("ChangeMergedEventCommitRange: longer than 256 characters".into());
+            }
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
+                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[0-9a-f]{40}\\.\\.[0-9a-f]{40}$").unwrap());
+            if PATTERN.find(value).is_none() {
+                return Err(
+                    "ChangeMergedEventCommitRange: doesn't match pattern \"^[0-9a-f]{40}\\.\\.[0-9a-f]{40}$\"".into(),
+                );
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ChangeMergedEventCommitRange {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ChangeMergedEventCommitRange {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for ChangeMergedEventCommitRange {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`ChangeMergedEventEvent`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ChangeMergedEventEvent {
+        ChangeMerged,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ChangeMergedEventEvent {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::ChangeMerged => f.write_str("ChangeMerged"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ChangeMergedEventEvent {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "ChangeMerged" => Ok(Self::ChangeMerged),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ChangeMergedEventEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ChangeMergedEventEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///The control plane's answer to a host frame, sent once the frame's effect is stored.
     ///It travels outside frames, as Heartbeat does. The host drops its unacked frames up to `seq`. The
     ///control plane answers a resent frame it already applied with Ack again, and a frame that fails a
@@ -5627,6 +5753,12 @@ pub mod types {
         pub model: ModelName,
         #[serde(rename = "personaFiles")]
         pub persona_files: ::std::vec::Vec<ChannelPersonaFileDownload>,
+        ///The persona the session runs, for grouping and display in metrics. Sent only on channel 55 or later.
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The display name of the persona the session runs. Sent only on channel 55 or later.
+        #[serde(rename = "personaName")]
+        pub persona_name: DisplayName,
         #[serde(rename = "prebuildCommitSha", skip_serializing_if = "::std::option::Option::is_none")]
         pub prebuild_commit_sha: ::std::option::Option<ChannelTurnOfferPrebuildCommitSha>,
         pub prompt: Prompt,
@@ -11027,6 +11159,7 @@ pub mod types {
         CapacityAvailableEvent(CapacityAvailableEvent),
         UsageNearLimitEvent(UsageNearLimitEvent),
         UsageLimitReachedEvent(UsageLimitReachedEvent),
+        ChangeMergedEvent(ChangeMergedEvent),
         EventsReady(EventsReady),
         EventsReset(EventsReset),
         TranscriptAppended(TranscriptAppended),
@@ -11132,6 +11265,11 @@ pub mod types {
     impl ::std::convert::From<UsageLimitReachedEvent> for EventFrame {
         fn from(value: UsageLimitReachedEvent) -> Self {
             Self::UsageLimitReachedEvent(value)
+        }
+    }
+    impl ::std::convert::From<ChangeMergedEvent> for EventFrame {
+        fn from(value: ChangeMergedEvent) -> Self {
+            Self::ChangeMergedEvent(value)
         }
     }
     impl ::std::convert::From<EventsReady> for EventFrame {
@@ -17224,6 +17362,45 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for LastRunKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The kind of lines a change.lines point counts, as its lineKind dimension.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum LineKind {
+        Code,
+        Text,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for LineKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Code => f.write_str("Code"),
+                Self::Text => f.write_str("Text"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for LineKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Code" => Ok(Self::Code),
+                "Text" => Ok(Self::Text),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for LineKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for LineKind {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -47145,6 +47322,12 @@ pub mod types {
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<::std::num::NonZeroU32>,
         pub model: ModelName,
+        ///The persona the session runs, for grouping and display in metrics. Sent only on channel 55 or later.
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The display name of the persona the session runs. Sent only on channel 55 or later.
+        #[serde(rename = "personaName")]
+        pub persona_name: DisplayName,
         #[serde(rename = "prebuildCommitSha", skip_serializing_if = "::std::option::Option::is_none")]
         pub prebuild_commit_sha: ::std::option::Option<TenantApiStoredTurnOfferPrebuildCommitSha>,
         pub prompt: Prompt,
@@ -52793,6 +52976,7 @@ pub mod types {
         CapacityAvailableEvent(CapacityAvailableEvent),
         UsageNearLimitEvent(UsageNearLimitEvent),
         UsageLimitReachedEvent(UsageLimitReachedEvent),
+        ChangeMergedEvent(ChangeMergedEvent),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TurnStartedEvent> for TenantEvent {
@@ -52895,6 +53079,11 @@ pub mod types {
             Self::UsageLimitReachedEvent(value)
         }
     }
+    impl ::std::convert::From<ChangeMergedEvent> for TenantEvent {
+        fn from(value: ChangeMergedEvent) -> Self {
+            Self::ChangeMergedEvent(value)
+        }
+    }
     ///What every tenant event carries. `eventId` orders the tenant's events: each is greater than every
     ///event before it, so a reader resumes after the last id it saw.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -52929,6 +53118,7 @@ pub mod types {
         CapacityAvailable,
         UsageNearLimit,
         UsageLimitReached,
+        ChangeMerged,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -52955,6 +53145,7 @@ pub mod types {
                 Self::CapacityAvailable => f.write_str("CapacityAvailable"),
                 Self::UsageNearLimit => f.write_str("UsageNearLimit"),
                 Self::UsageLimitReached => f.write_str("UsageLimitReached"),
+                Self::ChangeMerged => f.write_str("ChangeMerged"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -52983,6 +53174,7 @@ pub mod types {
                 "CapacityAvailable" => Ok(Self::CapacityAvailable),
                 "UsageNearLimit" => Ok(Self::UsageNearLimit),
                 "UsageLimitReached" => Ok(Self::UsageLimitReached),
+                "ChangeMerged" => Ok(Self::ChangeMerged),
                 _ => Err("invalid value".into()),
             }
         }
@@ -57423,6 +57615,9 @@ pub mod types {
                     ::serde_json::from_value::<UsageLimitReachedEvent>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("ChangeMerged") => Self::ChangeMergedEvent(
+                    ::serde_json::from_value::<ChangeMergedEvent>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
                 Some("EventsReady") => Self::EventsReady(
                     ::serde_json::from_value::<EventsReady>(value.clone()).map_err(::serde::de::Error::custom)?,
                 ),
@@ -59291,6 +59486,9 @@ pub mod types {
                     ::serde_json::from_value::<UsageLimitReachedEvent>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("ChangeMerged") => Self::ChangeMergedEvent(
+                    ::serde_json::from_value::<ChangeMergedEvent>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
                 _ => Self::Unrecognised(value),
             })
         }
@@ -59604,6 +59802,18 @@ pub mod types {
         [],
         [PoolExhausted, NoHostAvailable, HostDegraded, HostOffline]
     );
+    fields_contain_unrecognised!(
+        ChangeMergedEvent,
+        commit_range,
+        created_at,
+        event,
+        event_id,
+        repository,
+        session_id,
+        tenant_id
+    );
+    fields_contain_unrecognised!(ChangeMergedEventCommitRange, 0);
+    unrecognised_union!(ChangeMergedEventEvent, [], [ChangeMerged]);
     fields_contain_unrecognised!(ChannelAck, seq, type_);
     unrecognised_union!(ChannelAckType, [], [Ack]);
     fields_contain_unrecognised!(
@@ -60055,6 +60265,8 @@ pub mod types {
         max_idle_seconds,
         model,
         persona_files,
+        persona_id,
+        persona_name,
         prebuild_commit_sha,
         prompt,
         repository,
@@ -60562,6 +60774,7 @@ pub mod types {
             CapacityAvailableEvent,
             UsageNearLimitEvent,
             UsageLimitReachedEvent,
+            ChangeMergedEvent,
             EventsReady,
             EventsReset,
             TranscriptAppended,
@@ -61075,6 +61288,7 @@ pub mod types {
     fields_contain_unrecognised!(IssuerKeyId, 0);
     fields_contain_unrecognised!(LastRun, due_at, fired_at, kind);
     unrecognised_union!(LastRunKind, [], [Ran]);
+    unrecognised_union!(LineKind, [], [Code, Text]);
     fields_contain_unrecognised!(LocalFilePath, 0);
     fields_contain_unrecognised!(LongText, 0);
     fields_contain_unrecognised!(Membership, created_at, role, tenant);
@@ -64483,6 +64697,8 @@ pub mod types {
         idle_seconds,
         max_idle_seconds,
         model,
+        persona_id,
+        persona_name,
         prebuild_commit_sha,
         prompt,
         repository,
@@ -65131,7 +65347,8 @@ pub mod types {
             StartRefusedEvent,
             CapacityAvailableEvent,
             UsageNearLimitEvent,
-            UsageLimitReachedEvent
+            UsageLimitReachedEvent,
+            ChangeMergedEvent
         ],
         []
     );
@@ -65159,7 +65376,8 @@ pub mod types {
             StartRefused,
             CapacityAvailable,
             UsageNearLimit,
-            UsageLimitReached
+            UsageLimitReached,
+            ChangeMerged
         ]
     );
     fields_contain_unrecognised!(TenantLimit, limit, measure, window);
@@ -71613,6 +71831,7 @@ impl Client {
     ///- `host_id`
     ///- `last_turn_before`: Keep only the sessions whose latest turn last changed state at or before this time.
     ///- `limit`
+    ///- `persona_id`: Keep only the sessions of this persona.
     ///- `state`
     ///- `tag`: Keep only the sessions that carry this tag; repeat it to keep those that carry every tag named.
     ///- `trigger_id`: Keep only the sessions this trigger started.
@@ -71622,6 +71841,7 @@ impl Client {
         host_id: Option<&'a types::EntityId>,
         last_turn_before: Option<&'a ::chrono::DateTime<::chrono::FixedOffset>>,
         limit: ::std::num::NonZeroU32,
+        persona_id: Option<&'a types::EntityId>,
         state: Option<types::SessionState>,
         tag: Option<&'a ::std::vec::Vec<types::SessionTag>>,
         trigger_id: Option<&'a types::EntityId>,
@@ -71644,6 +71864,7 @@ impl Client {
             .query(&progenitor_client::QueryParam::new("hostId", &host_id))
             .query(&progenitor_client::QueryParam::new("lastTurnBefore", &last_turn_before))
             .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("personaId", &persona_id))
             .query(&progenitor_client::QueryParam::new("state", &state))
             .query(&progenitor_client::QueryParam::new("tag", &tag))
             .query(&progenitor_client::QueryParam::new("triggerId", &trigger_id))
@@ -74697,7 +74918,7 @@ impl types::ChannelCloseCode {
 }
 impl types::ChannelProtocol {
     pub const OLDEST: u16 = 39;
-    pub const VERSION: u16 = 54;
+    pub const VERSION: u16 = 55;
 }
 impl types::ChunkExchange {
     pub const DIGESTS_PER_PART: u16 = 500;
@@ -74716,7 +74937,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 76;
+    pub const VERSION: u16 = 77;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

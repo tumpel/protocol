@@ -627,6 +627,11 @@ model SessionListQuery {
   @query
   triggerId?: EntityId;
 
+  @doc("Keep only the sessions of this persona.")
+  @query
+  @format("uuid")
+  personaId?: EntityId;
+
   @query
   @minValue(1)
   @maxValue(50)
