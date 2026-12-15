@@ -23032,6 +23032,104 @@ pub mod types {
             value.parse()
         }
     }
+    ///`PushDelivering`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PushDelivering {
+        pub delivery: PushDeliveringDelivery,
+    }
+    ///`PushDeliveringDelivery`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum PushDeliveringDelivery {
+        Delivering,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for PushDeliveringDelivery {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Delivering => f.write_str("Delivering"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for PushDeliveringDelivery {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Delivering" => Ok(Self::Delivering),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for PushDeliveringDelivery {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for PushDeliveringDelivery {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Whether a push subscription has a terminal notification delivery failure.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum PushDelivery {
+        Delivering,
+        Failed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for PushDelivery {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Delivering => f.write_str("Delivering"),
+                Self::Failed => f.write_str("Failed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for PushDelivery {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Delivering" => Ok(Self::Delivering),
+                "Failed" => Ok(Self::Failed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for PushDelivery {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for PushDelivery {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`PushDeliveryStatus`
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum PushDeliveryStatus {
+        Delivering(PushDelivering),
+        Failed(PushFailed),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<PushDelivering> for PushDeliveryStatus {
+        fn from(value: PushDelivering) -> Self {
+            Self::Delivering(value)
+        }
+    }
+    impl ::std::convert::From<PushFailed> for PushDeliveryStatus {
+        fn from(value: PushFailed) -> Self {
+            Self::Failed(value)
+        }
+    }
     ///The HTTPS push service address a browser's push subscription names.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -23101,6 +23199,53 @@ pub mod types {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`PushFailed`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PushFailed {
+        pub delivery: PushFailedDelivery,
+        ///Why the push service could not deliver the notification after retries, or why retrying cannot help.
+        pub detail: Detail,
+        #[serde(rename = "eventId")]
+        pub event_id: i64,
+        #[serde(rename = "failedAt")]
+        pub failed_at: ::chrono::DateTime<::chrono::FixedOffset>,
+    }
+    ///`PushFailedDelivery`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum PushFailedDelivery {
+        Failed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for PushFailedDelivery {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Failed => f.write_str("Failed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for PushFailedDelivery {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Failed" => Ok(Self::Failed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for PushFailedDelivery {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for PushFailedDelivery {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
         }
     }
     ///The control plane's VAPID public key, an uncompressed P-256 point in base64url, which a browser passes as applicationServerKey.
@@ -23259,8 +23404,7 @@ pub mod types {
         }
     }
     ///One browser of the caller that receives a Web Push notification for each of the tenant's events
-    ///of the listed types. A push service that answers 404 or 410 deletes the
-    ///subscription.
+    ///of the listed types. A terminal push service failure remains visible in the delivery status.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct PushSubscription {
         #[serde(rename = "createdAt")]
@@ -23271,6 +23415,7 @@ pub mod types {
         pub principal_id: EntityId,
         #[serde(rename = "pushSubscriptionId")]
         pub push_subscription_id: EntityId,
+        pub status: PushDeliveryStatus,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
@@ -58085,6 +58230,23 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for PushDeliveryStatus {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("delivery").and_then(::serde_json::Value::as_str) {
+                Some("Delivering") => Self::Delivering(
+                    ::serde_json::from_value::<PushDelivering>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Failed") => Self::Failed(
+                    ::serde_json::from_value::<PushFailed>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for RequestCaller {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -63532,7 +63694,13 @@ pub mod types {
         scopes_supported
     );
     unrecognised_union!(PullRequestState, [], [Open, Merged, Closed]);
+    fields_contain_unrecognised!(PushDelivering, delivery);
+    unrecognised_union!(PushDeliveringDelivery, [], [Delivering]);
+    unrecognised_union!(PushDelivery, [], [Delivering, Failed]);
+    unrecognised_union!(PushDeliveryStatus, [Delivering, Failed], []);
     fields_contain_unrecognised!(PushEndpointUrl, 0);
+    fields_contain_unrecognised!(PushFailed, delivery, detail, event_id, failed_at);
+    unrecognised_union!(PushFailedDelivery, [], [Failed]);
     fields_contain_unrecognised!(PushKey, application_server_key);
     fields_contain_unrecognised!(PushKeyApplicationServerKey, 0);
     fields_contain_unrecognised!(PushNotification, body, path, title);
@@ -63544,6 +63712,7 @@ pub mod types {
         events,
         principal_id,
         push_subscription_id,
+        status,
         tenant_id
     );
     fields_contain_unrecognised!(PushSubscriptionCreate, endpoint, events, keys);
@@ -76557,7 +76726,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 78;
+    pub const VERSION: u16 = 79;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;
