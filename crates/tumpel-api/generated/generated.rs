@@ -44791,6 +44791,9 @@ pub mod types {
         #[serde(rename = "lastTurnBefore", skip_serializing_if = "::std::option::Option::is_none")]
         pub last_turn_before: ::std::option::Option<i64>,
         pub limit: ::std::num::NonZeroU32,
+        ///Keep only the sessions of this persona.
+        #[serde(rename = "personaId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub persona_id: ::std::option::Option<EntityId>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub state: ::std::option::Option<SessionState>,
         ///Keep only the sessions that carry every tag named.
@@ -64333,6 +64336,7 @@ pub mod types {
         host_id,
         last_turn_before,
         limit,
+        persona_id,
         state,
         tags,
         trigger_id
@@ -74937,7 +74941,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 77;
+    pub const VERSION: u16 = 78;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;
