@@ -295,10 +295,10 @@ fn literal_property<'a>(schema: &'a openapiv3::Schema, property: &str) -> Option
     Some(value)
 }
 
-fn inferred_kind_mapping(
-    declared: &syn::ItemEnum,
-    components: &openapiv3::Components,
-) -> Option<Vec<(String, Option<String>, syn::Ident, syn::Type)>> {
+type KindMapping = (String, Option<String>, syn::Ident, syn::Type);
+type KindVariant = (Option<String>, syn::Ident, syn::Type);
+
+fn inferred_kind_mapping(declared: &syn::ItemEnum, components: &openapiv3::Components) -> Option<Vec<KindMapping>> {
     let mut mappings = Vec::new();
     for variant in declared
         .variants
@@ -325,8 +325,8 @@ fn inferred_kind_mapping(
     (!mappings.is_empty()).then_some(mappings)
 }
 
-fn decoding_arms(mappings: Vec<(String, Option<String>, syn::Ident, syn::Type)>) -> Result<Vec<TokenStream>, String> {
-    let mut groups: Vec<(String, Vec<(Option<String>, syn::Ident, syn::Type)>)> = Vec::new();
+fn decoding_arms(mappings: Vec<KindMapping>) -> Result<Vec<TokenStream>, String> {
+    let mut groups: Vec<(String, Vec<KindVariant>)> = Vec::new();
     for (value, state, member, payload) in mappings {
         if let Some((_, variants)) = groups.iter_mut().find(|(known, _)| known == &value) {
             variants.push((state, member, payload));
