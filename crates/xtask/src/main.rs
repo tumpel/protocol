@@ -279,11 +279,11 @@ fn variant_payload(variant: &syn::Variant) -> Option<(&syn::Ident, &syn::Type, &
     Some((&variant.ident, &field.ty, &payload.path.segments.last()?.ident))
 }
 
-fn literal_kind(schema: &openapiv3::Schema) -> Option<&str> {
+fn literal_property<'a>(schema: &'a openapiv3::Schema, property: &str) -> Option<&'a str> {
     let openapiv3::SchemaKind::Type(openapiv3::Type::Object(object)) = &schema.schema_kind else {
         return None;
     };
-    let openapiv3::ReferenceOr::Item(kind) = object.properties.get("kind")? else {
+    let openapiv3::ReferenceOr::Item(kind) = object.properties.get(property)? else {
         return None;
     };
     let openapiv3::SchemaKind::Type(openapiv3::Type::String(string)) = &kind.schema_kind else {
@@ -298,7 +298,7 @@ fn literal_kind(schema: &openapiv3::Schema) -> Option<&str> {
 fn inferred_kind_mapping(
     declared: &syn::ItemEnum,
     components: &openapiv3::Components,
-) -> Option<Vec<(String, syn::Ident, syn::Type)>> {
+) -> Option<Vec<(String, Option<String>, syn::Ident, syn::Type)>> {
     let mut mappings = Vec::new();
     for variant in declared
         .variants
@@ -315,43 +315,76 @@ fn inferred_kind_mapping(
                 openapiv3::ReferenceOr::Reference { .. } => None,
             }
         })?;
-        mappings.push((literal_kind(schema)?.to_string(), member.clone(), payload.clone()));
+        mappings.push((
+            literal_property(schema, "kind")?.to_string(),
+            literal_property(schema, "state").map(str::to_string),
+            member.clone(),
+            payload.clone(),
+        ));
     }
     (!mappings.is_empty()).then_some(mappings)
 }
 
-fn decoding_arms(mappings: Vec<(String, syn::Ident, syn::Type)>) -> Result<Vec<TokenStream>, String> {
-    let mut groups: Vec<(String, Vec<(syn::Ident, syn::Type)>)> = Vec::new();
-    for (value, member, payload) in mappings {
+fn decoding_arms(mappings: Vec<(String, Option<String>, syn::Ident, syn::Type)>) -> Result<Vec<TokenStream>, String> {
+    let mut groups: Vec<(String, Vec<(Option<String>, syn::Ident, syn::Type)>)> = Vec::new();
+    for (value, state, member, payload) in mappings {
         if let Some((_, variants)) = groups.iter_mut().find(|(known, _)| known == &value) {
-            variants.push((member, payload));
+            variants.push((state, member, payload));
             continue;
         }
-        groups.push((value, vec![(member, payload)]));
+        groups.push((value, vec![(state, member, payload)]));
     }
     groups
         .into_iter()
         .map(|(value, variants)| {
-            let (last, earlier) = variants
-                .split_last()
-                .ok_or_else(|| "a discriminator group contains no variants.".to_string())?;
-            let (last_member, last_payload) = last;
-            let body = earlier.iter().rev().fold(
+            let states = variants
+                .iter()
+                .map(|(state, _, _)| state.clone())
+                .collect::<Option<Vec<_>>>();
+            let unique_states = variants.len() > 1
+                && states.as_ref().is_some_and(|states| {
+                    let mut unique = std::collections::BTreeSet::new();
+                    states.iter().all(|state| unique.insert(state))
+                });
+            let body = if unique_states {
+                let mut arms = Vec::new();
+                for (state, member, payload) in variants {
+                    let state = state.ok_or_else(|| "a literal-state group lost its state.".to_string())?;
+                    arms.push(quote! {
+                        Some(#state) => Self::#member(
+                            ::serde_json::from_value::<#payload>(value.clone())
+                                .map_err(::serde::de::Error::custom)?
+                        )
+                    });
+                }
                 quote! {
-                    Self::#last_member(
-                        ::serde_json::from_value::<#last_payload>(value.clone())
-                            .map_err(::serde::de::Error::custom)?
-                    )
-                },
-                |fallback, (member, payload)| {
-                    quote! {
-                        match ::serde_json::from_value::<#payload>(value.clone()) {
-                            Ok(parsed) => Self::#member(parsed),
-                            Err(_) => #fallback,
-                        }
+                    match value.get("state").and_then(::serde_json::Value::as_str) {
+                        #(#arms,)*
+                        _ => Self::Unrecognised(value),
                     }
-                },
-            );
+                }
+            } else {
+                let (last, earlier) = variants
+                    .split_last()
+                    .ok_or_else(|| "a discriminator group contains no variants.".to_string())?;
+                let (_, last_member, last_payload) = last;
+                earlier.iter().rev().fold(
+                    quote! {
+                        Self::#last_member(
+                            ::serde_json::from_value::<#last_payload>(value.clone())
+                                .map_err(::serde::de::Error::custom)?
+                        )
+                    },
+                    |fallback, (_, member, payload)| {
+                        quote! {
+                            match ::serde_json::from_value::<#payload>(value.clone()) {
+                                Ok(parsed) => Self::#member(parsed),
+                                Err(_) => #fallback,
+                            }
+                        }
+                    },
+                )
+            };
             Ok(quote! { Some(#value) => { #body } })
         })
         .collect()
@@ -391,7 +424,7 @@ fn discriminate_enums(file: &mut syn::File, spec: &openapiv3::OpenAPI) -> Result
                         {
                             continue;
                         }
-                        mappings.push((value.clone(), member.clone(), payload.clone()));
+                        mappings.push((value.clone(), None, member.clone(), payload.clone()));
                     }
                 }
                 (discriminator.property_name.clone(), mappings)
