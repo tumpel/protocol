@@ -192,6 +192,33 @@ model SupervisorHandoverTurn {
 
   @doc("The control plane cancelled the turn, so the successor sends the guest TurnCancel when it resumes the turn.")
   cancelled?: boolean;
+
+  @doc("What the successor needs to continue the turn's metric points. A record from an older supervisor has none, so its resumed turn reports no points.")
+  telemetry?: SupervisorHandoverTurnTelemetry;
+}
+
+@doc("""
+  The turn's metric dimensions and how long the turn had run at the handover. The successor starts the
+  resumed turn's clock `elapsedMilliseconds` ago, so the turn's duration spans the handover.
+  """)
+model SupervisorHandoverTurnTelemetry {
+  @minValue(0) elapsedMilliseconds: int64;
+  harness: ShortText;
+  harnessVersion: HarnessVersion;
+  `model`: ModelName;
+  secretSetId?: EntityId;
+  personaId: EntityId;
+  personaName: DisplayName;
+  startKind: TurnStartKind;
+}
+
+@doc("Whether the turn took a warm box or booted a cold one.")
+enum TurnStartKind {
+  @doc("The turn ran in a paused box that was already warm.")
+  Warm: "Warm",
+
+  @doc("The turn booted its box.")
+  Cold: "Cold",
 }
 
 model SupervisorHandoverTurnError {

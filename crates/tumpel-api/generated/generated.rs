@@ -30312,6 +30312,9 @@ pub mod types {
         pub repository_ready: bool,
         #[serde(rename = "seenLine")]
         pub seen_line: bool,
+        ///What the successor needs to continue the turn's metric points. A record from an older supervisor has none, so its resumed turn reports no points.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub telemetry: ::std::option::Option<SupervisorHandoverTurnTelemetry>,
         #[serde(rename = "turnId")]
         pub turn_id: EntityId,
         #[serde(rename = "turnMilliseconds")]
@@ -30358,6 +30361,25 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///The turn's metric dimensions and how long the turn had run at the handover. The successor starts the
+    ///resumed turn's clock `elapsedMilliseconds` ago, so the turn's duration spans the handover.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SupervisorHandoverTurnTelemetry {
+        #[serde(rename = "elapsedMilliseconds")]
+        pub elapsed_milliseconds: i64,
+        pub harness: ShortText,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: HarnessVersion,
+        pub model: ModelName,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        #[serde(rename = "personaName")]
+        pub persona_name: DisplayName,
+        #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub secret_set_id: ::std::option::Option<EntityId>,
+        #[serde(rename = "startKind")]
+        pub start_kind: TurnStartKind,
     }
     ///A paused box. It stays as BoxRetention defines; the idle time it has left is the box's idleMilliseconds.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -55655,6 +55677,45 @@ pub mod types {
         pub goal: ::std::option::Option<Goal>,
         pub prompt: Prompt,
     }
+    ///Whether the turn took a warm box or booted a cold one.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TurnStartKind {
+        Warm,
+        Cold,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TurnStartKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Warm => f.write_str("Warm"),
+                Self::Cold => f.write_str("Cold"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TurnStartKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Warm" => Ok(Self::Warm),
+                "Cold" => Ok(Self::Cold),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TurnStartKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TurnStartKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`TurnStartedEvent`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TurnStartedEvent {
@@ -62807,11 +62868,23 @@ pub mod types {
         kind,
         repository_ready,
         seen_line,
+        telemetry,
         turn_id,
         turn_milliseconds
     );
     fields_contain_unrecognised!(SupervisorHandoverTurnError, detail, reason);
     unrecognised_union!(SupervisorHandoverTurnKind, [], [Turn]);
+    fields_contain_unrecognised!(
+        SupervisorHandoverTurnTelemetry,
+        elapsed_milliseconds,
+        harness,
+        harness_version,
+        model,
+        persona_id,
+        persona_name,
+        secret_set_id,
+        start_kind
+    );
     fields_contain_unrecognised!(SupervisorHandoverWarm, kind);
     unrecognised_union!(SupervisorHandoverWarmKind, [], [Warm]);
     fields_contain_unrecognised!(SupervisorHostKey, private_key, public_key);
@@ -65649,6 +65722,7 @@ pub mod types {
     unrecognised_union!(TurnOriginKind, [], [Turn]);
     fields_contain_unrecognised!(TurnPoint, at, dimensions, metric, session_id, turn_id, value);
     fields_contain_unrecognised!(TurnSend, goal, prompt);
+    unrecognised_union!(TurnStartKind, [], [Warm, Cold]);
     fields_contain_unrecognised!(
         TurnStartedEvent,
         created_at,
