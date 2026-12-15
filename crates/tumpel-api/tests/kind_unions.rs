@@ -42,8 +42,15 @@ fn repeated_kind_values_still_decode_each_payload_shape() {
         "kind": "Landed",
         "state": "Refused",
         "toolVersion": 1,
-        "detail": "the uploaded archive is invalid"
+        "detail": "the uploaded archive is invalid",
+        "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+        "sizeBytes": 1
     }))
     .unwrap();
-    assert!(matches!(refused, LandToolVersionResult::LandedRefused(_)));
+    match &refused {
+        LandToolVersionResult::LandedRefused(refusal) => {
+            assert_eq!(refusal.detail.as_str(), "the uploaded archive is invalid");
+        }
+        other => panic!("decoded the wrong variant: {other:?}"),
+    }
 }

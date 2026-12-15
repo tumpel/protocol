@@ -59257,12 +59257,16 @@ pub mod types {
         {
             let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
             Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
-                Some("Landed") => match ::serde_json::from_value::<TenantApiToolVersionLandedReady>(value.clone()) {
-                    Ok(parsed) => Self::LandedReady(parsed),
-                    Err(_) => Self::LandedRefused(
+                Some("Landed") => match value.get("state").and_then(::serde_json::Value::as_str) {
+                    Some("Ready") => Self::LandedReady(
+                        ::serde_json::from_value::<TenantApiToolVersionLandedReady>(value.clone())
+                            .map_err(::serde::de::Error::custom)?,
+                    ),
+                    Some("Refused") => Self::LandedRefused(
                         ::serde_json::from_value::<TenantApiToolVersionLandedRefused>(value.clone())
                             .map_err(::serde::de::Error::custom)?,
                     ),
+                    _ => Self::Unrecognised(value),
                 },
                 Some("NotPending") => Self::NotPending(
                     ::serde_json::from_value::<TenantApiToolVersionNotPending>(value.clone())
