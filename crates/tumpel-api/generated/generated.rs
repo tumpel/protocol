@@ -31570,7 +31570,7 @@ pub mod types {
         pub applied: TenantApiApplyConfigResultApplied,
     }
     ///`TenantApiApplyConfigResultApplied`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiApplyConfigResultApplied {
         Applied(TenantApiConfigApplied),
@@ -31659,7 +31659,7 @@ pub mod types {
         pub archived: TenantApiArchiveSessionResultArchived,
     }
     ///`TenantApiArchiveSessionResultArchived`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiArchiveSessionResultArchived {
         ArchivedOk(TenantApiSessionArchivedOk),
@@ -31916,7 +31916,7 @@ pub mod types {
         pub cancelled: TenantApiCancelTurnResultCancelled,
     }
     ///`TenantApiCancelTurnResultCancelled`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiCancelTurnResultCancelled {
         CancelledOk(TenantApiTurnCancelledOk),
@@ -32524,7 +32524,7 @@ pub mod types {
         pub written: TenantApiClearConnectorCredentialResultWritten,
     }
     ///`TenantApiClearConnectorCredentialResultWritten`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiClearConnectorCredentialResultWritten {
         WrittenOk(TenantApiConnectorWrittenOk),
@@ -32613,7 +32613,7 @@ pub mod types {
         pub completed: TenantApiCompleteSubscriptionResultCompleted,
     }
     ///`TenantApiCompleteSubscriptionResultCompleted`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiCompleteSubscriptionResultCompleted {
         ChangedOk(TenantApiSubscriptionChangedOk),
@@ -33108,7 +33108,7 @@ pub mod types {
         pub state_hash: Token,
     }
     ///`TenantApiConnectorCallbackInputCallback`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiConnectorCallbackInputCallback {
         Code(TenantApiConnectorCallbackCode),
@@ -33218,7 +33218,7 @@ pub mod types {
         pub settled: TenantApiConnectorCallbackResultSettled,
     }
     ///`TenantApiConnectorCallbackResultSettled`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiConnectorCallbackResultSettled {
         Connected(TenantApiConnectorCallbackConnected),
@@ -34147,7 +34147,7 @@ pub mod types {
         pub written: TenantApiConnectorWrittenResultWritten,
     }
     ///`TenantApiConnectorWrittenResultWritten`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiConnectorWrittenResultWritten {
         WrittenOk(TenantApiConnectorWrittenOk),
@@ -34237,7 +34237,7 @@ pub mod types {
         pub written: TenantApiCreateConnectorResultWritten,
     }
     ///`TenantApiCreateConnectorResultWritten`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiCreateConnectorResultWritten {
         WrittenOk(TenantApiConnectorWrittenOk),
@@ -34637,7 +34637,7 @@ pub mod types {
         pub created: TenantApiCreateSubscriptionResultCreated,
     }
     ///`TenantApiCreateSubscriptionResultCreated`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiCreateSubscriptionResultCreated {
         SubscriptionCreatedOk(TenantApiSubscriptionCreatedOk),
@@ -34733,7 +34733,7 @@ pub mod types {
         pub created: TenantApiCreateToolResultCreated,
     }
     ///`TenantApiCreateToolResultCreated`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiCreateToolResultCreated {
         CreatedOk(TenantApiToolCreatedOk),
@@ -34821,7 +34821,7 @@ pub mod types {
         pub created: TenantApiCreateToolVersionResultCreated,
     }
     ///`TenantApiCreateToolVersionResultCreated`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiCreateToolVersionResultCreated {
         VersionCreatedOk(TenantApiToolVersionCreatedOk),
@@ -34906,7 +34906,7 @@ pub mod types {
         pub created: TenantApiCreateTriggerResultCreated,
     }
     ///`TenantApiCreateTriggerResultCreated`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiCreateTriggerResultCreated {
         TriggerCreatedOk(TenantApiTriggerCreatedOk),
@@ -35255,7 +35255,7 @@ pub mod types {
         pub deleted: TenantApiDeleteConnectorResultDeleted,
     }
     ///`TenantApiDeleteConnectorResultDeleted`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiDeleteConnectorResultDeleted {
         DeletedOk(TenantApiConnectorDeletedOk),
@@ -35343,7 +35343,7 @@ pub mod types {
         pub deleted: TenantApiDeletePersonaResultDeleted,
     }
     ///`TenantApiDeletePersonaResultDeleted`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiDeletePersonaResultDeleted {
         Deleted(TenantApiPersonaDeleted),
@@ -35527,7 +35527,7 @@ pub mod types {
         pub deleted: TenantApiDeleteSecretSetResultDeleted,
     }
     ///`TenantApiDeleteSecretSetResultDeleted`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiDeleteSecretSetResultDeleted {
         Deleted(TenantApiSecretSetDeleted),
@@ -35652,7 +35652,7 @@ pub mod types {
         pub deleted: TenantApiDeleteSessionResultDeleted,
     }
     ///`TenantApiDeleteSessionResultDeleted`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiDeleteSessionResultDeleted {
         Deleted(TenantApiSessionDeleted),
@@ -36669,7 +36669,7 @@ pub mod types {
         pub read: TenantApiGetMistralSignInResultRead,
     }
     ///`TenantApiGetMistralSignInResultRead`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiGetMistralSignInResultRead {
         MistralSignInFound(TenantApiMistralSignInFound),
@@ -36747,7 +36747,7 @@ pub mod types {
         pub read: TenantApiGetOpenRouterAuthorizationResultRead,
     }
     ///`TenantApiGetOpenRouterAuthorizationResultRead`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiGetOpenRouterAuthorizationResultRead {
         OpenRouterAuthorizationFound(TenantApiOpenRouterAuthorizationFound),
@@ -37000,7 +37000,7 @@ pub mod types {
         pub read: TenantApiGetSecretSetResultRead,
     }
     ///`TenantApiGetSecretSetResultRead`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiGetSecretSetResultRead {
         Found(TenantApiSecretSetFound),
@@ -38310,7 +38310,7 @@ pub mod types {
         pub landed: TenantApiLandToolVersionResultLanded,
     }
     ///`TenantApiLandToolVersionResultLanded`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiLandToolVersionResultLanded {
         LandedReady(TenantApiToolVersionLandedReady),
@@ -38576,7 +38576,7 @@ pub mod types {
         pub listed: TenantApiListEventsResultListed,
     }
     ///`TenantApiListEventsResultListed`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiListEventsResultListed {
         EventsRead(TenantApiEventsRead),
@@ -39004,7 +39004,7 @@ pub mod types {
         pub read: TenantApiListSecretSetsResultRead,
     }
     ///`TenantApiListSecretSetsResultRead`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiListSecretSetsResultRead {
         SetsRead(TenantApiSecretSetsRead),
@@ -40512,7 +40512,7 @@ pub mod types {
         pub tenant_id: EntityId,
     }
     ///`TenantApiOpenRouterCallbackInputCallback`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiOpenRouterCallbackInputCallback {
         Code(TenantApiOpenRouterCallbackCode),
@@ -40621,7 +40621,7 @@ pub mod types {
         pub settled: TenantApiOpenRouterCallbackResultSettled,
     }
     ///`TenantApiOpenRouterCallbackResultSettled`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiOpenRouterCallbackResultSettled {
         OpenRouterReturned(TenantApiOpenRouterReturned),
@@ -40998,7 +40998,7 @@ pub mod types {
         pub patched: TenantApiPatchSecretSetResultPatched,
     }
     ///`TenantApiPatchSecretSetResultPatched`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiPatchSecretSetResultPatched {
         Updated(TenantApiSecretSetUpdated),
@@ -41094,7 +41094,7 @@ pub mod types {
         pub tagged: TenantApiPatchSessionTagsResultTagged,
     }
     ///`TenantApiPatchSessionTagsResultTagged`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiPatchSessionTagsResultTagged {
         Tagged(TenantApiSessionTagged),
@@ -41180,7 +41180,7 @@ pub mod types {
         pub patched: TenantApiPatchToolResultPatched,
     }
     ///`TenantApiPatchToolResultPatched`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiPatchToolResultPatched {
         PatchedOk(TenantApiToolPatchedOk),
@@ -41276,7 +41276,7 @@ pub mod types {
         pub paused: TenantApiPauseSubscriptionResultPaused,
     }
     ///`TenantApiPauseSubscriptionResultPaused`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiPauseSubscriptionResultPaused {
         ChangedOk(TenantApiSubscriptionChangedOk),
@@ -42132,7 +42132,7 @@ pub mod types {
         pub prepared: TenantApiPrepareClaudeSetupResultPrepared,
     }
     ///`TenantApiPrepareClaudeSetupResultPrepared`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiPrepareClaudeSetupResultPrepared {
         Ready(TenantApiClaudeSetupReady),
@@ -42211,7 +42211,7 @@ pub mod types {
         pub prepared: TenantApiPrepareOfferResultPrepared,
     }
     ///`TenantApiPrepareOfferResultPrepared`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiPrepareOfferResultPrepared {
         Ready(TenantApiOfferReady),
@@ -43133,7 +43133,7 @@ pub mod types {
         pub removed: TenantApiRemoveSecretMemberResultRemoved,
     }
     ///`TenantApiRemoveSecretMemberResultRemoved`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiRemoveSecretMemberResultRemoved {
         MemberRemoved(TenantApiSecretMemberRemoved),
@@ -43231,7 +43231,7 @@ pub mod types {
         pub written: TenantApiRenameConnectorResultWritten,
     }
     ///`TenantApiRenameConnectorResultWritten`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiRenameConnectorResultWritten {
         WrittenOk(TenantApiConnectorWrittenOk),
@@ -43364,7 +43364,7 @@ pub mod types {
         pub read: TenantApiRepositoryReadTokenResultRead,
     }
     ///`TenantApiRepositoryReadTokenResultRead`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiRepositoryReadTokenResultRead {
         ReadTokenOk(TenantApiReadTokenOk),
@@ -43447,7 +43447,7 @@ pub mod types {
         pub resumed: TenantApiResumeSubscriptionResultResumed,
     }
     ///`TenantApiResumeSubscriptionResultResumed`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiResumeSubscriptionResultResumed {
         ChangedOk(TenantApiSubscriptionChangedOk),
@@ -44402,7 +44402,7 @@ pub mod types {
         pub sent: TenantApiSendTurnResultSent,
     }
     ///`TenantApiSendTurnResultSent`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiSendTurnResultSent {
         TurnSentOk(TenantApiTurnSentOk),
@@ -44539,7 +44539,7 @@ pub mod types {
         pub served: TenantApiServeConnectorTokenResultServed,
     }
     ///`TenantApiServeConnectorTokenResultServed`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiServeConnectorTokenResultServed {
         TokenServedOk(TenantApiConnectorTokenServedOk),
@@ -45283,7 +45283,7 @@ pub mod types {
         pub set: TenantApiSetSecretMemberResultSet,
     }
     ///`TenantApiSetSecretMemberResultSet`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiSetSecretMemberResultSet {
         MemberWritten(TenantApiSecretMemberWritten),
@@ -45379,7 +45379,7 @@ pub mod types {
         pub tagged: TenantApiSetSessionTagsResultTagged,
     }
     ///`TenantApiSetSessionTagsResultTagged`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiSetSessionTagsResultTagged {
         Tagged(TenantApiSessionTagged),
@@ -45459,7 +45459,7 @@ pub mod types {
         pub written: TenantApiSetStaticTokenResultWritten,
     }
     ///`TenantApiSetStaticTokenResultWritten`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiSetStaticTokenResultWritten {
         WrittenOk(TenantApiConnectorWrittenOk),
@@ -45633,7 +45633,7 @@ pub mod types {
         pub started: TenantApiStartClaudeSetupResultStarted,
     }
     ///`TenantApiStartClaudeSetupResultStarted`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiStartClaudeSetupResultStarted {
         ClaudeSetupStartedOk(TenantApiClaudeSetupStartedOk),
@@ -45734,7 +45734,7 @@ pub mod types {
         pub started: TenantApiStartConnectorAuthorizationResultStarted,
     }
     ///`TenantApiStartConnectorAuthorizationResultStarted`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiStartConnectorAuthorizationResultStarted {
         AuthorizeStartedOk(TenantApiConnectorAuthorizeStartedOk),
@@ -45916,7 +45916,7 @@ pub mod types {
         pub started: TenantApiStartHostPrebuildResultStarted,
     }
     ///`TenantApiStartHostPrebuildResultStarted`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiStartHostPrebuildResultStarted {
         HostPrebuildStarted(TenantApiHostPrebuildStarted),
@@ -46018,7 +46018,7 @@ pub mod types {
         pub started: TenantApiStartMistralSignInResultStarted,
     }
     ///`TenantApiStartMistralSignInResultStarted`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiStartMistralSignInResultStarted {
         MistralSignInStartedOk(TenantApiMistralSignInStartedOk),
@@ -46150,7 +46150,7 @@ pub mod types {
         pub started: TenantApiStartOpenRouterAuthorizationResultStarted,
     }
     ///`TenantApiStartOpenRouterAuthorizationResultStarted`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiStartOpenRouterAuthorizationResultStarted {
         OpenRouterAuthorizationStartedOk(TenantApiOpenRouterAuthorizationStartedOk),
@@ -46278,7 +46278,7 @@ pub mod types {
         pub started: TenantApiStartSessionFromIssueResultStarted,
     }
     ///`TenantApiStartSessionFromIssueResultStarted`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiStartSessionFromIssueResultStarted {
         SessionFromIssueStartedOk(TenantApiSessionFromIssueStartedOk),
@@ -46396,7 +46396,7 @@ pub mod types {
         pub started: TenantApiStartSessionResultStarted,
     }
     ///`TenantApiStartSessionResultStarted`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiStartSessionResultStarted {
         SessionStartedOk(TenantApiSessionStartedOk),
@@ -46641,7 +46641,7 @@ pub mod types {
         pub sent: TenantApiSteerTurnResultSent,
     }
     ///`TenantApiSteerTurnResultSent`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiSteerTurnResultSent {
         SteerSentOk(TenantApiSteerSentOk),
@@ -46815,7 +46815,7 @@ pub mod types {
         pub stopped: TenantApiStopSessionResultStopped,
     }
     ///`TenantApiStopSessionResultStopped`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiStopSessionResultStopped {
         SessionStoppingWith(TenantApiSessionStoppingWith),
@@ -47610,7 +47610,7 @@ pub mod types {
         pub coded: TenantApiSubmitClaudeSetupCodeResultCoded,
     }
     ///`TenantApiSubmitClaudeSetupCodeResultCoded`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiSubmitClaudeSetupCodeResultCoded {
         ClaudeSetupCodedOk(TenantApiClaudeSetupCodedOk),
@@ -48115,7 +48115,7 @@ pub mod types {
         pub taken: TenantApiTakeSteersResultTaken,
     }
     ///`TenantApiTakeSteersResultTaken`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiTakeSteersResultTaken {
         SteersTaken(TenantApiSteersTaken),
@@ -50102,7 +50102,7 @@ pub mod types {
         pub trigger_id: EntityId,
     }
     ///`TenantApiTriggerFiredInputFired`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiTriggerFiredInputFired {
         Matched(TenantApiTriggerFiredMatched),
@@ -50258,7 +50258,7 @@ pub mod types {
         pub fired: TenantApiTriggerFiredResultFired,
     }
     ///NotFound when the tenant has no trigger with the id, such as a targeted trigger an earlier delivery or a delete already took; the caller drops its route.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiTriggerFiredResultFired {
         SessionStartedOk(TenantApiSessionStartedOk),
@@ -50847,7 +50847,7 @@ pub mod types {
         }
     }
     ///`TenantApiTurnCredentialRefusedRefusal`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiTurnCredentialRefusedRefusal {
         NoCredentialRefusal(TenantApiNoCredentialRefusal),
@@ -52635,7 +52635,7 @@ pub mod types {
         pub updated: TenantApiUpdateSecretSetResultUpdated,
     }
     ///`TenantApiUpdateSecretSetResultUpdated`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiUpdateSecretSetResultUpdated {
         Updated(TenantApiSecretSetUpdated),
@@ -52734,7 +52734,7 @@ pub mod types {
         pub updated: TenantApiUpdateTriggerResultUpdated,
     }
     ///`TenantApiUpdateTriggerResultUpdated`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiUpdateTriggerResultUpdated {
         UpdatedOk(TenantApiTriggerUpdatedOk),
@@ -52879,7 +52879,7 @@ pub mod types {
         pub stored: TenantApiWriteClaudeSetupTokenResultStored,
     }
     ///`TenantApiWriteClaudeSetupTokenResultStored`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum TenantApiWriteClaudeSetupTokenResultStored {
         ClaudeSetupStoredOk(TenantApiClaudeSetupStoredOk),
@@ -58598,6 +58598,129 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiApplyConfigResultApplied {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Applied") => Self::Applied(
+                    ::serde_json::from_value::<TenantApiConfigApplied>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Conflict") => Self::Conflict(
+                    ::serde_json::from_value::<TenantApiConfigConflict>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Deleted") => Self::ResourceDeleted(
+                    ::serde_json::from_value::<TenantApiConfigResourceDeleted>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("PersonaRefused") => Self::PersonaRefused(
+                    ::serde_json::from_value::<TenantApiConfigPersonaRefused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiArchiveSessionResultArchived {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Archived") => Self::ArchivedOk(
+                    ::serde_json::from_value::<TenantApiSessionArchivedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiSessionNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotStopped") => Self::NotStopped(
+                    ::serde_json::from_value::<TenantApiSessionNotStopped>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiCancelTurnResultCancelled {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Cancelled") => Self::CancelledOk(
+                    ::serde_json::from_value::<TenantApiTurnCancelledOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiTurnNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotWaiting") => Self::NotWaiting(
+                    ::serde_json::from_value::<TenantApiTurnNotWaiting>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiClearConnectorCredentialResultWritten {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Written") => Self::WrittenOk(
+                    ::serde_json::from_value::<TenantApiConnectorWrittenOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiConnectorNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NameTaken") => Self::NameTaken(
+                    ::serde_json::from_value::<TenantApiConnectorNameTaken>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Changed") => Self::Changed(
+                    ::serde_json::from_value::<TenantApiConnectorChanged>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiCompleteSubscriptionResultCompleted {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Changed") => Self::ChangedOk(
+                    ::serde_json::from_value::<TenantApiSubscriptionChangedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiSubscriptionNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Ended") => Self::EndedState(
+                    ::serde_json::from_value::<TenantApiSubscriptionEndedState>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for TenantApiConfigWrite {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -58646,6 +58769,314 @@ pub mod types {
                 ),
                 Some("DeleteTrigger") => Self::DeleteTriggerWrite(
                     ::serde_json::from_value::<TenantApiDeleteTriggerWrite>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiConnectorCallbackInputCallback {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Code") => Self::Code(
+                    ::serde_json::from_value::<TenantApiConnectorCallbackCode>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Error") => Self::Error(
+                    ::serde_json::from_value::<TenantApiConnectorCallbackError>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiConnectorCallbackResultSettled {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Connected") => Self::Connected(
+                    ::serde_json::from_value::<TenantApiConnectorCallbackConnected>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotConnected") => Self::NotConnected(
+                    ::serde_json::from_value::<TenantApiConnectorCallbackNotConnected>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiConnectorWrittenResultWritten {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Written") => Self::WrittenOk(
+                    ::serde_json::from_value::<TenantApiConnectorWrittenOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiConnectorNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NameTaken") => Self::NameTaken(
+                    ::serde_json::from_value::<TenantApiConnectorNameTaken>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Changed") => Self::Changed(
+                    ::serde_json::from_value::<TenantApiConnectorChanged>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiCreateConnectorResultWritten {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Written") => Self::WrittenOk(
+                    ::serde_json::from_value::<TenantApiConnectorWrittenOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiConnectorNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NameTaken") => Self::NameTaken(
+                    ::serde_json::from_value::<TenantApiConnectorNameTaken>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Changed") => Self::Changed(
+                    ::serde_json::from_value::<TenantApiConnectorChanged>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiCreateSubscriptionResultCreated {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Created") => Self::SubscriptionCreatedOk(
+                    ::serde_json::from_value::<TenantApiSubscriptionCreatedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::SessionNotFound(
+                    ::serde_json::from_value::<TenantApiSessionNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Archived") => Self::SessionArchivedState(
+                    ::serde_json::from_value::<TenantApiSessionArchivedState>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Failed") => Self::SessionFailedState(
+                    ::serde_json::from_value::<TenantApiSessionFailedState>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("PersonaLacksTumpelMcp") => Self::SubscriptionPersonaLacksTumpelMcp(
+                    ::serde_json::from_value::<TenantApiSubscriptionPersonaLacksTumpelMcp>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiCreateToolResultCreated {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Created") => Self::CreatedOk(
+                    ::serde_json::from_value::<TenantApiToolCreatedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NameTaken") => Self::NameTaken(
+                    ::serde_json::from_value::<TenantApiToolNameTaken>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("OverLimit") => Self::OverLimit(
+                    ::serde_json::from_value::<TenantApiToolOverLimit>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiCreateToolVersionResultCreated {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Created") => Self::VersionCreatedOk(
+                    ::serde_json::from_value::<TenantApiToolVersionCreatedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiToolNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("OverLimit") => Self::OverLimit(
+                    ::serde_json::from_value::<TenantApiToolOverLimit>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiCreateTriggerResultCreated {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Created") => Self::TriggerCreatedOk(
+                    ::serde_json::from_value::<TenantApiTriggerCreatedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NameTaken") => Self::TriggerNameTaken(
+                    ::serde_json::from_value::<TenantApiTriggerNameTaken>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("PersonaNotFound") => Self::TriggerPersonaNotFound(
+                    ::serde_json::from_value::<TenantApiTriggerPersonaNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::SessionNotFound(
+                    ::serde_json::from_value::<TenantApiSessionNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Archived") => Self::SessionArchivedState(
+                    ::serde_json::from_value::<TenantApiSessionArchivedState>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Failed") => Self::SessionFailedState(
+                    ::serde_json::from_value::<TenantApiSessionFailedState>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SessionMismatch") => Self::TriggerSessionMismatch(
+                    ::serde_json::from_value::<TenantApiTriggerSessionMismatch>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("LimitReached") => Self::TriggerLimitReached(
+                    ::serde_json::from_value::<TenantApiTriggerLimitReached>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiDeleteConnectorResultDeleted {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Deleted") => Self::DeletedOk(
+                    ::serde_json::from_value::<TenantApiConnectorDeletedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiConnectorNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Changed") => Self::Changed(
+                    ::serde_json::from_value::<TenantApiConnectorChanged>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("InUse") => Self::InUse(
+                    ::serde_json::from_value::<TenantApiConnectorInUse>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiDeletePersonaResultDeleted {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Deleted") => Self::Deleted(
+                    ::serde_json::from_value::<TenantApiPersonaDeleted>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiPersonaNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("InUse") => Self::InUse(
+                    ::serde_json::from_value::<TenantApiPersonaInUse>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiDeleteSecretSetResultDeleted {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Deleted") => Self::Deleted(
+                    ::serde_json::from_value::<TenantApiSecretSetDeleted>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiSecretSetNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("InUse") => Self::InUse(
+                    ::serde_json::from_value::<TenantApiSecretSetInUse>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiDeleteSessionResultDeleted {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Deleted") => Self::Deleted(
+                    ::serde_json::from_value::<TenantApiSessionDeleted>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiSessionNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotStopped") => Self::NotStopped(
+                    ::serde_json::from_value::<TenantApiSessionNotStopped>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -58758,6 +59189,127 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiGetMistralSignInResultRead {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Found") => Self::MistralSignInFound(
+                    ::serde_json::from_value::<TenantApiMistralSignInFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::AuthorizationNotFound(
+                    ::serde_json::from_value::<TenantApiAuthorizationNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiGetOpenRouterAuthorizationResultRead {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Found") => Self::OpenRouterAuthorizationFound(
+                    ::serde_json::from_value::<TenantApiOpenRouterAuthorizationFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::AuthorizationNotFound(
+                    ::serde_json::from_value::<TenantApiAuthorizationNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiGetSecretSetResultRead {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Found") => Self::Found(
+                    ::serde_json::from_value::<TenantApiSecretSetFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiSecretSetNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Unreadable") => Self::Unreadable(
+                    ::serde_json::from_value::<TenantApiSecretSetUnreadable>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiLandToolVersionResultLanded {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Landed") => match ::serde_json::from_value::<TenantApiToolVersionLandedReady>(value.clone()) {
+                    Ok(parsed) => Self::LandedReady(parsed),
+                    Err(_) => Self::LandedRefused(
+                        ::serde_json::from_value::<TenantApiToolVersionLandedRefused>(value.clone())
+                            .map_err(::serde::de::Error::custom)?,
+                    ),
+                },
+                Some("NotPending") => Self::NotPending(
+                    ::serde_json::from_value::<TenantApiToolVersionNotPending>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiListEventsResultListed {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Read") => Self::EventsRead(
+                    ::serde_json::from_value::<TenantApiEventsRead>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("CursorExpired") => Self::EventCursorExpired(
+                    ::serde_json::from_value::<TenantApiEventCursorExpired>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiListSecretSetsResultRead {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Read") => Self::SetsRead(
+                    ::serde_json::from_value::<TenantApiSecretSetsRead>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Unreadable") => Self::SetUnreadable(
+                    ::serde_json::from_value::<TenantApiSecretSetUnreadable>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for TenantApiNeverPlaceableCause {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -58779,6 +59331,190 @@ pub mod types {
                 ),
                 Some("OverBudget") => Self::OverBudget(
                     ::serde_json::from_value::<TenantApiNeverPlaceableOverBudget>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiOpenRouterCallbackInputCallback {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Code") => Self::Code(
+                    ::serde_json::from_value::<TenantApiOpenRouterCallbackCode>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NoCode") => Self::NoCode(
+                    ::serde_json::from_value::<TenantApiOpenRouterCallbackNoCode>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiOpenRouterCallbackResultSettled {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Returned") => Self::OpenRouterReturned(
+                    ::serde_json::from_value::<TenantApiOpenRouterReturned>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::AuthorizationNotFound(
+                    ::serde_json::from_value::<TenantApiAuthorizationNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiPatchSecretSetResultPatched {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Updated") => Self::Updated(
+                    ::serde_json::from_value::<TenantApiSecretSetUpdated>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SetNotFound") => Self::Missing(
+                    ::serde_json::from_value::<TenantApiSecretSetMissing>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Conflict") => Self::Conflict(
+                    ::serde_json::from_value::<TenantApiSecretSetConflict>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NoStoredValue") => Self::NoStoredValue(
+                    ::serde_json::from_value::<TenantApiSecretSetNoStoredValue>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("UncheckedToken") => Self::UncheckedToken(
+                    ::serde_json::from_value::<TenantApiSecretSetUncheckedToken>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiPatchSessionTagsResultTagged {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Tagged") => Self::Tagged(
+                    ::serde_json::from_value::<TenantApiSessionTagged>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiSessionNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TagsOverLimit") => Self::TagsOverLimit(
+                    ::serde_json::from_value::<TenantApiSessionTagsOverLimit>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiPatchToolResultPatched {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Patched") => Self::PatchedOk(
+                    ::serde_json::from_value::<TenantApiToolPatchedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiToolNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Stale") => Self::Stale(
+                    ::serde_json::from_value::<TenantApiToolStale>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("VersionNotFound") => Self::VersionNotFound(
+                    ::serde_json::from_value::<TenantApiToolVersionNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("VersionNotReady") => Self::VersionNotReady(
+                    ::serde_json::from_value::<TenantApiToolVersionNotReady>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiPauseSubscriptionResultPaused {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Changed") => Self::ChangedOk(
+                    ::serde_json::from_value::<TenantApiSubscriptionChangedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiSubscriptionNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Ended") => Self::EndedState(
+                    ::serde_json::from_value::<TenantApiSubscriptionEndedState>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiPrepareClaudeSetupResultPrepared {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Ready") => Self::Ready(
+                    ::serde_json::from_value::<TenantApiClaudeSetupReady>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Withdrawn") => Self::Withdrawn(
+                    ::serde_json::from_value::<TenantApiClaudeSetupWithdrawn>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiPrepareOfferResultPrepared {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Ready") => Self::Ready(
+                    ::serde_json::from_value::<TenantApiOfferReady>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Withdrawn") => Self::Withdrawn(
+                    ::serde_json::from_value::<TenantApiOfferWithdrawn>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -58823,6 +59559,584 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiRemoveSecretMemberResultRemoved {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Removed") => Self::MemberRemoved(
+                    ::serde_json::from_value::<TenantApiSecretMemberRemoved>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SetNotFound") => Self::SetMissing(
+                    ::serde_json::from_value::<TenantApiSecretSetMissing>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("MemberNotFound") => Self::MemberNotFound(
+                    ::serde_json::from_value::<TenantApiSecretMemberNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Unreadable") => Self::SetUnreadable(
+                    ::serde_json::from_value::<TenantApiSecretSetUnreadable>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Forbidden") => Self::SetForbidden(
+                    ::serde_json::from_value::<TenantApiSecretSetForbidden>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiRenameConnectorResultWritten {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Written") => Self::WrittenOk(
+                    ::serde_json::from_value::<TenantApiConnectorWrittenOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiConnectorNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NameTaken") => Self::NameTaken(
+                    ::serde_json::from_value::<TenantApiConnectorNameTaken>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Changed") => Self::Changed(
+                    ::serde_json::from_value::<TenantApiConnectorChanged>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiRepositoryReadTokenResultRead {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Token") => Self::ReadTokenOk(
+                    ::serde_json::from_value::<TenantApiReadTokenOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Refused") => Self::PrebuildRefused(
+                    ::serde_json::from_value::<TenantApiPrebuildRefused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiResumeSubscriptionResultResumed {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Changed") => Self::ChangedOk(
+                    ::serde_json::from_value::<TenantApiSubscriptionChangedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiSubscriptionNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Ended") => Self::EndedState(
+                    ::serde_json::from_value::<TenantApiSubscriptionEndedState>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("CursorExpired") => Self::CursorExpired(
+                    ::serde_json::from_value::<TenantApiSubscriptionCursorExpired>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("PersonaLacksTumpelMcp") => Self::PersonaLacksTumpelMcp(
+                    ::serde_json::from_value::<TenantApiSubscriptionPersonaLacksTumpelMcp>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiSendTurnResultSent {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Sent") => Self::TurnSentOk(
+                    ::serde_json::from_value::<TenantApiTurnSentOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Draining") => Self::StartDraining(
+                    ::serde_json::from_value::<TenantApiStartDraining>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Stranded") => Self::TurnStranded(
+                    ::serde_json::from_value::<TenantApiTurnStranded>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Unplaced") => Self::StartUnplaced(
+                    ::serde_json::from_value::<TenantApiStartUnplaced>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ConnectorDisconnected") => Self::StartConnectorDisconnected(
+                    ::serde_json::from_value::<TenantApiStartConnectorDisconnected>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ReleaseUnreadable") => Self::ClaudeSetupReleaseUnreadable(
+                    ::serde_json::from_value::<TenantApiClaudeSetupReleaseUnreadable>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::SessionNotFound(
+                    ::serde_json::from_value::<TenantApiSessionNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Stopping") => Self::SessionStopping(
+                    ::serde_json::from_value::<TenantApiSessionStopping>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Archived") => Self::SessionArchivedState(
+                    ::serde_json::from_value::<TenantApiSessionArchivedState>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Failed") => Self::SessionFailedState(
+                    ::serde_json::from_value::<TenantApiSessionFailedState>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("CredentialRefused") => Self::TurnCredentialRefused(
+                    ::serde_json::from_value::<TenantApiTurnCredentialRefused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SecretSetUnionRefused") => Self::SecretSetUnionRefused(
+                    ::serde_json::from_value::<TenantApiSecretSetUnionRefused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiServeConnectorTokenResultServed {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Served") => Self::TokenServedOk(
+                    ::serde_json::from_value::<TenantApiConnectorTokenServedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Refused") => Self::TokenRefused(
+                    ::serde_json::from_value::<TenantApiConnectorTokenRefused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotRunning") => Self::TurnNotRunning(
+                    ::serde_json::from_value::<TenantApiConnectorTurnNotRunning>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NoCredential") => Self::NoCredential(
+                    ::serde_json::from_value::<TenantApiConnectorNoCredential>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("RefreshFailed") => Self::RefreshFailed(
+                    ::serde_json::from_value::<TenantApiConnectorRefreshFailed>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiSetSecretMemberResultSet {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Set") => Self::MemberWritten(
+                    ::serde_json::from_value::<TenantApiSecretMemberWritten>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SetNotFound") => Self::SetMissing(
+                    ::serde_json::from_value::<TenantApiSecretSetMissing>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Conflict") => Self::SetConflict(
+                    ::serde_json::from_value::<TenantApiSecretSetConflict>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Unreadable") => Self::SetUnreadable(
+                    ::serde_json::from_value::<TenantApiSecretSetUnreadable>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Forbidden") => Self::SetForbidden(
+                    ::serde_json::from_value::<TenantApiSecretSetForbidden>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiSetSessionTagsResultTagged {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Tagged") => Self::Tagged(
+                    ::serde_json::from_value::<TenantApiSessionTagged>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiSessionNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiSetStaticTokenResultWritten {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Written") => Self::WrittenOk(
+                    ::serde_json::from_value::<TenantApiConnectorWrittenOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiConnectorNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NameTaken") => Self::NameTaken(
+                    ::serde_json::from_value::<TenantApiConnectorNameTaken>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Changed") => Self::Changed(
+                    ::serde_json::from_value::<TenantApiConnectorChanged>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("RecallAccountConflict") => Self::RecallAccountConflict(
+                    ::serde_json::from_value::<TenantApiConnectorRecallAccountConflict>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiStartClaudeSetupResultStarted {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Started") => Self::ClaudeSetupStartedOk(
+                    ::serde_json::from_value::<TenantApiClaudeSetupStartedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Unplaced") => Self::ClaudeSetupUnplaced(
+                    ::serde_json::from_value::<TenantApiClaudeSetupUnplaced>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ReleaseUnreadable") => Self::ClaudeSetupReleaseUnreadable(
+                    ::serde_json::from_value::<TenantApiClaudeSetupReleaseUnreadable>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NoSecretSet") => Self::AuthorizationNoSecretSet(
+                    ::serde_json::from_value::<TenantApiAuthorizationNoSecretSet>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("OtherCredential") => Self::AuthorizationOtherCredential(
+                    ::serde_json::from_value::<TenantApiAuthorizationOtherCredential>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiStartConnectorAuthorizationResultStarted {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Started") => Self::AuthorizeStartedOk(
+                    ::serde_json::from_value::<TenantApiConnectorAuthorizeStartedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiConnectorNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Changed") => Self::Changed(
+                    ::serde_json::from_value::<TenantApiConnectorChanged>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("DiscoveryFailed") => Self::DiscoveryFailed(
+                    ::serde_json::from_value::<TenantApiConnectorDiscoveryFailed>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("RegistrationUnsupported") => Self::RegistrationUnsupported(
+                    ::serde_json::from_value::<TenantApiConnectorRegistrationUnsupported>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiStartHostPrebuildResultStarted {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Started") => Self::HostPrebuildStarted(
+                    ::serde_json::from_value::<TenantApiHostPrebuildStarted>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Draining") => Self::StartDraining(
+                    ::serde_json::from_value::<TenantApiStartDraining>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Unplaced") => Self::StartUnplaced(
+                    ::serde_json::from_value::<TenantApiStartUnplaced>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NeverPlaceable") => Self::StartNeverPlaceable(
+                    ::serde_json::from_value::<TenantApiStartNeverPlaceable>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ConnectorDisconnected") => Self::StartConnectorDisconnected(
+                    ::serde_json::from_value::<TenantApiStartConnectorDisconnected>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ReleaseUnreadable") => Self::ClaudeSetupReleaseUnreadable(
+                    ::serde_json::from_value::<TenantApiClaudeSetupReleaseUnreadable>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiStartMistralSignInResultStarted {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Started") => Self::MistralSignInStartedOk(
+                    ::serde_json::from_value::<TenantApiMistralSignInStartedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NoSecretSet") => Self::AuthorizationNoSecretSet(
+                    ::serde_json::from_value::<TenantApiAuthorizationNoSecretSet>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("OtherCredential") => Self::AuthorizationOtherCredential(
+                    ::serde_json::from_value::<TenantApiAuthorizationOtherCredential>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("MistralUnavailable") => Self::MistralSignInUnavailable(
+                    ::serde_json::from_value::<TenantApiMistralSignInUnavailable>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiStartOpenRouterAuthorizationResultStarted {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Started") => Self::OpenRouterAuthorizationStartedOk(
+                    ::serde_json::from_value::<TenantApiOpenRouterAuthorizationStartedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NoSecretSet") => Self::AuthorizationNoSecretSet(
+                    ::serde_json::from_value::<TenantApiAuthorizationNoSecretSet>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("OtherCredential") => Self::AuthorizationOtherCredential(
+                    ::serde_json::from_value::<TenantApiAuthorizationOtherCredential>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiStartSessionFromIssueResultStarted {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Started") => Self::SessionFromIssueStartedOk(
+                    ::serde_json::from_value::<TenantApiSessionFromIssueStartedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Draining") => Self::StartDraining(
+                    ::serde_json::from_value::<TenantApiStartDraining>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Unplaced") => Self::StartUnplaced(
+                    ::serde_json::from_value::<TenantApiStartUnplaced>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NeverPlaceable") => Self::StartNeverPlaceable(
+                    ::serde_json::from_value::<TenantApiStartNeverPlaceable>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ConnectorDisconnected") => Self::StartConnectorDisconnected(
+                    ::serde_json::from_value::<TenantApiStartConnectorDisconnected>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ReleaseUnreadable") => Self::ClaudeSetupReleaseUnreadable(
+                    ::serde_json::from_value::<TenantApiClaudeSetupReleaseUnreadable>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TagsOverLimit") => Self::SessionTagsOverLimit(
+                    ::serde_json::from_value::<TenantApiSessionTagsOverLimit>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SecretSetUnionRefused") => Self::SecretSetUnionRefused(
+                    ::serde_json::from_value::<TenantApiSecretSetUnionRefused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("CredentialRefused") => Self::TurnCredentialRefused(
+                    ::serde_json::from_value::<TenantApiTurnCredentialRefused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiStartSessionResultStarted {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Started") => Self::SessionStartedOk(
+                    ::serde_json::from_value::<TenantApiSessionStartedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Draining") => Self::StartDraining(
+                    ::serde_json::from_value::<TenantApiStartDraining>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Unplaced") => Self::StartUnplaced(
+                    ::serde_json::from_value::<TenantApiStartUnplaced>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NeverPlaceable") => Self::StartNeverPlaceable(
+                    ::serde_json::from_value::<TenantApiStartNeverPlaceable>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ConnectorDisconnected") => Self::StartConnectorDisconnected(
+                    ::serde_json::from_value::<TenantApiStartConnectorDisconnected>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ReleaseUnreadable") => Self::ClaudeSetupReleaseUnreadable(
+                    ::serde_json::from_value::<TenantApiClaudeSetupReleaseUnreadable>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("TagsOverLimit") => Self::SessionTagsOverLimit(
+                    ::serde_json::from_value::<TenantApiSessionTagsOverLimit>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SecretSetUnionRefused") => Self::SecretSetUnionRefused(
+                    ::serde_json::from_value::<TenantApiSecretSetUnionRefused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("CredentialRefused") => Self::TurnCredentialRefused(
+                    ::serde_json::from_value::<TenantApiTurnCredentialRefused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiSteerTurnResultSent {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Sent") => Self::SteerSentOk(
+                    ::serde_json::from_value::<TenantApiSteerSentOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::TurnNotFound(
+                    ::serde_json::from_value::<TenantApiTurnNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotRunning") => Self::TurnNotRunning(
+                    ::serde_json::from_value::<TenantApiTurnNotRunning>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Unsupported") => Self::SteerUnsupported(
+                    ::serde_json::from_value::<TenantApiSteerUnsupported>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiStopSessionResultStopped {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Stopping") => Self::SessionStoppingWith(
+                    ::serde_json::from_value::<TenantApiSessionStoppingWith>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::SessionNotFound(
+                    ::serde_json::from_value::<TenantApiSessionNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("InFlight") => Self::TurnInFlight(
+                    ::serde_json::from_value::<TenantApiTurnInFlight>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("CancelUnspoken") => Self::CancelUnspoken(
+                    ::serde_json::from_value::<TenantApiCancelUnspoken>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Archived") => Self::SessionArchivedState(
+                    ::serde_json::from_value::<TenantApiSessionArchivedState>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for TenantApiStoredTool {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -58859,6 +60173,48 @@ pub mod types {
                 ),
                 Some("Refused") => Self::Refused(
                     ::serde_json::from_value::<TenantApiStoredToolVersionRefused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiSubmitClaudeSetupCodeResultCoded {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Coded") => Self::ClaudeSetupCodedOk(
+                    ::serde_json::from_value::<TenantApiClaudeSetupCodedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::AuthorizationNotFound(
+                    ::serde_json::from_value::<TenantApiAuthorizationNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotWaiting") => Self::AuthorizationNotWaiting(
+                    ::serde_json::from_value::<TenantApiAuthorizationNotWaiting>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiTakeSteersResultTaken {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Taken") => Self::SteersTaken(
+                    ::serde_json::from_value::<TenantApiSteersTaken>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Closed") => Self::SteerInboxClosed(
+                    ::serde_json::from_value::<TenantApiSteerInboxClosed>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -59415,6 +60771,95 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiTriggerFiredInputFired {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Matched") => Self::Matched(
+                    ::serde_json::from_value::<TenantApiTriggerFiredMatched>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Refused") => Self::Refused(
+                    ::serde_json::from_value::<TenantApiTriggerFiredRefused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiTriggerFiredResultFired {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Started") => Self::SessionStartedOk(
+                    ::serde_json::from_value::<TenantApiSessionStartedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Sent") => Self::TriggerTurnSentOk(
+                    ::serde_json::from_value::<TenantApiTriggerTurnSentOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Repeated") => Self::TriggerDeliveryRepeated(
+                    ::serde_json::from_value::<TenantApiTriggerDeliveryRepeated>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::TriggerNotFound(
+                    ::serde_json::from_value::<TenantApiTriggerNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Refused") => Self::TriggerStartRefusedOk(
+                    ::serde_json::from_value::<TenantApiTriggerStartRefusedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Gone") => Self::TriggerSendGone(
+                    ::serde_json::from_value::<TenantApiTriggerSendGone>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiTurnCredentialRefusedRefusal {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("NoCredential") => Self::NoCredentialRefusal(
+                    ::serde_json::from_value::<TenantApiNoCredentialRefusal>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NoModelCredential") => Self::NoModelCredentialRefusal(
+                    ::serde_json::from_value::<TenantApiNoModelCredentialRefusal>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Unsupported") => Self::UnsupportedCredentialRefusal(
+                    ::serde_json::from_value::<TenantApiUnsupportedCredentialRefusal>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ModelUnsupported") => Self::ModelUnsupportedCredentialRefusal(
+                    ::serde_json::from_value::<TenantApiModelUnsupportedCredentialRefusal>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Expired") => Self::ExpiredCredentialRefusal(
+                    ::serde_json::from_value::<TenantApiExpiredCredentialRefusal>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ToolVariableMissing") => Self::ToolVariableMissingCredentialRefusal(
+                    ::serde_json::from_value::<TenantApiToolVariableMissingCredentialRefusal>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for TenantApiUnplaceable {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -59464,6 +60909,99 @@ pub mod types {
                 ),
                 Some("Paused") => Self::Paused(
                     ::serde_json::from_value::<TenantApiUnplaceablePaused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiUpdateSecretSetResultUpdated {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Updated") => Self::Updated(
+                    ::serde_json::from_value::<TenantApiSecretSetUpdated>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SetNotFound") => Self::Missing(
+                    ::serde_json::from_value::<TenantApiSecretSetMissing>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Conflict") => Self::Conflict(
+                    ::serde_json::from_value::<TenantApiSecretSetConflict>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NoStoredValue") => Self::NoStoredValue(
+                    ::serde_json::from_value::<TenantApiSecretSetNoStoredValue>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("UncheckedToken") => Self::UncheckedToken(
+                    ::serde_json::from_value::<TenantApiSecretSetUncheckedToken>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiUpdateTriggerResultUpdated {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Updated") => Self::UpdatedOk(
+                    ::serde_json::from_value::<TenantApiTriggerUpdatedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiTriggerNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NameTaken") => Self::NameTaken(
+                    ::serde_json::from_value::<TenantApiTriggerNameTaken>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("PersonaNotFound") => Self::PersonaNotFound(
+                    ::serde_json::from_value::<TenantApiTriggerPersonaNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Targeted") => Self::Targeted(
+                    ::serde_json::from_value::<TenantApiTriggerTargeted>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiWriteClaudeSetupTokenResultStored {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Stored") => Self::ClaudeSetupStoredOk(
+                    ::serde_json::from_value::<TenantApiClaudeSetupStoredOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::AuthorizationNotFound(
+                    ::serde_json::from_value::<TenantApiAuthorizationNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Refused") => Self::ClaudeSetupRefused(
+                    ::serde_json::from_value::<TenantApiClaudeSetupRefused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotWaiting") => Self::AuthorizationNotWaiting(
+                    ::serde_json::from_value::<TenantApiAuthorizationNotWaiting>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotStored") => Self::ClaudeSetupNotStored(
+                    ::serde_json::from_value::<TenantApiClaudeSetupNotStored>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),

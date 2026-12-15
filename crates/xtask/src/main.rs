@@ -268,6 +268,95 @@ fn open_enums(file: &mut syn::File) -> Result<(), String> {
     names.iter().try_for_each(|name| open_enum(types, name))
 }
 
+fn variant_payload(variant: &syn::Variant) -> Option<(&syn::Ident, &syn::Type, &syn::Ident)> {
+    let syn::Fields::Unnamed(fields) = &variant.fields else {
+        return None;
+    };
+    let field = fields.unnamed.first()?;
+    let syn::Type::Path(payload) = &field.ty else {
+        return None;
+    };
+    Some((&variant.ident, &field.ty, &payload.path.segments.last()?.ident))
+}
+
+fn literal_kind(schema: &openapiv3::Schema) -> Option<&str> {
+    let openapiv3::SchemaKind::Type(openapiv3::Type::Object(object)) = &schema.schema_kind else {
+        return None;
+    };
+    let openapiv3::ReferenceOr::Item(kind) = object.properties.get("kind")? else {
+        return None;
+    };
+    let openapiv3::SchemaKind::Type(openapiv3::Type::String(string)) = &kind.schema_kind else {
+        return None;
+    };
+    let [Some(value)] = string.enumeration.as_slice() else {
+        return None;
+    };
+    Some(value)
+}
+
+fn inferred_kind_mapping(
+    declared: &syn::ItemEnum,
+    components: &openapiv3::Components,
+) -> Option<Vec<(String, syn::Ident, syn::Type)>> {
+    let mut mappings = Vec::new();
+    for variant in declared
+        .variants
+        .iter()
+        .filter(|variant| variant.ident != "Unrecognised")
+    {
+        let (member, payload, payload_name) = variant_payload(variant)?;
+        let schema = components.schemas.iter().find_map(|(component, schema)| {
+            if payload_name != &rust_name(component) {
+                return None;
+            }
+            match schema {
+                openapiv3::ReferenceOr::Item(schema) => Some(schema),
+                openapiv3::ReferenceOr::Reference { .. } => None,
+            }
+        })?;
+        mappings.push((literal_kind(schema)?.to_string(), member.clone(), payload.clone()));
+    }
+    (!mappings.is_empty()).then_some(mappings)
+}
+
+fn decoding_arms(mappings: Vec<(String, syn::Ident, syn::Type)>) -> Result<Vec<TokenStream>, String> {
+    let mut groups: Vec<(String, Vec<(syn::Ident, syn::Type)>)> = Vec::new();
+    for (value, member, payload) in mappings {
+        if let Some((_, variants)) = groups.iter_mut().find(|(known, _)| known == &value) {
+            variants.push((member, payload));
+            continue;
+        }
+        groups.push((value, vec![(member, payload)]));
+    }
+    groups
+        .into_iter()
+        .map(|(value, variants)| {
+            let (last, earlier) = variants
+                .split_last()
+                .ok_or_else(|| "a discriminator group contains no variants.".to_string())?;
+            let (last_member, last_payload) = last;
+            let body = earlier.iter().rev().fold(
+                quote! {
+                    Self::#last_member(
+                        ::serde_json::from_value::<#last_payload>(value.clone())
+                            .map_err(::serde::de::Error::custom)?
+                    )
+                },
+                |fallback, (member, payload)| {
+                    quote! {
+                        match ::serde_json::from_value::<#payload>(value.clone()) {
+                            Ok(parsed) => Self::#member(parsed),
+                            Err(_) => #fallback,
+                        }
+                    }
+                },
+            );
+            Ok(quote! { Some(#value) => { #body } })
+        })
+        .collect()
+}
+
 fn discriminate_enums(file: &mut syn::File, spec: &openapiv3::OpenAPI) -> Result<(), String> {
     let Some(components) = &spec.components else {
         return Ok(());
@@ -279,54 +368,45 @@ fn discriminate_enums(file: &mut syn::File, spec: &openapiv3::OpenAPI) -> Result
             continue;
         };
         let name = &declared.ident;
-        let Some((_, openapiv3::ReferenceOr::Item(schema))) = components
+        let schema = components
             .schemas
             .iter()
             .find(|(component, _)| name == &rust_name(component))
-        else {
-            continue;
-        };
-        let Some(discriminator) = &schema.schema_data.discriminator else {
-            continue;
-        };
-        let tag = &discriminator.property_name;
-        let mut arms = Vec::new();
-        for variant in &declared.variants {
-            let syn::Fields::Unnamed(fields) = &variant.fields else {
-                continue;
-            };
-            let Some(field) = fields.unnamed.first() else {
-                continue;
-            };
-            let syn::Type::Path(payload) = &field.ty else {
-                continue;
-            };
-            let Some(payload_name) = payload.path.segments.last() else {
-                continue;
-            };
-            let member = &variant.ident;
-            for (value, target) in &discriminator.mapping {
-                if target
-                    .rsplit('/')
-                    .next()
-                    .is_none_or(|component| payload_name.ident != rust_name(component))
-                {
-                    continue;
+            .and_then(|(_, schema)| match schema {
+                openapiv3::ReferenceOr::Item(schema) => Some(schema),
+                openapiv3::ReferenceOr::Reference { .. } => None,
+            });
+        let (tag, mappings) =
+            if let Some(discriminator) = schema.and_then(|schema| schema.schema_data.discriminator.as_ref()) {
+                let mut mappings = Vec::new();
+                for variant in &declared.variants {
+                    let Some((member, payload, payload_name)) = variant_payload(variant) else {
+                        continue;
+                    };
+                    for (value, target) in &discriminator.mapping {
+                        if target
+                            .rsplit('/')
+                            .next()
+                            .is_none_or(|component| payload_name != &rust_name(component))
+                        {
+                            continue;
+                        }
+                        mappings.push((value.clone(), member.clone(), payload.clone()));
+                    }
                 }
-                let payload = &field.ty;
-                arms.push(quote! {
-                    Some(#value) => Self::#member(
-                        ::serde_json::from_value::<#payload>(value.clone())
-                            .map_err(::serde::de::Error::custom)?
-                    )
-                });
-            }
-        }
-        if arms.is_empty() {
+                (discriminator.property_name.clone(), mappings)
+            } else {
+                let Some(mappings) = inferred_kind_mapping(declared, components) else {
+                    continue;
+                };
+                ("kind".to_string(), mappings)
+            };
+        if mappings.is_empty() {
             return Err(format!(
                 "{name} has a discriminator but no generated variants match it."
             ));
         }
+        let arms = decoding_arms(mappings)?;
         for attribute in &mut declared.attrs {
             without_derive(attribute, "Deserialize")?;
         }
