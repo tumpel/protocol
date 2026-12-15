@@ -198,11 +198,11 @@ model SupervisorHandoverTurn {
 }
 
 @doc("""
-  The turn's metric dimensions and how long the turn had run at the handover. The successor starts the
-  resumed turn's clock `elapsedMilliseconds` ago, so the turn's duration spans the handover.
+  The turn's metric dimensions and when the turn started. The successor measures the resumed turn's
+  duration from `startedAt`, so it spans the handover.
   """)
 model SupervisorHandoverTurnTelemetry {
-  @minValue(0) elapsedMilliseconds: int64;
+  startedAt: offsetDateTime;
   harness: ShortText;
   harnessVersion: HarnessVersion;
   `model`: ModelName;

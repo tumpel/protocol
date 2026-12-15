@@ -30362,12 +30362,10 @@ pub mod types {
             value.parse()
         }
     }
-    ///The turn's metric dimensions and how long the turn had run at the handover. The successor starts the
-    ///resumed turn's clock `elapsedMilliseconds` ago, so the turn's duration spans the handover.
+    ///The turn's metric dimensions and when the turn started. The successor measures the resumed turn's
+    ///duration from `startedAt`, so it spans the handover.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SupervisorHandoverTurnTelemetry {
-        #[serde(rename = "elapsedMilliseconds")]
-        pub elapsed_milliseconds: i64,
         pub harness: ShortText,
         #[serde(rename = "harnessVersion")]
         pub harness_version: HarnessVersion,
@@ -30380,6 +30378,8 @@ pub mod types {
         pub secret_set_id: ::std::option::Option<EntityId>,
         #[serde(rename = "startKind")]
         pub start_kind: TurnStartKind,
+        #[serde(rename = "startedAt")]
+        pub started_at: ::chrono::DateTime<::chrono::FixedOffset>,
     }
     ///A paused box. It stays as BoxRetention defines; the idle time it has left is the box's idleMilliseconds.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -62876,14 +62876,14 @@ pub mod types {
     unrecognised_union!(SupervisorHandoverTurnKind, [], [Turn]);
     fields_contain_unrecognised!(
         SupervisorHandoverTurnTelemetry,
-        elapsed_milliseconds,
         harness,
         harness_version,
         model,
         persona_id,
         persona_name,
         secret_set_id,
-        start_kind
+        start_kind,
+        started_at
     );
     fields_contain_unrecognised!(SupervisorHandoverWarm, kind);
     unrecognised_union!(SupervisorHandoverWarmKind, [], [Warm]);
