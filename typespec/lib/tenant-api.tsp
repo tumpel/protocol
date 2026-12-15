@@ -24,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 78;
+const TenantApiVersion = 79;
 
 namespace TenantApi {
 
@@ -813,6 +813,19 @@ model SessionFilter {
 
   @doc("Keep only the sessions of this persona.")
   personaId?: EntityId;
+
+  @doc("The order the list pages in; left out, OldestFirst.")
+  order?: SessionListOrder;
+
+  @doc("Keep only the sessions started at or after this epoch millisecond.")
+  startedAfter?: int64;
+
+  @doc("Keep only the sessions started at or before this epoch millisecond.")
+  startedBefore?: int64;
+
+  @doc("Keep only the sessions whose name or issue title contains this text, case-insensitively.")
+  @maxLength(128)
+  title?: string;
 
   @minValue(1)
   @maxValue(50)

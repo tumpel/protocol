@@ -26242,6 +26242,45 @@ pub mod types {
             value.parse()
         }
     }
+    ///The order a session list pages in.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum SessionListOrder {
+        OldestFirst,
+        NewestFirst,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for SessionListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::OldestFirst => f.write_str("OldestFirst"),
+                Self::NewestFirst => f.write_str("NewestFirst"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for SessionListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "OldestFirst" => Ok(Self::OldestFirst),
+                "NewestFirst" => Ok(Self::NewestFirst),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for SessionListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for SessionListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///A session's friendly name: two lower-case words joined by one space, such as wise owl. The space keeps it from ever matching a UUID, and it fits the 64 characters a session path takes.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -26863,6 +26902,72 @@ pub mod types {
         ///Tags to remove; a tag the session does not have is ignored.
         #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub remove: ::std::vec::Vec<SessionTag>,
+    }
+    ///`SessionsListTitle`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct SessionsListTitle(::std::string::String);
+    impl SessionsListTitle {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for SessionsListTitle {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for SessionsListTitle {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for SessionsListTitle {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for SessionsListTitle {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<SessionsListTitle> for ::std::string::String {
+        fn from(value: SessionsListTitle) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for SessionsListTitle {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 128usize {
+                return Err("SessionsListTitle: longer than 128 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for SessionsListTitle {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for SessionsListTitle {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for SessionsListTitle {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
     }
     ///A lower-case hex SHA-256 digest: the name of a file in the image cache, or of a persona file blob.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -44813,17 +44918,95 @@ pub mod types {
         #[serde(rename = "lastTurnBefore", skip_serializing_if = "::std::option::Option::is_none")]
         pub last_turn_before: ::std::option::Option<i64>,
         pub limit: ::std::num::NonZeroU32,
+        ///The order the list pages in; left out, OldestFirst.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<SessionListOrder>,
         ///Keep only the sessions of this persona.
         #[serde(rename = "personaId", skip_serializing_if = "::std::option::Option::is_none")]
         pub persona_id: ::std::option::Option<EntityId>,
+        ///Keep only the sessions started at or after this epoch millisecond.
+        #[serde(rename = "startedAfter", skip_serializing_if = "::std::option::Option::is_none")]
+        pub started_after: ::std::option::Option<i64>,
+        ///Keep only the sessions started at or before this epoch millisecond.
+        #[serde(rename = "startedBefore", skip_serializing_if = "::std::option::Option::is_none")]
+        pub started_before: ::std::option::Option<i64>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub state: ::std::option::Option<SessionState>,
         ///Keep only the sessions that carry every tag named.
         #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub tags: ::std::vec::Vec<SessionTag>,
+        ///Keep only the sessions whose name or issue title contains this text, case-insensitively.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub title: ::std::option::Option<TenantApiSessionFilterTitle>,
         ///Keep only the sessions this trigger started.
         #[serde(rename = "triggerId", skip_serializing_if = "::std::option::Option::is_none")]
         pub trigger_id: ::std::option::Option<EntityId>,
+    }
+    ///Keep only the sessions whose name or issue title contains this text, case-insensitively.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct TenantApiSessionFilterTitle(::std::string::String);
+    impl TenantApiSessionFilterTitle {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for TenantApiSessionFilterTitle {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for TenantApiSessionFilterTitle {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for TenantApiSessionFilterTitle {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for TenantApiSessionFilterTitle {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<TenantApiSessionFilterTitle> for ::std::string::String {
+        fn from(value: TenantApiSessionFilterTitle) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for TenantApiSessionFilterTitle {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 128usize {
+                return Err("TenantApiSessionFilterTitle: longer than 128 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiSessionFilterTitle {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiSessionFilterTitle {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiSessionFilterTitle {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
     }
     ///`TenantApiSessionFromIssueStartedOk`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -63908,6 +64091,7 @@ pub mod types {
     fields_contain_unrecognised!(SessionIssue, branch, html_url, issue_number, session_id, title);
     fields_contain_unrecognised!(SessionIssueOrigin, branch, html_url, issue_number, kind, title);
     unrecognised_union!(SessionIssueOriginKind, [], [Issue]);
+    unrecognised_union!(SessionListOrder, [], [OldestFirst, NewestFirst]);
     fields_contain_unrecognised!(SessionName, 0);
     unrecognised_union!(SessionOrigin, [PromptOrigin, IssueOrigin], []);
     unrecognised_union!(SessionPrebuildLayer, [Stored, Absent], []);
@@ -63958,6 +64142,7 @@ pub mod types {
     fields_contain_unrecognised!(SessionTag, 0);
     fields_contain_unrecognised!(SessionTags, tags);
     fields_contain_unrecognised!(SessionTagsPatch, add, remove);
+    fields_contain_unrecognised!(SessionsListTitle, 0);
     fields_contain_unrecognised!(Sha256Digest, 0);
     fields_contain_unrecognised!(ShortText, 0);
     fields_contain_unrecognised!(SignUp, name);
@@ -65951,11 +66136,16 @@ pub mod types {
         host_id,
         last_turn_before,
         limit,
+        order,
         persona_id,
+        started_after,
+        started_before,
         state,
         tags,
+        title,
         trigger_id
     );
+    fields_contain_unrecognised!(TenantApiSessionFilterTitle, 0);
     fields_contain_unrecognised!(TenantApiSessionFromIssueStartedOk, kind, started);
     unrecognised_union!(TenantApiSessionFromIssueStartedOkKind, [], [Started]);
     fields_contain_unrecognised!(TenantApiSessionNotFound, kind);
@@ -73451,9 +73641,13 @@ impl Client {
     ///- `host_id`
     ///- `last_turn_before`: Keep only the sessions whose latest turn last changed state at or before this time.
     ///- `limit`
+    ///- `order`: The order the list pages in, and of the after cursor: OldestFirst or NewestFirst; left out, OldestFirst.
     ///- `persona_id`: Keep only the sessions of this persona.
+    ///- `started_after`: Keep only the sessions started at or after this time.
+    ///- `started_before`: Keep only the sessions started at or before this time.
     ///- `state`
     ///- `tag`: Keep only the sessions that carry this tag; repeat it to keep those that carry every tag named.
+    ///- `title`: Keep only the sessions whose name or issue title contains this text, case-insensitively.
     ///- `trigger_id`: Keep only the sessions this trigger started.
     pub async fn sessions_list<'a>(
         &'a self,
@@ -73461,9 +73655,13 @@ impl Client {
         host_id: Option<&'a types::EntityId>,
         last_turn_before: Option<&'a ::chrono::DateTime<::chrono::FixedOffset>>,
         limit: ::std::num::NonZeroU32,
+        order: Option<types::SessionListOrder>,
         persona_id: Option<&'a types::EntityId>,
+        started_after: Option<&'a ::chrono::DateTime<::chrono::FixedOffset>>,
+        started_before: Option<&'a ::chrono::DateTime<::chrono::FixedOffset>>,
         state: Option<types::SessionState>,
         tag: Option<&'a ::std::vec::Vec<types::SessionTag>>,
+        title: Option<&'a types::SessionsListTitle>,
         trigger_id: Option<&'a types::EntityId>,
     ) -> Result<ResponseValue<::std::vec::Vec<types::Session>>, Error<types::Problem>> {
         let url = format!("{}/v1/sessions", self.baseurl,);
@@ -73484,9 +73682,13 @@ impl Client {
             .query(&progenitor_client::QueryParam::new("hostId", &host_id))
             .query(&progenitor_client::QueryParam::new("lastTurnBefore", &last_turn_before))
             .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
             .query(&progenitor_client::QueryParam::new("personaId", &persona_id))
+            .query(&progenitor_client::QueryParam::new("startedAfter", &started_after))
+            .query(&progenitor_client::QueryParam::new("startedBefore", &started_before))
             .query(&progenitor_client::QueryParam::new("state", &state))
             .query(&progenitor_client::QueryParam::new("tag", &tag))
+            .query(&progenitor_client::QueryParam::new("title", &title))
             .query(&progenitor_client::QueryParam::new("triggerId", &trigger_id))
             .headers(header_map)
             .build()?;
@@ -76557,7 +76759,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 78;
+    pub const VERSION: u16 = 79;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

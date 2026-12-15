@@ -535,6 +535,15 @@ enum SessionState {
   Unknown: "Unknown",
 }
 
+@doc("The order a session list pages in.")
+enum SessionListOrder {
+  @doc("Oldest first; the order a list pages in when order is left out.")
+  OldestFirst: "OldestFirst",
+
+  @doc("Newest first; the order the dashboard shows.")
+  NewestFirst: "NewestFirst",
+}
+
 enum TurnState {
   Offered: "Offered",
   Running: "Running",

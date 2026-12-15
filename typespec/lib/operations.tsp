@@ -632,6 +632,23 @@ model SessionListQuery {
   @format("uuid")
   personaId?: EntityId;
 
+  @doc("The order the list pages in, and of the after cursor: OldestFirst or NewestFirst; left out, OldestFirst.")
+  @query
+  order?: SessionListOrder;
+
+  @doc("Keep only the sessions started at or after this time.")
+  @query
+  startedAfter?: offsetDateTime;
+
+  @doc("Keep only the sessions started at or before this time.")
+  @query
+  startedBefore?: offsetDateTime;
+
+  @doc("Keep only the sessions whose name or issue title contains this text, case-insensitively.")
+  @query
+  @maxLength(128)
+  title?: string;
+
   @query
   @minValue(1)
   @maxValue(50)
