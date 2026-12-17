@@ -24,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 79;
+const TenantApiVersion = 80;
 
 namespace TenantApi {
 
@@ -1107,7 +1107,7 @@ model TriggerFiredInput {
 }
 
 @doc("The Standard Webhooks headers as received.")
-model RecallDeliveryHeaders {
+model ConnectorDeliveryHeaders {
   @minLength(1)
   webhookId: ShortText;
 
@@ -1118,14 +1118,14 @@ model RecallDeliveryHeaders {
   signature: Token;
 }
 
-@doc("Verify a recall webhook against its registration, then catch up the connector's work events.")
-model RecallDeliveredInput {
+@doc("Verify a connector webhook against its registration, then catch up the connector's work events.")
+model ConnectorDeliveredInput {
   tenantId: EntityId;
   connectorId: EntityId;
   @doc("The raw signed body in base64, up to 4,000,000 bytes before encoding.")
   @maxLength(5333336)
   body: string;
-  headers: RecallDeliveryHeaders;
+  headers: ConnectorDeliveryHeaders;
   now: int64;
 }
 
@@ -1928,10 +1928,10 @@ model TriggerFiredRequest {
   input: TriggerFiredInput;
 }
 
-model RecallDeliveredRequest {
+model ConnectorDeliveredRequest {
   tenantApiVersion: TenantApiProtocol;
-  operation: "recallDelivered";
-  input: RecallDeliveredInput;
+  operation: "connectorDelivered";
+  input: ConnectorDeliveredInput;
 }
 
 model GetTurnFailureRequest {
@@ -2169,7 +2169,7 @@ union TenantRequest {
   updateTrigger: UpdateTriggerRequest,
   deleteTrigger: DeleteTriggerRequest,
   triggerFired: TriggerFiredRequest,
-  recallDelivered: RecallDeliveredRequest,
+  connectorDelivered: ConnectorDeliveredRequest,
   getTurnFailure: GetTurnFailureRequest,
   listStopFailures: ListStopFailuresRequest,
   listSnapshots: ListSnapshotsRequest,
@@ -3566,7 +3566,7 @@ model TriggerFiredResult {
   fired: SessionStartedOk | TriggerTurnSentOk | TriggerDeliveryRepeated | TriggerNotFound | TriggerStartRefusedOk | TriggerSendGone;
 }
 
-model RecallDeliveredResult {
+model ConnectorDeliveredResult {
   @doc("Whether the connector's registration verified the signature.")
   accepted: boolean;
 }

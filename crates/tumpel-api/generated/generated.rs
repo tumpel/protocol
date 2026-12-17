@@ -33462,6 +33462,350 @@ pub mod types {
             value.parse()
         }
     }
+    ///Verify a connector webhook against its registration, then catch up the connector's work events.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiConnectorDeliveredInput {
+        ///The raw signed body in base64, up to 4,000,000 bytes before encoding.
+        pub body: TenantApiConnectorDeliveredInputBody,
+        #[serde(rename = "connectorId")]
+        pub connector_id: EntityId,
+        pub headers: TenantApiConnectorDeliveryHeaders,
+        pub now: i64,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///The raw signed body in base64, up to 4,000,000 bytes before encoding.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct TenantApiConnectorDeliveredInputBody(::std::string::String);
+    impl TenantApiConnectorDeliveredInputBody {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for TenantApiConnectorDeliveredInputBody {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for TenantApiConnectorDeliveredInputBody {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for TenantApiConnectorDeliveredInputBody {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for TenantApiConnectorDeliveredInputBody {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<TenantApiConnectorDeliveredInputBody> for ::std::string::String {
+        fn from(value: TenantApiConnectorDeliveredInputBody) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for TenantApiConnectorDeliveredInputBody {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 5333336usize {
+                return Err("TenantApiConnectorDeliveredInputBody: longer than 5333336 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiConnectorDeliveredInputBody {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiConnectorDeliveredInputBody {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiConnectorDeliveredInputBody {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`TenantApiConnectorDeliveredRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiConnectorDeliveredRequest {
+        pub input: TenantApiConnectorDeliveredInput,
+        pub operation: TenantApiConnectorDeliveredRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiConnectorDeliveredRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiConnectorDeliveredRequestOperation {
+        #[serde(rename = "connectorDelivered")]
+        ConnectorDelivered,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiConnectorDeliveredRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::ConnectorDelivered => f.write_str("connectorDelivered"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiConnectorDeliveredRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "connectorDelivered" => Ok(Self::ConnectorDelivered),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiConnectorDeliveredRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiConnectorDeliveredRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiConnectorDeliveredResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiConnectorDeliveredResult {
+        ///Whether the connector's registration verified the signature.
+        pub accepted: bool,
+    }
+    ///The Standard Webhooks headers as received.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiConnectorDeliveryHeaders {
+        pub signature: TenantApiConnectorDeliveryHeadersSignature,
+        pub timestamp: TenantApiConnectorDeliveryHeadersTimestamp,
+        #[serde(rename = "webhookId")]
+        pub webhook_id: TenantApiConnectorDeliveryHeadersWebhookId,
+    }
+    ///`TenantApiConnectorDeliveryHeadersSignature`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct TenantApiConnectorDeliveryHeadersSignature(::std::string::String);
+    impl TenantApiConnectorDeliveryHeadersSignature {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for TenantApiConnectorDeliveryHeadersSignature {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for TenantApiConnectorDeliveryHeadersSignature {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for TenantApiConnectorDeliveryHeadersSignature {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for TenantApiConnectorDeliveryHeadersSignature {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<TenantApiConnectorDeliveryHeadersSignature> for ::std::string::String {
+        fn from(value: TenantApiConnectorDeliveryHeadersSignature) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for TenantApiConnectorDeliveryHeadersSignature {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 16384usize {
+                return Err("TenantApiConnectorDeliveryHeadersSignature: longer than 16384 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("TenantApiConnectorDeliveryHeadersSignature: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiConnectorDeliveryHeadersSignature {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiConnectorDeliveryHeadersSignature {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiConnectorDeliveryHeadersSignature {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`TenantApiConnectorDeliveryHeadersTimestamp`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct TenantApiConnectorDeliveryHeadersTimestamp(::std::string::String);
+    impl TenantApiConnectorDeliveryHeadersTimestamp {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for TenantApiConnectorDeliveryHeadersTimestamp {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for TenantApiConnectorDeliveryHeadersTimestamp {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for TenantApiConnectorDeliveryHeadersTimestamp {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for TenantApiConnectorDeliveryHeadersTimestamp {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<TenantApiConnectorDeliveryHeadersTimestamp> for ::std::string::String {
+        fn from(value: TenantApiConnectorDeliveryHeadersTimestamp) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for TenantApiConnectorDeliveryHeadersTimestamp {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 256usize {
+                return Err("TenantApiConnectorDeliveryHeadersTimestamp: longer than 256 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("TenantApiConnectorDeliveryHeadersTimestamp: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiConnectorDeliveryHeadersTimestamp {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiConnectorDeliveryHeadersTimestamp {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiConnectorDeliveryHeadersTimestamp {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`TenantApiConnectorDeliveryHeadersWebhookId`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct TenantApiConnectorDeliveryHeadersWebhookId(::std::string::String);
+    impl TenantApiConnectorDeliveryHeadersWebhookId {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for TenantApiConnectorDeliveryHeadersWebhookId {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for TenantApiConnectorDeliveryHeadersWebhookId {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for TenantApiConnectorDeliveryHeadersWebhookId {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for TenantApiConnectorDeliveryHeadersWebhookId {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<TenantApiConnectorDeliveryHeadersWebhookId> for ::std::string::String {
+        fn from(value: TenantApiConnectorDeliveryHeadersWebhookId) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for TenantApiConnectorDeliveryHeadersWebhookId {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 256usize {
+                return Err("TenantApiConnectorDeliveryHeadersWebhookId: longer than 256 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("TenantApiConnectorDeliveryHeadersWebhookId: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiConnectorDeliveryHeadersWebhookId {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiConnectorDeliveryHeadersWebhookId {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiConnectorDeliveryHeadersWebhookId {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
     ///`TenantApiConnectorDiscoveryFailed`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiConnectorDiscoveryFailed {
@@ -42641,350 +42985,6 @@ pub mod types {
     pub struct TenantApiReadUsageResult {
         pub usage: TenantUsage,
     }
-    ///Verify a recall webhook against its registration, then catch up the connector's work events.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiRecallDeliveredInput {
-        ///The raw signed body in base64, up to 4,000,000 bytes before encoding.
-        pub body: TenantApiRecallDeliveredInputBody,
-        #[serde(rename = "connectorId")]
-        pub connector_id: EntityId,
-        pub headers: TenantApiRecallDeliveryHeaders,
-        pub now: i64,
-        #[serde(rename = "tenantId")]
-        pub tenant_id: EntityId,
-    }
-    ///The raw signed body in base64, up to 4,000,000 bytes before encoding.
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct TenantApiRecallDeliveredInputBody(::std::string::String);
-    impl TenantApiRecallDeliveredInputBody {
-        pub fn as_str(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::convert::AsRef<str> for TenantApiRecallDeliveredInputBody {
-        fn as_ref(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::fmt::Display for TenantApiRecallDeliveredInputBody {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            f.write_str(&self.0)
-        }
-    }
-    impl ::std::convert::AsRef<::std::ffi::OsStr> for TenantApiRecallDeliveredInputBody {
-        fn as_ref(&self) -> &::std::ffi::OsStr {
-            self.0.as_ref()
-        }
-    }
-    impl ::std::ops::Deref for TenantApiRecallDeliveredInputBody {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<TenantApiRecallDeliveredInputBody> for ::std::string::String {
-        fn from(value: TenantApiRecallDeliveredInputBody) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for TenantApiRecallDeliveredInputBody {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 5333336usize {
-                return Err("TenantApiRecallDeliveredInputBody: longer than 5333336 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for TenantApiRecallDeliveredInputBody {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for TenantApiRecallDeliveredInputBody {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for TenantApiRecallDeliveredInputBody {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::string::String::deserialize(deserializer)?
-                .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
-        }
-    }
-    ///`TenantApiRecallDeliveredRequest`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiRecallDeliveredRequest {
-        pub input: TenantApiRecallDeliveredInput,
-        pub operation: TenantApiRecallDeliveredRequestOperation,
-        #[serde(rename = "tenantApiVersion")]
-        pub tenant_api_version: TenantApiProtocol,
-    }
-    ///`TenantApiRecallDeliveredRequestOperation`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum TenantApiRecallDeliveredRequestOperation {
-        #[serde(rename = "recallDelivered")]
-        RecallDelivered,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for TenantApiRecallDeliveredRequestOperation {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::RecallDelivered => f.write_str("recallDelivered"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for TenantApiRecallDeliveredRequestOperation {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "recallDelivered" => Ok(Self::RecallDelivered),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for TenantApiRecallDeliveredRequestOperation {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for TenantApiRecallDeliveredRequestOperation {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`TenantApiRecallDeliveredResult`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiRecallDeliveredResult {
-        ///Whether the connector's registration verified the signature.
-        pub accepted: bool,
-    }
-    ///The Standard Webhooks headers as received.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiRecallDeliveryHeaders {
-        pub signature: TenantApiRecallDeliveryHeadersSignature,
-        pub timestamp: TenantApiRecallDeliveryHeadersTimestamp,
-        #[serde(rename = "webhookId")]
-        pub webhook_id: TenantApiRecallDeliveryHeadersWebhookId,
-    }
-    ///`TenantApiRecallDeliveryHeadersSignature`
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct TenantApiRecallDeliveryHeadersSignature(::std::string::String);
-    impl TenantApiRecallDeliveryHeadersSignature {
-        pub fn as_str(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::convert::AsRef<str> for TenantApiRecallDeliveryHeadersSignature {
-        fn as_ref(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::fmt::Display for TenantApiRecallDeliveryHeadersSignature {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            f.write_str(&self.0)
-        }
-    }
-    impl ::std::convert::AsRef<::std::ffi::OsStr> for TenantApiRecallDeliveryHeadersSignature {
-        fn as_ref(&self) -> &::std::ffi::OsStr {
-            self.0.as_ref()
-        }
-    }
-    impl ::std::ops::Deref for TenantApiRecallDeliveryHeadersSignature {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<TenantApiRecallDeliveryHeadersSignature> for ::std::string::String {
-        fn from(value: TenantApiRecallDeliveryHeadersSignature) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for TenantApiRecallDeliveryHeadersSignature {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 16384usize {
-                return Err("TenantApiRecallDeliveryHeadersSignature: longer than 16384 characters".into());
-            }
-            if value.chars().count() < 1usize {
-                return Err("TenantApiRecallDeliveryHeadersSignature: shorter than 1 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for TenantApiRecallDeliveryHeadersSignature {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for TenantApiRecallDeliveryHeadersSignature {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for TenantApiRecallDeliveryHeadersSignature {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::string::String::deserialize(deserializer)?
-                .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
-        }
-    }
-    ///`TenantApiRecallDeliveryHeadersTimestamp`
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct TenantApiRecallDeliveryHeadersTimestamp(::std::string::String);
-    impl TenantApiRecallDeliveryHeadersTimestamp {
-        pub fn as_str(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::convert::AsRef<str> for TenantApiRecallDeliveryHeadersTimestamp {
-        fn as_ref(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::fmt::Display for TenantApiRecallDeliveryHeadersTimestamp {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            f.write_str(&self.0)
-        }
-    }
-    impl ::std::convert::AsRef<::std::ffi::OsStr> for TenantApiRecallDeliveryHeadersTimestamp {
-        fn as_ref(&self) -> &::std::ffi::OsStr {
-            self.0.as_ref()
-        }
-    }
-    impl ::std::ops::Deref for TenantApiRecallDeliveryHeadersTimestamp {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<TenantApiRecallDeliveryHeadersTimestamp> for ::std::string::String {
-        fn from(value: TenantApiRecallDeliveryHeadersTimestamp) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for TenantApiRecallDeliveryHeadersTimestamp {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 256usize {
-                return Err("TenantApiRecallDeliveryHeadersTimestamp: longer than 256 characters".into());
-            }
-            if value.chars().count() < 1usize {
-                return Err("TenantApiRecallDeliveryHeadersTimestamp: shorter than 1 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for TenantApiRecallDeliveryHeadersTimestamp {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for TenantApiRecallDeliveryHeadersTimestamp {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for TenantApiRecallDeliveryHeadersTimestamp {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::string::String::deserialize(deserializer)?
-                .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
-        }
-    }
-    ///`TenantApiRecallDeliveryHeadersWebhookId`
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct TenantApiRecallDeliveryHeadersWebhookId(::std::string::String);
-    impl TenantApiRecallDeliveryHeadersWebhookId {
-        pub fn as_str(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::convert::AsRef<str> for TenantApiRecallDeliveryHeadersWebhookId {
-        fn as_ref(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::fmt::Display for TenantApiRecallDeliveryHeadersWebhookId {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            f.write_str(&self.0)
-        }
-    }
-    impl ::std::convert::AsRef<::std::ffi::OsStr> for TenantApiRecallDeliveryHeadersWebhookId {
-        fn as_ref(&self) -> &::std::ffi::OsStr {
-            self.0.as_ref()
-        }
-    }
-    impl ::std::ops::Deref for TenantApiRecallDeliveryHeadersWebhookId {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<TenantApiRecallDeliveryHeadersWebhookId> for ::std::string::String {
-        fn from(value: TenantApiRecallDeliveryHeadersWebhookId) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for TenantApiRecallDeliveryHeadersWebhookId {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 256usize {
-                return Err("TenantApiRecallDeliveryHeadersWebhookId: longer than 256 characters".into());
-            }
-            if value.chars().count() < 1usize {
-                return Err("TenantApiRecallDeliveryHeadersWebhookId: shorter than 1 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for TenantApiRecallDeliveryHeadersWebhookId {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for TenantApiRecallDeliveryHeadersWebhookId {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for TenantApiRecallDeliveryHeadersWebhookId {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::string::String::deserialize(deserializer)?
-                .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
-        }
-    }
     ///`TenantApiRecordPrebuildBuildingInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiRecordPrebuildBuildingInput {
@@ -48597,7 +48597,7 @@ pub mod types {
         UpdateTriggerRequest(TenantApiUpdateTriggerRequest),
         DeleteTriggerRequest(TenantApiDeleteTriggerRequest),
         TriggerFiredRequest(TenantApiTriggerFiredRequest),
-        RecallDeliveredRequest(TenantApiRecallDeliveredRequest),
+        ConnectorDeliveredRequest(TenantApiConnectorDeliveredRequest),
         GetTurnFailureRequest(TenantApiGetTurnFailureRequest),
         ListStopFailuresRequest(TenantApiListStopFailuresRequest),
         ListSnapshotsRequest(TenantApiListSnapshotsRequest),
@@ -49151,9 +49151,9 @@ pub mod types {
             Self::TriggerFiredRequest(value)
         }
     }
-    impl ::std::convert::From<TenantApiRecallDeliveredRequest> for TenantApiTenantRequest {
-        fn from(value: TenantApiRecallDeliveredRequest) -> Self {
-            Self::RecallDeliveredRequest(value)
+    impl ::std::convert::From<TenantApiConnectorDeliveredRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiConnectorDeliveredRequest) -> Self {
+            Self::ConnectorDeliveredRequest(value)
         }
     }
     impl ::std::convert::From<TenantApiGetTurnFailureRequest> for TenantApiTenantRequest {
@@ -60845,8 +60845,8 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiTriggerFiredRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
-                Some("recallDelivered") => Self::RecallDeliveredRequest(
-                    ::serde_json::from_value::<TenantApiRecallDeliveredRequest>(value.clone())
+                Some("connectorDelivered") => Self::ConnectorDeliveredRequest(
+                    ::serde_json::from_value::<TenantApiConnectorDeliveredRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 Some("getTurnFailure") => Self::GetTurnFailureRequest(
@@ -64875,6 +64875,22 @@ pub mod types {
     unrecognised_union!(TenantApiConnectorChangedKind, [], [Changed]);
     fields_contain_unrecognised!(TenantApiConnectorDeletedOk, kind);
     unrecognised_union!(TenantApiConnectorDeletedOkKind, [], [Deleted]);
+    fields_contain_unrecognised!(
+        TenantApiConnectorDeliveredInput,
+        body,
+        connector_id,
+        headers,
+        now,
+        tenant_id
+    );
+    fields_contain_unrecognised!(TenantApiConnectorDeliveredInputBody, 0);
+    fields_contain_unrecognised!(TenantApiConnectorDeliveredRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiConnectorDeliveredRequestOperation, [], [ConnectorDelivered]);
+    fields_contain_unrecognised!(TenantApiConnectorDeliveredResult, accepted);
+    fields_contain_unrecognised!(TenantApiConnectorDeliveryHeaders, signature, timestamp, webhook_id);
+    fields_contain_unrecognised!(TenantApiConnectorDeliveryHeadersSignature, 0);
+    fields_contain_unrecognised!(TenantApiConnectorDeliveryHeadersTimestamp, 0);
+    fields_contain_unrecognised!(TenantApiConnectorDeliveryHeadersWebhookId, 0);
     fields_contain_unrecognised!(TenantApiConnectorDiscoveryFailed, detail, kind);
     unrecognised_union!(TenantApiConnectorDiscoveryFailedKind, [], [DiscoveryFailed]);
     fields_contain_unrecognised!(TenantApiConnectorInUse, detail, kind);
@@ -65880,22 +65896,6 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiReadUsageRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiReadUsageRequestOperation, [], [ReadUsage]);
     fields_contain_unrecognised!(TenantApiReadUsageResult, usage);
-    fields_contain_unrecognised!(
-        TenantApiRecallDeliveredInput,
-        body,
-        connector_id,
-        headers,
-        now,
-        tenant_id
-    );
-    fields_contain_unrecognised!(TenantApiRecallDeliveredInputBody, 0);
-    fields_contain_unrecognised!(TenantApiRecallDeliveredRequest, input, operation, tenant_api_version);
-    unrecognised_union!(TenantApiRecallDeliveredRequestOperation, [], [RecallDelivered]);
-    fields_contain_unrecognised!(TenantApiRecallDeliveredResult, accepted);
-    fields_contain_unrecognised!(TenantApiRecallDeliveryHeaders, signature, timestamp, webhook_id);
-    fields_contain_unrecognised!(TenantApiRecallDeliveryHeadersSignature, 0);
-    fields_contain_unrecognised!(TenantApiRecallDeliveryHeadersTimestamp, 0);
-    fields_contain_unrecognised!(TenantApiRecallDeliveryHeadersWebhookId, 0);
     fields_contain_unrecognised!(TenantApiRecordPrebuildBuildingInput, now, prebuild_id, tenant_id);
     fields_contain_unrecognised!(
         TenantApiRecordPrebuildBuildingRequest,
@@ -66728,7 +66728,7 @@ pub mod types {
             UpdateTriggerRequest,
             DeleteTriggerRequest,
             TriggerFiredRequest,
-            RecallDeliveredRequest,
+            ConnectorDeliveredRequest,
             GetTurnFailureRequest,
             ListStopFailuresRequest,
             ListSnapshotsRequest,
@@ -76726,7 +76726,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 79;
+    pub const VERSION: u16 = 80;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;
