@@ -96,10 +96,35 @@ model PushSubscriptionKeys {
   auth: Token;
 }
 
+@doc("Whether a push subscription has a terminal notification delivery failure.")
+enum PushDelivery {
+  Delivering: "Delivering",
+  Failed: "Failed",
+}
+
+model PushDelivering {
+  delivery: PushDelivery.Delivering;
+}
+
+model PushFailed {
+  delivery: PushDelivery.Failed;
+  eventId: int64;
+
+  @doc("Why the push service could not deliver the notification after retries, or why retrying cannot help.")
+  detail: Detail;
+
+  failedAt: offsetDateTime;
+}
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "delivery" })
+union PushDeliveryStatus {
+  Delivering: PushDelivering,
+  Failed: PushFailed,
+}
+
 @doc("""
   One browser of the caller that receives a Web Push notification for each of the tenant's events
-  of the listed types. A push service that answers 404 or 410 deletes the
-  subscription.
+  of the listed types. A terminal push service failure remains visible in the delivery status.
   """)
 model PushSubscription {
   @key @visibility(Lifecycle.Read) pushSubscriptionId: EntityId;
@@ -111,6 +136,7 @@ model PushSubscription {
   @visibility(Lifecycle.Read, Lifecycle.Create)
   @maxItems(100) events: TenantEventType[];
 
+  @visibility(Lifecycle.Read) status: PushDeliveryStatus;
   @visibility(Lifecycle.Read) createdAt: int64;
 }
 
