@@ -2706,12 +2706,12 @@ model RenameConnectorResult {
   ...ConnectorWrittenResult;
 }
 
-model ConnectorRecallAccountConflict {
-  kind: "RecallAccountConflict";
+model ConnectorAccountConflict {
+  kind: "ConnectorAccountConflict";
 }
 
 model SetStaticTokenResult {
-  written: ConnectorWritten | ConnectorRecallAccountConflict;
+  written: ConnectorWritten | ConnectorAccountConflict;
 }
 
 model ClearConnectorCredentialResult {

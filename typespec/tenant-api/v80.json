@@ -2745,7 +2745,7 @@
         "AuthorizationExpired",
         "TokenExchangeFailed",
         "RefreshRefused",
-        "RecallAccountConflict"
+        "ConnectorAccountConflict"
       ],
       "description": "Why an OAuth connector's authorization or refresh failed after authorize answered. Each reason names the phase it stopped in."
     },
@@ -2879,6 +2879,75 @@
       "maxLength": 2048,
       "pattern": "^https://[^/@?#\\s]+(/[^?#\\s]*)?$",
       "description": "The HTTPS address of a remote MCP server that speaks Streamable HTTP. It carries no user info, no\nquery and no fragment, so it never holds a credential."
+    },
+    "ConnectorWakeRefusal": {
+      "type": "object",
+      "required": [
+        "code",
+        "detail"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "#/components/schemas/ProblemCode"
+        },
+        "detail": {
+          "$ref": "#/components/schemas/Detail"
+        }
+      },
+      "description": "Why a turn send for a connector event was refused."
+    },
+    "ConnectorWakeRefusedEvent": {
+      "type": "object",
+      "required": [
+        "event",
+        "eventId",
+        "tenantId",
+        "createdAt",
+        "sessionId",
+        "seq",
+        "type",
+        "refusal"
+      ],
+      "properties": {
+        "event": {
+          "type": "string",
+          "enum": [
+            "ConnectorWakeRefused"
+          ]
+        },
+        "eventId": {
+          "$ref": "#/components/schemas/Sequence"
+        },
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "sessionId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "seq": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Sequence"
+            }
+          ],
+          "description": "The sequence of the connector event."
+        },
+        "type": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "description": "The type of the connector event."
+        },
+        "refusal": {
+          "$ref": "#/components/schemas/ConnectorWakeRefusal"
+        }
+      }
     },
     "ConnectorWebhook": {
       "type": "object",
@@ -5649,7 +5718,7 @@
         "GitHubRefused",
         "ConnectorInUse",
         "ConnectorChanged",
-        "RecallAccountConflict",
+        "ConnectorAccountConflict",
         "ConnectorDiscoveryFailed",
         "ConnectorRegistrationUnsupported",
         "ConnectorDisconnected",
@@ -6057,75 +6126,6 @@
         }
       },
       "description": "A started session that waits for room on a host. It has no host or box yet."
-    },
-    "RecallWakeRefusal": {
-      "type": "object",
-      "required": [
-        "code",
-        "detail"
-      ],
-      "properties": {
-        "code": {
-          "$ref": "#/components/schemas/ProblemCode"
-        },
-        "detail": {
-          "$ref": "#/components/schemas/Detail"
-        }
-      },
-      "description": "Why a turn send for a Recall event was refused."
-    },
-    "RecallWakeRefusedEvent": {
-      "type": "object",
-      "required": [
-        "event",
-        "eventId",
-        "tenantId",
-        "createdAt",
-        "sessionId",
-        "seq",
-        "type",
-        "refusal"
-      ],
-      "properties": {
-        "event": {
-          "type": "string",
-          "enum": [
-            "RecallWakeRefused"
-          ]
-        },
-        "eventId": {
-          "$ref": "#/components/schemas/Sequence"
-        },
-        "tenantId": {
-          "$ref": "#/components/schemas/EntityId"
-        },
-        "createdAt": {
-          "type": "integer",
-          "format": "int64"
-        },
-        "sessionId": {
-          "$ref": "#/components/schemas/EntityId"
-        },
-        "seq": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/Sequence"
-            }
-          ],
-          "description": "The sequence of the Recall event."
-        },
-        "type": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/ShortText"
-            }
-          ],
-          "description": "The type of the Recall event."
-        },
-        "refusal": {
-          "$ref": "#/components/schemas/RecallWakeRefusal"
-        }
-      }
     },
     "ReleaseHarnessLayer": {
       "type": "object",
@@ -10261,6 +10261,20 @@
       },
       "description": "One write of a config apply, which the tenant Durable Object commits with the others in one transaction."
     },
+    "TenantApi.ConnectorAccountConflict": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ConnectorAccountConflict"
+          ]
+        }
+      }
+    },
     "TenantApi.ConnectorAuthorizeStartedOk": {
       "type": "object",
       "required": [
@@ -10642,20 +10656,6 @@
           "type": "string",
           "enum": [
             "NotFound"
-          ]
-        }
-      }
-    },
-    "TenantApi.ConnectorRecallAccountConflict": {
-      "type": "object",
-      "required": [
-        "kind"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "RecallAccountConflict"
           ]
         }
       }
@@ -19180,7 +19180,7 @@
               "$ref": "#/components/schemas/TenantApi.ConnectorChanged"
             },
             {
-              "$ref": "#/components/schemas/TenantApi.ConnectorRecallAccountConflict"
+              "$ref": "#/components/schemas/TenantApi.ConnectorAccountConflict"
             }
           ]
         }
@@ -23840,7 +23840,7 @@
           "$ref": "#/components/schemas/TriggerStartRefusedEvent"
         },
         {
-          "$ref": "#/components/schemas/RecallWakeRefusedEvent"
+          "$ref": "#/components/schemas/ConnectorWakeRefusedEvent"
         },
         {
           "$ref": "#/components/schemas/StartRefusedEvent"
@@ -23876,7 +23876,7 @@
           "SubscriptionPaused": "#/components/schemas/SubscriptionPausedEvent",
           "SubscriptionEnded": "#/components/schemas/SubscriptionEndedEvent",
           "TriggerStartRefused": "#/components/schemas/TriggerStartRefusedEvent",
-          "RecallWakeRefused": "#/components/schemas/RecallWakeRefusedEvent",
+          "ConnectorWakeRefused": "#/components/schemas/ConnectorWakeRefusedEvent",
           "StartRefused": "#/components/schemas/StartRefusedEvent",
           "CapacityAvailable": "#/components/schemas/CapacityAvailableEvent",
           "UsageNearLimit": "#/components/schemas/UsageNearLimitEvent",
@@ -23904,7 +23904,7 @@
         "SubscriptionPaused",
         "SubscriptionEnded",
         "TriggerStartRefused",
-        "RecallWakeRefused",
+        "ConnectorWakeRefused",
         "StartRefused",
         "CapacityAvailable",
         "UsageNearLimit",

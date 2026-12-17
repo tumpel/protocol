@@ -56,8 +56,8 @@ enum TenantEventType {
   @doc("A trigger matched a delivery and started no session, or for a targeted trigger sent no turn.")
   TriggerStartRefused: "TriggerStartRefused",
 
-  @doc("A Recall event could not wake its target session.")
-  RecallWakeRefused: "RecallWakeRefused",
+  @doc("A connector event could not wake its target session.")
+  ConnectorWakeRefused: "ConnectorWakeRefused",
 
   @doc("A session start or turn send was refused.")
   StartRefused: "StartRefused",
@@ -200,21 +200,21 @@ model TriggerStartRefusedEvent {
   refusal: TriggerStartRefusal;
 }
 
-@doc("Why a turn send for a Recall event was refused.")
-model RecallWakeRefusal is PickProperties<Problem, "code" | "detail">;
+@doc("Why a turn send for a connector event was refused.")
+model ConnectorWakeRefusal is PickProperties<Problem, "code" | "detail">;
 
-model RecallWakeRefusedEvent {
-  event: "RecallWakeRefused";
+model ConnectorWakeRefusedEvent {
+  event: "ConnectorWakeRefused";
   ...TenantEventEnvelope;
   sessionId: EntityId;
 
-  @doc("The sequence of the Recall event.")
+  @doc("The sequence of the connector event.")
   seq: Sequence;
 
-  @doc("The type of the Recall event.")
+  @doc("The type of the connector event.")
   type: ShortText;
 
-  refusal: RecallWakeRefusal;
+  refusal: ConnectorWakeRefusal;
 }
 
 @doc("The operation that was refused.")
@@ -330,7 +330,7 @@ union TenantEvent {
   SubscriptionPaused: SubscriptionPausedEvent,
   SubscriptionEnded: SubscriptionEndedEvent,
   TriggerStartRefused: TriggerStartRefusedEvent,
-  RecallWakeRefused: RecallWakeRefusedEvent,
+  ConnectorWakeRefused: ConnectorWakeRefusedEvent,
   StartRefused: StartRefusedEvent,
   CapacityAvailable: CapacityAvailableEvent,
   UsageNearLimit: UsageNearLimitEvent,
@@ -411,7 +411,7 @@ union EventFrame {
   SubscriptionPaused: SubscriptionPausedEvent,
   SubscriptionEnded: SubscriptionEndedEvent,
   TriggerStartRefused: TriggerStartRefusedEvent,
-  RecallWakeRefused: RecallWakeRefusedEvent,
+  ConnectorWakeRefused: ConnectorWakeRefusedEvent,
   StartRefused: StartRefusedEvent,
   CapacityAvailable: CapacityAvailableEvent,
   UsageNearLimit: UsageNearLimitEvent,

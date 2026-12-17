@@ -146,8 +146,8 @@ enum ProblemCode {
   @doc("The connector changed after the caller read it: the request's updatedAt is not the stored one. Read the connector again and send the write with its updatedAt.")
   ConnectorChanged: "ConnectorChanged",
 
-  @doc("This connector belongs to another Recall account. Add a new connector. Status 409.")
-  RecallAccountConflict: "RecallAccountConflict",
+  @doc("This connector belongs to another account. Add a new connector. Status 409.")
+  ConnectorAccountConflict: "ConnectorAccountConflict",
 
   @doc("The connector's protected-resource or authorization-server metadata could not be read within 10 seconds, or named a non-HTTPS, private or loopback address, or no S256 support; the detail names the server.")
   ConnectorDiscoveryFailed: "ConnectorDiscoveryFailed",
