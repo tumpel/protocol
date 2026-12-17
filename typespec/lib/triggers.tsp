@@ -301,7 +301,10 @@ model TriggerListQuery is ListQuery<NamedListOrder> {
   sessionId?: EntityId;
 }
 
-model TriggerPage is ListPage<Trigger>;
+@doc("A trigger summary as a list returns it, without its prompt. Read one trigger to get the prompt.")
+model TriggerSummary is OmitProperties<Trigger, "prompt">;
+
+model TriggerPage is ListPage<TriggerSummary>;
 
 namespace V1 {
   @route("/triggers")
@@ -335,7 +338,7 @@ namespace V1 {
     @post
     create(@body body: TriggerCreate): Trigger | ProblemResponse;
 
-    @doc("Lists the tenant's triggers, newest first. `search` matches the name and prompt.")
+    @doc("Lists the tenant's trigger summaries without their prompts, newest first. `search` matches the name and prompt. Read one trigger to get its prompt.")
     @get
     list(...TriggerListQuery): TriggerPage | ProblemResponse;
 

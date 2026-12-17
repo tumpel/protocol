@@ -189,7 +189,37 @@ model SubscriptionListQuery is ListQuery<TimestampListOrder> {
   @query state?: SubscriptionState;
 }
 
-model SubscriptionPage is ListPage<Subscription>;
+@doc("The fields every subscription summary carries, without its prompt or goal.")
+model SubscriptionSummaryBase is OmitProperties<SubscriptionBase, "prompt" | "goal">;
+
+model ActiveSubscriptionSummary {
+  ...SubscriptionSummaryBase;
+  state: SubscriptionState.Active;
+}
+
+model PausedSubscriptionSummary {
+  ...SubscriptionSummaryBase;
+  state: SubscriptionState.Paused;
+  reason: SubscriptionPauseReason;
+  pausedAt: offsetDateTime;
+}
+
+model EndedSubscriptionSummary {
+  ...SubscriptionSummaryBase;
+  state: SubscriptionState.Ended;
+  reason: SubscriptionEndReason;
+  endedAt: offsetDateTime;
+}
+
+@doc("A subscription summary as a list returns it, without its prompt or goal. Read one subscription to get the prompt and goal.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
+union SubscriptionSummary {
+  Active: ActiveSubscriptionSummary,
+  Paused: PausedSubscriptionSummary,
+  Ended: EndedSubscriptionSummary,
+}
+
+model SubscriptionPage is ListPage<SubscriptionSummary>;
 
 namespace V1 {
   @route("/subscriptions")
@@ -205,7 +235,7 @@ namespace V1 {
     @post
     create(@body body: SubscriptionCreate): Subscription | ProblemResponse;
 
-    @doc("Lists the tenant's subscriptions, optionally only those of one session or in one state, newest first. `search` matches the prompt.")
+    @doc("Lists the tenant's subscription summaries without their prompts or goals, optionally only those of one session or in one state, newest first. `search` matches the prompt. Read one subscription to get its prompt and goal.")
     @get
     list(...SubscriptionListQuery): SubscriptionPage | ProblemResponse;
 

@@ -650,7 +650,7 @@ model SessionListQuery is OmitProperties<ListQuery<SessionListOrder>, "limit" | 
   order?: SessionListOrder;
 }
 
-model SessionPage is ListPage<Session>;
+model SessionPage is ListPage<SessionSummary>;
 
 enum MembershipListOrder {
   @doc("Newest membership first, then by tenant ID.")
@@ -801,7 +801,7 @@ model TurnListQuery is ListQuery<TimestampListOrder> {
   state?: TurnState;
 }
 
-model TurnPage is ListPage<Turn>;
+model TurnPage is ListPage<TurnSummary>;
 
 model SteerListQuery is ListQuery<CreatedListOrder> {
   @doc("Keep only the steers in this state.")
@@ -875,7 +875,7 @@ model PersonaListQuery is ListQuery<PersonaListOrder> {
   secretSetId?: EntityId;
 }
 
-model PersonaPage is ListPage<Persona>;
+model PersonaPage is ListPage<PersonaSummary>;
 
 model CrewListQuery is ListQuery<NamedListOrder> {
   @doc("Keep only the crews with this foreman persona.")
@@ -1500,7 +1500,7 @@ namespace V1 {
     startFromIssue(@body body: SessionStartFromIssue): StartedSessionFromIssue | ProblemResponse;
 
     @doc("""
-      Lists the tenant's sessions newest first by updatedAt, then by session ID, or in the `order` asked for. `search` matches the session name, repository and tags. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named, started by one trigger, of one persona or running one harness.
+      Lists the tenant's session summaries with a summary of each latest turn without its prompt or goal, newest first by updatedAt, then by session ID, or in the `order` asked for. `search` matches the session name, repository and tags. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named, started by one trigger, of one persona or running one harness. Read one session to get the full latest turn.
       """)
     @get
     list(...SessionListQuery): SessionPage | ProblemResponse;
@@ -1575,7 +1575,7 @@ namespace V1 {
     @post
     send(...SessionPath, @body body: TurnSend): Turn | ProblemResponse;
 
-    @doc("Lists a session's turns, newest first. `search` matches the prompt.")
+    @doc("Lists a session's turn summaries without their prompts or goals, newest first. `search` matches the prompt. Read one turn to get its prompt and goal.")
     @route("/sessions/{sessionId}/turns")
     @get
     list(...SessionPath, ...TurnListQuery): TurnPage | ProblemResponse;
@@ -1721,7 +1721,7 @@ namespace V1 {
     @post
     uploadFile(@body body: PersonaFileUploadRequest): PersonaFileUpload | ProblemResponse;
 
-    @doc("Lists the tenant's personas, newest first. `search` matches the persona name and harness.")
+    @doc("Lists the tenant's persona summaries without file content or download URLs, newest first. `search` matches the persona name and harness. Read one persona to get file content.")
     @get
     list(...PersonaListQuery): PersonaPage | ProblemResponse;
 
