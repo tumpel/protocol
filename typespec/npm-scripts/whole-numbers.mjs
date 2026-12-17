@@ -4,9 +4,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const build = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "build");
-const { schemas: declared, parameters } = JSON.parse(
-  readFileSync(join(build, "openapi", "openapi.json"), "utf8"),
-).components;
+const openapi = JSON.parse(readFileSync(join(build, "openapi", "openapi.json"), "utf8"));
+const { schemas: declared, parameters } = openapi.components;
 const schemas = Object.fromEntries(
   Object.entries(declared).map(([name, schema]) => [name.slice(name.lastIndexOf(".") + 1), schema]),
 );
@@ -31,6 +30,26 @@ for (const [key, parameter] of Object.entries(parameters)) {
   const [model, field = parameter.name] = key.split(".");
   integerQueryFields[model] ??= [];
   integerQueryFields[model].push(field);
+}
+
+const PARAM_REF = "#/components/parameters/";
+for (const pathItem of Object.values(openapi.paths ?? {})) {
+  for (const operation of Object.values(pathItem)) {
+    const models = new Set();
+    const fields = [];
+    for (const parameter of operation.parameters ?? []) {
+      if (parameter.$ref?.startsWith(PARAM_REF)) {
+        const key = parameter.$ref.slice(PARAM_REF.length);
+        if (parameters[key]?.in === "query") models.add(key.split(".")[0]);
+      } else if (parameter.in === "query" && resolved(parameter.schema).type === "integer") {
+        fields.push(parameter.name);
+      }
+    }
+    if (models.size !== 1 || fields.length === 0) continue;
+    const [model] = models;
+    integerQueryFields[model] ??= [];
+    integerQueryFields[model].push(...fields);
+  }
 }
 
 const file = join(build, "schemas", "schemas.ts");
