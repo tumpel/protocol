@@ -70,9 +70,8 @@ union Tool {
   ActiveVersion: ToolActiveVersion,
 }
 
-@doc("The tenant's tools, up to ToolLimit.ToolsPerTenant.")
-@maxItems(100)
-model ToolList is Tool[];
+@doc("A page of the tenant's tools.")
+model ToolList is ListPage<Tool>;
 
 model ToolVersionPending {
   kind: "Pending";
@@ -110,9 +109,8 @@ union ToolVersion {
   Expired: ToolVersionExpired,
 }
 
-@doc("A tool's versions, up to ToolLimit.VersionsPerTool.")
-@maxItems(100)
-model ToolVersionList is ToolVersion[];
+@doc("A page of a tool's versions.")
+model ToolVersionList is ListPage<ToolVersion>;
 
 model ToolVersionCreate is PickProperties<ToolVersionReady, "digest" | "sizeBytes">;
 
@@ -140,7 +138,31 @@ model ToolWritePath {
   @query updatedAt: int64;
 }
 
-model ToolListQuery {
+enum ToolListOrder {
+  @doc("Most recently updated first, then by tool ID.")
+  UpdatedDescending: "UpdatedDescending",
+
+  @doc("Least recently updated first, then by tool ID.")
+  UpdatedAscending: "UpdatedAscending",
+
+  @doc("By name from A to Z.")
+  NameAscending: "NameAscending",
+
+  @doc("By name from Z to A.")
+  NameDescending: "NameDescending",
+}
+
+enum ToolVersionListOrder {
+  @doc("Newest version first.")
+  VersionDescending: "VersionDescending",
+
+  @doc("Oldest version first.")
+  VersionAscending: "VersionAscending",
+}
+
+model ToolVersionListQuery is ListQuery<ToolVersionListOrder>;
+
+model ToolListQuery is ListQuery<ToolListOrder> {
   @doc("Keep only tools with every named label.")
   @query(#{ explode: true })
   @maxItems(20) label?: HostLabel[];
@@ -157,7 +179,7 @@ namespace V1 {
     @post
     create(@body body: ToolCreate): ToolVersionUpload | ProblemResponse;
 
-    @doc("Lists the tenant's tools, filtered by label and tag. Members can read tools.")
+    @doc("Lists the tenant's tools, filtered by label and tag, most recently updated first. `search` matches the name and summary. Members can read tools.")
     @get
     list(...ToolListQuery): ToolList | ProblemResponse;
 
@@ -180,9 +202,9 @@ namespace V1 {
     @post
     createVersion(...ToolPath, @body body: ToolVersionCreate): ToolVersionUpload | ProblemResponse;
 
-    @doc("Lists one tool's versions, newest first. Members can read versions.")
+    @doc("Lists one tool's versions, newest first. `search` matches the version number. Members can read versions.")
     @route("/{toolId}/versions")
     @get
-    listVersions(...ToolPath): ToolVersionList | ProblemResponse;
+    listVersions(...ToolPath, ...ToolVersionListQuery): ToolVersionList | ProblemResponse;
   }
 }

@@ -170,10 +170,16 @@ model ClaudeSetupPath {
 }
 
 @doc("The secret set whose Claude setups a list reads.")
-model ClaudeSetupListQuery {
+model ClaudeSetupListQuery is ListQuery<TimestampListOrder> {
   @query
   secretSetId: EntityId;
+
+  @doc("Keep only the setups of this harness.")
+  @query
+  harness?: ClaudeSetupHarness;
 }
+
+model ClaudeSetupPage is ListPage<ClaudeSetup>;
 
 @doc("Starts a Claude setup for one secret set of the tenant.")
 model ClaudeSetupStart {

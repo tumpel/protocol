@@ -244,12 +244,16 @@ model ConnectorWritePath {
   @query updatedAt: int64;
 }
 
+model ConnectorListQuery is ListQuery<NamedListOrder>;
+
+model ConnectorPage is ListPage<Connector>;
+
 namespace V1 {
   @route("/connectors")
   interface Connectors {
-    @doc("Lists the tenant's connectors of both kinds with their status; credentials are write-only and never returned.")
+    @doc("Lists the tenant's connectors of both kinds with their status, newest first; credentials are write-only and never returned. `search` matches the name and URL.")
     @get
-    list(): Connector[] | ProblemResponse;
+    list(...ConnectorListQuery): ConnectorPage | ProblemResponse;
 
     @doc("Reads one connector with its status, which shows whether an OAuth authorization completed.")
     @route("/{connectorId}")

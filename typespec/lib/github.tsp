@@ -1,4 +1,7 @@
+import "@typespec/http";
 import "./models.tsp";
+
+using TypeSpec.Http;
 
 namespace Tumpel;
 
@@ -133,3 +136,78 @@ model GitHubIssue {
   @doc("When the issue last changed on GitHub.")
   updatedAt: offsetDateTime;
 }
+
+enum GitHubInstallationListOrder {
+  @doc("Newest first by link time, then by installation id.")
+  CreatedDescending: "CreatedDescending",
+
+  @doc("Oldest first by link time, then by installation id.")
+  CreatedAscending: "CreatedAscending",
+
+  @doc("Most recently updated first, then by installation id.")
+  UpdatedDescending: "UpdatedDescending",
+
+  @doc("Least recently updated first, then by installation id.")
+  UpdatedAscending: "UpdatedAscending",
+
+  @doc("By account login from A to Z, then by installation id.")
+  AccountLoginAscending: "AccountLoginAscending",
+
+  @doc("By account login from Z to A, then by installation id.")
+  AccountLoginDescending: "AccountLoginDescending",
+}
+
+model GitHubInstallationListQuery is ListQuery<GitHubInstallationListOrder> {
+  @doc("Keep only the installations with this status.")
+  @query
+  status?: GitHubInstallationStatus;
+
+  @doc("Keep only the installations on this type of account.")
+  @query
+  accountType?: GitHubAccountType;
+}
+
+model GitHubInstallationPage is ListPage<GitHubInstallation>;
+
+enum GitHubRepositoryListOrder {
+  @doc("By owner, then name, from A to Z.")
+  NameAscending: "NameAscending",
+
+  @doc("By owner, then name, from Z to A.")
+  NameDescending: "NameDescending",
+}
+
+model GitHubRepositoryListQuery is ListQuery<GitHubRepositoryListOrder> {
+  @doc("Keep only the repositories of this owner.")
+  @query
+  owner?: GitHubLogin;
+
+  @doc("Keep only the private repositories when true, or only the public ones when false.")
+  @query
+  `private`?: boolean;
+}
+
+model GitHubRepositoryPage is ListPage<GitHubRepository>;
+
+enum GitHubIssueListOrder {
+  @doc("Most recently updated first, then by issue number.")
+  UpdatedDescending: "UpdatedDescending",
+
+  @doc("Least recently updated first, then by issue number.")
+  UpdatedAscending: "UpdatedAscending",
+
+  @doc("Highest issue number first.")
+  NumberDescending: "NumberDescending",
+
+  @doc("Lowest issue number first.")
+  NumberAscending: "NumberAscending",
+}
+
+model GitHubIssueListQuery is ListQuery<GitHubIssueListOrder> {
+  @doc("Keep only the issues with this label; repeat it to keep those with every label named.")
+  @query(#{ explode: true })
+  @maxItems(20)
+  label?: ShortText[];
+}
+
+model GitHubIssuePage is ListPage<GitHubIssue>;
