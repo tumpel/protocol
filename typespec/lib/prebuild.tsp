@@ -168,11 +168,23 @@ model PrebuildStart {
   rebuild?: boolean;
 }
 
-model PrebuildListQuery {
+model PrebuildListQuery is ListQuery<TimestampListOrder> {
   @doc("A GitHub repository, in any form a start accepts. Leave it out to list every prebuild of the tenant.")
   @query
   repository?: RepositoryUrl;
+
+  @doc("Keep only the prebuilds of this persona.")
+  @query
+  personaId?: EntityId;
 }
+
+model PrebuildLatestListQuery is ListQuery<TimestampListOrder> {
+  @doc("Keep only the prebuilds of this persona.")
+  @query
+  personaId?: EntityId;
+}
+
+model PrebuildPage is ListPage<Prebuild>;
 
 @doc("Where the devcontainer.json a preview reads came from.")
 enum PrebuildPreviewSource {

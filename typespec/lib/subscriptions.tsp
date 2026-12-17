@@ -184,10 +184,12 @@ model SubscriptionPath {
   @path subscriptionId: EntityId;
 }
 
-model SubscriptionListQuery {
+model SubscriptionListQuery is ListQuery<TimestampListOrder> {
   @query sessionId?: EntityId;
   @query state?: SubscriptionState;
 }
+
+model SubscriptionPage is ListPage<Subscription>;
 
 namespace V1 {
   @route("/subscriptions")
@@ -203,9 +205,9 @@ namespace V1 {
     @post
     create(@body body: SubscriptionCreate): Subscription | ProblemResponse;
 
-    @doc("Lists the tenant's subscriptions, optionally only those of one session or in one state.")
+    @doc("Lists the tenant's subscriptions, optionally only those of one session or in one state, newest first. `search` matches the prompt.")
     @get
-    list(...SubscriptionListQuery): Subscription[] | ProblemResponse;
+    list(...SubscriptionListQuery): SubscriptionPage | ProblemResponse;
 
     @doc("Reads one subscription with its failure counts and why it is Paused or Ended.")
     @route("/{subscriptionId}")

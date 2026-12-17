@@ -2,7 +2,17 @@
 #[allow(clippy::all)]
 pub mod types {
     ///What happens to a session's box after each of its turns, whatever the turn's outcome. A snapshot follows every turn in each mode.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum BoxRetention {
         Off,
         Warm,
@@ -22,7 +32,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for BoxRetention {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Off" => Ok(Self::Off),
                 "Warm" => Ok(Self::Warm),
@@ -33,13 +45,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for BoxRetention {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for BoxRetention {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -56,7 +72,17 @@ pub mod types {
         pub type_: ChannelAckType,
     }
     ///`ChannelAckType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelAckType {
         Ack,
         #[serde(untagged)]
@@ -72,7 +98,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelAckType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Ack" => Ok(Self::Ack),
                 _ => Err("invalid value".into()),
@@ -81,13 +109,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelAckType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelAckType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -140,7 +172,17 @@ pub mod types {
         pub type_: ChannelBoxDiscardType,
     }
     ///`ChannelBoxDiscardType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelBoxDiscardType {
         BoxDiscard,
         #[serde(untagged)]
@@ -156,7 +198,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelBoxDiscardType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "BoxDiscard" => Ok(Self::BoxDiscard),
                 _ => Err("invalid value".into()),
@@ -165,13 +209,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelBoxDiscardType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelBoxDiscardType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -196,7 +244,17 @@ pub mod types {
         pub type_: ChannelBoxGoneType,
     }
     ///`ChannelBoxGoneType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelBoxGoneType {
         BoxGone,
         #[serde(untagged)]
@@ -212,7 +270,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelBoxGoneType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "BoxGone" => Ok(Self::BoxGone),
                 _ => Err("invalid value".into()),
@@ -221,13 +281,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelBoxGoneType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelBoxGoneType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -277,7 +341,17 @@ pub mod types {
         pub type_: ChannelBoxSuspendType,
     }
     ///`ChannelBoxSuspendType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelBoxSuspendType {
         BoxSuspend,
         #[serde(untagged)]
@@ -293,7 +367,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelBoxSuspendType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "BoxSuspend" => Ok(Self::BoxSuspend),
                 _ => Err("invalid value".into()),
@@ -302,13 +378,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelBoxSuspendType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelBoxSuspendType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -328,7 +408,17 @@ pub mod types {
         pub type_: ChannelBoxSuspendedType,
     }
     ///`ChannelBoxSuspendedType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelBoxSuspendedType {
         BoxSuspended,
         #[serde(untagged)]
@@ -344,7 +434,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelBoxSuspendedType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "BoxSuspended" => Ok(Self::BoxSuspended),
                 _ => Err("invalid value".into()),
@@ -353,13 +445,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelBoxSuspendedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelBoxSuspendedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -393,7 +489,17 @@ pub mod types {
         pub type_: ChannelBoxTeardownFailedType,
     }
     ///`ChannelBoxTeardownFailedType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelBoxTeardownFailedType {
         BoxTeardownFailed,
         #[serde(untagged)]
@@ -409,7 +515,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelBoxTeardownFailedType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "BoxTeardownFailed" => Ok(Self::BoxTeardownFailed),
                 _ => Err("invalid value".into()),
@@ -418,18 +526,33 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelBoxTeardownFailedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelBoxTeardownFailedType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelBoxTeardownFailedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     ///Why the host kept a box it was asked to tear down.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelBoxTeardownFailureReason {
         BoxDirty,
         #[serde(untagged)]
@@ -445,7 +568,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelBoxTeardownFailureReason {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "BoxDirty" => Ok(Self::BoxDirty),
                 _ => Err("invalid value".into()),
@@ -454,18 +579,33 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelBoxTeardownFailureReason {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelBoxTeardownFailureReason {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelBoxTeardownFailureReason {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     ///`ChannelBoxTeardownType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelBoxTeardownType {
         BoxTeardown,
         #[serde(untagged)]
@@ -481,7 +621,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelBoxTeardownType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "BoxTeardown" => Ok(Self::BoxTeardown),
                 _ => Err("invalid value".into()),
@@ -490,13 +632,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelBoxTeardownType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelBoxTeardownType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -546,7 +692,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelChallengeNonce {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 16384usize {
                 return Err("ChannelChallengeNonce: longer than 16384 characters".into());
             }
@@ -558,13 +706,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelChallengeNonce {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelChallengeNonce {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -575,11 +727,23 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`ChannelChallengeType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelChallengeType {
         Challenge,
         #[serde(untagged)]
@@ -595,7 +759,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelChallengeType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Challenge" => Ok(Self::Challenge),
                 _ => Err("invalid value".into()),
@@ -604,13 +770,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelChallengeType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelChallengeType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -642,7 +812,17 @@ pub mod types {
         pub type_: ChannelClaudeSetupBoxCodeType,
     }
     ///`ChannelClaudeSetupBoxCodeType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelClaudeSetupBoxCodeType {
         ClaudeSetupBoxCode,
         #[serde(untagged)]
@@ -658,7 +838,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelClaudeSetupBoxCodeType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "ClaudeSetupBoxCode" => Ok(Self::ClaudeSetupBoxCode),
                 _ => Err("invalid value".into()),
@@ -667,13 +849,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelClaudeSetupBoxCodeType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelClaudeSetupBoxCodeType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelClaudeSetupBoxCodeType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -689,7 +876,17 @@ pub mod types {
         pub type_: ChannelClaudeSetupBoxDiscardType,
     }
     ///`ChannelClaudeSetupBoxDiscardType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelClaudeSetupBoxDiscardType {
         ClaudeSetupBoxDiscard,
         #[serde(untagged)]
@@ -705,7 +902,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelClaudeSetupBoxDiscardType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "ClaudeSetupBoxDiscard" => Ok(Self::ClaudeSetupBoxDiscard),
                 _ => Err("invalid value".into()),
@@ -714,13 +913,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelClaudeSetupBoxDiscardType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelClaudeSetupBoxDiscardType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelClaudeSetupBoxDiscardType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -738,7 +942,17 @@ pub mod types {
         pub type_: ChannelClaudeSetupBoxFailedType,
     }
     ///`ChannelClaudeSetupBoxFailedType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelClaudeSetupBoxFailedType {
         ClaudeSetupBoxFailed,
         #[serde(untagged)]
@@ -754,7 +968,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelClaudeSetupBoxFailedType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "ClaudeSetupBoxFailed" => Ok(Self::ClaudeSetupBoxFailed),
                 _ => Err("invalid value".into()),
@@ -763,13 +979,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelClaudeSetupBoxFailedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelClaudeSetupBoxFailedType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelClaudeSetupBoxFailedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -786,13 +1007,19 @@ pub mod types {
     pub struct ChannelClaudeSetupBoxOffer {
         ///The disk in MiB the box boots with, from channel 45. A supervisor given an offer without it boots
         ///the box with overlayMib of its runtime config.
-        #[serde(rename = "boxDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
+        #[serde(
+            rename = "boxDiskMib",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
         pub box_disk_mib: ::std::option::Option<i32>,
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
         ///The memory in MiB the box boots with, from channel 45. A supervisor given an offer without it
         ///boots the box with memoryMib of its runtime config.
-        #[serde(rename = "boxMemoryMib", skip_serializing_if = "::std::option::Option::is_none")]
+        #[serde(
+            rename = "boxMemoryMib",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
         pub box_memory_mib: ::std::option::Option<i32>,
         #[serde(rename = "claudeSetupId")]
         pub claude_setup_id: EntityId,
@@ -837,7 +1064,8 @@ pub mod types {
             f.write_str(&self.0)
         }
     }
-    impl ::std::convert::AsRef<::std::ffi::OsStr> for ChannelClaudeSetupBoxOfferTokenCredential {
+    impl ::std::convert::AsRef<::std::ffi::OsStr>
+    for ChannelClaudeSetupBoxOfferTokenCredential {
         fn as_ref(&self) -> &::std::ffi::OsStr {
             self.0.as_ref()
         }
@@ -848,32 +1076,46 @@ pub mod types {
             &self.0
         }
     }
-    impl ::std::convert::From<ChannelClaudeSetupBoxOfferTokenCredential> for ::std::string::String {
+    impl ::std::convert::From<ChannelClaudeSetupBoxOfferTokenCredential>
+    for ::std::string::String {
         fn from(value: ChannelClaudeSetupBoxOfferTokenCredential) -> Self {
             value.0
         }
     }
     impl ::std::str::FromStr for ChannelClaudeSetupBoxOfferTokenCredential {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 16384usize {
-                return Err("ChannelClaudeSetupBoxOfferTokenCredential: longer than 16384 characters".into());
+                return Err(
+                    "ChannelClaudeSetupBoxOfferTokenCredential: longer than 16384 characters"
+                        .into(),
+                );
             }
             if value.chars().count() < 43usize {
-                return Err("ChannelClaudeSetupBoxOfferTokenCredential: shorter than 43 characters".into());
+                return Err(
+                    "ChannelClaudeSetupBoxOfferTokenCredential: shorter than 43 characters"
+                        .into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ChannelClaudeSetupBoxOfferTokenCredential {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelClaudeSetupBoxOfferTokenCredential {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelClaudeSetupBoxOfferTokenCredential {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -884,11 +1126,23 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`ChannelClaudeSetupBoxOfferType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelClaudeSetupBoxOfferType {
         ClaudeSetupBoxOffer,
         #[serde(untagged)]
@@ -904,7 +1158,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelClaudeSetupBoxOfferType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "ClaudeSetupBoxOffer" => Ok(Self::ClaudeSetupBoxOffer),
                 _ => Err("invalid value".into()),
@@ -913,13 +1169,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelClaudeSetupBoxOfferType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelClaudeSetupBoxOfferType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelClaudeSetupBoxOfferType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -932,11 +1193,24 @@ pub mod types {
         pub sign_in_url: HttpUrl,
         #[serde(rename = "type")]
         pub type_: ChannelClaudeSetupBoxUrlType,
-        #[serde(rename = "userCode", skip_serializing_if = "::std::option::Option::is_none")]
+        #[serde(
+            rename = "userCode",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
         pub user_code: ::std::option::Option<ChannelClaudeSetupBoxUrlUserCode>,
     }
     ///`ChannelClaudeSetupBoxUrlType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelClaudeSetupBoxUrlType {
         ClaudeSetupBoxUrl,
         #[serde(untagged)]
@@ -952,7 +1226,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelClaudeSetupBoxUrlType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "ClaudeSetupBoxUrl" => Ok(Self::ClaudeSetupBoxUrl),
                 _ => Err("invalid value".into()),
@@ -961,13 +1237,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelClaudeSetupBoxUrlType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelClaudeSetupBoxUrlType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelClaudeSetupBoxUrlType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -1001,32 +1282,44 @@ pub mod types {
             &self.0
         }
     }
-    impl ::std::convert::From<ChannelClaudeSetupBoxUrlUserCode> for ::std::string::String {
+    impl ::std::convert::From<ChannelClaudeSetupBoxUrlUserCode>
+    for ::std::string::String {
         fn from(value: ChannelClaudeSetupBoxUrlUserCode) -> Self {
             value.0
         }
     }
     impl ::std::str::FromStr for ChannelClaudeSetupBoxUrlUserCode {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 64usize {
-                return Err("ChannelClaudeSetupBoxUrlUserCode: longer than 64 characters".into());
+                return Err(
+                    "ChannelClaudeSetupBoxUrlUserCode: longer than 64 characters".into(),
+                );
             }
             if value.chars().count() < 1usize {
-                return Err("ChannelClaudeSetupBoxUrlUserCode: shorter than 1 characters".into());
+                return Err(
+                    "ChannelClaudeSetupBoxUrlUserCode: shorter than 1 characters".into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ChannelClaudeSetupBoxUrlUserCode {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelClaudeSetupBoxUrlUserCode {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelClaudeSetupBoxUrlUserCode {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -1037,7 +1330,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///The WebSocket close code each side closes a connection with. Revoked tells the host the tenant
@@ -1059,8 +1354,12 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<i64> for ChannelCloseCode {
         type Error = self::error::ConversionError;
-        fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if ![4400_i64, 4401_i64, 4403_i64, 4408_i64, 4409_i64, 4426_i64, 4503_i64].contains(&value) {
+        fn try_from(
+            value: i64,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if ![4400_i64, 4401_i64, 4403_i64, 4408_i64, 4409_i64, 4426_i64, 4503_i64]
+                .contains(&value)
+            {
                 Err("invalid value".into())
             } else {
                 Ok(Self(value))
@@ -1073,7 +1372,7 @@ pub mod types {
             D: ::serde::Deserializer<'de>,
         {
             Self::try_from(<i64>::deserialize(deserializer)?)
-                .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e| { <D::Error as ::serde::de::Error>::custom(e.to_string()) })
         }
     }
     ///Everything the control plane sends on a connection: Challenge, Welcome, Heartbeat, ReleasePublished, FrameRefused, FrameRateLimited, Ack, or a sequenced frame.
@@ -1140,7 +1439,17 @@ pub mod types {
         pub type_: ChannelControlFrameType,
     }
     ///`ChannelControlFrameType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelControlFrameType {
         Frame,
         #[serde(untagged)]
@@ -1156,7 +1465,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelControlFrameType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Frame" => Ok(Self::Frame),
                 _ => Err("invalid value".into()),
@@ -1165,13 +1476,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelControlFrameType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelControlFrameType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -1320,7 +1635,8 @@ pub mod types {
             f.write_str(&self.0)
         }
     }
-    impl ::std::convert::AsRef<::std::ffi::OsStr> for ChannelDispatchConnectorTokenCredential {
+    impl ::std::convert::AsRef<::std::ffi::OsStr>
+    for ChannelDispatchConnectorTokenCredential {
         fn as_ref(&self) -> &::std::ffi::OsStr {
             self.0.as_ref()
         }
@@ -1331,32 +1647,46 @@ pub mod types {
             &self.0
         }
     }
-    impl ::std::convert::From<ChannelDispatchConnectorTokenCredential> for ::std::string::String {
+    impl ::std::convert::From<ChannelDispatchConnectorTokenCredential>
+    for ::std::string::String {
         fn from(value: ChannelDispatchConnectorTokenCredential) -> Self {
             value.0
         }
     }
     impl ::std::str::FromStr for ChannelDispatchConnectorTokenCredential {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 16384usize {
-                return Err("ChannelDispatchConnectorTokenCredential: longer than 16384 characters".into());
+                return Err(
+                    "ChannelDispatchConnectorTokenCredential: longer than 16384 characters"
+                        .into(),
+                );
             }
             if value.chars().count() < 43usize {
-                return Err("ChannelDispatchConnectorTokenCredential: shorter than 43 characters".into());
+                return Err(
+                    "ChannelDispatchConnectorTokenCredential: shorter than 43 characters"
+                        .into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ChannelDispatchConnectorTokenCredential {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelDispatchConnectorTokenCredential {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelDispatchConnectorTokenCredential {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -1367,7 +1697,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///The dispatch variables for one offer: the union of the persona's secret sets, the credential for
@@ -1389,14 +1721,20 @@ pub mod types {
         pub arguments: ::std::vec::Vec<Summary>,
         ///The session's connectors, none when its persona lists none. The guest forwarder serves each at its loopback route and fetches its access token from tokenUrl with tokenCredential. Neither reaches the harness.
         pub connectors: ::std::vec::Vec<ChannelDispatchConnector>,
-        #[serde(rename = "credentialFile", skip_serializing_if = "::std::option::Option::is_none")]
+        #[serde(
+            rename = "credentialFile",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
         pub credential_file: ::std::option::Option<ChannelDispatchGrantCredentialFile>,
         #[serde(rename = "credentialHandoverId")]
         pub credential_handover_id: EntityId,
         #[serde(rename = "expiresAt")]
         pub expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
         ///The secret set that holds the harness credential. Absent on a prebuild offer.
-        #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
+        #[serde(
+            rename = "secretSetId",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
         pub secret_set_id: ::std::option::Option<EntityId>,
         pub variables: ::std::vec::Vec<ChannelDispatchVariable>,
     }
@@ -1425,7 +1763,8 @@ pub mod types {
             f.write_str(&self.0)
         }
     }
-    impl ::std::convert::AsRef<::std::ffi::OsStr> for ChannelDispatchGrantCredentialFilePath {
+    impl ::std::convert::AsRef<::std::ffi::OsStr>
+    for ChannelDispatchGrantCredentialFilePath {
         fn as_ref(&self) -> &::std::ffi::OsStr {
             self.0.as_ref()
         }
@@ -1436,32 +1775,46 @@ pub mod types {
             &self.0
         }
     }
-    impl ::std::convert::From<ChannelDispatchGrantCredentialFilePath> for ::std::string::String {
+    impl ::std::convert::From<ChannelDispatchGrantCredentialFilePath>
+    for ::std::string::String {
         fn from(value: ChannelDispatchGrantCredentialFilePath) -> Self {
             value.0
         }
     }
     impl ::std::str::FromStr for ChannelDispatchGrantCredentialFilePath {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 4096usize {
-                return Err("ChannelDispatchGrantCredentialFilePath: longer than 4096 characters".into());
+                return Err(
+                    "ChannelDispatchGrantCredentialFilePath: longer than 4096 characters"
+                        .into(),
+                );
             }
             if value.chars().count() < 1usize {
-                return Err("ChannelDispatchGrantCredentialFilePath: shorter than 1 characters".into());
+                return Err(
+                    "ChannelDispatchGrantCredentialFilePath: shorter than 1 characters"
+                        .into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ChannelDispatchGrantCredentialFilePath {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelDispatchGrantCredentialFilePath {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelDispatchGrantCredentialFilePath {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -1472,7 +1825,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`ChannelDispatchGrantCredentialFileValue`
@@ -1494,7 +1849,8 @@ pub mod types {
             f.write_str(&self.0)
         }
     }
-    impl ::std::convert::AsRef<::std::ffi::OsStr> for ChannelDispatchGrantCredentialFileValue {
+    impl ::std::convert::AsRef<::std::ffi::OsStr>
+    for ChannelDispatchGrantCredentialFileValue {
         fn as_ref(&self) -> &::std::ffi::OsStr {
             self.0.as_ref()
         }
@@ -1505,32 +1861,46 @@ pub mod types {
             &self.0
         }
     }
-    impl ::std::convert::From<ChannelDispatchGrantCredentialFileValue> for ::std::string::String {
+    impl ::std::convert::From<ChannelDispatchGrantCredentialFileValue>
+    for ::std::string::String {
         fn from(value: ChannelDispatchGrantCredentialFileValue) -> Self {
             value.0
         }
     }
     impl ::std::str::FromStr for ChannelDispatchGrantCredentialFileValue {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 65536usize {
-                return Err("ChannelDispatchGrantCredentialFileValue: longer than 65536 characters".into());
+                return Err(
+                    "ChannelDispatchGrantCredentialFileValue: longer than 65536 characters"
+                        .into(),
+                );
             }
             if value.chars().count() < 1usize {
-                return Err("ChannelDispatchGrantCredentialFileValue: shorter than 1 characters".into());
+                return Err(
+                    "ChannelDispatchGrantCredentialFileValue: shorter than 1 characters"
+                        .into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ChannelDispatchGrantCredentialFileValue {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelDispatchGrantCredentialFileValue {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelDispatchGrantCredentialFileValue {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -1541,7 +1911,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///One environment variable for one turn: a secret set member's value. It lives in box memory only and is never written to the host's disk.
@@ -1587,25 +1959,35 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelDispatchVariableName {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 256usize {
-                return Err("ChannelDispatchVariableName: longer than 256 characters".into());
+                return Err(
+                    "ChannelDispatchVariableName: longer than 256 characters".into(),
+                );
             }
             if value.chars().count() < 1usize {
-                return Err("ChannelDispatchVariableName: shorter than 1 characters".into());
+                return Err(
+                    "ChannelDispatchVariableName: shorter than 1 characters".into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ChannelDispatchVariableName {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelDispatchVariableName {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -1616,7 +1998,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`ChannelDispatchVariableValue`
@@ -1656,25 +2040,36 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelDispatchVariableValue {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 65536usize {
-                return Err("ChannelDispatchVariableValue: longer than 65536 characters".into());
+                return Err(
+                    "ChannelDispatchVariableValue: longer than 65536 characters".into(),
+                );
             }
             if value.chars().count() < 1usize {
-                return Err("ChannelDispatchVariableValue: shorter than 1 characters".into());
+                return Err(
+                    "ChannelDispatchVariableValue: shorter than 1 characters".into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ChannelDispatchVariableValue {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelDispatchVariableValue {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelDispatchVariableValue {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -1685,7 +2080,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///The control plane's answer to a host frame past the tenant's per-host frame limit. It travels
@@ -1744,25 +2141,36 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelFrameRateLimitedReason {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 16384usize {
-                return Err("ChannelFrameRateLimitedReason: longer than 16384 characters".into());
+                return Err(
+                    "ChannelFrameRateLimitedReason: longer than 16384 characters".into(),
+                );
             }
             if value.chars().count() < 1usize {
-                return Err("ChannelFrameRateLimitedReason: shorter than 1 characters".into());
+                return Err(
+                    "ChannelFrameRateLimitedReason: shorter than 1 characters".into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ChannelFrameRateLimitedReason {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelFrameRateLimitedReason {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelFrameRateLimitedReason {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -1773,11 +2181,23 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`ChannelFrameRateLimitedType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelFrameRateLimitedType {
         FrameRateLimited,
         #[serde(untagged)]
@@ -1793,7 +2213,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelFrameRateLimitedType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "FrameRateLimited" => Ok(Self::FrameRateLimited),
                 _ => Err("invalid value".into()),
@@ -1802,13 +2224,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelFrameRateLimitedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelFrameRateLimitedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -1863,25 +2289,35 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelFrameRefusedReason {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 16384usize {
-                return Err("ChannelFrameRefusedReason: longer than 16384 characters".into());
+                return Err(
+                    "ChannelFrameRefusedReason: longer than 16384 characters".into(),
+                );
             }
             if value.chars().count() < 1usize {
-                return Err("ChannelFrameRefusedReason: shorter than 1 characters".into());
+                return Err(
+                    "ChannelFrameRefusedReason: shorter than 1 characters".into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ChannelFrameRefusedReason {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelFrameRefusedReason {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -1892,11 +2328,23 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`ChannelFrameRefusedType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelFrameRefusedType {
         FrameRefused,
         #[serde(untagged)]
@@ -1912,7 +2360,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelFrameRefusedType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "FrameRefused" => Ok(Self::FrameRefused),
                 _ => Err("invalid value".into()),
@@ -1921,13 +2371,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelFrameRefusedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelFrameRefusedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -1964,7 +2418,17 @@ pub mod types {
         pub manifest_url: HttpUrl,
     }
     ///`ChannelGuestImageDownloadKind`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelGuestImageDownloadKind {
         Full,
         #[serde(untagged)]
@@ -1980,7 +2444,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelGuestImageDownloadKind {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Full" => Ok(Self::Full),
                 _ => Err("invalid value".into()),
@@ -1989,13 +2455,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelGuestImageDownloadKind {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelGuestImageDownloadKind {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelGuestImageDownloadKind {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -2021,7 +2492,17 @@ pub mod types {
         pub type_: ChannelHeartbeatType,
     }
     ///`ChannelHeartbeatType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelHeartbeatType {
         Heartbeat,
         #[serde(untagged)]
@@ -2037,7 +2518,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelHeartbeatType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Heartbeat" => Ok(Self::Heartbeat),
                 _ => Err("invalid value".into()),
@@ -2046,13 +2529,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelHeartbeatType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelHeartbeatType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -2085,7 +2572,10 @@ pub mod types {
         pub disk_available_mib: i64,
         #[serde(rename = "diskFloorMib")]
         pub disk_floor_mib: ::std::num::NonZeroU64,
-        #[serde(rename = "guestProtocol", skip_serializing_if = "::std::option::Option::is_none")]
+        #[serde(
+            rename = "guestProtocol",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
         pub guest_protocol: ::std::option::Option<GuestProtocolRange>,
         #[serde(rename = "heldTurnIds")]
         pub held_turn_ids: ::std::vec::Vec<EntityId>,
@@ -2145,7 +2635,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelHelloSignature {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 16384usize {
                 return Err("ChannelHelloSignature: longer than 16384 characters".into());
             }
@@ -2157,13 +2649,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelHelloSignature {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelHelloSignature {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -2174,7 +2670,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`ChannelHelloSupervisorVersion`
@@ -2214,25 +2712,36 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelHelloSupervisorVersion {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 256usize {
-                return Err("ChannelHelloSupervisorVersion: longer than 256 characters".into());
+                return Err(
+                    "ChannelHelloSupervisorVersion: longer than 256 characters".into(),
+                );
             }
             if value.chars().count() < 1usize {
-                return Err("ChannelHelloSupervisorVersion: shorter than 1 characters".into());
+                return Err(
+                    "ChannelHelloSupervisorVersion: shorter than 1 characters".into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ChannelHelloSupervisorVersion {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelHelloSupervisorVersion {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelHelloSupervisorVersion {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -2243,11 +2752,23 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`ChannelHelloType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelHelloType {
         Hello,
         #[serde(untagged)]
@@ -2263,7 +2784,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelHelloType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Hello" => Ok(Self::Hello),
                 _ => Err("invalid value".into()),
@@ -2272,13 +2795,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelHelloType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelHelloType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -2319,7 +2846,17 @@ pub mod types {
         pub type_: ChannelHostFrameType,
     }
     ///`ChannelHostFrameType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelHostFrameType {
         Frame,
         #[serde(untagged)]
@@ -2335,7 +2872,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelHostFrameType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Frame" => Ok(Self::Frame),
                 _ => Err("invalid value".into()),
@@ -2344,13 +2883,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelHostFrameType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelHostFrameType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -2405,7 +2948,17 @@ pub mod types {
         pub usage: HostUsage,
     }
     ///`ChannelHostHeartbeatType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelHostHeartbeatType {
         Heartbeat,
         #[serde(untagged)]
@@ -2421,7 +2974,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelHostHeartbeatType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Heartbeat" => Ok(Self::Heartbeat),
                 _ => Err("invalid value".into()),
@@ -2430,13 +2985,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelHostHeartbeatType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelHostHeartbeatType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -2605,7 +3164,17 @@ pub mod types {
         pub layer: ChannelHarnessLayerDownload,
     }
     ///`ChannelLayeredImageDownloadKind`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelLayeredImageDownloadKind {
         Layered,
         #[serde(untagged)]
@@ -2621,7 +3190,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelLayeredImageDownloadKind {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Layered" => Ok(Self::Layered),
                 _ => Err("invalid value".into()),
@@ -2630,13 +3201,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelLayeredImageDownloadKind {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelLayeredImageDownloadKind {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelLayeredImageDownloadKind {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -2705,7 +3281,8 @@ pub mod types {
             f.write_str(&self.0)
         }
     }
-    impl ::std::convert::AsRef<::std::ffi::OsStr> for ChannelReleasePublishedReleaseVersion {
+    impl ::std::convert::AsRef<::std::ffi::OsStr>
+    for ChannelReleasePublishedReleaseVersion {
         fn as_ref(&self) -> &::std::ffi::OsStr {
             self.0.as_ref()
         }
@@ -2716,32 +3293,46 @@ pub mod types {
             &self.0
         }
     }
-    impl ::std::convert::From<ChannelReleasePublishedReleaseVersion> for ::std::string::String {
+    impl ::std::convert::From<ChannelReleasePublishedReleaseVersion>
+    for ::std::string::String {
         fn from(value: ChannelReleasePublishedReleaseVersion) -> Self {
             value.0
         }
     }
     impl ::std::str::FromStr for ChannelReleasePublishedReleaseVersion {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 256usize {
-                return Err("ChannelReleasePublishedReleaseVersion: longer than 256 characters".into());
+                return Err(
+                    "ChannelReleasePublishedReleaseVersion: longer than 256 characters"
+                        .into(),
+                );
             }
             if value.chars().count() < 1usize {
-                return Err("ChannelReleasePublishedReleaseVersion: shorter than 1 characters".into());
+                return Err(
+                    "ChannelReleasePublishedReleaseVersion: shorter than 1 characters"
+                        .into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ChannelReleasePublishedReleaseVersion {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelReleasePublishedReleaseVersion {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelReleasePublishedReleaseVersion {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -2752,11 +3343,23 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`ChannelReleasePublishedType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelReleasePublishedType {
         ReleasePublished,
         #[serde(untagged)]
@@ -2772,7 +3375,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelReleasePublishedType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "ReleasePublished" => Ok(Self::ReleasePublished),
                 _ => Err("invalid value".into()),
@@ -2781,13 +3386,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelReleasePublishedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelReleasePublishedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -2806,7 +3415,17 @@ pub mod types {
         pub type_: ChannelRestoreChunksType,
     }
     ///`ChannelRestoreChunksType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelRestoreChunksType {
         RestoreChunks,
         #[serde(untagged)]
@@ -2822,7 +3441,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelRestoreChunksType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "RestoreChunks" => Ok(Self::RestoreChunks),
                 _ => Err("invalid value".into()),
@@ -2831,13 +3452,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelRestoreChunksType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelRestoreChunksType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -2857,7 +3482,17 @@ pub mod types {
         pub type_: ChannelRestoreDownloadsType,
     }
     ///`ChannelRestoreDownloadsType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelRestoreDownloadsType {
         RestoreDownloads,
         #[serde(untagged)]
@@ -2873,7 +3508,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelRestoreDownloadsType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "RestoreDownloads" => Ok(Self::RestoreDownloads),
                 _ => Err("invalid value".into()),
@@ -2882,13 +3519,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelRestoreDownloadsType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelRestoreDownloadsType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -2955,7 +3596,17 @@ pub mod types {
         pub type_: ChannelSnapshotChunkCheckHeldType,
     }
     ///`ChannelSnapshotChunkCheckHeldType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSnapshotChunkCheckHeldType {
         SnapshotChunkCheckHeld,
         #[serde(untagged)]
@@ -2971,7 +3622,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSnapshotChunkCheckHeldType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SnapshotChunkCheckHeld" => Ok(Self::SnapshotChunkCheckHeld),
                 _ => Err("invalid value".into()),
@@ -2980,18 +3633,33 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSnapshotChunkCheckHeldType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotChunkCheckHeldType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelSnapshotChunkCheckHeldType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     ///`ChannelSnapshotChunkCheckType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSnapshotChunkCheckType {
         SnapshotChunkCheck,
         #[serde(untagged)]
@@ -3007,7 +3675,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSnapshotChunkCheckType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SnapshotChunkCheck" => Ok(Self::SnapshotChunkCheck),
                 _ => Err("invalid value".into()),
@@ -3016,13 +3686,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSnapshotChunkCheckType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotChunkCheckType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelSnapshotChunkCheckType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -3051,7 +3726,17 @@ pub mod types {
         pub type_: ChannelSnapshotChunksHeldType,
     }
     ///`ChannelSnapshotChunksHeldType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSnapshotChunksHeldType {
         SnapshotChunksHeld,
         #[serde(untagged)]
@@ -3067,7 +3752,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSnapshotChunksHeldType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SnapshotChunksHeld" => Ok(Self::SnapshotChunksHeld),
                 _ => Err("invalid value".into()),
@@ -3076,18 +3763,33 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSnapshotChunksHeldType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotChunksHeldType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelSnapshotChunksHeldType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     ///`ChannelSnapshotChunksType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSnapshotChunksType {
         SnapshotChunks,
         #[serde(untagged)]
@@ -3103,7 +3805,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSnapshotChunksType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SnapshotChunks" => Ok(Self::SnapshotChunks),
                 _ => Err("invalid value".into()),
@@ -3112,13 +3816,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSnapshotChunksType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotChunksType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -3138,7 +3846,17 @@ pub mod types {
         pub uploaded_bytes: i64,
     }
     ///`ChannelSnapshotDoneType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSnapshotDoneType {
         SnapshotDone,
         #[serde(untagged)]
@@ -3154,7 +3872,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSnapshotDoneType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SnapshotDone" => Ok(Self::SnapshotDone),
                 _ => Err("invalid value".into()),
@@ -3163,13 +3883,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSnapshotDoneType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotDoneType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -3202,7 +3926,17 @@ pub mod types {
         pub type_: ChannelSnapshotFailedType,
     }
     ///`ChannelSnapshotFailedType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSnapshotFailedType {
         SnapshotFailed,
         #[serde(untagged)]
@@ -3218,7 +3952,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSnapshotFailedType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SnapshotFailed" => Ok(Self::SnapshotFailed),
                 _ => Err("invalid value".into()),
@@ -3227,18 +3963,32 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSnapshotFailedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotFailedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     ///Why the host could not store a snapshot.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSnapshotFailureReason {
         BoxNotFound,
         UpperDirectoryUnreadable,
@@ -3266,7 +4016,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSnapshotFailureReason {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "BoxNotFound" => Ok(Self::BoxNotFound),
                 "UpperDirectoryUnreadable" => Ok(Self::UpperDirectoryUnreadable),
@@ -3281,13 +4033,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSnapshotFailureReason {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotFailureReason {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelSnapshotFailureReason {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -3305,7 +4062,17 @@ pub mod types {
         pub type_: ChannelSnapshotIndexAskType,
     }
     ///`ChannelSnapshotIndexAskType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSnapshotIndexAskType {
         SnapshotIndexAsk,
         #[serde(untagged)]
@@ -3321,7 +4088,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSnapshotIndexAskType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SnapshotIndexAsk" => Ok(Self::SnapshotIndexAsk),
                 _ => Err("invalid value".into()),
@@ -3330,13 +4099,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSnapshotIndexAskType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotIndexAskType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -3354,7 +4127,17 @@ pub mod types {
         pub url: HttpUrl,
     }
     ///`ChannelSnapshotIndexUploadType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSnapshotIndexUploadType {
         SnapshotIndexUpload,
         #[serde(untagged)]
@@ -3370,7 +4153,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSnapshotIndexUploadType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SnapshotIndexUpload" => Ok(Self::SnapshotIndexUpload),
                 _ => Err("invalid value".into()),
@@ -3379,13 +4164,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSnapshotIndexUploadType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotIndexUploadType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelSnapshotIndexUploadType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -3401,7 +4191,17 @@ pub mod types {
         pub type_: ChannelSnapshotNotStoredType,
     }
     ///Why the control plane did not store a snapshot the host answered SnapshotDone for.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSnapshotNotStoredReason {
         Rejected,
         PackMissing,
@@ -3421,7 +4221,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSnapshotNotStoredReason {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Rejected" => Ok(Self::Rejected),
                 "PackMissing" => Ok(Self::PackMissing),
@@ -3432,18 +4234,33 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSnapshotNotStoredReason {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotNotStoredReason {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelSnapshotNotStoredReason {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     ///`ChannelSnapshotNotStoredType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSnapshotNotStoredType {
         SnapshotNotStored,
         #[serde(untagged)]
@@ -3459,7 +4276,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSnapshotNotStoredType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SnapshotNotStored" => Ok(Self::SnapshotNotStored),
                 _ => Err("invalid value".into()),
@@ -3468,13 +4287,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSnapshotNotStoredType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotNotStoredType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelSnapshotNotStoredType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -3486,7 +4310,10 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelSnapshotPackUploads {
         pub part: ::std::num::NonZeroU32,
-        #[serde(rename = "rootUploadUrl", skip_serializing_if = "::std::option::Option::is_none")]
+        #[serde(
+            rename = "rootUploadUrl",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
         pub root_upload_url: ::std::option::Option<HttpUrl>,
         #[serde(rename = "snapshotId")]
         pub snapshot_id: EntityId,
@@ -3497,7 +4324,17 @@ pub mod types {
         pub uploads: ::std::vec::Vec<ChannelPackUrl>,
     }
     ///`ChannelSnapshotPackUploadsType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSnapshotPackUploadsType {
         SnapshotPackUploads,
         #[serde(untagged)]
@@ -3513,7 +4350,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSnapshotPackUploadsType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SnapshotPackUploads" => Ok(Self::SnapshotPackUploads),
                 _ => Err("invalid value".into()),
@@ -3522,13 +4361,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSnapshotPackUploadsType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotPackUploadsType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelSnapshotPackUploadsType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -3554,7 +4398,17 @@ pub mod types {
         pub type_: ChannelSnapshotPacksType,
     }
     ///`ChannelSnapshotPacksType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSnapshotPacksType {
         SnapshotPacks,
         #[serde(untagged)]
@@ -3570,7 +4424,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSnapshotPacksType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SnapshotPacks" => Ok(Self::SnapshotPacks),
                 _ => Err("invalid value".into()),
@@ -3579,13 +4435,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSnapshotPacksType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotPacksType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -3620,7 +4480,17 @@ pub mod types {
         pub upload_url: HttpUrl,
     }
     ///`ChannelSnapshotRequestType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSnapshotRequestType {
         SnapshotRequest,
         #[serde(untagged)]
@@ -3636,7 +4506,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSnapshotRequestType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SnapshotRequest" => Ok(Self::SnapshotRequest),
                 _ => Err("invalid value".into()),
@@ -3645,13 +4517,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSnapshotRequestType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotRequestType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -3671,7 +4547,17 @@ pub mod types {
         pub type_: ChannelSnapshotUploadsRenewType,
     }
     ///`ChannelSnapshotUploadsRenewType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSnapshotUploadsRenewType {
         SnapshotUploadsRenew,
         #[serde(untagged)]
@@ -3687,7 +4573,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSnapshotUploadsRenewType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SnapshotUploadsRenew" => Ok(Self::SnapshotUploadsRenew),
                 _ => Err("invalid value".into()),
@@ -3696,13 +4584,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSnapshotUploadsRenewType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSnapshotUploadsRenewType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelSnapshotUploadsRenewType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -3718,7 +4611,17 @@ pub mod types {
         pub type_: ChannelStoredHostFrameType,
     }
     ///`ChannelStoredHostFrameType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelStoredHostFrameType {
         Frame,
         #[serde(untagged)]
@@ -3734,7 +4637,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelStoredHostFrameType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Frame" => Ok(Self::Frame),
                 _ => Err("invalid value".into()),
@@ -3743,13 +4648,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelStoredHostFrameType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelStoredHostFrameType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -3772,7 +4681,17 @@ pub mod types {
         pub type_: ChannelSupervisorUpdateFailedType,
     }
     ///`ChannelSupervisorUpdateFailedType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSupervisorUpdateFailedType {
         SupervisorUpdateFailed,
         #[serde(untagged)]
@@ -3788,7 +4707,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSupervisorUpdateFailedType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SupervisorUpdateFailed" => Ok(Self::SupervisorUpdateFailed),
                 _ => Err("invalid value".into()),
@@ -3797,13 +4718,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSupervisorUpdateFailedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSupervisorUpdateFailedType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelSupervisorUpdateFailedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -3843,7 +4769,8 @@ pub mod types {
             f.write_str(&self.0)
         }
     }
-    impl ::std::convert::AsRef<::std::ffi::OsStr> for ChannelSupervisorUpdateStepReleaseVersion {
+    impl ::std::convert::AsRef<::std::ffi::OsStr>
+    for ChannelSupervisorUpdateStepReleaseVersion {
         fn as_ref(&self) -> &::std::ffi::OsStr {
             self.0.as_ref()
         }
@@ -3854,32 +4781,46 @@ pub mod types {
             &self.0
         }
     }
-    impl ::std::convert::From<ChannelSupervisorUpdateStepReleaseVersion> for ::std::string::String {
+    impl ::std::convert::From<ChannelSupervisorUpdateStepReleaseVersion>
+    for ::std::string::String {
         fn from(value: ChannelSupervisorUpdateStepReleaseVersion) -> Self {
             value.0
         }
     }
     impl ::std::str::FromStr for ChannelSupervisorUpdateStepReleaseVersion {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 256usize {
-                return Err("ChannelSupervisorUpdateStepReleaseVersion: longer than 256 characters".into());
+                return Err(
+                    "ChannelSupervisorUpdateStepReleaseVersion: longer than 256 characters"
+                        .into(),
+                );
             }
             if value.chars().count() < 1usize {
-                return Err("ChannelSupervisorUpdateStepReleaseVersion: shorter than 1 characters".into());
+                return Err(
+                    "ChannelSupervisorUpdateStepReleaseVersion: shorter than 1 characters"
+                        .into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ChannelSupervisorUpdateStepReleaseVersion {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSupervisorUpdateStepReleaseVersion {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelSupervisorUpdateStepReleaseVersion {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -3890,11 +4831,23 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`ChannelSupervisorUpdateStepType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSupervisorUpdateStepType {
         SupervisorUpdateStep,
         #[serde(untagged)]
@@ -3910,7 +4863,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSupervisorUpdateStepType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SupervisorUpdateStep" => Ok(Self::SupervisorUpdateStep),
                 _ => Err("invalid value".into()),
@@ -3919,13 +4874,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSupervisorUpdateStepType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSupervisorUpdateStepType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelSupervisorUpdateStepType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -3944,7 +4904,17 @@ pub mod types {
         pub type_: ChannelSuspendedDiskEvictedType,
     }
     ///`ChannelSuspendedDiskEvictedType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelSuspendedDiskEvictedType {
         SuspendedDiskEvicted,
         #[serde(untagged)]
@@ -3960,7 +4930,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelSuspendedDiskEvictedType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SuspendedDiskEvicted" => Ok(Self::SuspendedDiskEvicted),
                 _ => Err("invalid value".into()),
@@ -3969,13 +4941,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelSuspendedDiskEvictedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelSuspendedDiskEvictedType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelSuspendedDiskEvictedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -4006,7 +4983,17 @@ pub mod types {
         pub type_: ChannelTurnCancelType,
     }
     ///`ChannelTurnCancelType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelTurnCancelType {
         TurnCancel,
         #[serde(untagged)]
@@ -4022,7 +5009,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelTurnCancelType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "TurnCancel" => Ok(Self::TurnCancel),
                 _ => Err("invalid value".into()),
@@ -4031,13 +5020,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelTurnCancelType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelTurnCancelType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -4058,7 +5051,17 @@ pub mod types {
         pub type_: ChannelTurnClaimType,
     }
     ///`ChannelTurnClaimType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelTurnClaimType {
         TurnClaim,
         #[serde(untagged)]
@@ -4074,7 +5077,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelTurnClaimType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "TurnClaim" => Ok(Self::TurnClaim),
                 _ => Err("invalid value".into()),
@@ -4083,13 +5088,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelTurnClaimType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelTurnClaimType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -4102,7 +5111,17 @@ pub mod types {
         pub type_: ChannelTurnClaimedType,
     }
     ///`ChannelTurnClaimedType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelTurnClaimedType {
         TurnClaimed,
         #[serde(untagged)]
@@ -4118,7 +5137,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelTurnClaimedType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "TurnClaimed" => Ok(Self::TurnClaimed),
                 _ => Err("invalid value".into()),
@@ -4127,13 +5148,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelTurnClaimedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelTurnClaimedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -4142,7 +5167,10 @@ pub mod types {
     pub struct ChannelTurnComplete {
         #[serde(rename = "completedAt")]
         pub completed_at: ::chrono::DateTime<::chrono::FixedOffset>,
-        #[serde(rename = "credentialFile", skip_serializing_if = "::std::option::Option::is_none")]
+        #[serde(
+            rename = "credentialFile",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
         pub credential_file: ::std::option::Option<ChannelTurnCompleteCredentialFile>,
         #[serde(rename = "lastLineSeq")]
         pub last_line_seq: Sequence,
@@ -4183,32 +5211,45 @@ pub mod types {
             &self.0
         }
     }
-    impl ::std::convert::From<ChannelTurnCompleteCredentialFile> for ::std::string::String {
+    impl ::std::convert::From<ChannelTurnCompleteCredentialFile>
+    for ::std::string::String {
         fn from(value: ChannelTurnCompleteCredentialFile) -> Self {
             value.0
         }
     }
     impl ::std::str::FromStr for ChannelTurnCompleteCredentialFile {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 65536usize {
-                return Err("ChannelTurnCompleteCredentialFile: longer than 65536 characters".into());
+                return Err(
+                    "ChannelTurnCompleteCredentialFile: longer than 65536 characters"
+                        .into(),
+                );
             }
             if value.chars().count() < 1usize {
-                return Err("ChannelTurnCompleteCredentialFile: shorter than 1 characters".into());
+                return Err(
+                    "ChannelTurnCompleteCredentialFile: shorter than 1 characters".into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ChannelTurnCompleteCredentialFile {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelTurnCompleteCredentialFile {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelTurnCompleteCredentialFile {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -4219,11 +5260,23 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`ChannelTurnCompleteType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelTurnCompleteType {
         TurnComplete,
         #[serde(untagged)]
@@ -4239,7 +5292,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelTurnCompleteType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "TurnComplete" => Ok(Self::TurnComplete),
                 _ => Err("invalid value".into()),
@@ -4248,13 +5303,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelTurnCompleteType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelTurnCompleteType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -4295,25 +5354,35 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelTurnCompleteWarning {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 16384usize {
-                return Err("ChannelTurnCompleteWarning: longer than 16384 characters".into());
+                return Err(
+                    "ChannelTurnCompleteWarning: longer than 16384 characters".into(),
+                );
             }
             if value.chars().count() < 1usize {
-                return Err("ChannelTurnCompleteWarning: shorter than 1 characters".into());
+                return Err(
+                    "ChannelTurnCompleteWarning: shorter than 1 characters".into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ChannelTurnCompleteWarning {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelTurnCompleteWarning {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -4324,20 +5393,28 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`ChannelTurnFailed`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelTurnFailed {
-        #[serde(rename = "credentialFile", skip_serializing_if = "::std::option::Option::is_none")]
+        #[serde(
+            rename = "credentialFile",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
         pub credential_file: ::std::option::Option<ChannelTurnFailedCredentialFile>,
         pub detail: Detail,
         #[serde(rename = "failedAt")]
         pub failed_at: ::chrono::DateTime<::chrono::FixedOffset>,
         pub reason: TurnFailureReason,
         ///When the harness's plan usage window resets. A supervisor sets this only for PlanLimitReached.
-        #[serde(rename = "resetsAt", skip_serializing_if = "::std::option::Option::is_none")]
+        #[serde(
+            rename = "resetsAt",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
         pub resets_at: ::std::option::Option<::chrono::DateTime<::chrono::FixedOffset>>,
         #[serde(rename = "turnId")]
         pub turn_id: EntityId,
@@ -4374,32 +5451,45 @@ pub mod types {
             &self.0
         }
     }
-    impl ::std::convert::From<ChannelTurnFailedCredentialFile> for ::std::string::String {
+    impl ::std::convert::From<ChannelTurnFailedCredentialFile>
+    for ::std::string::String {
         fn from(value: ChannelTurnFailedCredentialFile) -> Self {
             value.0
         }
     }
     impl ::std::str::FromStr for ChannelTurnFailedCredentialFile {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 65536usize {
-                return Err("ChannelTurnFailedCredentialFile: longer than 65536 characters".into());
+                return Err(
+                    "ChannelTurnFailedCredentialFile: longer than 65536 characters"
+                        .into(),
+                );
             }
             if value.chars().count() < 1usize {
-                return Err("ChannelTurnFailedCredentialFile: shorter than 1 characters".into());
+                return Err(
+                    "ChannelTurnFailedCredentialFile: shorter than 1 characters".into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ChannelTurnFailedCredentialFile {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelTurnFailedCredentialFile {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelTurnFailedCredentialFile {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -4410,11 +5500,23 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`ChannelTurnFailedType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelTurnFailedType {
         TurnFailed,
         #[serde(untagged)]
@@ -4430,7 +5532,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelTurnFailedType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "TurnFailed" => Ok(Self::TurnFailed),
                 _ => Err("invalid value".into()),
@@ -4439,13 +5543,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelTurnFailedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelTurnFailedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -4463,7 +5571,17 @@ pub mod types {
         pub type_: ChannelTurnImageFetchingType,
     }
     ///`ChannelTurnImageFetchingType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelTurnImageFetchingType {
         TurnImageFetching,
         #[serde(untagged)]
@@ -4479,7 +5597,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelTurnImageFetchingType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "TurnImageFetching" => Ok(Self::TurnImageFetching),
                 _ => Err("invalid value".into()),
@@ -4488,13 +5608,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelTurnImageFetchingType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelTurnImageFetchingType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelTurnImageFetchingType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -4515,7 +5640,17 @@ pub mod types {
         pub type_: ChannelTurnLinesType,
     }
     ///`ChannelTurnLinesType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelTurnLinesType {
         TurnLines,
         #[serde(untagged)]
@@ -4531,7 +5666,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelTurnLinesType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "TurnLines" => Ok(Self::TurnLines),
                 _ => Err("invalid value".into()),
@@ -4540,13 +5677,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelTurnLinesType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelTurnLinesType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -4564,14 +5705,20 @@ pub mod types {
         ///is already warm keeps the disk it booted with. A supervisor given an offer without it boots the
         ///box with overlayMib of its runtime config, and refuses the turn PoolExhausted when the disk does
         ///not fit its disk budget.
-        #[serde(rename = "boxDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
+        #[serde(
+            rename = "boxDiskMib",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
         pub box_disk_mib: ::std::option::Option<i32>,
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
         ///The memory in MiB the box boots with: the persona's boxMemoryMib, or BoxMemoryLimit.DefaultMib. A box
         ///that is already warm keeps the memory it booted with. A supervisor given an offer without it boots
         ///the box with memoryMib of its runtime config.
-        #[serde(rename = "boxMemoryMib", skip_serializing_if = "::std::option::Option::is_none")]
+        #[serde(
+            rename = "boxMemoryMib",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
         pub box_memory_mib: ::std::option::Option<i32>,
         ///What the host does with the session's box after the turn ends; BoxRetention defines how long the box stays.
         #[serde(rename = "boxRetention")]
@@ -4593,13 +5740,21 @@ pub mod types {
         ///The persona's maxIdleSeconds when it is above zero. The host suspends a Warm box idle this long, and
         ///an Auto box at the shorter of this and idleSeconds, through the same path as the Auto idle timer.
         ///Left out, the box idles as BoxRetention defines.
-        #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
+        #[serde(
+            rename = "maxIdleSeconds",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
         pub max_idle_seconds: ::std::option::Option<::std::num::NonZeroU32>,
         pub model: ModelName,
         #[serde(rename = "personaFiles")]
         pub persona_files: ::std::vec::Vec<ChannelPersonaFileDownload>,
-        #[serde(rename = "prebuildCommitSha", skip_serializing_if = "::std::option::Option::is_none")]
-        pub prebuild_commit_sha: ::std::option::Option<ChannelTurnOfferPrebuildCommitSha>,
+        #[serde(
+            rename = "prebuildCommitSha",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub prebuild_commit_sha: ::std::option::Option<
+            ChannelTurnOfferPrebuildCommitSha,
+        >,
         pub prompt: Prompt,
         pub repository: RepositoryUrl,
         #[serde(rename = "sessionId")]
@@ -4652,25 +5807,36 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelTurnOfferHarnessVersion {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 256usize {
-                return Err("ChannelTurnOfferHarnessVersion: longer than 256 characters".into());
+                return Err(
+                    "ChannelTurnOfferHarnessVersion: longer than 256 characters".into(),
+                );
             }
             if value.chars().count() < 1usize {
-                return Err("ChannelTurnOfferHarnessVersion: shorter than 1 characters".into());
+                return Err(
+                    "ChannelTurnOfferHarnessVersion: shorter than 1 characters".into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ChannelTurnOfferHarnessVersion {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelTurnOfferHarnessVersion {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelTurnOfferHarnessVersion {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -4681,7 +5847,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///Set when the turn builds a prebuild: the box clones the repository at this commit and runs the
@@ -4718,34 +5886,48 @@ pub mod types {
             &self.0
         }
     }
-    impl ::std::convert::From<ChannelTurnOfferPrebuildCommitSha> for ::std::string::String {
+    impl ::std::convert::From<ChannelTurnOfferPrebuildCommitSha>
+    for ::std::string::String {
         fn from(value: ChannelTurnOfferPrebuildCommitSha) -> Self {
             value.0
         }
     }
     impl ::std::str::FromStr for ChannelTurnOfferPrebuildCommitSha {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 256usize {
-                return Err("ChannelTurnOfferPrebuildCommitSha: longer than 256 characters".into());
+                return Err(
+                    "ChannelTurnOfferPrebuildCommitSha: longer than 256 characters"
+                        .into(),
+                );
             }
-            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[0-9a-f]{40}$").unwrap());
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
+            { ::regress::Regex::new("^[0-9a-f]{40}$").unwrap() });
             if PATTERN.find(value).is_none() {
-                return Err("ChannelTurnOfferPrebuildCommitSha: doesn't match pattern \"^[0-9a-f]{40}$\"".into());
+                return Err(
+                    "ChannelTurnOfferPrebuildCommitSha: doesn't match pattern \"^[0-9a-f]{40}$\""
+                        .into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ChannelTurnOfferPrebuildCommitSha {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelTurnOfferPrebuildCommitSha {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelTurnOfferPrebuildCommitSha {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -4756,11 +5938,23 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`ChannelTurnOfferType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelTurnOfferType {
         TurnOffer,
         #[serde(untagged)]
@@ -4776,7 +5970,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelTurnOfferType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "TurnOffer" => Ok(Self::TurnOffer),
                 _ => Err("invalid value".into()),
@@ -4785,13 +5981,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelTurnOfferType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelTurnOfferType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -4808,7 +6008,17 @@ pub mod types {
         pub type_: ChannelTurnRepositoryCloneFailedType,
     }
     ///`ChannelTurnRepositoryCloneFailedType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelTurnRepositoryCloneFailedType {
         TurnRepositoryCloneFailed,
         #[serde(untagged)]
@@ -4817,14 +6027,18 @@ pub mod types {
     impl ::std::fmt::Display for ChannelTurnRepositoryCloneFailedType {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             match *self {
-                Self::TurnRepositoryCloneFailed => f.write_str("TurnRepositoryCloneFailed"),
+                Self::TurnRepositoryCloneFailed => {
+                    f.write_str("TurnRepositoryCloneFailed")
+                }
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
     }
     impl ::std::str::FromStr for ChannelTurnRepositoryCloneFailedType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "TurnRepositoryCloneFailed" => Ok(Self::TurnRepositoryCloneFailed),
                 _ => Err("invalid value".into()),
@@ -4833,13 +6047,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelTurnRepositoryCloneFailedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelTurnRepositoryCloneFailedType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelTurnRepositoryCloneFailedType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -4852,7 +6071,17 @@ pub mod types {
         pub type_: ChannelTurnRepositoryReadyType,
     }
     ///`ChannelTurnRepositoryReadyType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelTurnRepositoryReadyType {
         TurnRepositoryReady,
         #[serde(untagged)]
@@ -4868,7 +6097,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelTurnRepositoryReadyType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "TurnRepositoryReady" => Ok(Self::TurnRepositoryReady),
                 _ => Err("invalid value".into()),
@@ -4877,13 +6108,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelTurnRepositoryReadyType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for ChannelTurnRepositoryReadyType {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for ChannelTurnRepositoryReadyType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -4899,7 +6135,17 @@ pub mod types {
         pub type_: ChannelTurnWithdrawnType,
     }
     ///`ChannelTurnWithdrawnType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelTurnWithdrawnType {
         TurnWithdrawn,
         #[serde(untagged)]
@@ -4915,7 +6161,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelTurnWithdrawnType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "TurnWithdrawn" => Ok(Self::TurnWithdrawn),
                 _ => Err("invalid value".into()),
@@ -4924,13 +6172,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelTurnWithdrawnType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelTurnWithdrawnType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -4957,7 +6209,17 @@ pub mod types {
         pub type_: ChannelWelcomeType,
     }
     ///`ChannelWelcomeType`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ChannelWelcomeType {
         Welcome,
         #[serde(untagged)]
@@ -4973,7 +6235,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ChannelWelcomeType {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Welcome" => Ok(Self::Welcome),
                 _ => Err("invalid value".into()),
@@ -4982,13 +6246,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ChannelWelcomeType {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ChannelWelcomeType {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -5029,7 +6297,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ClaudeSetupCodeText {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 2000usize {
                 return Err("ClaudeSetupCodeText: longer than 2000 characters".into());
             }
@@ -5041,13 +6311,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ClaudeSetupCodeText {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ClaudeSetupCodeText {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -5058,11 +6332,23 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///Why a Claude setup ended Failed. Each reason names the phase it stopped in.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ClaudeSetupFailureReason {
         SetupUrlMissing,
         CodeRejected,
@@ -5092,7 +6378,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ClaudeSetupFailureReason {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SetupUrlMissing" => Ok(Self::SetupUrlMissing),
                 "CodeRejected" => Ok(Self::CodeRejected),
@@ -5108,18 +6396,32 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ClaudeSetupFailureReason {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ClaudeSetupFailureReason {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     ///The harness a Claude setup signs in to: Claude Code with claude setup-token, Codex with codex login --device-auth, or Antigravity and Gemini CLI with Google account sign-in.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ClaudeSetupHarness {
         ClaudeCode,
         Codex,
@@ -5141,7 +6443,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ClaudeSetupHarness {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "ClaudeCode" => Ok(Self::ClaudeCode),
                 "Codex" => Ok(Self::Codex),
@@ -5153,13 +6457,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ClaudeSetupHarness {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ClaudeSetupHarness {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -5200,7 +6508,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for CredentialText {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 65536usize {
                 return Err("CredentialText: longer than 65536 characters".into());
             }
@@ -5209,13 +6519,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for CredentialText {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for CredentialText {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -5226,7 +6540,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///What failed and what fixes it, a warning, or a description. It may carry the tail of a
@@ -5267,7 +6583,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for Detail {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 16384usize {
                 return Err("Detail: longer than 16384 characters".into());
             }
@@ -5276,13 +6594,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for Detail {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for Detail {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -5293,7 +6615,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`DisplayName`
@@ -5333,7 +6657,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for DisplayName {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 100usize {
                 return Err("DisplayName: longer than 100 characters".into());
             }
@@ -5345,13 +6671,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for DisplayName {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for DisplayName {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -5362,7 +6692,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`EmailAddress`
@@ -5402,7 +6734,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for EmailAddress {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 320usize {
                 return Err("EmailAddress: longer than 320 characters".into());
             }
@@ -5414,13 +6748,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for EmailAddress {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for EmailAddress {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -5431,7 +6769,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`EntityId`
@@ -5471,7 +6811,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for EntityId {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 64usize {
                 return Err("EntityId: longer than 64 characters".into());
             }
@@ -5483,13 +6825,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for EntityId {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for EntityId {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -5500,7 +6846,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///The guest protocol versions a host accepts from a box, from `guestProtocolOldest` to `guestProtocolVersion`.
@@ -5512,7 +6860,17 @@ pub mod types {
         pub guest_protocol_version: ::std::num::NonZeroU32,
     }
     ///`Harness`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum Harness {
         ClaudeCode,
         Codex,
@@ -5540,7 +6898,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for Harness {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "ClaudeCode" => Ok(Self::ClaudeCode),
                 "Codex" => Ok(Self::Codex),
@@ -5555,13 +6915,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for Harness {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for Harness {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -5602,7 +6966,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for HarnessVersion {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 100usize {
                 return Err("HarnessVersion: longer than 100 characters".into());
             }
@@ -5614,13 +6980,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for HarnessVersion {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for HarnessVersion {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -5631,11 +7001,23 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`HostArchitecture`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum HostArchitecture {
         Amd64,
         Arm64,
@@ -5653,7 +7035,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for HostArchitecture {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Amd64" => Ok(Self::Amd64),
                 "Arm64" => Ok(Self::Arm64),
@@ -5663,18 +7047,32 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for HostArchitecture {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for HostArchitecture {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     ///The health a host reports of itself in its Heartbeat.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum HostReportedHealth {
         Healthy,
         RateLimited,
@@ -5694,7 +7092,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for HostReportedHealth {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Healthy" => Ok(Self::Healthy),
                 "RateLimited" => Ok(Self::RateLimited),
@@ -5705,13 +7105,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for HostReportedHealth {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for HostReportedHealth {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -5739,7 +7143,10 @@ pub mod types {
         pub memory_budget_mib: i64,
         #[serde(rename = "memoryHeldMib")]
         pub memory_held_mib: i64,
-        #[serde(rename = "suspendedDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
+        #[serde(
+            rename = "suspendedDiskMib",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
         pub suspended_disk_mib: ::std::option::Option<i64>,
     }
     ///A URL the API checks as one.
@@ -5779,7 +7186,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for HttpUrl {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 4096usize {
                 return Err("HttpUrl: longer than 4096 characters".into());
             }
@@ -5788,13 +7197,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for HttpUrl {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for HttpUrl {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -5805,11 +7218,23 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///The harness of a guest image's GuestHarness: a catalog harness, or Shell for the test image the proof's Shell harness steps boot.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum ImageHarness {
         ClaudeCode,
         Codex,
@@ -5839,7 +7264,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ImageHarness {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "ClaudeCode" => Ok(Self::ClaudeCode),
                 "Codex" => Ok(Self::Codex),
@@ -5855,13 +7282,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ImageHarness {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ImageHarness {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -5903,7 +7334,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for LongText {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 1048576usize {
                 return Err("LongText: longer than 1048576 characters".into());
             }
@@ -5912,13 +7345,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for LongText {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for LongText {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -5929,7 +7366,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///The points one call writes into a tenant's metrics store, with the instruments that declare their
@@ -5985,25 +7424,35 @@ pub mod types {
     }
     impl ::std::str::FromStr for MetricInstrumentDescription {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 16384usize {
-                return Err("MetricInstrumentDescription: longer than 16384 characters".into());
+                return Err(
+                    "MetricInstrumentDescription: longer than 16384 characters".into(),
+                );
             }
             if value.chars().count() < 1usize {
-                return Err("MetricInstrumentDescription: shorter than 1 characters".into());
+                return Err(
+                    "MetricInstrumentDescription: shorter than 1 characters".into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for MetricInstrumentDescription {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for MetricInstrumentDescription {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -6014,7 +7463,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`MetricInstrumentUnit`
@@ -6054,7 +7505,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for MetricInstrumentUnit {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 256usize {
                 return Err("MetricInstrumentUnit: longer than 256 characters".into());
             }
@@ -6066,13 +7519,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for MetricInstrumentUnit {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for MetricInstrumentUnit {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -6083,11 +7540,23 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`MetricKind`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum MetricKind {
         Turn,
         Sample,
@@ -6105,7 +7574,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for MetricKind {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Turn" => Ok(Self::Turn),
                 "Sample" => Ok(Self::Sample),
@@ -6115,13 +7586,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for MetricKind {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for MetricKind {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -6162,27 +7637,36 @@ pub mod types {
     }
     impl ::std::str::FromStr for MetricName {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 64usize {
                 return Err("MetricName: longer than 64 characters".into());
             }
-            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$").unwrap());
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
+            { ::regress::Regex::new("^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$").unwrap() });
             if PATTERN.find(value).is_none() {
-                return Err("MetricName: doesn't match pattern \"^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$\"".into());
+                return Err(
+                    "MetricName: doesn't match pattern \"^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$\""
+                        .into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for MetricName {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for MetricName {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -6193,7 +7677,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`ModelName`
@@ -6233,7 +7719,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ModelName {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 200usize {
                 return Err("ModelName: longer than 200 characters".into());
             }
@@ -6245,13 +7733,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ModelName {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ModelName {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -6262,7 +7754,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///A file system path, a socket or an object storage key; 4096 is the Linux PATH_MAX.
@@ -6307,7 +7801,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for PathText {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 4096usize {
                 return Err("PathText: longer than 4096 characters".into());
             }
@@ -6316,13 +7812,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for PathText {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for PathText {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -6333,7 +7833,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///A path relative to the harness home in the box, such as .claude/settings.json. The harness catalog lists the paths each harness accepts.
@@ -6373,27 +7875,36 @@ pub mod types {
     }
     impl ::std::str::FromStr for PersonaFilePath {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 200usize {
                 return Err("PersonaFilePath: longer than 200 characters".into());
             }
-            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$").unwrap());
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
+            { ::regress::Regex::new("^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$").unwrap() });
             if PATTERN.find(value).is_none() {
-                return Err("PersonaFilePath: doesn't match pattern \"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$\"".into());
+                return Err(
+                    "PersonaFilePath: doesn't match pattern \"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$\""
+                        .into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for PersonaFilePath {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for PersonaFilePath {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -6404,7 +7915,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///The size of a persona file in bytes, at most PersonaFileLimit.PersonaBytes.
@@ -6487,7 +8000,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for Prompt {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 100000usize {
                 return Err("Prompt: longer than 100000 characters".into());
             }
@@ -6499,13 +8014,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for Prompt {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for Prompt {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -6516,7 +8035,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///One harness layer of a release, for one harness version and architecture: a read-only squashfs
@@ -6539,7 +8060,17 @@ pub mod types {
         pub size_bytes: ::std::num::NonZeroU64,
     }
     ///Why the box could not clone the session's repository.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum RepositoryCloneFailureCause {
         Refused,
         TimedOut,
@@ -6561,7 +8092,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for RepositoryCloneFailureCause {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Refused" => Ok(Self::Refused),
                 "TimedOut" => Ok(Self::TimedOut),
@@ -6573,13 +8106,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for RepositoryCloneFailureCause {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for RepositoryCloneFailureCause {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -6620,7 +8157,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for RepositoryUrl {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 500usize {
                 return Err("RepositoryUrl: longer than 500 characters".into());
             }
@@ -6632,13 +8171,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for RepositoryUrl {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for RepositoryUrl {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -6649,7 +8192,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///One value of a Sample metric at a moment, with its dimensions.
@@ -6740,27 +8285,35 @@ pub mod types {
     }
     impl ::std::str::FromStr for Sha256Digest {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 64usize {
                 return Err("Sha256Digest: longer than 64 characters".into());
             }
-            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[0-9a-f]{64}$").unwrap());
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
+            { ::regress::Regex::new("^[0-9a-f]{64}$").unwrap() });
             if PATTERN.find(value).is_none() {
-                return Err("Sha256Digest: doesn't match pattern \"^[0-9a-f]{64}$\"".into());
+                return Err(
+                    "Sha256Digest: doesn't match pattern \"^[0-9a-f]{64}$\"".into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for Sha256Digest {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for Sha256Digest {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -6771,7 +8324,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///A short value: a name, a kind, a status, a version, a branch, a commit or an id another system issued.
@@ -6811,7 +8366,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for ShortText {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 256usize {
                 return Err("ShortText: longer than 256 characters".into());
             }
@@ -6820,13 +8377,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for ShortText {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ShortText {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -6837,7 +8398,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`StorageKey`
@@ -6877,7 +8440,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for StorageKey {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 1000usize {
                 return Err("StorageKey: longer than 1000 characters".into());
             }
@@ -6889,13 +8454,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for StorageKey {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for StorageKey {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -6906,7 +8475,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///One line a person reads: a title, a client name, a cursor or an OAuth scope list.
@@ -6946,7 +8517,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for Summary {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 1024usize {
                 return Err("Summary: longer than 1024 characters".into());
             }
@@ -6955,13 +8528,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for Summary {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for Summary {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -6972,11 +8549,23 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///Why a supervisor update stopped. Every one but SupervisorUpdateRolledBack leaves the running binary in place.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum SupervisorUpdateFailureReason {
         SupervisorUpdateFetchFailed,
         SupervisorUpdateChecksumMismatch,
@@ -6991,25 +8580,45 @@ pub mod types {
     impl ::std::fmt::Display for SupervisorUpdateFailureReason {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             match *self {
-                Self::SupervisorUpdateFetchFailed => f.write_str("SupervisorUpdateFetchFailed"),
-                Self::SupervisorUpdateChecksumMismatch => f.write_str("SupervisorUpdateChecksumMismatch"),
-                Self::SupervisorUpdateDryRunFailed => f.write_str("SupervisorUpdateDryRunFailed"),
-                Self::SupervisorUpdateStateUnreadable => f.write_str("SupervisorUpdateStateUnreadable"),
-                Self::SupervisorUpdateIdleTimedOut => f.write_str("SupervisorUpdateIdleTimedOut"),
-                Self::SupervisorUpdateSwapFailed => f.write_str("SupervisorUpdateSwapFailed"),
-                Self::SupervisorUpdateRolledBack => f.write_str("SupervisorUpdateRolledBack"),
+                Self::SupervisorUpdateFetchFailed => {
+                    f.write_str("SupervisorUpdateFetchFailed")
+                }
+                Self::SupervisorUpdateChecksumMismatch => {
+                    f.write_str("SupervisorUpdateChecksumMismatch")
+                }
+                Self::SupervisorUpdateDryRunFailed => {
+                    f.write_str("SupervisorUpdateDryRunFailed")
+                }
+                Self::SupervisorUpdateStateUnreadable => {
+                    f.write_str("SupervisorUpdateStateUnreadable")
+                }
+                Self::SupervisorUpdateIdleTimedOut => {
+                    f.write_str("SupervisorUpdateIdleTimedOut")
+                }
+                Self::SupervisorUpdateSwapFailed => {
+                    f.write_str("SupervisorUpdateSwapFailed")
+                }
+                Self::SupervisorUpdateRolledBack => {
+                    f.write_str("SupervisorUpdateRolledBack")
+                }
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
     }
     impl ::std::str::FromStr for SupervisorUpdateFailureReason {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "SupervisorUpdateFetchFailed" => Ok(Self::SupervisorUpdateFetchFailed),
-                "SupervisorUpdateChecksumMismatch" => Ok(Self::SupervisorUpdateChecksumMismatch),
+                "SupervisorUpdateChecksumMismatch" => {
+                    Ok(Self::SupervisorUpdateChecksumMismatch)
+                }
                 "SupervisorUpdateDryRunFailed" => Ok(Self::SupervisorUpdateDryRunFailed),
-                "SupervisorUpdateStateUnreadable" => Ok(Self::SupervisorUpdateStateUnreadable),
+                "SupervisorUpdateStateUnreadable" => {
+                    Ok(Self::SupervisorUpdateStateUnreadable)
+                }
                 "SupervisorUpdateIdleTimedOut" => Ok(Self::SupervisorUpdateIdleTimedOut),
                 "SupervisorUpdateSwapFailed" => Ok(Self::SupervisorUpdateSwapFailed),
                 "SupervisorUpdateRolledBack" => Ok(Self::SupervisorUpdateRolledBack),
@@ -7019,13 +8628,18 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for SupervisorUpdateFailureReason {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for SupervisorUpdateFailureReason {
+    impl ::std::convert::TryFrom<::std::string::String>
+    for SupervisorUpdateFailureReason {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -7035,7 +8649,17 @@ pub mod types {
     ///box, Restarting swaps the binaries, parks every running turn and execs the new one, which takes
     ///over the running boxes, and Online is the new binary reaching Welcome. WaitingForIdle is what supervisors before the idle claim send between DryRunning and
     ///Restarting; the control plane accepts it and records nothing.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum SupervisorUpdatePhase {
         Fetching,
         DryRunning,
@@ -7061,7 +8685,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for SupervisorUpdatePhase {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "Fetching" => Ok(Self::Fetching),
                 "DryRunning" => Ok(Self::DryRunning),
@@ -7075,13 +8701,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for SupervisorUpdatePhase {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for SupervisorUpdatePhase {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -7122,7 +8752,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for Token {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 16384usize {
                 return Err("Token: longer than 16384 characters".into());
             }
@@ -7131,13 +8763,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for Token {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for Token {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -7148,7 +8784,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///A tool's name, unique in the tenant.
@@ -7188,27 +8826,35 @@ pub mod types {
     }
     impl ::std::str::FromStr for ToolName {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             if value.chars().count() > 32usize {
                 return Err("ToolName: longer than 32 characters".into());
             }
-            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[a-z0-9]+(-[a-z0-9]+)*$").unwrap());
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(||
+            { ::regress::Regex::new("^[a-z0-9]+(-[a-z0-9]+)*$").unwrap() });
             if PATTERN.find(value).is_none() {
-                return Err("ToolName: doesn't match pattern \"^[a-z0-9]+(-[a-z0-9]+)*$\"".into());
+                return Err(
+                    "ToolName: doesn't match pattern \"^[a-z0-9]+(-[a-z0-9]+)*$\"".into(),
+                );
             }
             Ok(Self(value.to_string()))
         }
     }
     impl ::std::convert::TryFrom<&str> for ToolName {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ToolName {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -7219,7 +8865,9 @@ pub mod types {
         {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+                .map_err(|e: self::error::ConversionError| {
+                    <D::Error as ::serde::de::Error>::custom(e.to_string())
+                })
         }
     }
     ///`ToolVersionNumber`
@@ -7309,7 +8957,17 @@ pub mod types {
         }
     }
     ///Why a turn ended Failed. Each reason names the phase the turn stopped in.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[derive(
+        ::serde::Deserialize,
+        ::serde::Serialize,
+        Clone,
+        Debug,
+        Eq,
+        Hash,
+        Ord,
+        PartialEq,
+        PartialOrd
+    )]
     pub enum TurnFailureReason {
         NotClaimed,
         Undelivered,
@@ -7360,7 +9018,9 @@ pub mod types {
                 Self::NoFirstOutput => f.write_str("NoFirstOutput"),
                 Self::HostOffline => f.write_str("HostOffline"),
                 Self::CredentialRefused => f.write_str("CredentialRefused"),
-                Self::DispatchCredentialExpired => f.write_str("DispatchCredentialExpired"),
+                Self::DispatchCredentialExpired => {
+                    f.write_str("DispatchCredentialExpired")
+                }
                 Self::CredentialExpired => f.write_str("CredentialExpired"),
                 Self::BoxBootFailed => f.write_str("BoxBootFailed"),
                 Self::PoolExhausted => f.write_str("PoolExhausted"),
@@ -7370,7 +9030,9 @@ pub mod types {
                 Self::HarnessOutOfMemory => f.write_str("HarnessOutOfMemory"),
                 Self::HostOutOfMemory => f.write_str("HostOutOfMemory"),
                 Self::BoxDiskFull => f.write_str("BoxDiskFull"),
-                Self::HarnessExitedWithoutResult => f.write_str("HarnessExitedWithoutResult"),
+                Self::HarnessExitedWithoutResult => {
+                    f.write_str("HarnessExitedWithoutResult")
+                }
                 Self::TurnTimedOut => f.write_str("TurnTimedOut"),
                 Self::TranscriptGap => f.write_str("TranscriptGap"),
                 Self::StorageFailed => f.write_str("StorageFailed"),
@@ -7399,7 +9061,9 @@ pub mod types {
     }
     impl ::std::str::FromStr for TurnFailureReason {
         type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn from_str(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "NotClaimed" => Ok(Self::NotClaimed),
                 "Undelivered" => Ok(Self::Undelivered),
@@ -7445,13 +9109,17 @@ pub mod types {
     }
     impl ::std::convert::TryFrom<&str> for TurnFailureReason {
         type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: &str,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TurnFailureReason {
         type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        fn try_from(
+            value: ::std::string::String,
+        ) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
@@ -7473,12 +9141,18 @@ pub mod types {
         pub struct ConversionError(::std::borrow::Cow<'static, str>);
         impl ::std::error::Error for ConversionError {}
         impl ::std::fmt::Display for ConversionError {
-            fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> Result<(), ::std::fmt::Error> {
+            fn fmt(
+                &self,
+                f: &mut ::std::fmt::Formatter<'_>,
+            ) -> Result<(), ::std::fmt::Error> {
                 ::std::fmt::Display::fmt(&self.0, f)
             }
         }
         impl ::std::fmt::Debug for ConversionError {
-            fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> Result<(), ::std::fmt::Error> {
+            fn fmt(
+                &self,
+                f: &mut ::std::fmt::Formatter<'_>,
+            ) -> Result<(), ::std::fmt::Error> {
                 ::std::fmt::Debug::fmt(&self.0, f)
             }
         }
@@ -7498,18 +9172,30 @@ pub mod types {
         where
             D: ::serde::Deserializer<'de>,
         {
-            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
-            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
-                Some("Full") => Self::GuestImageDownload(
-                    ::serde_json::from_value::<ChannelGuestImageDownload>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("Layered") => Self::LayeredImageDownload(
-                    ::serde_json::from_value::<ChannelLayeredImageDownload>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                _ => Self::Unrecognised(value),
-            })
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(
+                deserializer,
+            )?;
+            Ok(
+                match value.get("kind").and_then(::serde_json::Value::as_str) {
+                    Some("Full") => {
+                        Self::GuestImageDownload(
+                            ::serde_json::from_value::<
+                                ChannelGuestImageDownload,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("Layered") => {
+                        Self::LayeredImageDownload(
+                            ::serde_json::from_value::<
+                                ChannelLayeredImageDownload,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    _ => Self::Unrecognised(value),
+                },
+            )
         }
     }
     impl<'de> ::serde::Deserialize<'de> for ChannelControlEnvelope {
@@ -7517,38 +9203,70 @@ pub mod types {
         where
             D: ::serde::Deserializer<'de>,
         {
-            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
-            Ok(match value.get("type").and_then(::serde_json::Value::as_str) {
-                Some("Challenge") => Self::Challenge(
-                    ::serde_json::from_value::<ChannelChallenge>(value.clone()).map_err(::serde::de::Error::custom)?,
-                ),
-                Some("Welcome") => Self::Welcome(
-                    ::serde_json::from_value::<ChannelWelcome>(value.clone()).map_err(::serde::de::Error::custom)?,
-                ),
-                Some("Heartbeat") => Self::Heartbeat(
-                    ::serde_json::from_value::<ChannelHeartbeat>(value.clone()).map_err(::serde::de::Error::custom)?,
-                ),
-                Some("ReleasePublished") => Self::ReleasePublished(
-                    ::serde_json::from_value::<ChannelReleasePublished>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("FrameRefused") => Self::FrameRefused(
-                    ::serde_json::from_value::<ChannelFrameRefused>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("FrameRateLimited") => Self::FrameRateLimited(
-                    ::serde_json::from_value::<ChannelFrameRateLimited>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("Ack") => Self::Ack(
-                    ::serde_json::from_value::<ChannelAck>(value.clone()).map_err(::serde::de::Error::custom)?,
-                ),
-                Some("Frame") => Self::ControlFrame(
-                    ::serde_json::from_value::<ChannelControlFrame>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                _ => Self::Unrecognised(value),
-            })
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(
+                deserializer,
+            )?;
+            Ok(
+                match value.get("type").and_then(::serde_json::Value::as_str) {
+                    Some("Challenge") => {
+                        Self::Challenge(
+                            ::serde_json::from_value::<ChannelChallenge>(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("Welcome") => {
+                        Self::Welcome(
+                            ::serde_json::from_value::<ChannelWelcome>(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("Heartbeat") => {
+                        Self::Heartbeat(
+                            ::serde_json::from_value::<ChannelHeartbeat>(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("ReleasePublished") => {
+                        Self::ReleasePublished(
+                            ::serde_json::from_value::<
+                                ChannelReleasePublished,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("FrameRefused") => {
+                        Self::FrameRefused(
+                            ::serde_json::from_value::<
+                                ChannelFrameRefused,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("FrameRateLimited") => {
+                        Self::FrameRateLimited(
+                            ::serde_json::from_value::<
+                                ChannelFrameRateLimited,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("Ack") => {
+                        Self::Ack(
+                            ::serde_json::from_value::<ChannelAck>(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("Frame") => {
+                        Self::ControlFrame(
+                            ::serde_json::from_value::<
+                                ChannelControlFrame,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    _ => Self::Unrecognised(value),
+                },
+            )
         }
     }
     impl<'de> ::serde::Deserialize<'de> for ChannelControlMessage {
@@ -7556,74 +9274,138 @@ pub mod types {
         where
             D: ::serde::Deserializer<'de>,
         {
-            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
-            Ok(match value.get("type").and_then(::serde_json::Value::as_str) {
-                Some("TurnOffer") => Self::TurnOffer(
-                    ::serde_json::from_value::<ChannelTurnOffer>(value.clone()).map_err(::serde::de::Error::custom)?,
-                ),
-                Some("TurnWithdrawn") => Self::TurnWithdrawn(
-                    ::serde_json::from_value::<ChannelTurnWithdrawn>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("TurnClaimed") => Self::TurnClaimed(
-                    ::serde_json::from_value::<ChannelTurnClaimed>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("TurnCancel") => Self::TurnCancel(
-                    ::serde_json::from_value::<ChannelTurnCancel>(value.clone()).map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotRequest") => Self::SnapshotRequest(
-                    ::serde_json::from_value::<ChannelSnapshotRequest>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotChunksHeld") => Self::SnapshotChunksHeld(
-                    ::serde_json::from_value::<ChannelSnapshotChunksHeld>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotChunkCheckHeld") => Self::SnapshotChunkCheckHeld(
-                    ::serde_json::from_value::<ChannelSnapshotChunkCheckHeld>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotIndexUpload") => Self::SnapshotIndexUpload(
-                    ::serde_json::from_value::<ChannelSnapshotIndexUpload>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotPackUploads") => Self::SnapshotPackUploads(
-                    ::serde_json::from_value::<ChannelSnapshotPackUploads>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("RestoreDownloads") => Self::RestoreDownloads(
-                    ::serde_json::from_value::<ChannelRestoreDownloads>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("BoxTeardown") => Self::BoxTeardown(
-                    ::serde_json::from_value::<ChannelBoxTeardown>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("BoxDiscard") => Self::BoxDiscard(
-                    ::serde_json::from_value::<ChannelBoxDiscard>(value.clone()).map_err(::serde::de::Error::custom)?,
-                ),
-                Some("BoxSuspend") => Self::BoxSuspend(
-                    ::serde_json::from_value::<ChannelBoxSuspend>(value.clone()).map_err(::serde::de::Error::custom)?,
-                ),
-                Some("ClaudeSetupBoxOffer") => Self::ClaudeSetupBoxOffer(
-                    ::serde_json::from_value::<ChannelClaudeSetupBoxOffer>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("ClaudeSetupBoxCode") => Self::ClaudeSetupBoxCode(
-                    ::serde_json::from_value::<ChannelClaudeSetupBoxCode>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("ClaudeSetupBoxDiscard") => Self::ClaudeSetupBoxDiscard(
-                    ::serde_json::from_value::<ChannelClaudeSetupBoxDiscard>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotNotStored") => Self::SnapshotNotStored(
-                    ::serde_json::from_value::<ChannelSnapshotNotStored>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                _ => Self::Unrecognised(value),
-            })
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(
+                deserializer,
+            )?;
+            Ok(
+                match value.get("type").and_then(::serde_json::Value::as_str) {
+                    Some("TurnOffer") => {
+                        Self::TurnOffer(
+                            ::serde_json::from_value::<ChannelTurnOffer>(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("TurnWithdrawn") => {
+                        Self::TurnWithdrawn(
+                            ::serde_json::from_value::<
+                                ChannelTurnWithdrawn,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("TurnClaimed") => {
+                        Self::TurnClaimed(
+                            ::serde_json::from_value::<ChannelTurnClaimed>(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("TurnCancel") => {
+                        Self::TurnCancel(
+                            ::serde_json::from_value::<ChannelTurnCancel>(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("SnapshotRequest") => {
+                        Self::SnapshotRequest(
+                            ::serde_json::from_value::<
+                                ChannelSnapshotRequest,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("SnapshotChunksHeld") => {
+                        Self::SnapshotChunksHeld(
+                            ::serde_json::from_value::<
+                                ChannelSnapshotChunksHeld,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("SnapshotChunkCheckHeld") => {
+                        Self::SnapshotChunkCheckHeld(
+                            ::serde_json::from_value::<
+                                ChannelSnapshotChunkCheckHeld,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("SnapshotIndexUpload") => {
+                        Self::SnapshotIndexUpload(
+                            ::serde_json::from_value::<
+                                ChannelSnapshotIndexUpload,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("SnapshotPackUploads") => {
+                        Self::SnapshotPackUploads(
+                            ::serde_json::from_value::<
+                                ChannelSnapshotPackUploads,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("RestoreDownloads") => {
+                        Self::RestoreDownloads(
+                            ::serde_json::from_value::<
+                                ChannelRestoreDownloads,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("BoxTeardown") => {
+                        Self::BoxTeardown(
+                            ::serde_json::from_value::<ChannelBoxTeardown>(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("BoxDiscard") => {
+                        Self::BoxDiscard(
+                            ::serde_json::from_value::<ChannelBoxDiscard>(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("BoxSuspend") => {
+                        Self::BoxSuspend(
+                            ::serde_json::from_value::<ChannelBoxSuspend>(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("ClaudeSetupBoxOffer") => {
+                        Self::ClaudeSetupBoxOffer(
+                            ::serde_json::from_value::<
+                                ChannelClaudeSetupBoxOffer,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("ClaudeSetupBoxCode") => {
+                        Self::ClaudeSetupBoxCode(
+                            ::serde_json::from_value::<
+                                ChannelClaudeSetupBoxCode,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("ClaudeSetupBoxDiscard") => {
+                        Self::ClaudeSetupBoxDiscard(
+                            ::serde_json::from_value::<
+                                ChannelClaudeSetupBoxDiscard,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("SnapshotNotStored") => {
+                        Self::SnapshotNotStored(
+                            ::serde_json::from_value::<
+                                ChannelSnapshotNotStored,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    _ => Self::Unrecognised(value),
+                },
+            )
         }
     }
     impl<'de> ::serde::Deserialize<'de> for ChannelHostEnvelope {
@@ -7631,20 +9413,34 @@ pub mod types {
         where
             D: ::serde::Deserializer<'de>,
         {
-            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
-            Ok(match value.get("type").and_then(::serde_json::Value::as_str) {
-                Some("Hello") => Self::Hello(
-                    ::serde_json::from_value::<ChannelHello>(value.clone()).map_err(::serde::de::Error::custom)?,
-                ),
-                Some("Heartbeat") => Self::HostHeartbeat(
-                    ::serde_json::from_value::<ChannelHostHeartbeat>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("Frame") => Self::HostFrame(
-                    ::serde_json::from_value::<ChannelHostFrame>(value.clone()).map_err(::serde::de::Error::custom)?,
-                ),
-                _ => Self::Unrecognised(value),
-            })
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(
+                deserializer,
+            )?;
+            Ok(
+                match value.get("type").and_then(::serde_json::Value::as_str) {
+                    Some("Hello") => {
+                        Self::Hello(
+                            ::serde_json::from_value::<ChannelHello>(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("Heartbeat") => {
+                        Self::HostHeartbeat(
+                            ::serde_json::from_value::<
+                                ChannelHostHeartbeat,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("Frame") => {
+                        Self::HostFrame(
+                            ::serde_json::from_value::<ChannelHostFrame>(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    _ => Self::Unrecognised(value),
+                },
+            )
         }
     }
     impl<'de> ::serde::Deserialize<'de> for ChannelHostMessage {
@@ -7652,98 +9448,190 @@ pub mod types {
         where
             D: ::serde::Deserializer<'de>,
         {
-            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
-            Ok(match value.get("type").and_then(::serde_json::Value::as_str) {
-                Some("TurnImageFetching") => Self::TurnImageFetching(
-                    ::serde_json::from_value::<ChannelTurnImageFetching>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("TurnClaim") => Self::TurnClaim(
-                    ::serde_json::from_value::<ChannelTurnClaim>(value.clone()).map_err(::serde::de::Error::custom)?,
-                ),
-                Some("TurnRepositoryReady") => Self::TurnRepositoryReady(
-                    ::serde_json::from_value::<ChannelTurnRepositoryReady>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("TurnLines") => Self::TurnLines(
-                    ::serde_json::from_value::<ChannelTurnLines>(value.clone()).map_err(::serde::de::Error::custom)?,
-                ),
-                Some("TurnComplete") => Self::TurnComplete(
-                    ::serde_json::from_value::<ChannelTurnComplete>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("TurnRepositoryCloneFailed") => Self::TurnRepositoryCloneFailed(
-                    ::serde_json::from_value::<ChannelTurnRepositoryCloneFailed>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("TurnFailed") => Self::TurnFailed(
-                    ::serde_json::from_value::<ChannelTurnFailed>(value.clone()).map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotChunks") => Self::SnapshotChunks(
-                    ::serde_json::from_value::<ChannelSnapshotChunks>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotChunkCheck") => Self::SnapshotChunkCheck(
-                    ::serde_json::from_value::<ChannelSnapshotChunkCheck>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotIndexAsk") => Self::SnapshotIndexAsk(
-                    ::serde_json::from_value::<ChannelSnapshotIndexAsk>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotPacks") => Self::SnapshotPacks(
-                    ::serde_json::from_value::<ChannelSnapshotPacks>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotUploadsRenew") => Self::SnapshotUploadsRenew(
-                    ::serde_json::from_value::<ChannelSnapshotUploadsRenew>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("RestoreChunks") => Self::RestoreChunks(
-                    ::serde_json::from_value::<ChannelRestoreChunks>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotDone") => Self::SnapshotDone(
-                    ::serde_json::from_value::<ChannelSnapshotDone>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SnapshotFailed") => Self::SnapshotFailed(
-                    ::serde_json::from_value::<ChannelSnapshotFailed>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("BoxGone") => Self::BoxGone(
-                    ::serde_json::from_value::<ChannelBoxGone>(value.clone()).map_err(::serde::de::Error::custom)?,
-                ),
-                Some("BoxSuspended") => Self::BoxSuspended(
-                    ::serde_json::from_value::<ChannelBoxSuspended>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SuspendedDiskEvicted") => Self::SuspendedDiskEvicted(
-                    ::serde_json::from_value::<ChannelSuspendedDiskEvicted>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("BoxTeardownFailed") => Self::BoxTeardownFailed(
-                    ::serde_json::from_value::<ChannelBoxTeardownFailed>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("ClaudeSetupBoxUrl") => Self::ClaudeSetupBoxUrl(
-                    ::serde_json::from_value::<ChannelClaudeSetupBoxUrl>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("ClaudeSetupBoxFailed") => Self::ClaudeSetupBoxFailed(
-                    ::serde_json::from_value::<ChannelClaudeSetupBoxFailed>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SupervisorUpdateStep") => Self::SupervisorUpdateStep(
-                    ::serde_json::from_value::<ChannelSupervisorUpdateStep>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("SupervisorUpdateFailed") => Self::SupervisorUpdateFailed(
-                    ::serde_json::from_value::<ChannelSupervisorUpdateFailed>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                _ => Self::Unrecognised(value),
-            })
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(
+                deserializer,
+            )?;
+            Ok(
+                match value.get("type").and_then(::serde_json::Value::as_str) {
+                    Some("TurnImageFetching") => {
+                        Self::TurnImageFetching(
+                            ::serde_json::from_value::<
+                                ChannelTurnImageFetching,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("TurnClaim") => {
+                        Self::TurnClaim(
+                            ::serde_json::from_value::<ChannelTurnClaim>(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("TurnRepositoryReady") => {
+                        Self::TurnRepositoryReady(
+                            ::serde_json::from_value::<
+                                ChannelTurnRepositoryReady,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("TurnLines") => {
+                        Self::TurnLines(
+                            ::serde_json::from_value::<ChannelTurnLines>(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("TurnComplete") => {
+                        Self::TurnComplete(
+                            ::serde_json::from_value::<
+                                ChannelTurnComplete,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("TurnRepositoryCloneFailed") => {
+                        Self::TurnRepositoryCloneFailed(
+                            ::serde_json::from_value::<
+                                ChannelTurnRepositoryCloneFailed,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("TurnFailed") => {
+                        Self::TurnFailed(
+                            ::serde_json::from_value::<ChannelTurnFailed>(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("SnapshotChunks") => {
+                        Self::SnapshotChunks(
+                            ::serde_json::from_value::<
+                                ChannelSnapshotChunks,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("SnapshotChunkCheck") => {
+                        Self::SnapshotChunkCheck(
+                            ::serde_json::from_value::<
+                                ChannelSnapshotChunkCheck,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("SnapshotIndexAsk") => {
+                        Self::SnapshotIndexAsk(
+                            ::serde_json::from_value::<
+                                ChannelSnapshotIndexAsk,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("SnapshotPacks") => {
+                        Self::SnapshotPacks(
+                            ::serde_json::from_value::<
+                                ChannelSnapshotPacks,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("SnapshotUploadsRenew") => {
+                        Self::SnapshotUploadsRenew(
+                            ::serde_json::from_value::<
+                                ChannelSnapshotUploadsRenew,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("RestoreChunks") => {
+                        Self::RestoreChunks(
+                            ::serde_json::from_value::<
+                                ChannelRestoreChunks,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("SnapshotDone") => {
+                        Self::SnapshotDone(
+                            ::serde_json::from_value::<
+                                ChannelSnapshotDone,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("SnapshotFailed") => {
+                        Self::SnapshotFailed(
+                            ::serde_json::from_value::<
+                                ChannelSnapshotFailed,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("BoxGone") => {
+                        Self::BoxGone(
+                            ::serde_json::from_value::<ChannelBoxGone>(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("BoxSuspended") => {
+                        Self::BoxSuspended(
+                            ::serde_json::from_value::<
+                                ChannelBoxSuspended,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("SuspendedDiskEvicted") => {
+                        Self::SuspendedDiskEvicted(
+                            ::serde_json::from_value::<
+                                ChannelSuspendedDiskEvicted,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("BoxTeardownFailed") => {
+                        Self::BoxTeardownFailed(
+                            ::serde_json::from_value::<
+                                ChannelBoxTeardownFailed,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("ClaudeSetupBoxUrl") => {
+                        Self::ClaudeSetupBoxUrl(
+                            ::serde_json::from_value::<
+                                ChannelClaudeSetupBoxUrl,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("ClaudeSetupBoxFailed") => {
+                        Self::ClaudeSetupBoxFailed(
+                            ::serde_json::from_value::<
+                                ChannelClaudeSetupBoxFailed,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("SupervisorUpdateStep") => {
+                        Self::SupervisorUpdateStep(
+                            ::serde_json::from_value::<
+                                ChannelSupervisorUpdateStep,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    Some("SupervisorUpdateFailed") => {
+                        Self::SupervisorUpdateFailed(
+                            ::serde_json::from_value::<
+                                ChannelSupervisorUpdateFailed,
+                            >(value.clone())
+                                .map_err(::serde::de::Error::custom)?,
+                        )
+                    }
+                    _ => Self::Unrecognised(value),
+                },
+            )
         }
     }
 }

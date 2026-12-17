@@ -291,6 +291,18 @@ model TriggerStartRefusal {
   detail: Detail;
 }
 
+model TriggerListQuery is ListQuery<NamedListOrder> {
+  @doc("Keep only the triggers that start sessions of this persona.")
+  @query
+  personaId?: EntityId;
+
+  @doc("Keep only the triggers that send turns to this session.")
+  @query
+  sessionId?: EntityId;
+}
+
+model TriggerPage is ListPage<Trigger>;
+
 namespace V1 {
   @route("/triggers")
   interface Triggers {
@@ -323,9 +335,9 @@ namespace V1 {
     @post
     create(@body body: TriggerCreate): Trigger | ProblemResponse;
 
-    @doc("Lists the tenant's triggers.")
+    @doc("Lists the tenant's triggers, newest first. `search` matches the name and prompt.")
     @get
-    list(): Trigger[] | ProblemResponse;
+    list(...TriggerListQuery): TriggerPage | ProblemResponse;
 
     @doc("Reads one trigger.")
     @route("/{triggerId}")

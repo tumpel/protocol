@@ -3,6 +3,7 @@ import "@typespec/http";
 import "./triggers.tsp";
 import "./limits.tsp";
 import "./tool.tsp";
+import "./lists.tsp";
 
 using TypeSpec.Http;
 
@@ -539,8 +540,20 @@ enum SessionListOrder {
   @doc("Oldest first by creation time, then by session ID.")
   CreatedAscending: "CreatedAscending",
 
+  @doc("Newest first by creation time, then by session ID.")
+  CreatedDescending: "CreatedDescending",
+
   @doc("Newest first by updatedAt, then by session ID.")
   UpdatedDescending: "UpdatedDescending",
+
+  @doc("Oldest first by updatedAt, then by session ID.")
+  UpdatedAscending: "UpdatedAscending",
+
+  @doc("By name from A to Z, unnamed sessions last, then by session ID.")
+  NameAscending: "NameAscending",
+
+  @doc("By name from Z to A, unnamed sessions last, then by session ID.")
+  NameDescending: "NameDescending",
 }
 
 enum TurnState {

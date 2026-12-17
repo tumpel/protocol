@@ -24,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 80;
+const TenantApiVersion = 81;
 
 namespace TenantApi {
 
@@ -88,6 +88,9 @@ model PersonaWrite {
 
 model ListPersonasInput {
   tenantId: EntityId;
+  ...ListWindow<PersonaListOrder>;
+  harness?: Harness;
+  secretSetId?: EntityId;
 }
 
 model GetPersonaInput {
@@ -196,6 +199,7 @@ model CreateToolInput {
 
 model ListToolsInput {
   tenantId: EntityId;
+  ...ListWindow<ToolListOrder>;
   @maxItems(20) labels: HostLabel[];
   @maxItems(20) tags: SessionTag[];
 }
@@ -224,6 +228,7 @@ model CreateToolVersionInput {
 model ListToolVersionsInput {
   tenantId: EntityId;
   toolId: EntityId;
+  ...ListWindow<ToolVersionListOrder>;
 }
 
 @doc("One bucket event. The tenant reads the object, verifies it and writes the terminal state.")
@@ -250,6 +255,7 @@ model SupervisorUpdatesInput {
 
 model ListSecretSetsInput {
   tenantId: EntityId;
+  ...ListWindow<NamedListOrder>;
 }
 
 model GetSecretSetInput {
@@ -395,7 +401,10 @@ model ApplyConfigInput {
   now: int64;
 }
 
-model ListPinsInput {}
+model ListPinsInput {
+  ...ListWindow<HarnessListOrder>;
+  harness?: Harness;
+}
 
 model PinInput {
   pin: HarnessPinCreate;
@@ -409,6 +418,7 @@ model UnpinInput {
 model ListConnectorsInput {
   tenantId: EntityId;
   now: int64;
+  ...ListWindow<NamedListOrder>;
 }
 
 model GetConnectorInput {
@@ -589,6 +599,8 @@ model ListClaudeSetupsInput {
   tenantId: EntityId;
   secretSetId: EntityId;
   now: int64;
+  ...ListWindow<TimestampListOrder>;
+  harness?: ClaudeSetupHarness;
 }
 
 model SubmitClaudeSetupCodeInput {
@@ -639,10 +651,14 @@ model PrepareClaudeSetupInput {
 model ListPrebuildsInput {
   tenantId: EntityId;
   repository: ShortText | null;
+  ...ListWindow<TimestampListOrder>;
+  personaId?: EntityId;
 }
 
 model ListLatestPrebuildsInput {
   tenantId: EntityId;
+  ...ListWindow<TimestampListOrder>;
+  personaId?: EntityId;
 }
 
 model GetPrebuildInput {
@@ -814,15 +830,10 @@ model SessionFilter {
   @doc("Keep only the sessions of this persona.")
   personaId?: EntityId;
 
-  @minValue(1)
-  @maxValue(50)
-  limit: int32;
+  @doc("Keep only the sessions that run this harness.")
+  harness?: Harness;
 
-  @doc("Start after this session in the list's order.")
-  after?: EntityId;
-
-  @doc("The order of the list; UpdatedDescending when left out.")
-  order?: SessionListOrder;
+  ...ListWindow<SessionListOrder>;
 }
 
 model ListSessionsInput {
@@ -833,6 +844,8 @@ model ListSessionsInput {
 model ListTurnsInput {
   tenantId: EntityId;
   sessionId: EntityId;
+  ...ListWindow<TimestampListOrder>;
+  state?: TurnState;
 }
 
 model GetTurnInput {
@@ -850,6 +863,8 @@ model SteerTurnInput {
 model ListSteersInput {
   tenantId: EntityId;
   turnId: EntityId;
+  ...ListWindow<CreatedListOrder>;
+  state?: SteerState;
 }
 
 model TakeSteersInput {
@@ -941,6 +956,8 @@ model FollowEventsInput {
 
 model ListWebhookEndpointsInput {
   tenantId: EntityId;
+  ...ListWindow<CreatedListOrder>;
+  event?: TenantEventType;
 }
 
 model CreateWebhookEndpointInput {
@@ -968,6 +985,8 @@ model SetWebhookEndpointStatusInput {
 model ListPushSubscriptionsInput {
   tenantId: EntityId;
   principalId: EntityId;
+  ...ListWindow<CreatedListOrder>;
+  event?: TenantEventType;
 }
 
 model CreatePushSubscriptionInput {
@@ -1007,6 +1026,7 @@ model SubscriptionFilter {
 model ListSubscriptionsInput {
   tenantId: EntityId;
   filter: SubscriptionFilter;
+  ...ListWindow<TimestampListOrder>;
 }
 
 model GetSubscriptionInput {
@@ -1051,6 +1071,9 @@ model CreateTriggerInput {
 
 model ListTriggersInput {
   tenantId: EntityId;
+  ...ListWindow<NamedListOrder>;
+  personaId?: EntityId;
+  sessionId?: EntityId;
 }
 
 model GetTriggerInput {
@@ -1140,16 +1163,22 @@ model GetTurnFailureInput {
 model ListStopFailuresInput {
   tenantId: EntityId;
   sessionId: EntityId;
+  ...ListWindow<CreatedListOrder>;
+  reason?: StopFailureReason;
 }
 
 model ListSnapshotsInput {
   tenantId: EntityId;
   sessionId: EntityId;
+  ...ListWindow<TimestampListOrder>;
+  turnId?: EntityId;
 }
 
 model ListCredentialHandoversInput {
   tenantId: EntityId;
   sessionId: EntityId;
+  ...ListWindow<CreatedListOrder>;
+  turnId?: EntityId;
 }
 
 model GetSnapshotInput {
@@ -1218,6 +1247,7 @@ model RunningTurnsByHostInput {}
 
 model ListHostUsageInput {
   tenantId: EntityId;
+  ...ListWindow<TimestampListOrder>;
 }
 
 model ReadUsageInput {
@@ -2251,6 +2281,9 @@ model PersonaUpdated {
 
 model ListPersonasResult {
   @maxItems(10000) personas: StoredPersona[];
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 model GetPersonaResult {
@@ -2392,6 +2425,9 @@ model CreateToolResult {
 
 model ListToolsResult {
   @maxItems(100) tools: StoredTool[];
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 model GetToolResult {
@@ -2411,6 +2447,9 @@ model StoredToolVersions is StoredToolVersion[];
 
 model ListToolVersionsResult {
   versions: StoredToolVersions | ToolNotFound;
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 model LandToolVersionResult {
@@ -2443,6 +2482,9 @@ model LandToolVersionResult {
   model SecretSetsRead {
     kind: "Read";
     @maxItems(10000) secretSets: SecretSet[];
+
+    @doc("The cursor for the next page; null on the last page.")
+    nextCursor: ListCursor | null;
   }
 
   model ListSecretSetsResult {
@@ -2583,6 +2625,9 @@ model LandToolVersionResult {
 
   model ListPinsResult {
     @maxItems(10000) pins: HarnessPin[];
+
+    @doc("The cursor for the next page; null on the last page.")
+    nextCursor: ListCursor | null;
   }
 
   model PinResult {
@@ -2595,6 +2640,9 @@ model LandToolVersionResult {
 
 model ListConnectorsResult {
   @maxItems(10000) connectors: Connector[];
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 model GetConnectorResult {
@@ -2927,6 +2975,9 @@ model GetClaudeSetupResult {
 
 model ListClaudeSetupsResult {
   @maxItems(10000) setups: ClaudeSetup[];
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 model ClaudeSetupCodedOk {
@@ -2973,10 +3024,16 @@ model PrepareClaudeSetupResult {
 
 model ListPrebuildsResult {
   @maxItems(10000) prebuilds: Prebuild[];
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 model ListLatestPrebuildsResult {
   @maxItems(10000) prebuilds: Prebuild[];
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 model GetPrebuildResult {
@@ -3255,10 +3312,16 @@ model GetSessionResult {
 model ListSessionsResult {
   @doc("Null when the cursor names no session of the tenant.")
   @maxItems(10000) sessions: Session[] | null;
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 model ListTurnsResult {
   @maxItems(10000) turns: Turn[] | null;
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 model GetTurnResult {
@@ -3303,6 +3366,9 @@ model SteerTurnResult {
 
 model ListSteersResult {
   @maxItems(10000) steers: Steer[] | null;
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 model SteersTaken {
@@ -3363,6 +3429,9 @@ model PushDeliveryTarget {
 
 model ListWebhookEndpointsResult {
   @maxItems(10000) endpoints: WebhookEndpoint[];
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 model CreateWebhookEndpointResult {
@@ -3383,6 +3452,9 @@ model SetWebhookEndpointStatusResult {}
 
 model ListPushSubscriptionsResult {
   @maxItems(10000) subscriptions: PushSubscription[];
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 model CreatePushSubscriptionResult {
@@ -3419,6 +3491,9 @@ model CreateSubscriptionResult {
 
 model ListSubscriptionsResult {
   @maxItems(10000) subscriptions: Subscription[];
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 model GetSubscriptionResult {
@@ -3515,6 +3590,9 @@ model CreateTriggerResult {
 
 model ListTriggersResult {
   @maxItems(10000) triggers: Trigger[];
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 model GetTriggerResult {
@@ -3580,14 +3658,23 @@ model GetTurnFailureResult {
 
 model ListStopFailuresResult {
   @maxItems(10000) failures: StopFailure[] | null;
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 model ListSnapshotsResult {
   @maxItems(10000) snapshots: Snapshot[] | null;
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 model ListCredentialHandoversResult {
   @maxItems(10000) handovers: CredentialHandover[] | null;
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 model GetSnapshotResult {
@@ -3686,6 +3773,9 @@ model TenantHostUsage {
 
 model ListHostUsageResult {
   @maxItems(10000) usage: TenantHostUsage[];
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
 }
 
 @doc("A turn offer as the control plane stores it, before it adds the parts minted at each send.")

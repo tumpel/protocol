@@ -166,12 +166,28 @@ model PushKey {
   applicationServerKey: Token;
 }
 
+model WebhookEndpointListQuery is ListQuery<CreatedListOrder> {
+  @doc("Keep only the endpoints that receive this event type.")
+  @query
+  event?: TenantEventType;
+}
+
+model WebhookEndpointPage is ListPage<WebhookEndpoint>;
+
+model PushSubscriptionListQuery is ListQuery<CreatedListOrder> {
+  @doc("Keep only the subscriptions that receive this event type.")
+  @query
+  event?: TenantEventType;
+}
+
+model PushSubscriptionPage is ListPage<PushSubscription>;
+
 namespace V1 {
   @route("/webhook-endpoints")
   interface WebhookEndpoints {
-    @doc("Lists the tenant's webhook endpoints with their delivery status.")
+    @doc("Lists the tenant's webhook endpoints with their delivery status, newest first. `search` matches the URL.")
     @get
-    list(): WebhookEndpoint[] | ProblemResponse;
+    list(...WebhookEndpointListQuery): WebhookEndpointPage | ProblemResponse;
 
     @doc("Creates a webhook endpoint; it receives the listed event types from the next event on. Owner only.")
     @post
@@ -197,9 +213,9 @@ namespace V1 {
 
   @route("/push-subscriptions")
   interface PushSubscriptions {
-    @doc("Lists the caller's push subscriptions in the tenant.")
+    @doc("Lists the caller's push subscriptions in the tenant, newest first. `search` matches the endpoint URL.")
     @get
-    list(): PushSubscription[] | ProblemResponse;
+    list(...PushSubscriptionListQuery): PushSubscriptionPage | ProblemResponse;
 
     @doc("Subscribes one of the caller's browsers to Web Push notifications of the listed event types. The browser sends it; its keys never travel over MCP.")
     @post
