@@ -26387,6 +26387,45 @@ pub mod types {
             value.parse()
         }
     }
+    ///`SessionListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum SessionListOrder {
+        CreatedAscending,
+        UpdatedDescending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for SessionListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::CreatedAscending => f.write_str("CreatedAscending"),
+                Self::UpdatedDescending => f.write_str("UpdatedDescending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for SessionListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "CreatedAscending" => Ok(Self::CreatedAscending),
+                "UpdatedDescending" => Ok(Self::UpdatedDescending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for SessionListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for SessionListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///A session's friendly name: two lower-case words joined by one space, such as wise owl. The space keeps it from ever matching a UUID, and it fits the 64 characters a session path takes.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -44950,7 +44989,7 @@ pub mod types {
     ///`TenantApiSessionFilter`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiSessionFilter {
-        ///Start after this session in creation time and session ID order.
+        ///Start after this session in the list's order.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub after: ::std::option::Option<EntityId>,
         #[serde(rename = "hostId", skip_serializing_if = "::std::option::Option::is_none")]
@@ -44958,6 +44997,9 @@ pub mod types {
         #[serde(rename = "lastTurnBefore", skip_serializing_if = "::std::option::Option::is_none")]
         pub last_turn_before: ::std::option::Option<i64>,
         pub limit: ::std::num::NonZeroU32,
+        ///The order of the list; UpdatedDescending when left out.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<SessionListOrder>,
         ///Keep only the sessions of this persona.
         #[serde(rename = "personaId", skip_serializing_if = "::std::option::Option::is_none")]
         pub persona_id: ::std::option::Option<EntityId>,
@@ -64077,6 +64119,7 @@ pub mod types {
     fields_contain_unrecognised!(SessionIssue, branch, html_url, issue_number, session_id, title);
     fields_contain_unrecognised!(SessionIssueOrigin, branch, html_url, issue_number, kind, title);
     unrecognised_union!(SessionIssueOriginKind, [], [Issue]);
+    unrecognised_union!(SessionListOrder, [], [CreatedAscending, UpdatedDescending]);
     fields_contain_unrecognised!(SessionName, 0);
     unrecognised_union!(SessionOrigin, [PromptOrigin, IssueOrigin], []);
     unrecognised_union!(SessionPrebuildLayer, [Stored, Absent], []);
@@ -66120,6 +66163,7 @@ pub mod types {
         host_id,
         last_turn_before,
         limit,
+        order,
         persona_id,
         state,
         tags,
@@ -73609,7 +73653,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's sessions oldest first by creation time, then by session ID. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named or started by one trigger.
+    ///Lists the tenant's sessions newest first by updatedAt, then by session ID; `order` CreatedAscending lists them oldest first by creation time, then by session ID. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named or started by one trigger.
     ///
     ///When `limit` is set, the list returns at most `limit` sessions per page. Pass the last session's ID as `after` for the next page. A page shorter than `limit` is the last page. If `after` names no session of the tenant, the list returns 400 and names `after` in the error.
     ///
@@ -73620,6 +73664,7 @@ impl Client {
     ///- `host_id`
     ///- `last_turn_before`: Keep only the sessions whose latest turn last changed state at or before this time.
     ///- `limit`
+    ///- `order`: The order of the list; UpdatedDescending when left out.
     ///- `persona_id`: Keep only the sessions of this persona.
     ///- `state`
     ///- `tag`: Keep only the sessions that carry this tag; repeat it to keep those that carry every tag named.
@@ -73630,6 +73675,7 @@ impl Client {
         host_id: Option<&'a types::EntityId>,
         last_turn_before: Option<&'a ::chrono::DateTime<::chrono::FixedOffset>>,
         limit: ::std::num::NonZeroU32,
+        order: Option<types::SessionListOrder>,
         persona_id: Option<&'a types::EntityId>,
         state: Option<types::SessionState>,
         tag: Option<&'a ::std::vec::Vec<types::SessionTag>>,
@@ -73653,6 +73699,7 @@ impl Client {
             .query(&progenitor_client::QueryParam::new("hostId", &host_id))
             .query(&progenitor_client::QueryParam::new("lastTurnBefore", &last_turn_before))
             .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
             .query(&progenitor_client::QueryParam::new("personaId", &persona_id))
             .query(&progenitor_client::QueryParam::new("state", &state))
             .query(&progenitor_client::QueryParam::new("tag", &tag))
@@ -76726,7 +76773,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 79;
+    pub const VERSION: u16 = 80;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

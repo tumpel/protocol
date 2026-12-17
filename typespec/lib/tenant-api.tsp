@@ -24,7 +24,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 79;
+const TenantApiVersion = 80;
 
 namespace TenantApi {
 
@@ -818,8 +818,11 @@ model SessionFilter {
   @maxValue(50)
   limit: int32;
 
-  @doc("Start after this session in creation time and session ID order.")
+  @doc("Start after this session in the list's order.")
   after?: EntityId;
+
+  @doc("The order of the list; UpdatedDescending when left out.")
+  order?: SessionListOrder;
 }
 
 model ListSessionsInput {

@@ -639,6 +639,10 @@ model SessionListQuery {
 
   @query
   after?: EntityId;
+
+  @doc("The order of the list; UpdatedDescending when left out.")
+  @query
+  order?: SessionListOrder;
 }
 
 model SessionStopQuery {
@@ -1218,7 +1222,7 @@ namespace V1 {
     startFromIssue(@body body: SessionStartFromIssue): StartedSessionFromIssue | ProblemResponse;
 
     @doc("""
-      Lists the tenant's sessions oldest first by creation time, then by session ID. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named or started by one trigger.
+      Lists the tenant's sessions newest first by updatedAt, then by session ID; `order` CreatedAscending lists them oldest first by creation time, then by session ID. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named or started by one trigger.
 
       When `limit` is set, the list returns at most `limit` sessions per page. Pass the last session's ID as `after` for the next page. A page shorter than `limit` is the last page. If `after` names no session of the tenant, the list returns 400 and names `after` in the error.
       """)

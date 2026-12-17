@@ -535,6 +535,14 @@ enum SessionState {
   Unknown: "Unknown",
 }
 
+enum SessionListOrder {
+  @doc("Oldest first by creation time, then by session ID.")
+  CreatedAscending: "CreatedAscending",
+
+  @doc("Newest first by updatedAt, then by session ID.")
+  UpdatedDescending: "UpdatedDescending",
+}
+
 enum TurnState {
   Offered: "Offered",
   Running: "Running",
