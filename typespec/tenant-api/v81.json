@@ -123,6 +123,110 @@
         }
       }
     },
+    "ActiveSubscriptionSummary": {
+      "type": "object",
+      "required": [
+        "subscriptionId",
+        "tenantId",
+        "sessionId",
+        "events",
+        "crewTags",
+        "expiresAt",
+        "cursorEventId",
+        "crewFailuresInARow",
+        "deliveryFailuresInARow",
+        "createdAt",
+        "updatedAt",
+        "state"
+      ],
+      "properties": {
+        "subscriptionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The session that receives the delivery turns. Its harness must take a goal."
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SubscriptionEventType"
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "The event types that start a delivery turn."
+        },
+        "crewTags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 16,
+          "description": "The tags a session must all carry to be part of the crew."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the subscription ends Expired."
+        },
+        "cursorEventId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Sequence"
+            }
+          ],
+          "description": "The last event a completed delivery turn held. A create sets it to the end of the log.",
+          "readOnly": true
+        },
+        "crewFailuresInARow": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0,
+          "description": "Crew turns and sessions that failed since a crew turn last completed; at 10 the subscription pauses CrewFailing.",
+          "readOnly": true
+        },
+        "deliveryFailuresInARow": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0,
+          "description": "Delivery turns that failed since one last completed; at 3 the subscription pauses DeliveryFailed.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Active"
+          ]
+        }
+      }
+    },
     "ApiKeyKey": {
       "type": "object",
       "required": [
@@ -397,6 +501,216 @@
         "updatedAt": {
           "type": "integer",
           "format": "int64",
+          "readOnly": true
+        },
+        "hostId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "boxId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Archived"
+          ],
+          "readOnly": true
+        }
+      }
+    },
+    "ArchivedSessionSummary": {
+      "type": "object",
+      "required": [
+        "sessionId",
+        "tenantId",
+        "principalId",
+        "personaId",
+        "repository",
+        "origin",
+        "startedBy",
+        "tags",
+        "harness",
+        "harnessVersion",
+        "model",
+        "lastTurnId",
+        "lastTurnState",
+        "lastTurnAt",
+        "boxRetention",
+        "createdAt",
+        "updatedAt",
+        "lastTurn",
+        "hostId",
+        "boxId",
+        "state"
+      ],
+      "properties": {
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "principalId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "personaId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "repository": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/RepositoryUrl"
+            }
+          ],
+          "description": "A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name."
+        },
+        "origin": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionOrigin"
+            }
+          ],
+          "description": "What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.",
+          "readOnly": true
+        },
+        "startedBy": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionStartedBy"
+            }
+          ],
+          "description": "Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.",
+          "readOnly": true
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 16,
+          "description": "The tags the session carries, each once.",
+          "readOnly": true
+        },
+        "harness": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Harness"
+            }
+          ],
+          "readOnly": true
+        },
+        "harnessVersion": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "readOnly": true
+        },
+        "model": {
+          "$ref": "#/components/schemas/ModelName"
+        },
+        "lastTurnId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The session's latest turn. A start offers the first turn together with the session, so every session has one.",
+          "readOnly": true
+        },
+        "lastTurnState": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnState"
+            }
+          ],
+          "readOnly": true
+        },
+        "lastTurnAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the latest turn last changed state.",
+          "readOnly": true
+        },
+        "lastTurnImage": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnImage"
+            }
+          ],
+          "description": "The image the latest turn's box boots. Present once the control plane offered the latest turn.",
+          "readOnly": true
+        },
+        "prebuildLayer": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionPrebuildLayer"
+            }
+          ],
+          "description": "The prebuild layer the session's files start from, or why they start without one. The control\nplane records it for each box it boots while the session holds no snapshot of its own; once a\nsnapshot exists, every box restores that snapshot and the layer stays. Present once the control\nplane offered the session's first turn.",
+          "readOnly": true
+        },
+        "boxRetention": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/BoxRetention"
+            }
+          ],
+          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "lastTurn": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnSummary"
+            }
+          ],
+          "description": "A summary of the session's latest turn, without its prompt or goal.",
           "readOnly": true
         },
         "hostId": {
@@ -2536,6 +2850,97 @@
         }
       }
     },
+    "CompletedTurnSummary": {
+      "type": "object",
+      "required": [
+        "turnId",
+        "tenantId",
+        "sessionId",
+        "boxId",
+        "lineCount",
+        "createdAt",
+        "updatedAt",
+        "state"
+      ],
+      "properties": {
+        "turnId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "boxId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The control plane mints the id of the box that runs the turn.",
+          "readOnly": true
+        },
+        "lineCount": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Sequence"
+            }
+          ],
+          "description": "How many transcript lines this turn has written so far, counting its own lines alone. A line's `lineSeq` numbers the session's lines instead, so the turn's last line is the `lineSeq` the session held before the turn plus `lineCount`.",
+          "readOnly": true
+        },
+        "image": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnImage"
+            }
+          ],
+          "description": "The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Completed"
+          ]
+        },
+        "warning": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Detail"
+            }
+          ],
+          "minLength": 1,
+          "description": "A condition the turn completed under that the persona must act on, such as a box disk with less than a hundredth of it free, with its size and the boxDiskMib that raises it. Absent when there was none."
+        }
+      }
+    },
     "ConfigScheduleTriggerSource": {
       "type": "object",
       "required": [
@@ -3381,6 +3786,119 @@
         }
       }
     },
+    "EndedSubscriptionSummary": {
+      "type": "object",
+      "required": [
+        "subscriptionId",
+        "tenantId",
+        "sessionId",
+        "events",
+        "crewTags",
+        "expiresAt",
+        "cursorEventId",
+        "crewFailuresInARow",
+        "deliveryFailuresInARow",
+        "createdAt",
+        "updatedAt",
+        "state",
+        "reason",
+        "endedAt"
+      ],
+      "properties": {
+        "subscriptionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The session that receives the delivery turns. Its harness must take a goal."
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SubscriptionEventType"
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "The event types that start a delivery turn."
+        },
+        "crewTags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 16,
+          "description": "The tags a session must all carry to be part of the crew."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the subscription ends Expired."
+        },
+        "cursorEventId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Sequence"
+            }
+          ],
+          "description": "The last event a completed delivery turn held. A create sets it to the end of the log.",
+          "readOnly": true
+        },
+        "crewFailuresInARow": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0,
+          "description": "Crew turns and sessions that failed since a crew turn last completed; at 10 the subscription pauses CrewFailing.",
+          "readOnly": true
+        },
+        "deliveryFailuresInARow": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0,
+          "description": "Delivery turns that failed since one last completed; at 3 the subscription pauses DeliveryFailed.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Ended"
+          ]
+        },
+        "reason": {
+          "$ref": "#/components/schemas/SubscriptionEndReason"
+        },
+        "endedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
     "EntityId": {
       "type": "string",
       "minLength": 1,
@@ -3616,6 +4134,216 @@
         }
       }
     },
+    "FailedSessionSummary": {
+      "type": "object",
+      "required": [
+        "sessionId",
+        "tenantId",
+        "principalId",
+        "personaId",
+        "repository",
+        "origin",
+        "startedBy",
+        "tags",
+        "harness",
+        "harnessVersion",
+        "model",
+        "lastTurnId",
+        "lastTurnState",
+        "lastTurnAt",
+        "boxRetention",
+        "createdAt",
+        "updatedAt",
+        "lastTurn",
+        "hostId",
+        "boxId",
+        "state"
+      ],
+      "properties": {
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "principalId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "personaId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "repository": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/RepositoryUrl"
+            }
+          ],
+          "description": "A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name."
+        },
+        "origin": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionOrigin"
+            }
+          ],
+          "description": "What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.",
+          "readOnly": true
+        },
+        "startedBy": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionStartedBy"
+            }
+          ],
+          "description": "Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.",
+          "readOnly": true
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 16,
+          "description": "The tags the session carries, each once.",
+          "readOnly": true
+        },
+        "harness": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Harness"
+            }
+          ],
+          "readOnly": true
+        },
+        "harnessVersion": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "readOnly": true
+        },
+        "model": {
+          "$ref": "#/components/schemas/ModelName"
+        },
+        "lastTurnId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The session's latest turn. A start offers the first turn together with the session, so every session has one.",
+          "readOnly": true
+        },
+        "lastTurnState": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnState"
+            }
+          ],
+          "readOnly": true
+        },
+        "lastTurnAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the latest turn last changed state.",
+          "readOnly": true
+        },
+        "lastTurnImage": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnImage"
+            }
+          ],
+          "description": "The image the latest turn's box boots. Present once the control plane offered the latest turn.",
+          "readOnly": true
+        },
+        "prebuildLayer": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionPrebuildLayer"
+            }
+          ],
+          "description": "The prebuild layer the session's files start from, or why they start without one. The control\nplane records it for each box it boots while the session holds no snapshot of its own; once a\nsnapshot exists, every box restores that snapshot and the layer stays. Present once the control\nplane offered the session's first turn.",
+          "readOnly": true
+        },
+        "boxRetention": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/BoxRetention"
+            }
+          ],
+          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "lastTurn": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnSummary"
+            }
+          ],
+          "description": "A summary of the session's latest turn, without its prompt or goal.",
+          "readOnly": true
+        },
+        "hostId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "boxId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Failed"
+          ],
+          "readOnly": true
+        }
+      }
+    },
     "FailedTurn": {
       "type": "object",
       "required": [
@@ -3728,6 +4456,107 @@
         }
       },
       "description": "A turn that ended Failed, with why."
+    },
+    "FailedTurnSummary": {
+      "type": "object",
+      "required": [
+        "turnId",
+        "tenantId",
+        "sessionId",
+        "boxId",
+        "lineCount",
+        "createdAt",
+        "updatedAt",
+        "state",
+        "reason",
+        "detail",
+        "failedAt"
+      ],
+      "properties": {
+        "turnId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "boxId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The control plane mints the id of the box that runs the turn.",
+          "readOnly": true
+        },
+        "lineCount": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Sequence"
+            }
+          ],
+          "description": "How many transcript lines this turn has written so far, counting its own lines alone. A line's `lineSeq` numbers the session's lines instead, so the turn's last line is the `lineSeq` the session held before the turn plus `lineCount`.",
+          "readOnly": true
+        },
+        "image": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnImage"
+            }
+          ],
+          "description": "The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Failed"
+          ]
+        },
+        "reason": {
+          "$ref": "#/components/schemas/TurnFailureReason"
+        },
+        "detail": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Detail"
+            }
+          ],
+          "description": "What failed and what fixes it, with the tail of the harness's standard error when there is one."
+        },
+        "failedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "description": "A turn summary for a turn that ended Failed, with why."
     },
     "FixedVariable": {
       "type": "object",
@@ -4355,6 +5184,216 @@
         }
       }
     },
+    "IdleSessionSummary": {
+      "type": "object",
+      "required": [
+        "sessionId",
+        "tenantId",
+        "principalId",
+        "personaId",
+        "repository",
+        "origin",
+        "startedBy",
+        "tags",
+        "harness",
+        "harnessVersion",
+        "model",
+        "lastTurnId",
+        "lastTurnState",
+        "lastTurnAt",
+        "boxRetention",
+        "createdAt",
+        "updatedAt",
+        "lastTurn",
+        "hostId",
+        "boxId",
+        "state"
+      ],
+      "properties": {
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "principalId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "personaId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "repository": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/RepositoryUrl"
+            }
+          ],
+          "description": "A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name."
+        },
+        "origin": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionOrigin"
+            }
+          ],
+          "description": "What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.",
+          "readOnly": true
+        },
+        "startedBy": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionStartedBy"
+            }
+          ],
+          "description": "Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.",
+          "readOnly": true
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 16,
+          "description": "The tags the session carries, each once.",
+          "readOnly": true
+        },
+        "harness": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Harness"
+            }
+          ],
+          "readOnly": true
+        },
+        "harnessVersion": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "readOnly": true
+        },
+        "model": {
+          "$ref": "#/components/schemas/ModelName"
+        },
+        "lastTurnId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The session's latest turn. A start offers the first turn together with the session, so every session has one.",
+          "readOnly": true
+        },
+        "lastTurnState": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnState"
+            }
+          ],
+          "readOnly": true
+        },
+        "lastTurnAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the latest turn last changed state.",
+          "readOnly": true
+        },
+        "lastTurnImage": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnImage"
+            }
+          ],
+          "description": "The image the latest turn's box boots. Present once the control plane offered the latest turn.",
+          "readOnly": true
+        },
+        "prebuildLayer": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionPrebuildLayer"
+            }
+          ],
+          "description": "The prebuild layer the session's files start from, or why they start without one. The control\nplane records it for each box it boots while the session holds no snapshot of its own; once a\nsnapshot exists, every box restores that snapshot and the layer stays. Present once the control\nplane offered the session's first turn.",
+          "readOnly": true
+        },
+        "boxRetention": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/BoxRetention"
+            }
+          ],
+          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "lastTurn": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnSummary"
+            }
+          ],
+          "description": "A summary of the session's latest turn, without its prompt or goal.",
+          "readOnly": true
+        },
+        "hostId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "boxId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Idle"
+          ],
+          "readOnly": true
+        }
+      }
+    },
     "ImageHarness": {
       "type": "string",
       "enum": [
@@ -4857,6 +5896,88 @@
         }
       }
     },
+    "OfferedTurnSummary": {
+      "type": "object",
+      "required": [
+        "turnId",
+        "tenantId",
+        "sessionId",
+        "boxId",
+        "lineCount",
+        "createdAt",
+        "updatedAt",
+        "state"
+      ],
+      "properties": {
+        "turnId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "boxId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The control plane mints the id of the box that runs the turn.",
+          "readOnly": true
+        },
+        "lineCount": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Sequence"
+            }
+          ],
+          "description": "How many transcript lines this turn has written so far, counting its own lines alone. A line's `lineSeq` numbers the session's lines instead, so the turn's last line is the `lineSeq` the session held before the turn plus `lineCount`.",
+          "readOnly": true
+        },
+        "image": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnImage"
+            }
+          ],
+          "description": "The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Offered"
+          ]
+        }
+      }
+    },
     "OpenRouterAuthorization": {
       "type": "object",
       "required": [
@@ -5133,6 +6254,119 @@
             }
           ],
           "description": "The condition that ends the work, sent as the goal of every delivery turn. The session calls Subscriptions_complete once it holds."
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SubscriptionEventType"
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "The event types that start a delivery turn."
+        },
+        "crewTags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 16,
+          "description": "The tags a session must all carry to be part of the crew."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the subscription ends Expired."
+        },
+        "cursorEventId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Sequence"
+            }
+          ],
+          "description": "The last event a completed delivery turn held. A create sets it to the end of the log.",
+          "readOnly": true
+        },
+        "crewFailuresInARow": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0,
+          "description": "Crew turns and sessions that failed since a crew turn last completed; at 10 the subscription pauses CrewFailing.",
+          "readOnly": true
+        },
+        "deliveryFailuresInARow": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0,
+          "description": "Delivery turns that failed since one last completed; at 3 the subscription pauses DeliveryFailed.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Paused"
+          ]
+        },
+        "reason": {
+          "$ref": "#/components/schemas/SubscriptionPauseReason"
+        },
+        "pausedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "PausedSubscriptionSummary": {
+      "type": "object",
+      "required": [
+        "subscriptionId",
+        "tenantId",
+        "sessionId",
+        "events",
+        "crewTags",
+        "expiresAt",
+        "cursorEventId",
+        "crewFailuresInARow",
+        "deliveryFailuresInARow",
+        "createdAt",
+        "updatedAt",
+        "state",
+        "reason",
+        "pausedAt"
+      ],
+      "properties": {
+        "subscriptionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The session that receives the delivery turns. Its harness must take a goal."
         },
         "events": {
           "type": "array",
@@ -6109,6 +7343,199 @@
       },
       "description": "A started session that waits for room on a host. It has no host or box yet."
     },
+    "QueuedSessionSummary": {
+      "type": "object",
+      "required": [
+        "sessionId",
+        "tenantId",
+        "principalId",
+        "personaId",
+        "repository",
+        "origin",
+        "startedBy",
+        "tags",
+        "harness",
+        "harnessVersion",
+        "model",
+        "lastTurnId",
+        "lastTurnState",
+        "lastTurnAt",
+        "boxRetention",
+        "createdAt",
+        "updatedAt",
+        "lastTurn",
+        "state"
+      ],
+      "properties": {
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "principalId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "personaId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "repository": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/RepositoryUrl"
+            }
+          ],
+          "description": "A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name."
+        },
+        "origin": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionOrigin"
+            }
+          ],
+          "description": "What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.",
+          "readOnly": true
+        },
+        "startedBy": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionStartedBy"
+            }
+          ],
+          "description": "Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.",
+          "readOnly": true
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 16,
+          "description": "The tags the session carries, each once.",
+          "readOnly": true
+        },
+        "harness": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Harness"
+            }
+          ],
+          "readOnly": true
+        },
+        "harnessVersion": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "readOnly": true
+        },
+        "model": {
+          "$ref": "#/components/schemas/ModelName"
+        },
+        "lastTurnId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The session's latest turn. A start offers the first turn together with the session, so every session has one.",
+          "readOnly": true
+        },
+        "lastTurnState": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnState"
+            }
+          ],
+          "readOnly": true
+        },
+        "lastTurnAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the latest turn last changed state.",
+          "readOnly": true
+        },
+        "lastTurnImage": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnImage"
+            }
+          ],
+          "description": "The image the latest turn's box boots. Present once the control plane offered the latest turn.",
+          "readOnly": true
+        },
+        "prebuildLayer": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionPrebuildLayer"
+            }
+          ],
+          "description": "The prebuild layer the session's files start from, or why they start without one. The control\nplane records it for each box it boots while the session holds no snapshot of its own; once a\nsnapshot exists, every box restores that snapshot and the layer stays. Present once the control\nplane offered the session's first turn.",
+          "readOnly": true
+        },
+        "boxRetention": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/BoxRetention"
+            }
+          ],
+          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "lastTurn": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnSummary"
+            }
+          ],
+          "description": "A summary of the session's latest turn, without its prompt or goal.",
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Queued"
+          ],
+          "readOnly": true
+        }
+      },
+      "description": "A started session that waits for room on a host. It has no host or box yet."
+    },
     "RecallWakeRefusal": {
       "type": "object",
       "required": [
@@ -6588,6 +8015,216 @@
         }
       }
     },
+    "RunningSessionSummary": {
+      "type": "object",
+      "required": [
+        "sessionId",
+        "tenantId",
+        "principalId",
+        "personaId",
+        "repository",
+        "origin",
+        "startedBy",
+        "tags",
+        "harness",
+        "harnessVersion",
+        "model",
+        "lastTurnId",
+        "lastTurnState",
+        "lastTurnAt",
+        "boxRetention",
+        "createdAt",
+        "updatedAt",
+        "lastTurn",
+        "hostId",
+        "boxId",
+        "state"
+      ],
+      "properties": {
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "principalId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "personaId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "repository": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/RepositoryUrl"
+            }
+          ],
+          "description": "A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name."
+        },
+        "origin": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionOrigin"
+            }
+          ],
+          "description": "What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.",
+          "readOnly": true
+        },
+        "startedBy": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionStartedBy"
+            }
+          ],
+          "description": "Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.",
+          "readOnly": true
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 16,
+          "description": "The tags the session carries, each once.",
+          "readOnly": true
+        },
+        "harness": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Harness"
+            }
+          ],
+          "readOnly": true
+        },
+        "harnessVersion": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "readOnly": true
+        },
+        "model": {
+          "$ref": "#/components/schemas/ModelName"
+        },
+        "lastTurnId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The session's latest turn. A start offers the first turn together with the session, so every session has one.",
+          "readOnly": true
+        },
+        "lastTurnState": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnState"
+            }
+          ],
+          "readOnly": true
+        },
+        "lastTurnAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the latest turn last changed state.",
+          "readOnly": true
+        },
+        "lastTurnImage": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnImage"
+            }
+          ],
+          "description": "The image the latest turn's box boots. Present once the control plane offered the latest turn.",
+          "readOnly": true
+        },
+        "prebuildLayer": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionPrebuildLayer"
+            }
+          ],
+          "description": "The prebuild layer the session's files start from, or why they start without one. The control\nplane records it for each box it boots while the session holds no snapshot of its own; once a\nsnapshot exists, every box restores that snapshot and the layer stays. Present once the control\nplane offered the session's first turn.",
+          "readOnly": true
+        },
+        "boxRetention": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/BoxRetention"
+            }
+          ],
+          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "lastTurn": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnSummary"
+            }
+          ],
+          "description": "A summary of the session's latest turn, without its prompt or goal.",
+          "readOnly": true
+        },
+        "hostId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "boxId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Running"
+          ],
+          "readOnly": true
+        }
+      }
+    },
     "RunningTurn": {
       "type": "object",
       "required": [
@@ -6645,6 +8282,88 @@
             }
           ],
           "description": "A condition the harness keeps working toward until it holds; only a session whose harness has goals in the harness catalog accepts it."
+        },
+        "lineCount": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Sequence"
+            }
+          ],
+          "description": "How many transcript lines this turn has written so far, counting its own lines alone. A line's `lineSeq` numbers the session's lines instead, so the turn's last line is the `lineSeq` the session held before the turn plus `lineCount`.",
+          "readOnly": true
+        },
+        "image": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnImage"
+            }
+          ],
+          "description": "The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Running"
+          ]
+        }
+      }
+    },
+    "RunningTurnSummary": {
+      "type": "object",
+      "required": [
+        "turnId",
+        "tenantId",
+        "sessionId",
+        "boxId",
+        "lineCount",
+        "createdAt",
+        "updatedAt",
+        "state"
+      ],
+      "properties": {
+        "turnId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "boxId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The control plane mints the id of the box that runs the turn.",
+          "readOnly": true
         },
         "lineCount": {
           "allOf": [
@@ -7522,6 +9241,57 @@
         }
       }
     },
+    "SessionSummary": {
+      "type": "object",
+      "oneOf": [
+        {
+          "$ref": "#/components/schemas/QueuedSessionSummary"
+        },
+        {
+          "$ref": "#/components/schemas/StartingSessionSummary"
+        },
+        {
+          "$ref": "#/components/schemas/IdleSessionSummary"
+        },
+        {
+          "$ref": "#/components/schemas/RunningSessionSummary"
+        },
+        {
+          "$ref": "#/components/schemas/StoppingSessionSummary"
+        },
+        {
+          "$ref": "#/components/schemas/StoppedSessionSummary"
+        },
+        {
+          "$ref": "#/components/schemas/SuspendedSessionSummary"
+        },
+        {
+          "$ref": "#/components/schemas/ArchivedSessionSummary"
+        },
+        {
+          "$ref": "#/components/schemas/FailedSessionSummary"
+        },
+        {
+          "$ref": "#/components/schemas/UnknownSessionSummary"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "state",
+        "mapping": {
+          "Queued": "#/components/schemas/QueuedSessionSummary",
+          "Starting": "#/components/schemas/StartingSessionSummary",
+          "Idle": "#/components/schemas/IdleSessionSummary",
+          "Running": "#/components/schemas/RunningSessionSummary",
+          "Stopping": "#/components/schemas/StoppingSessionSummary",
+          "Stopped": "#/components/schemas/StoppedSessionSummary",
+          "Suspended": "#/components/schemas/SuspendedSessionSummary",
+          "Archived": "#/components/schemas/ArchivedSessionSummary",
+          "Failed": "#/components/schemas/FailedSessionSummary",
+          "Unknown": "#/components/schemas/UnknownSessionSummary"
+        }
+      },
+      "description": "A session summary as a list returns it, with a summary of its latest turn and no turn prompt or goal. Read one session to get the full latest turn."
+    },
     "SessionSuspendedEvent": {
       "type": "object",
       "required": [
@@ -7933,6 +9703,216 @@
         "updatedAt": {
           "type": "integer",
           "format": "int64",
+          "readOnly": true
+        },
+        "hostId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "boxId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Starting"
+          ],
+          "readOnly": true
+        }
+      }
+    },
+    "StartingSessionSummary": {
+      "type": "object",
+      "required": [
+        "sessionId",
+        "tenantId",
+        "principalId",
+        "personaId",
+        "repository",
+        "origin",
+        "startedBy",
+        "tags",
+        "harness",
+        "harnessVersion",
+        "model",
+        "lastTurnId",
+        "lastTurnState",
+        "lastTurnAt",
+        "boxRetention",
+        "createdAt",
+        "updatedAt",
+        "lastTurn",
+        "hostId",
+        "boxId",
+        "state"
+      ],
+      "properties": {
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "principalId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "personaId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "repository": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/RepositoryUrl"
+            }
+          ],
+          "description": "A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name."
+        },
+        "origin": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionOrigin"
+            }
+          ],
+          "description": "What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.",
+          "readOnly": true
+        },
+        "startedBy": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionStartedBy"
+            }
+          ],
+          "description": "Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.",
+          "readOnly": true
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 16,
+          "description": "The tags the session carries, each once.",
+          "readOnly": true
+        },
+        "harness": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Harness"
+            }
+          ],
+          "readOnly": true
+        },
+        "harnessVersion": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "readOnly": true
+        },
+        "model": {
+          "$ref": "#/components/schemas/ModelName"
+        },
+        "lastTurnId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The session's latest turn. A start offers the first turn together with the session, so every session has one.",
+          "readOnly": true
+        },
+        "lastTurnState": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnState"
+            }
+          ],
+          "readOnly": true
+        },
+        "lastTurnAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the latest turn last changed state.",
+          "readOnly": true
+        },
+        "lastTurnImage": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnImage"
+            }
+          ],
+          "description": "The image the latest turn's box boots. Present once the control plane offered the latest turn.",
+          "readOnly": true
+        },
+        "prebuildLayer": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionPrebuildLayer"
+            }
+          ],
+          "description": "The prebuild layer the session's files start from, or why they start without one. The control\nplane records it for each box it boots while the session holds no snapshot of its own; once a\nsnapshot exists, every box restores that snapshot and the layer stays. Present once the control\nplane offered the session's first turn.",
+          "readOnly": true
+        },
+        "boxRetention": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/BoxRetention"
+            }
+          ],
+          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "lastTurn": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnSummary"
+            }
+          ],
+          "description": "A summary of the session's latest turn, without its prompt or goal.",
           "readOnly": true
         },
         "hostId": {
@@ -8455,6 +10435,216 @@
         }
       }
     },
+    "StoppedSessionSummary": {
+      "type": "object",
+      "required": [
+        "sessionId",
+        "tenantId",
+        "principalId",
+        "personaId",
+        "repository",
+        "origin",
+        "startedBy",
+        "tags",
+        "harness",
+        "harnessVersion",
+        "model",
+        "lastTurnId",
+        "lastTurnState",
+        "lastTurnAt",
+        "boxRetention",
+        "createdAt",
+        "updatedAt",
+        "lastTurn",
+        "hostId",
+        "boxId",
+        "state"
+      ],
+      "properties": {
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "principalId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "personaId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "repository": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/RepositoryUrl"
+            }
+          ],
+          "description": "A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name."
+        },
+        "origin": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionOrigin"
+            }
+          ],
+          "description": "What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.",
+          "readOnly": true
+        },
+        "startedBy": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionStartedBy"
+            }
+          ],
+          "description": "Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.",
+          "readOnly": true
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 16,
+          "description": "The tags the session carries, each once.",
+          "readOnly": true
+        },
+        "harness": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Harness"
+            }
+          ],
+          "readOnly": true
+        },
+        "harnessVersion": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "readOnly": true
+        },
+        "model": {
+          "$ref": "#/components/schemas/ModelName"
+        },
+        "lastTurnId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The session's latest turn. A start offers the first turn together with the session, so every session has one.",
+          "readOnly": true
+        },
+        "lastTurnState": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnState"
+            }
+          ],
+          "readOnly": true
+        },
+        "lastTurnAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the latest turn last changed state.",
+          "readOnly": true
+        },
+        "lastTurnImage": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnImage"
+            }
+          ],
+          "description": "The image the latest turn's box boots. Present once the control plane offered the latest turn.",
+          "readOnly": true
+        },
+        "prebuildLayer": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionPrebuildLayer"
+            }
+          ],
+          "description": "The prebuild layer the session's files start from, or why they start without one. The control\nplane records it for each box it boots while the session holds no snapshot of its own; once a\nsnapshot exists, every box restores that snapshot and the layer stays. Present once the control\nplane offered the session's first turn.",
+          "readOnly": true
+        },
+        "boxRetention": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/BoxRetention"
+            }
+          ],
+          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "lastTurn": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnSummary"
+            }
+          ],
+          "description": "A summary of the session's latest turn, without its prompt or goal.",
+          "readOnly": true
+        },
+        "hostId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "boxId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Stopped"
+          ],
+          "readOnly": true
+        }
+      }
+    },
     "StoppingSession": {
       "type": "object",
       "required": [
@@ -8638,6 +10828,216 @@
         "updatedAt": {
           "type": "integer",
           "format": "int64",
+          "readOnly": true
+        },
+        "hostId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "boxId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Stopping"
+          ],
+          "readOnly": true
+        }
+      }
+    },
+    "StoppingSessionSummary": {
+      "type": "object",
+      "required": [
+        "sessionId",
+        "tenantId",
+        "principalId",
+        "personaId",
+        "repository",
+        "origin",
+        "startedBy",
+        "tags",
+        "harness",
+        "harnessVersion",
+        "model",
+        "lastTurnId",
+        "lastTurnState",
+        "lastTurnAt",
+        "boxRetention",
+        "createdAt",
+        "updatedAt",
+        "lastTurn",
+        "hostId",
+        "boxId",
+        "state"
+      ],
+      "properties": {
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "principalId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "personaId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "repository": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/RepositoryUrl"
+            }
+          ],
+          "description": "A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name."
+        },
+        "origin": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionOrigin"
+            }
+          ],
+          "description": "What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.",
+          "readOnly": true
+        },
+        "startedBy": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionStartedBy"
+            }
+          ],
+          "description": "Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.",
+          "readOnly": true
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 16,
+          "description": "The tags the session carries, each once.",
+          "readOnly": true
+        },
+        "harness": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Harness"
+            }
+          ],
+          "readOnly": true
+        },
+        "harnessVersion": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "readOnly": true
+        },
+        "model": {
+          "$ref": "#/components/schemas/ModelName"
+        },
+        "lastTurnId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The session's latest turn. A start offers the first turn together with the session, so every session has one.",
+          "readOnly": true
+        },
+        "lastTurnState": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnState"
+            }
+          ],
+          "readOnly": true
+        },
+        "lastTurnAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the latest turn last changed state.",
+          "readOnly": true
+        },
+        "lastTurnImage": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnImage"
+            }
+          ],
+          "description": "The image the latest turn's box boots. Present once the control plane offered the latest turn.",
+          "readOnly": true
+        },
+        "prebuildLayer": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionPrebuildLayer"
+            }
+          ],
+          "description": "The prebuild layer the session's files start from, or why they start without one. The control\nplane records it for each box it boots while the session holds no snapshot of its own; once a\nsnapshot exists, every box restores that snapshot and the layer stays. Present once the control\nplane offered the session's first turn.",
+          "readOnly": true
+        },
+        "boxRetention": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/BoxRetention"
+            }
+          ],
+          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "lastTurn": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnSummary"
+            }
+          ],
+          "description": "A summary of the session's latest turn, without its prompt or goal.",
           "readOnly": true
         },
         "hostId": {
@@ -8999,6 +11399,29 @@
         "Paused",
         "Ended"
       ]
+    },
+    "SubscriptionSummary": {
+      "type": "object",
+      "oneOf": [
+        {
+          "$ref": "#/components/schemas/ActiveSubscriptionSummary"
+        },
+        {
+          "$ref": "#/components/schemas/PausedSubscriptionSummary"
+        },
+        {
+          "$ref": "#/components/schemas/EndedSubscriptionSummary"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "state",
+        "mapping": {
+          "Active": "#/components/schemas/ActiveSubscriptionSummary",
+          "Paused": "#/components/schemas/PausedSubscriptionSummary",
+          "Ended": "#/components/schemas/EndedSubscriptionSummary"
+        }
+      },
+      "description": "A subscription summary as a list returns it, without its prompt or goal. Read one subscription to get the prompt and goal."
     },
     "SubscriptionTokenKey": {
       "type": "object",
@@ -9488,6 +11911,216 @@
         "updatedAt": {
           "type": "integer",
           "format": "int64",
+          "readOnly": true
+        },
+        "hostId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "boxId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Suspended"
+          ],
+          "readOnly": true
+        }
+      }
+    },
+    "SuspendedSessionSummary": {
+      "type": "object",
+      "required": [
+        "sessionId",
+        "tenantId",
+        "principalId",
+        "personaId",
+        "repository",
+        "origin",
+        "startedBy",
+        "tags",
+        "harness",
+        "harnessVersion",
+        "model",
+        "lastTurnId",
+        "lastTurnState",
+        "lastTurnAt",
+        "boxRetention",
+        "createdAt",
+        "updatedAt",
+        "lastTurn",
+        "hostId",
+        "boxId",
+        "state"
+      ],
+      "properties": {
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "principalId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "personaId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "repository": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/RepositoryUrl"
+            }
+          ],
+          "description": "A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name."
+        },
+        "origin": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionOrigin"
+            }
+          ],
+          "description": "What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.",
+          "readOnly": true
+        },
+        "startedBy": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionStartedBy"
+            }
+          ],
+          "description": "Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.",
+          "readOnly": true
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 16,
+          "description": "The tags the session carries, each once.",
+          "readOnly": true
+        },
+        "harness": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Harness"
+            }
+          ],
+          "readOnly": true
+        },
+        "harnessVersion": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "readOnly": true
+        },
+        "model": {
+          "$ref": "#/components/schemas/ModelName"
+        },
+        "lastTurnId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The session's latest turn. A start offers the first turn together with the session, so every session has one.",
+          "readOnly": true
+        },
+        "lastTurnState": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnState"
+            }
+          ],
+          "readOnly": true
+        },
+        "lastTurnAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the latest turn last changed state.",
+          "readOnly": true
+        },
+        "lastTurnImage": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnImage"
+            }
+          ],
+          "description": "The image the latest turn's box boots. Present once the control plane offered the latest turn.",
+          "readOnly": true
+        },
+        "prebuildLayer": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionPrebuildLayer"
+            }
+          ],
+          "description": "The prebuild layer the session's files start from, or why they start without one. The control\nplane records it for each box it boots while the session holds no snapshot of its own; once a\nsnapshot exists, every box restores that snapshot and the layer stays. Present once the control\nplane offered the session's first turn.",
+          "readOnly": true
+        },
+        "boxRetention": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/BoxRetention"
+            }
+          ],
+          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "lastTurn": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnSummary"
+            }
+          ],
+          "description": "A summary of the session's latest turn, without its prompt or goal.",
           "readOnly": true
         },
         "hostId": {
@@ -15069,7 +17702,7 @@
         "sessions": {
           "type": "array",
           "items": {
-            "$ref": "#/components/schemas/Session"
+            "$ref": "#/components/schemas/SessionSummary"
           },
           "nullable": true,
           "maxItems": 10000,
@@ -15383,7 +18016,7 @@
         "subscriptions": {
           "type": "array",
           "items": {
-            "$ref": "#/components/schemas/Subscription"
+            "$ref": "#/components/schemas/SubscriptionSummary"
           },
           "maxItems": 10000
         },
@@ -15625,7 +18258,7 @@
         "triggers": {
           "type": "array",
           "items": {
-            "$ref": "#/components/schemas/Trigger"
+            "$ref": "#/components/schemas/TriggerSummary"
           },
           "maxItems": 10000
         },
@@ -15703,7 +18336,7 @@
         "turns": {
           "type": "array",
           "items": {
-            "$ref": "#/components/schemas/Turn"
+            "$ref": "#/components/schemas/TurnSummary"
           },
           "nullable": true,
           "maxItems": 10000
@@ -25190,6 +27823,101 @@
         }
       }
     },
+    "TriggerSummary": {
+      "type": "object",
+      "required": [
+        "triggerId",
+        "tenantId",
+        "name",
+        "source",
+        "personaId",
+        "model",
+        "principalId",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "triggerId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/DisplayName"
+            }
+          ],
+          "description": "Unique in the tenant, such as agent-review."
+        },
+        "source": {
+          "$ref": "#/components/schemas/TriggerSource"
+        },
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The session the trigger sends to. It must name a session of the tenant that is not Archived or Failed."
+        },
+        "handover": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TriggerHandover"
+            }
+          ],
+          "description": "Only a Schedule source supports a handover. It starts a session on the source's required repository instead of starting a plain one. Refused with sessionId or on any other source."
+        },
+        "personaId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The persona of every session the trigger starts. A start after the persona is deleted is refused. A targeted trigger names its session's persona."
+        },
+        "model": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ModelName"
+            }
+          ],
+          "description": "The model of every session the trigger starts; it must be one the persona's harness runs. A targeted trigger names its session's model."
+        },
+        "principalId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The principal who created or last changed the trigger: an Owner, or the turn's principal for a trigger a session created on itself. Every session the trigger starts, or turn it sends, runs as this principal.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        }
+      },
+      "description": "A trigger summary as a list returns it, without its prompt. Read one trigger to get the prompt."
+    },
     "Turn": {
       "type": "object",
       "oneOf": [
@@ -25545,6 +28273,37 @@
         "Unknown"
       ]
     },
+    "TurnSummary": {
+      "type": "object",
+      "oneOf": [
+        {
+          "$ref": "#/components/schemas/OfferedTurnSummary"
+        },
+        {
+          "$ref": "#/components/schemas/RunningTurnSummary"
+        },
+        {
+          "$ref": "#/components/schemas/CompletedTurnSummary"
+        },
+        {
+          "$ref": "#/components/schemas/FailedTurnSummary"
+        },
+        {
+          "$ref": "#/components/schemas/UnknownTurnSummary"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "state",
+        "mapping": {
+          "Offered": "#/components/schemas/OfferedTurnSummary",
+          "Running": "#/components/schemas/RunningTurnSummary",
+          "Completed": "#/components/schemas/CompletedTurnSummary",
+          "Failed": "#/components/schemas/FailedTurnSummary",
+          "Unknown": "#/components/schemas/UnknownTurnSummary"
+        }
+      },
+      "description": "A turn summary as a list returns it, without its prompt or goal. Read one turn to get the prompt and goal."
+    },
     "UnknownSession": {
       "type": "object",
       "required": [
@@ -25763,6 +28522,224 @@
       },
       "description": "A Starting, Running, Idle or Stopping session whose host is Degraded, read in place of its stored state until the host reports again."
     },
+    "UnknownSessionSummary": {
+      "type": "object",
+      "required": [
+        "sessionId",
+        "tenantId",
+        "principalId",
+        "personaId",
+        "repository",
+        "origin",
+        "startedBy",
+        "tags",
+        "harness",
+        "harnessVersion",
+        "model",
+        "lastTurnId",
+        "lastTurnState",
+        "lastTurnAt",
+        "boxRetention",
+        "createdAt",
+        "updatedAt",
+        "lastTurn",
+        "hostId",
+        "boxId",
+        "state",
+        "heardAt"
+      ],
+      "properties": {
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "name": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionName"
+            }
+          ],
+          "description": "The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.",
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "principalId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "personaId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "repository": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/RepositoryUrl"
+            }
+          ],
+          "description": "A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name."
+        },
+        "origin": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionOrigin"
+            }
+          ],
+          "description": "What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.",
+          "readOnly": true
+        },
+        "startedBy": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionStartedBy"
+            }
+          ],
+          "description": "Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.",
+          "readOnly": true
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 16,
+          "description": "The tags the session carries, each once.",
+          "readOnly": true
+        },
+        "harness": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Harness"
+            }
+          ],
+          "readOnly": true
+        },
+        "harnessVersion": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "readOnly": true
+        },
+        "model": {
+          "$ref": "#/components/schemas/ModelName"
+        },
+        "lastTurnId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The session's latest turn. A start offers the first turn together with the session, so every session has one.",
+          "readOnly": true
+        },
+        "lastTurnState": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnState"
+            }
+          ],
+          "readOnly": true
+        },
+        "lastTurnAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the latest turn last changed state.",
+          "readOnly": true
+        },
+        "lastTurnImage": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnImage"
+            }
+          ],
+          "description": "The image the latest turn's box boots. Present once the control plane offered the latest turn.",
+          "readOnly": true
+        },
+        "prebuildLayer": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionPrebuildLayer"
+            }
+          ],
+          "description": "The prebuild layer the session's files start from, or why they start without one. The control\nplane records it for each box it boots while the session holds no snapshot of its own; once a\nsnapshot exists, every box restores that snapshot and the layer stays. Present once the control\nplane offered the session's first turn.",
+          "readOnly": true
+        },
+        "boxRetention": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/BoxRetention"
+            }
+          ],
+          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "lastTurn": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnSummary"
+            }
+          ],
+          "description": "A summary of the session's latest turn, without its prompt or goal.",
+          "readOnly": true
+        },
+        "hostId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "boxId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Unknown"
+          ],
+          "readOnly": true
+        },
+        "heardAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the session's host last sent a Hello or Heartbeat.",
+          "readOnly": true
+        }
+      },
+      "description": "A Starting, Running, Idle or Stopping session whose host is Degraded, read in place of its stored state until the host reports again."
+    },
     "UnknownTurn": {
       "type": "object",
       "required": [
@@ -25822,6 +28799,104 @@
             }
           ],
           "description": "A condition the harness keeps working toward until it holds; only a session whose harness has goals in the harness catalog accepts it."
+        },
+        "lineCount": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Sequence"
+            }
+          ],
+          "description": "How many transcript lines this turn has written so far, counting its own lines alone. A line's `lineSeq` numbers the session's lines instead, so the turn's last line is the `lineSeq` the session held before the turn plus `lineCount`.",
+          "readOnly": true
+        },
+        "image": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TurnImage"
+            }
+          ],
+          "description": "The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "Unknown"
+          ]
+        },
+        "heardAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the turn's host last sent a Hello or Heartbeat."
+        },
+        "detail": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/Detail"
+            }
+          ],
+          "description": "Which host went silent and since when."
+        }
+      },
+      "description": "An Offered or Running turn whose host is Degraded, read in place of its stored state until the host reports again."
+    },
+    "UnknownTurnSummary": {
+      "type": "object",
+      "required": [
+        "turnId",
+        "tenantId",
+        "sessionId",
+        "boxId",
+        "lineCount",
+        "createdAt",
+        "updatedAt",
+        "state",
+        "heardAt",
+        "detail"
+      ],
+      "properties": {
+        "turnId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "tenantId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "sessionId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "readOnly": true
+        },
+        "boxId": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          ],
+          "description": "The control plane mints the id of the box that runs the turn.",
+          "readOnly": true
         },
         "lineCount": {
           "allOf": [

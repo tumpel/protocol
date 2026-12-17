@@ -3311,14 +3311,14 @@ model GetSessionResult {
 
 model ListSessionsResult {
   @doc("Null when the cursor names no session of the tenant.")
-  @maxItems(10000) sessions: Session[] | null;
+  @maxItems(10000) sessions: SessionSummary[] | null;
 
   @doc("The cursor for the next page; null on the last page.")
   nextCursor: ListCursor | null;
 }
 
 model ListTurnsResult {
-  @maxItems(10000) turns: Turn[] | null;
+  @maxItems(10000) turns: TurnSummary[] | null;
 
   @doc("The cursor for the next page; null on the last page.")
   nextCursor: ListCursor | null;
@@ -3490,7 +3490,7 @@ model CreateSubscriptionResult {
 }
 
 model ListSubscriptionsResult {
-  @maxItems(10000) subscriptions: Subscription[];
+  @maxItems(10000) subscriptions: SubscriptionSummary[];
 
   @doc("The cursor for the next page; null on the last page.")
   nextCursor: ListCursor | null;
@@ -3589,7 +3589,7 @@ model CreateTriggerResult {
 }
 
 model ListTriggersResult {
-  @maxItems(10000) triggers: Trigger[];
+  @maxItems(10000) triggers: TriggerSummary[];
 
   @doc("The cursor for the next page; null on the last page.")
   nextCursor: ListCursor | null;

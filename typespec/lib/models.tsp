@@ -1214,6 +1214,95 @@ union Session {
   Unknown: UnknownSession,
 }
 
+@doc("The fields every session summary carries, with a summary of its latest turn.")
+model SessionSummaryBase {
+  ...OmitProperties<SessionBase, "lastTurn">;
+
+  @doc("A summary of the session's latest turn, without its prompt or goal.")
+  @visibility(Lifecycle.Read)
+  lastTurn: TurnSummary;
+}
+
+@doc("A started session that waits for room on a host. It has no host or box yet.")
+model QueuedSessionSummary {
+  ...SessionSummaryBase;
+  @visibility(Lifecycle.Read) state: SessionState.Queued;
+}
+
+model StartingSessionSummary {
+  ...SessionSummaryBase;
+  ...SessionPlacement;
+  @visibility(Lifecycle.Read) state: SessionState.Starting;
+}
+
+model IdleSessionSummary {
+  ...SessionSummaryBase;
+  ...SessionPlacement;
+  @visibility(Lifecycle.Read) state: SessionState.Idle;
+}
+
+model RunningSessionSummary {
+  ...SessionSummaryBase;
+  ...SessionPlacement;
+  @visibility(Lifecycle.Read) state: SessionState.Running;
+}
+
+model StoppingSessionSummary {
+  ...SessionSummaryBase;
+  ...SessionPlacement;
+  @visibility(Lifecycle.Read) state: SessionState.Stopping;
+}
+
+model StoppedSessionSummary {
+  ...SessionSummaryBase;
+  ...SessionPlacement;
+  @visibility(Lifecycle.Read) state: SessionState.Stopped;
+}
+
+model SuspendedSessionSummary {
+  ...SessionSummaryBase;
+  ...SessionPlacement;
+  @visibility(Lifecycle.Read) state: SessionState.Suspended;
+}
+
+model ArchivedSessionSummary {
+  ...SessionSummaryBase;
+  ...SessionPlacement;
+  @visibility(Lifecycle.Read) state: SessionState.Archived;
+}
+
+model FailedSessionSummary {
+  ...SessionSummaryBase;
+  ...SessionPlacement;
+  @visibility(Lifecycle.Read) state: SessionState.Failed;
+}
+
+@doc("A Starting, Running, Idle or Stopping session whose host is Degraded, read in place of its stored state until the host reports again.")
+model UnknownSessionSummary {
+  ...SessionSummaryBase;
+  ...SessionPlacement;
+  @visibility(Lifecycle.Read) state: SessionState.Unknown;
+
+  @doc("When the session's host last sent a Hello or Heartbeat.")
+  @visibility(Lifecycle.Read)
+  heardAt: offsetDateTime;
+}
+
+@doc("A session summary as a list returns it, with a summary of its latest turn and no turn prompt or goal. Read one session to get the full latest turn.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
+union SessionSummary {
+  Queued: QueuedSessionSummary,
+  Starting: StartingSessionSummary,
+  Idle: IdleSessionSummary,
+  Running: RunningSessionSummary,
+  Stopping: StoppingSessionSummary,
+  Stopped: StoppedSessionSummary,
+  Suspended: SuspendedSessionSummary,
+  Archived: ArchivedSessionSummary,
+  Failed: FailedSessionSummary,
+  Unknown: UnknownSessionSummary,
+}
+
 @doc("The GitHub issue of the session's repository that the session was started from, and the branch its first prompt asks for.")
 model SessionIssue {
   @key sessionId: EntityId;
@@ -1379,6 +1468,62 @@ union Turn {
   Completed: CompletedTurn,
   Failed: FailedTurn,
   Unknown: UnknownTurn,
+}
+
+@doc("The fields every turn summary carries, without its prompt or goal.")
+model TurnSummaryBase is OmitProperties<TurnBase, "prompt" | "goal">;
+
+model OfferedTurnSummary {
+  ...TurnSummaryBase;
+  state: TurnState.Offered;
+}
+
+model RunningTurnSummary {
+  ...TurnSummaryBase;
+  state: TurnState.Running;
+}
+
+model CompletedTurnSummary {
+  ...TurnSummaryBase;
+  state: TurnState.Completed;
+
+  @doc("A condition the turn completed under that the persona must act on, such as a box disk with less than a hundredth of it free, with its size and the boxDiskMib that raises it. Absent when there was none.")
+  @minLength(1)
+  warning?: Detail;
+}
+
+@doc("A turn summary for a turn that ended Failed, with why.")
+model FailedTurnSummary {
+  ...TurnSummaryBase;
+  state: TurnState.Failed;
+  reason: TurnFailureReason;
+
+  @doc("What failed and what fixes it, with the tail of the harness's standard error when there is one.")
+  detail: Detail;
+
+  failedAt: offsetDateTime;
+}
+
+@doc("An Offered or Running turn whose host is Degraded, read in place of its stored state until the host reports again.")
+model UnknownTurnSummary {
+  ...TurnSummaryBase;
+  state: TurnState.Unknown;
+
+  @doc("When the turn's host last sent a Hello or Heartbeat.")
+  heardAt: offsetDateTime;
+
+  @doc("Which host went silent and since when.")
+  detail: Detail;
+}
+
+@doc("A turn summary as a list returns it, without its prompt or goal. Read one turn to get the prompt and goal.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
+union TurnSummary {
+  Offered: OfferedTurnSummary,
+  Running: RunningTurnSummary,
+  Completed: CompletedTurnSummary,
+  Failed: FailedTurnSummary,
+  Unknown: UnknownTurnSummary,
 }
 
 enum SteerState {
@@ -1920,6 +2065,22 @@ model PersonaMetadata {
 
 @doc("A persona file's metadata, without its content or a download URL.")
 model PersonaFileMetadata is PickProperties<InlinePersonaFileRead, "path" | "digest" | "sizeBytes" | "createdAt" | "updatedAt">;
+
+@doc("A persona summary as a list returns it, without file content or download URLs.")
+model PersonaSummary {
+  ...OmitProperties<Persona, "files">;
+  @maxItems(100) files: PersonaFileSummary[];
+}
+
+@doc("A persona file's summary as a persona list returns it, without content or a download URL.")
+model PersonaFileSummary {
+  source: PersonaFileSource;
+  path: PersonaFilePath;
+  digest: Sha256Digest;
+  sizeBytes: PersonaFileSize;
+  createdAt: int64;
+  updatedAt: int64;
+}
 
 enum PersonaFileSource {
   @doc("The file's bytes travel in the request, base64, up to PersonaFileLimit.InlineFileBytes.")

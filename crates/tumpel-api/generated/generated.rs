@@ -78,6 +78,75 @@ pub mod types {
             value.parse()
         }
     }
+    ///`ActiveSubscriptionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ActiveSubscriptionSummary {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///Crew turns and sessions that failed since a crew turn last completed; at 10 the subscription pauses CrewFailing.
+        #[serde(rename = "crewFailuresInARow")]
+        pub crew_failures_in_a_row: i32,
+        ///The tags a session must all carry to be part of the crew.
+        #[serde(rename = "crewTags")]
+        pub crew_tags: ::std::vec::Vec<SessionTag>,
+        ///The last event a completed delivery turn held. A create sets it to the end of the log.
+        #[serde(rename = "cursorEventId")]
+        pub cursor_event_id: Sequence,
+        ///Delivery turns that failed since one last completed; at 3 the subscription pauses DeliveryFailed.
+        #[serde(rename = "deliveryFailuresInARow")]
+        pub delivery_failures_in_a_row: i32,
+        ///The event types that start a delivery turn.
+        pub events: ::std::vec::Vec<SubscriptionEventType>,
+        ///When the subscription ends Expired.
+        #[serde(rename = "expiresAt")]
+        pub expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session that receives the delivery turns. Its harness must take a goal.
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        pub state: ActiveSubscriptionSummaryState,
+        #[serde(rename = "subscriptionId")]
+        pub subscription_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`ActiveSubscriptionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ActiveSubscriptionSummaryState {
+        Active,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ActiveSubscriptionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Active => f.write_str("Active"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ActiveSubscriptionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Active" => Ok(Self::Active),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ActiveSubscriptionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ActiveSubscriptionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`ApiKeyKey`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ApiKeyKey {
@@ -633,6 +702,102 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ArchivedSessionState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`ArchivedSessionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ArchivedSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: ArchivedSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`ArchivedSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ArchivedSessionSummaryState {
+        Archived,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ArchivedSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Archived => f.write_str("Archived"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ArchivedSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Archived" => Ok(Self::Archived),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ArchivedSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ArchivedSessionSummaryState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -7231,6 +7396,137 @@ pub mod types {
             value.parse()
         }
     }
+    ///`CompletedTurnSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct CompletedTurnSummary {
+        ///The control plane mints the id of the box that runs the turn.
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub image: ::std::option::Option<TurnImage>,
+        ///How many transcript lines this turn has written so far, counting its own lines alone. A line's `lineSeq` numbers the session's lines instead, so the turn's last line is the `lineSeq` the session held before the turn plus `lineCount`.
+        #[serde(rename = "lineCount")]
+        pub line_count: Sequence,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        pub state: CompletedTurnSummaryState,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "turnId")]
+        pub turn_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub warning: ::std::option::Option<CompletedTurnSummaryWarning>,
+    }
+    ///`CompletedTurnSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum CompletedTurnSummaryState {
+        Completed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for CompletedTurnSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Completed => f.write_str("Completed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for CompletedTurnSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Completed" => Ok(Self::Completed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for CompletedTurnSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for CompletedTurnSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///A condition the turn completed under that the persona must act on, such as a box disk with less than a hundredth of it free, with its size and the boxDiskMib that raises it. Absent when there was none.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct CompletedTurnSummaryWarning(::std::string::String);
+    impl CompletedTurnSummaryWarning {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for CompletedTurnSummaryWarning {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for CompletedTurnSummaryWarning {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for CompletedTurnSummaryWarning {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for CompletedTurnSummaryWarning {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<CompletedTurnSummaryWarning> for ::std::string::String {
+        fn from(value: CompletedTurnSummaryWarning) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for CompletedTurnSummaryWarning {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 16384usize {
+                return Err("CompletedTurnSummaryWarning: longer than 16384 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("CompletedTurnSummaryWarning: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for CompletedTurnSummaryWarning {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for CompletedTurnSummaryWarning {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for CompletedTurnSummaryWarning {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
     ///A condition the turn completed under that the persona should act on, such as a box disk with less than a hundredth of it free, with its size and the boxDiskMib that raises it. Absent when there was none.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -10949,6 +11245,78 @@ pub mod types {
             value.parse()
         }
     }
+    ///`EndedSubscriptionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct EndedSubscriptionSummary {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///Crew turns and sessions that failed since a crew turn last completed; at 10 the subscription pauses CrewFailing.
+        #[serde(rename = "crewFailuresInARow")]
+        pub crew_failures_in_a_row: i32,
+        ///The tags a session must all carry to be part of the crew.
+        #[serde(rename = "crewTags")]
+        pub crew_tags: ::std::vec::Vec<SessionTag>,
+        ///The last event a completed delivery turn held. A create sets it to the end of the log.
+        #[serde(rename = "cursorEventId")]
+        pub cursor_event_id: Sequence,
+        ///Delivery turns that failed since one last completed; at 3 the subscription pauses DeliveryFailed.
+        #[serde(rename = "deliveryFailuresInARow")]
+        pub delivery_failures_in_a_row: i32,
+        #[serde(rename = "endedAt")]
+        pub ended_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The event types that start a delivery turn.
+        pub events: ::std::vec::Vec<SubscriptionEventType>,
+        ///When the subscription ends Expired.
+        #[serde(rename = "expiresAt")]
+        pub expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        pub reason: SubscriptionEndReason,
+        ///The session that receives the delivery turns. Its harness must take a goal.
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        pub state: EndedSubscriptionSummaryState,
+        #[serde(rename = "subscriptionId")]
+        pub subscription_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`EndedSubscriptionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum EndedSubscriptionSummaryState {
+        Ended,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for EndedSubscriptionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Ended => f.write_str("Ended"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for EndedSubscriptionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Ended" => Ok(Self::Ended),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EndedSubscriptionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for EndedSubscriptionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///A host as enrolment returns it to the supervisor, without the admission policy the control plane keeps.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct EnrolledHost {
@@ -11760,6 +12128,102 @@ pub mod types {
             value.parse()
         }
     }
+    ///`FailedSessionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct FailedSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: FailedSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`FailedSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum FailedSessionSummaryState {
+        Failed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for FailedSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Failed => f.write_str("Failed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for FailedSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Failed" => Ok(Self::Failed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for FailedSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for FailedSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///A turn that ended Failed, with why.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct FailedTurn {
@@ -11824,6 +12288,71 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for FailedTurnState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///A turn summary for a turn that ended Failed, with why.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct FailedTurnSummary {
+        ///The control plane mints the id of the box that runs the turn.
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///What failed and what fixes it, with the tail of the harness's standard error when there is one.
+        pub detail: Detail,
+        #[serde(rename = "failedAt")]
+        pub failed_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub image: ::std::option::Option<TurnImage>,
+        ///How many transcript lines this turn has written so far, counting its own lines alone. A line's `lineSeq` numbers the session's lines instead, so the turn's last line is the `lineSeq` the session held before the turn plus `lineCount`.
+        #[serde(rename = "lineCount")]
+        pub line_count: Sequence,
+        pub reason: TurnFailureReason,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        pub state: FailedTurnSummaryState,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "turnId")]
+        pub turn_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`FailedTurnSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum FailedTurnSummaryState {
+        Failed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for FailedTurnSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Failed => f.write_str("Failed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for FailedTurnSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Failed" => Ok(Self::Failed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for FailedTurnSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for FailedTurnSummaryState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -16831,6 +17360,102 @@ pub mod types {
             value.parse()
         }
     }
+    ///`IdleSessionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct IdleSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: IdleSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`IdleSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum IdleSessionSummaryState {
+        Idle,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for IdleSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Idle => f.write_str("Idle"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for IdleSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Idle" => Ok(Self::Idle),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for IdleSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for IdleSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///The harness of a guest image's GuestHarness: a catalog harness, or Shell for the test image the proof's Shell harness steps boot.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum ImageHarness {
@@ -20141,6 +20766,66 @@ pub mod types {
             value.parse()
         }
     }
+    ///`OfferedTurnSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct OfferedTurnSummary {
+        ///The control plane mints the id of the box that runs the turn.
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub image: ::std::option::Option<TurnImage>,
+        ///How many transcript lines this turn has written so far, counting its own lines alone. A line's `lineSeq` numbers the session's lines instead, so the turn's last line is the `lineSeq` the session held before the turn plus `lineCount`.
+        #[serde(rename = "lineCount")]
+        pub line_count: Sequence,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        pub state: OfferedTurnSummaryState,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "turnId")]
+        pub turn_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`OfferedTurnSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum OfferedTurnSummaryState {
+        Offered,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for OfferedTurnSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Offered => f.write_str("Offered"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for OfferedTurnSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Offered" => Ok(Self::Offered),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for OfferedTurnSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for OfferedTurnSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///A host that never sent a Hello, or is revoked.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct OfflineHost {
@@ -21401,6 +22086,78 @@ pub mod types {
             value.parse()
         }
     }
+    ///`PausedSubscriptionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PausedSubscriptionSummary {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///Crew turns and sessions that failed since a crew turn last completed; at 10 the subscription pauses CrewFailing.
+        #[serde(rename = "crewFailuresInARow")]
+        pub crew_failures_in_a_row: i32,
+        ///The tags a session must all carry to be part of the crew.
+        #[serde(rename = "crewTags")]
+        pub crew_tags: ::std::vec::Vec<SessionTag>,
+        ///The last event a completed delivery turn held. A create sets it to the end of the log.
+        #[serde(rename = "cursorEventId")]
+        pub cursor_event_id: Sequence,
+        ///Delivery turns that failed since one last completed; at 3 the subscription pauses DeliveryFailed.
+        #[serde(rename = "deliveryFailuresInARow")]
+        pub delivery_failures_in_a_row: i32,
+        ///The event types that start a delivery turn.
+        pub events: ::std::vec::Vec<SubscriptionEventType>,
+        ///When the subscription ends Expired.
+        #[serde(rename = "expiresAt")]
+        pub expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        #[serde(rename = "pausedAt")]
+        pub paused_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        pub reason: SubscriptionPauseReason,
+        ///The session that receives the delivery turns. Its harness must take a goal.
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        pub state: PausedSubscriptionSummaryState,
+        #[serde(rename = "subscriptionId")]
+        pub subscription_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`PausedSubscriptionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum PausedSubscriptionSummaryState {
+        Paused,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for PausedSubscriptionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Paused => f.write_str("Paused"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for PausedSubscriptionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Paused" => Ok(Self::Paused),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for PausedSubscriptionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for PausedSubscriptionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///A person started the session.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct PersonOrigin {
@@ -21899,6 +22656,19 @@ pub mod types {
             value.parse()
         }
     }
+    ///A persona file's summary as a persona list returns it, without content or a download URL.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PersonaFileSummary {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub digest: Sha256Digest,
+        pub path: PersonaFilePath,
+        #[serde(rename = "sizeBytes")]
+        pub size_bytes: PersonaFileSize,
+        pub source: PersonaFileSource,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
     ///Where to PUT the file's bytes: `uploadUrl` is a presigned PUT of the blob stored under `digest`
     ///alone, valid until `uploadExpiresAt`. Once uploaded, name the file in a persona write as a
     ///Stored file with this digest and size; the control plane checks the stored object before it
@@ -22061,7 +22831,7 @@ pub mod types {
     ///One page of a list in the order it was asked for.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct PersonaPage {
-        pub items: ::std::vec::Vec<Persona>,
+        pub items: ::std::vec::Vec<PersonaSummary>,
         ///The cursor for the next page; null on the last page.
         #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
         pub next_cursor: ::std::option::Option<ListCursor>,
@@ -22140,6 +22910,61 @@ pub mod types {
             Self::try_from(<i64>::deserialize(deserializer)?)
                 .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
+    }
+    ///A persona summary as a list returns it, without file content or download URLs.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PersonaSummary {
+        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.MinMib up to BoxDiskLimit.MaxMib; left
+        ///out, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk
+        ///budget, and a box already running keeps the disk it booted with.
+        #[serde(rename = "boxDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub box_disk_mib: ::std::option::Option<i32>,
+        ///The memory in MiB of each box the persona's sessions boot, from BoxMemoryLimit.MinMib up to
+        ///BoxMemoryLimit.MaxMib; left out, the boxes get BoxMemoryLimit.DefaultMib. A session is placed only on a host
+        ///whose available memory holds it, and a box already running keeps the memory it booted with.
+        #[serde(rename = "boxMemoryMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub box_memory_mib: ::std::option::Option<i32>,
+        ///What happens to the box of each of the persona's sessions after each turn, unless the start names another mode.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        ///The connectors every session of the persona reaches, each once; a repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts; a later edit changes later sessions only.
+        #[serde(rename = "connectorIds")]
+        pub connector_ids: ::std::vec::Vec<EntityId>,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub files: ::std::vec::Vec<PersonaFileSummary>,
+        ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
+        pub harness: Harness,
+        ///The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
+        ///in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
+        ///ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A create
+        ///that leaves it out stores no maximum; an update or patch that leaves it out keeps the stored
+        ///value, and a person clears it by setting zero. A change applies from each session's next turn.
+        #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_idle_seconds: ::std::option::Option<i32>,
+        pub name: DisplayName,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///On reads, the first of the persona's secret sets by name. When a write sends both secretSetId and secretSetIds, secretSetId must appear in secretSetIds.
+        #[serde(rename = "secretSetId")]
+        pub secret_set_id: EntityId,
+        ///The persona's secret sets, each once. A repeated ID is refused InvalidRequest and another
+        ///tenant's ID is refused NotFound. A change applies from the next offer. A turn receives the union
+        ///of the sets, up to PersonaSecretLimit.UnionMembers members, with each member name and credential
+        ///provider appearing once. All sets have equal precedence. Overlap details name the member and
+        ///both sets.
+        #[serde(rename = "secretSetIds")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        ///The tools in PATH order. A repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts.
+        #[serde(rename = "toolIds")]
+        pub tool_ids: ::std::vec::Vec<EntityId>,
+        ///Whether every session of the persona reaches the Tumpel MCP server as the built-in connector `tumpel`, calling it with a token of its turn.
+        #[serde(rename = "tumpelMcp")]
+        pub tumpel_mcp: bool,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
     }
     ///Replaces the persona's name, connectors, box memory, box retention, Tumpel MCP and whole file set: a file the update leaves out is deleted, a box memory it leaves out goes back to BoxMemoryLimit.DefaultMib, a box retention it leaves out goes back to Auto, and a tumpelMcp it leaves out goes back to false. The harness is fixed at create.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -24742,6 +25567,98 @@ pub mod types {
             value.parse()
         }
     }
+    ///A started session that waits for room on a host. It has no host or box yet.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct QueuedSessionSummary {
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: QueuedSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`QueuedSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum QueuedSessionSummaryState {
+        Queued,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for QueuedSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Queued => f.write_str("Queued"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for QueuedSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Queued" => Ok(Self::Queued),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for QueuedSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for QueuedSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///The Claude plan limit window a claude.quota.used point reports, as its window dimension.
     ///Claude Code's `seven_day_opus` maps to `SevenDayOpus`, `seven_day_sonnet` to `SevenDaySonnet`,
     ///`seven_day_overage_included` to `SevenDayOverageIncluded`, and `overage` to `Overage`.
@@ -26381,6 +27298,102 @@ pub mod types {
             value.parse()
         }
     }
+    ///`RunningSessionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct RunningSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: RunningSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`RunningSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum RunningSessionSummaryState {
+        Running,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for RunningSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Running => f.write_str("Running"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for RunningSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Running" => Ok(Self::Running),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for RunningSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for RunningSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`RunningTurn`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct RunningTurn {
@@ -26440,6 +27453,66 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for RunningTurnState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`RunningTurnSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct RunningTurnSummary {
+        ///The control plane mints the id of the box that runs the turn.
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub image: ::std::option::Option<TurnImage>,
+        ///How many transcript lines this turn has written so far, counting its own lines alone. A line's `lineSeq` numbers the session's lines instead, so the turn's last line is the `lineSeq` the session held before the turn plus `lineCount`.
+        #[serde(rename = "lineCount")]
+        pub line_count: Sequence,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        pub state: RunningTurnSummaryState,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "turnId")]
+        pub turn_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`RunningTurnSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum RunningTurnSummaryState {
+        Running,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for RunningTurnSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Running => f.write_str("Running"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for RunningTurnSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Running" => Ok(Self::Running),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for RunningTurnSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for RunningTurnSummaryState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -27670,7 +28743,7 @@ pub mod types {
     ///One page of a list in the order it was asked for.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SessionPage {
-        pub items: ::std::vec::Vec<Session>,
+        pub items: ::std::vec::Vec<SessionSummary>,
         ///The cursor for the next page; null on the last page.
         #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
         pub next_cursor: ::std::option::Option<ListCursor>,
@@ -28069,6 +29142,127 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///A session summary as a list returns it, with a summary of its latest turn and no turn prompt or goal. Read one session to get the full latest turn.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum SessionSummary {
+        QueuedSessionSummary(QueuedSessionSummary),
+        StartingSessionSummary(StartingSessionSummary),
+        IdleSessionSummary(IdleSessionSummary),
+        RunningSessionSummary(RunningSessionSummary),
+        StoppingSessionSummary(StoppingSessionSummary),
+        StoppedSessionSummary(StoppedSessionSummary),
+        SuspendedSessionSummary(SuspendedSessionSummary),
+        ArchivedSessionSummary(ArchivedSessionSummary),
+        FailedSessionSummary(FailedSessionSummary),
+        UnknownSessionSummary(UnknownSessionSummary),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<QueuedSessionSummary> for SessionSummary {
+        fn from(value: QueuedSessionSummary) -> Self {
+            Self::QueuedSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<StartingSessionSummary> for SessionSummary {
+        fn from(value: StartingSessionSummary) -> Self {
+            Self::StartingSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<IdleSessionSummary> for SessionSummary {
+        fn from(value: IdleSessionSummary) -> Self {
+            Self::IdleSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<RunningSessionSummary> for SessionSummary {
+        fn from(value: RunningSessionSummary) -> Self {
+            Self::RunningSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<StoppingSessionSummary> for SessionSummary {
+        fn from(value: StoppingSessionSummary) -> Self {
+            Self::StoppingSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<StoppedSessionSummary> for SessionSummary {
+        fn from(value: StoppedSessionSummary) -> Self {
+            Self::StoppedSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<SuspendedSessionSummary> for SessionSummary {
+        fn from(value: SuspendedSessionSummary) -> Self {
+            Self::SuspendedSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<ArchivedSessionSummary> for SessionSummary {
+        fn from(value: ArchivedSessionSummary) -> Self {
+            Self::ArchivedSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<FailedSessionSummary> for SessionSummary {
+        fn from(value: FailedSessionSummary) -> Self {
+            Self::FailedSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<UnknownSessionSummary> for SessionSummary {
+        fn from(value: UnknownSessionSummary) -> Self {
+            Self::UnknownSessionSummary(value)
+        }
+    }
+    ///The fields every session summary carries, with a summary of its latest turn.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SessionSummaryBase {
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
     }
     ///`SessionSuspendedEvent`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -29573,6 +30767,102 @@ pub mod types {
             value.parse()
         }
     }
+    ///`StartingSessionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct StartingSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: StartingSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`StartingSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum StartingSessionSummaryState {
+        Starting,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for StartingSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Starting => f.write_str("Starting"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for StartingSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Starting" => Ok(Self::Starting),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for StartingSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for StartingSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///A remote MCP server the tenant connects once with one static token. Every session in the tenant
     ///whose persona lists it reaches it through the box's loopback forwarder, which sends the token as
     ///Authorization: Bearer. The URL is fixed at create; the token is write-only.
@@ -29873,6 +31163,102 @@ pub mod types {
             value.parse()
         }
     }
+    ///`StoppedSessionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct StoppedSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: StoppedSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`StoppedSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum StoppedSessionSummaryState {
+        Stopped,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for StoppedSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Stopped => f.write_str("Stopped"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for StoppedSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Stopped" => Ok(Self::Stopped),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for StoppedSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for StoppedSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`StoppingSession`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct StoppingSession {
@@ -29964,6 +31350,102 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for StoppingSessionState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`StoppingSessionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct StoppingSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: StoppingSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`StoppingSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum StoppingSessionSummaryState {
+        Stopping,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for StoppingSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Stopping => f.write_str("Stopping"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for StoppingSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Stopping" => Ok(Self::Stopping),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for StoppingSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for StoppingSessionSummaryState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -30486,7 +31968,7 @@ pub mod types {
     ///One page of a list in the order it was asked for.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SubscriptionPage {
-        pub items: ::std::vec::Vec<Subscription>,
+        pub items: ::std::vec::Vec<SubscriptionSummary>,
         ///The cursor for the next page; null on the last page.
         #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
         pub next_cursor: ::std::option::Option<ListCursor>,
@@ -30905,6 +32387,62 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///A subscription summary as a list returns it, without its prompt or goal. Read one subscription to get the prompt and goal.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum SubscriptionSummary {
+        ActiveSubscriptionSummary(ActiveSubscriptionSummary),
+        PausedSubscriptionSummary(PausedSubscriptionSummary),
+        EndedSubscriptionSummary(EndedSubscriptionSummary),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<ActiveSubscriptionSummary> for SubscriptionSummary {
+        fn from(value: ActiveSubscriptionSummary) -> Self {
+            Self::ActiveSubscriptionSummary(value)
+        }
+    }
+    impl ::std::convert::From<PausedSubscriptionSummary> for SubscriptionSummary {
+        fn from(value: PausedSubscriptionSummary) -> Self {
+            Self::PausedSubscriptionSummary(value)
+        }
+    }
+    impl ::std::convert::From<EndedSubscriptionSummary> for SubscriptionSummary {
+        fn from(value: EndedSubscriptionSummary) -> Self {
+            Self::EndedSubscriptionSummary(value)
+        }
+    }
+    ///The fields every subscription summary carries, without its prompt or goal.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SubscriptionSummaryBase {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///Crew turns and sessions that failed since a crew turn last completed; at 10 the subscription pauses CrewFailing.
+        #[serde(rename = "crewFailuresInARow")]
+        pub crew_failures_in_a_row: i32,
+        ///The tags a session must all carry to be part of the crew.
+        #[serde(rename = "crewTags")]
+        pub crew_tags: ::std::vec::Vec<SessionTag>,
+        ///The last event a completed delivery turn held. A create sets it to the end of the log.
+        #[serde(rename = "cursorEventId")]
+        pub cursor_event_id: Sequence,
+        ///Delivery turns that failed since one last completed; at 3 the subscription pauses DeliveryFailed.
+        #[serde(rename = "deliveryFailuresInARow")]
+        pub delivery_failures_in_a_row: i32,
+        ///The event types that start a delivery turn.
+        pub events: ::std::vec::Vec<SubscriptionEventType>,
+        ///When the subscription ends Expired.
+        #[serde(rename = "expiresAt")]
+        pub expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session that receives the delivery turns. Its harness must take a goal.
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        #[serde(rename = "subscriptionId")]
+        pub subscription_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
     }
     ///`SubscriptionTokenKey`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -32866,6 +34404,102 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for SuspendedSessionState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`SuspendedSessionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SuspendedSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: SuspendedSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`SuspendedSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum SuspendedSessionSummaryState {
+        Suspended,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for SuspendedSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Suspended => f.write_str("Suspended"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for SuspendedSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Suspended" => Ok(Self::Suspended),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for SuspendedSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for SuspendedSessionSummaryState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -40561,7 +42195,7 @@ pub mod types {
         pub next_cursor: ::std::option::Option<ListCursor>,
         ///Null when the cursor names no session of the tenant.
         #[serde(deserialize_with = "::std::option::Option::deserialize")]
-        pub sessions: ::std::option::Option<::std::vec::Vec<Session>>,
+        pub sessions: ::std::option::Option<::std::vec::Vec<SessionSummary>>,
     }
     ///`TenantApiListSnapshotsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -40845,7 +42479,7 @@ pub mod types {
         ///The cursor for the next page; null on the last page.
         #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
         pub next_cursor: ::std::option::Option<ListCursor>,
-        pub subscriptions: ::std::vec::Vec<Subscription>,
+        pub subscriptions: ::std::vec::Vec<SubscriptionSummary>,
     }
     ///`TenantApiListToolVersionsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -41072,7 +42706,7 @@ pub mod types {
         ///The cursor for the next page; null on the last page.
         #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
         pub next_cursor: ::std::option::Option<ListCursor>,
-        pub triggers: ::std::vec::Vec<Trigger>,
+        pub triggers: ::std::vec::Vec<TriggerSummary>,
     }
     ///`TenantApiListTurnsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -41144,7 +42778,7 @@ pub mod types {
         #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
         pub next_cursor: ::std::option::Option<ListCursor>,
         #[serde(deserialize_with = "::std::option::Option::deserialize")]
-        pub turns: ::std::option::Option<::std::vec::Vec<Turn>>,
+        pub turns: ::std::option::Option<::std::vec::Vec<TurnSummary>>,
     }
     ///`TenantApiListWebhookEndpointsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -56749,7 +58383,7 @@ pub mod types {
     ///One page of a list in the order it was asked for.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TriggerPage {
-        pub items: ::std::vec::Vec<Trigger>,
+        pub items: ::std::vec::Vec<TriggerSummary>,
         ///The cursor for the next page; null on the last page.
         #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
         pub next_cursor: ::std::option::Option<ListCursor>,
@@ -56877,6 +58511,35 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///A trigger summary as a list returns it, without its prompt. Read one trigger to get the prompt.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TriggerSummary {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///Only a Schedule source supports a handover. It starts a session on the source's required repository instead of starting a plain one. Refused with sessionId or on any other source.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub handover: ::std::option::Option<TriggerHandover>,
+        ///The model of every session the trigger starts; it must be one the persona's harness runs. A targeted trigger names its session's model.
+        pub model: ModelName,
+        ///Unique in the tenant, such as agent-review.
+        pub name: DisplayName,
+        ///The persona of every session the trigger starts. A start after the persona is deleted is refused. A targeted trigger names its session's persona.
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The principal who created or last changed the trigger: an Owner, or the turn's principal for a trigger a session created on itself. Every session the trigger starts, or turn it sends, runs as this principal.
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///The session the trigger sends to. It must name a session of the tenant that is not Archived or Failed.
+        #[serde(rename = "sessionId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub session_id: ::std::option::Option<EntityId>,
+        pub source: TriggerSource,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "triggerId")]
+        pub trigger_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
     }
     ///A trigger and a pasted payload to match it against. The payload carries no event type, so the test takes it to be of the event its source names.
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
@@ -57397,7 +59060,7 @@ pub mod types {
     ///One page of a list in the order it was asked for.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TurnPage {
-        pub items: ::std::vec::Vec<Turn>,
+        pub items: ::std::vec::Vec<TurnSummary>,
         ///The cursor for the next page; null on the last page.
         #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
         pub next_cursor: ::std::option::Option<ListCursor>,
@@ -57560,6 +59223,65 @@ pub mod types {
             value.parse()
         }
     }
+    ///A turn summary as a list returns it, without its prompt or goal. Read one turn to get the prompt and goal.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TurnSummary {
+        OfferedTurnSummary(OfferedTurnSummary),
+        RunningTurnSummary(RunningTurnSummary),
+        CompletedTurnSummary(CompletedTurnSummary),
+        FailedTurnSummary(FailedTurnSummary),
+        UnknownTurnSummary(UnknownTurnSummary),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<OfferedTurnSummary> for TurnSummary {
+        fn from(value: OfferedTurnSummary) -> Self {
+            Self::OfferedTurnSummary(value)
+        }
+    }
+    impl ::std::convert::From<RunningTurnSummary> for TurnSummary {
+        fn from(value: RunningTurnSummary) -> Self {
+            Self::RunningTurnSummary(value)
+        }
+    }
+    impl ::std::convert::From<CompletedTurnSummary> for TurnSummary {
+        fn from(value: CompletedTurnSummary) -> Self {
+            Self::CompletedTurnSummary(value)
+        }
+    }
+    impl ::std::convert::From<FailedTurnSummary> for TurnSummary {
+        fn from(value: FailedTurnSummary) -> Self {
+            Self::FailedTurnSummary(value)
+        }
+    }
+    impl ::std::convert::From<UnknownTurnSummary> for TurnSummary {
+        fn from(value: UnknownTurnSummary) -> Self {
+            Self::UnknownTurnSummary(value)
+        }
+    }
+    ///The fields every turn summary carries, without its prompt or goal.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TurnSummaryBase {
+        ///The control plane mints the id of the box that runs the turn.
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub image: ::std::option::Option<TurnImage>,
+        ///How many transcript lines this turn has written so far, counting its own lines alone. A line's `lineSeq` numbers the session's lines instead, so the turn's last line is the `lineSeq` the session held before the turn plus `lineCount`.
+        #[serde(rename = "lineCount")]
+        pub line_count: Sequence,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "turnId")]
+        pub turn_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
     ///A Starting, Running, Idle or Stopping session whose host is Degraded, read in place of its stored state until the host reports again.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct UnknownSession {
@@ -57659,6 +59381,105 @@ pub mod types {
             value.parse()
         }
     }
+    ///A Starting, Running, Idle or Stopping session whose host is Degraded, read in place of its stored state until the host reports again.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct UnknownSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        ///When the session's host last sent a Hello or Heartbeat.
+        #[serde(rename = "heardAt")]
+        pub heard_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: UnknownSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`UnknownSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum UnknownSessionSummaryState {
+        Unknown,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for UnknownSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Unknown => f.write_str("Unknown"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for UnknownSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Unknown" => Ok(Self::Unknown),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for UnknownSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for UnknownSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///An Offered or Running turn whose host is Degraded, read in place of its stored state until the host reports again.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct UnknownTurn {
@@ -57723,6 +59544,71 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for UnknownTurnState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///An Offered or Running turn whose host is Degraded, read in place of its stored state until the host reports again.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct UnknownTurnSummary {
+        ///The control plane mints the id of the box that runs the turn.
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///Which host went silent and since when.
+        pub detail: Detail,
+        ///When the turn's host last sent a Hello or Heartbeat.
+        #[serde(rename = "heardAt")]
+        pub heard_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub image: ::std::option::Option<TurnImage>,
+        ///How many transcript lines this turn has written so far, counting its own lines alone. A line's `lineSeq` numbers the session's lines instead, so the turn's last line is the `lineSeq` the session held before the turn plus `lineCount`.
+        #[serde(rename = "lineCount")]
+        pub line_count: Sequence,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        pub state: UnknownTurnSummaryState,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "turnId")]
+        pub turn_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`UnknownTurnSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum UnknownTurnSummaryState {
+        Unknown,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for UnknownTurnSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Unknown => f.write_str("Unknown"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for UnknownTurnSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Unknown" => Ok(Self::Unknown),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for UnknownTurnSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for UnknownTurnSummaryState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -60169,6 +62055,57 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for SessionSummary {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("state").and_then(::serde_json::Value::as_str) {
+                Some("Queued") => Self::QueuedSessionSummary(
+                    ::serde_json::from_value::<QueuedSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Starting") => Self::StartingSessionSummary(
+                    ::serde_json::from_value::<StartingSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Idle") => Self::IdleSessionSummary(
+                    ::serde_json::from_value::<IdleSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Running") => Self::RunningSessionSummary(
+                    ::serde_json::from_value::<RunningSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Stopping") => Self::StoppingSessionSummary(
+                    ::serde_json::from_value::<StoppingSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Stopped") => Self::StoppedSessionSummary(
+                    ::serde_json::from_value::<StoppedSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Suspended") => Self::SuspendedSessionSummary(
+                    ::serde_json::from_value::<SuspendedSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Archived") => Self::ArchivedSessionSummary(
+                    ::serde_json::from_value::<ArchivedSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Failed") => Self::FailedSessionSummary(
+                    ::serde_json::from_value::<FailedSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Unknown") => Self::UnknownSessionSummary(
+                    ::serde_json::from_value::<UnknownSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for SnapshotEntry {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -60263,6 +62200,29 @@ pub mod types {
                 ),
                 Some("StartsRefused") => Self::StartsRefused(
                     ::serde_json::from_value::<SubscriptionPausedStartsRefused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for SubscriptionSummary {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("state").and_then(::serde_json::Value::as_str) {
+                Some("Active") => Self::ActiveSubscriptionSummary(
+                    ::serde_json::from_value::<ActiveSubscriptionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Paused") => Self::PausedSubscriptionSummary(
+                    ::serde_json::from_value::<PausedSubscriptionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Ended") => Self::EndedSubscriptionSummary(
+                    ::serde_json::from_value::<EndedSubscriptionSummary>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -63014,6 +64974,36 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for TurnSummary {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("state").and_then(::serde_json::Value::as_str) {
+                Some("Offered") => Self::OfferedTurnSummary(
+                    ::serde_json::from_value::<OfferedTurnSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Running") => Self::RunningTurnSummary(
+                    ::serde_json::from_value::<RunningTurnSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Completed") => Self::CompletedTurnSummary(
+                    ::serde_json::from_value::<CompletedTurnSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Failed") => Self::FailedTurnSummary(
+                    ::serde_json::from_value::<FailedTurnSummary>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Unknown") => Self::UnknownTurnSummary(
+                    ::serde_json::from_value::<UnknownTurnSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for UpdateTriggerSource {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -63073,6 +65063,22 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(ActiveSubscriptionState, [], [Active]);
+    fields_contain_unrecognised!(
+        ActiveSubscriptionSummary,
+        created_at,
+        crew_failures_in_a_row,
+        crew_tags,
+        cursor_event_id,
+        delivery_failures_in_a_row,
+        events,
+        expires_at,
+        session_id,
+        state,
+        subscription_id,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(ActiveSubscriptionSummaryState, [], [Active]);
     fields_contain_unrecognised!(ApiKeyKey, kind, name, provider, updated_at);
     unrecognised_union!(ApiKeyKeyKind, [], [ApiKey]);
     fields_contain_unrecognised!(ApiKeyMember, kind, name, provider);
@@ -63129,6 +65135,34 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(ArchivedSessionState, [], [Archived]);
+    fields_contain_unrecognised!(
+        ArchivedSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(ArchivedSessionSummaryState, [], [Archived]);
     fields_contain_unrecognised!(ArmedSchedule, kind, next_run_at);
     unrecognised_union!(ArmedScheduleKind, [], [Armed]);
     fields_contain_unrecognised!(AtSchedule, at, kind);
@@ -63772,6 +65806,21 @@ pub mod types {
         warning
     );
     unrecognised_union!(CompletedTurnState, [], [Completed]);
+    fields_contain_unrecognised!(
+        CompletedTurnSummary,
+        box_id,
+        created_at,
+        image,
+        line_count,
+        session_id,
+        state,
+        tenant_id,
+        turn_id,
+        updated_at,
+        warning
+    );
+    unrecognised_union!(CompletedTurnSummaryState, [], [Completed]);
+    fields_contain_unrecognised!(CompletedTurnSummaryWarning, 0);
     fields_contain_unrecognised!(CompletedTurnWarning, 0);
     fields_contain_unrecognised!(ConfigApiKey, kind, name, provider, value_from);
     unrecognised_union!(ConfigApiKeyKind, [], [ApiKey]);
@@ -64117,6 +66166,24 @@ pub mod types {
     );
     unrecognised_union!(EndedSubscriptionState, [], [Ended]);
     fields_contain_unrecognised!(
+        EndedSubscriptionSummary,
+        created_at,
+        crew_failures_in_a_row,
+        crew_tags,
+        cursor_event_id,
+        delivery_failures_in_a_row,
+        ended_at,
+        events,
+        expires_at,
+        reason,
+        session_id,
+        state,
+        subscription_id,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(EndedSubscriptionSummaryState, [], [Ended]);
+    fields_contain_unrecognised!(
         EnrolledHost,
         architecture,
         cpu_count,
@@ -64220,10 +66287,54 @@ pub mod types {
     );
     unrecognised_union!(FailedSessionState, [], [Failed]);
     fields_contain_unrecognised!(
+        FailedSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(FailedSessionSummaryState, [], [Failed]);
+    fields_contain_unrecognised!(
         FailedTurn, box_id, created_at, detail, failed_at, goal, image, line_count, prompt, reason, session_id, state,
         tenant_id, turn_id, updated_at
     );
     unrecognised_union!(FailedTurnState, [], [Failed]);
+    fields_contain_unrecognised!(
+        FailedTurnSummary,
+        box_id,
+        created_at,
+        detail,
+        failed_at,
+        image,
+        line_count,
+        reason,
+        session_id,
+        state,
+        tenant_id,
+        turn_id,
+        updated_at
+    );
+    unrecognised_union!(FailedTurnSummaryState, [], [Failed]);
     fields_contain_unrecognised!(FixedVariable, name, value);
     fields_contain_unrecognised!(FixedVariableValue, 0);
     unrecognised_union!(GitHubAccountType, [], [User, Organization]);
@@ -64632,6 +66743,34 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(IdleSessionState, [], [Idle]);
+    fields_contain_unrecognised!(
+        IdleSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(IdleSessionSummaryState, [], [Idle]);
     unrecognised_union!(
         ImageHarness,
         [],
@@ -64911,6 +67050,19 @@ pub mod types {
     );
     unrecognised_union!(OfferedTurnState, [], [Offered]);
     fields_contain_unrecognised!(
+        OfferedTurnSummary,
+        box_id,
+        created_at,
+        image,
+        line_count,
+        session_id,
+        state,
+        tenant_id,
+        turn_id,
+        updated_at
+    );
+    unrecognised_union!(OfferedTurnSummaryState, [], [Offered]);
+    fields_contain_unrecognised!(
         OfflineHost,
         architecture,
         channel_protocol,
@@ -65057,6 +67209,24 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(PausedSubscriptionState, [], [Paused]);
+    fields_contain_unrecognised!(
+        PausedSubscriptionSummary,
+        created_at,
+        crew_failures_in_a_row,
+        crew_tags,
+        cursor_event_id,
+        delivery_failures_in_a_row,
+        events,
+        expires_at,
+        paused_at,
+        reason,
+        session_id,
+        state,
+        subscription_id,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(PausedSubscriptionSummaryState, [], [Paused]);
     fields_contain_unrecognised!(PersonOrigin, kind, principal_id);
     unrecognised_union!(PersonOriginKind, [], [Person]);
     fields_contain_unrecognised!(
@@ -65106,6 +67276,15 @@ pub mod types {
     fields_contain_unrecognised!(PersonaFilePath, 0);
     fields_contain_unrecognised!(PersonaFileSize, 0);
     unrecognised_union!(PersonaFileSource, [], [Inline, Stored]);
+    fields_contain_unrecognised!(
+        PersonaFileSummary,
+        created_at,
+        digest,
+        path,
+        size_bytes,
+        source,
+        updated_at
+    );
     fields_contain_unrecognised!(PersonaFileUpload, digest, size_bytes, upload_expires_at, upload_url);
     fields_contain_unrecognised!(PersonaFileUploadRequest, digest, size_bytes);
     unrecognised_union!(PersonaFileWrite, [InlinePersonaFile, StoredPersonaFile], []);
@@ -65158,6 +67337,25 @@ pub mod types {
         tumpel_mcp
     );
     fields_contain_unrecognised!(PersonaSecretLimit, 0);
+    fields_contain_unrecognised!(
+        PersonaSummary,
+        box_disk_mib,
+        box_memory_mib,
+        box_retention,
+        connector_ids,
+        created_at,
+        files,
+        harness,
+        max_idle_seconds,
+        name,
+        persona_id,
+        secret_set_id,
+        secret_set_ids,
+        tenant_id,
+        tool_ids,
+        tumpel_mcp,
+        updated_at
+    );
     fields_contain_unrecognised!(
         PersonaUpdate,
         box_disk_mib,
@@ -65485,6 +67683,32 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(QueuedSessionState, [], [Queued]);
+    fields_contain_unrecognised!(
+        QueuedSessionSummary,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(QueuedSessionSummaryState, [], [Queued]);
     unrecognised_union!(
         QuotaWindow,
         [],
@@ -65697,6 +67921,34 @@ pub mod types {
     );
     unrecognised_union!(RunningSessionState, [], [Running]);
     fields_contain_unrecognised!(
+        RunningSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(RunningSessionSummaryState, [], [Running]);
+    fields_contain_unrecognised!(
         RunningTurn,
         box_id,
         created_at,
@@ -65711,6 +67963,19 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(RunningTurnState, [], [Running]);
+    fields_contain_unrecognised!(
+        RunningTurnSummary,
+        box_id,
+        created_at,
+        image,
+        line_count,
+        session_id,
+        state,
+        tenant_id,
+        turn_id,
+        updated_at
+    );
+    unrecognised_union!(RunningTurnSummaryState, [], [Running]);
     fields_contain_unrecognised!(SamplePoint, at, dimensions, metric, value);
     unrecognised_union!(ScheduleLastRun, [NeverRun, LastRun], []);
     unrecognised_union!(ScheduleState, [ArmedSchedule, PausedSchedule], []);
@@ -65870,6 +68135,46 @@ pub mod types {
     );
     fields_contain_unrecognised!(SessionStoppedEvent, created_at, event, event_id, session_id, tenant_id);
     unrecognised_union!(SessionStoppedEventEvent, [], [SessionStopped]);
+    unrecognised_union!(
+        SessionSummary,
+        [
+            QueuedSessionSummary,
+            StartingSessionSummary,
+            IdleSessionSummary,
+            RunningSessionSummary,
+            StoppingSessionSummary,
+            StoppedSessionSummary,
+            SuspendedSessionSummary,
+            ArchivedSessionSummary,
+            FailedSessionSummary,
+            UnknownSessionSummary
+        ],
+        []
+    );
+    fields_contain_unrecognised!(
+        SessionSummaryBase,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        tags,
+        tenant_id,
+        updated_at
+    );
     fields_contain_unrecognised!(
         SessionSuspendedEvent,
         created_at,
@@ -66045,6 +68350,34 @@ pub mod types {
     );
     unrecognised_union!(StartingSessionState, [], [Starting]);
     fields_contain_unrecognised!(
+        StartingSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(StartingSessionSummaryState, [], [Starting]);
+    fields_contain_unrecognised!(
         StaticConnector,
         auth,
         connector_id,
@@ -66104,6 +68437,34 @@ pub mod types {
     );
     unrecognised_union!(StoppedSessionState, [], [Stopped]);
     fields_contain_unrecognised!(
+        StoppedSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(StoppedSessionSummaryState, [], [Stopped]);
+    fields_contain_unrecognised!(
         StoppingSession,
         box_id,
         box_retention,
@@ -66131,6 +68492,34 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(StoppingSessionState, [], [Stopping]);
+    fields_contain_unrecognised!(
+        StoppingSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(StoppingSessionSummaryState, [], [Stopping]);
     fields_contain_unrecognised!(StorageKey, 0);
     fields_contain_unrecognised!(StoredConfigFile, digest, from, size_bytes, source);
     unrecognised_union!(StoredConfigFileSource, [], [Stored]);
@@ -66244,6 +68633,29 @@ pub mod types {
     fields_contain_unrecognised!(SubscriptionPausedStartsRefused, kind);
     unrecognised_union!(SubscriptionPausedStartsRefusedKind, [], [StartsRefused]);
     unrecognised_union!(SubscriptionState, [], [Active, Paused, Ended]);
+    unrecognised_union!(
+        SubscriptionSummary,
+        [
+            ActiveSubscriptionSummary,
+            PausedSubscriptionSummary,
+            EndedSubscriptionSummary
+        ],
+        []
+    );
+    fields_contain_unrecognised!(
+        SubscriptionSummaryBase,
+        created_at,
+        crew_failures_in_a_row,
+        crew_tags,
+        cursor_event_id,
+        delivery_failures_in_a_row,
+        events,
+        expires_at,
+        session_id,
+        subscription_id,
+        tenant_id,
+        updated_at
+    );
     fields_contain_unrecognised!(SubscriptionTokenKey, expires_at, kind, name, provider, updated_at);
     unrecognised_union!(SubscriptionTokenKeyKind, [], [SubscriptionToken]);
     fields_contain_unrecognised!(SubscriptionTokenMember, expires_at, kind, name, provider);
@@ -66466,6 +68878,34 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(SuspendedSessionState, [], [Suspended]);
+    fields_contain_unrecognised!(
+        SuspendedSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(SuspendedSessionSummaryState, [], [Suspended]);
     fields_contain_unrecognised!(Tenant, created_at, name, tenant_id, tier, updated_at);
     fields_contain_unrecognised!(TenantApiApplyConfigInput, now, tenant_id, writes);
     fields_contain_unrecognised!(TenantApiApplyConfigRequest, input, operation, tenant_api_version);
@@ -69252,6 +71692,20 @@ pub mod types {
         trigger_id
     );
     unrecognised_union!(TriggerStartRefusedEventEvent, [], [TriggerStartRefused]);
+    fields_contain_unrecognised!(
+        TriggerSummary,
+        created_at,
+        handover,
+        model,
+        name,
+        persona_id,
+        principal_id,
+        session_id,
+        source,
+        tenant_id,
+        trigger_id,
+        updated_at
+    );
     unrecognised_union!(TriggerTest, [StoredTriggerTest, DraftTriggerTest], []);
     fields_contain_unrecognised!(TriggerTestResult, conditions, matched, missing_fields, prompt);
     unrecognised_union!(
@@ -69361,6 +71815,28 @@ pub mod types {
     );
     unrecognised_union!(TurnStartedEventEvent, [], [TurnStarted]);
     unrecognised_union!(TurnState, [], [Offered, Running, Completed, Failed, Unknown]);
+    unrecognised_union!(
+        TurnSummary,
+        [
+            OfferedTurnSummary,
+            RunningTurnSummary,
+            CompletedTurnSummary,
+            FailedTurnSummary,
+            UnknownTurnSummary
+        ],
+        []
+    );
+    fields_contain_unrecognised!(
+        TurnSummaryBase,
+        box_id,
+        created_at,
+        image,
+        line_count,
+        session_id,
+        tenant_id,
+        turn_id,
+        updated_at
+    );
     fields_contain_unrecognised!(
         UnknownSession,
         box_id,
@@ -69391,6 +71867,35 @@ pub mod types {
     );
     unrecognised_union!(UnknownSessionState, [], [Unknown]);
     fields_contain_unrecognised!(
+        UnknownSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        heard_at,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(UnknownSessionSummaryState, [], [Unknown]);
+    fields_contain_unrecognised!(
         UnknownTurn,
         box_id,
         created_at,
@@ -69407,6 +71912,21 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(UnknownTurnState, [], [Unknown]);
+    fields_contain_unrecognised!(
+        UnknownTurnSummary,
+        box_id,
+        created_at,
+        detail,
+        heard_at,
+        image,
+        line_count,
+        session_id,
+        state,
+        tenant_id,
+        turn_id,
+        updated_at
+    );
+    unrecognised_union!(UnknownTurnSummaryState, [], [Unknown]);
     fields_contain_unrecognised!(UpdateScheduleTriggerSource, kind, repository, when);
     unrecognised_union!(UpdateScheduleTriggerSourceKind, [], [Schedule]);
     unrecognised_union!(
@@ -73864,7 +76384,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's personas, newest first. `search` matches the persona name and harness.
+    ///Lists the tenant's persona summaries without file content or download URLs, newest first. `search` matches the persona name and harness. Read one persona to get file content.
     ///
     ///Sends a `GET` request to `/v1/personas`
     ///
@@ -75902,7 +78422,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's sessions newest first by updatedAt, then by session ID, or in the `order` asked for. `search` matches the session name, repository and tags. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named, started by one trigger, of one persona or running one harness.
+    ///Lists the tenant's session summaries with a summary of each latest turn without its prompt or goal, newest first by updatedAt, then by session ID, or in the `order` asked for. `search` matches the session name, repository and tags. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named, started by one trigger, of one persona or running one harness. Read one session to get the full latest turn.
     ///
     ///Sends a `GET` request to `/v1/sessions`
     ///
@@ -76750,7 +79270,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists a session's turns, newest first. `search` matches the prompt.
+    ///Lists a session's turn summaries without their prompts or goals, newest first. `search` matches the prompt. Read one turn to get its prompt and goal.
     ///
     ///Sends a `GET` request to `/v1/sessions/{sessionId}/turns`
     ///
@@ -77048,7 +79568,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's subscriptions, optionally only those of one session or in one state, newest first. `search` matches the prompt.
+    ///Lists the tenant's subscription summaries without their prompts or goals, optionally only those of one session or in one state, newest first. `search` matches the prompt. Read one subscription to get its prompt and goal.
     ///
     ///Sends a `GET` request to `/v1/subscriptions`
     ///
@@ -77944,7 +80464,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's triggers, newest first. `search` matches the name and prompt.
+    ///Lists the tenant's trigger summaries without their prompts, newest first. `search` matches the name and prompt. Read one trigger to get its prompt.
     ///
     ///Sends a `GET` request to `/v1/triggers`
     ///
