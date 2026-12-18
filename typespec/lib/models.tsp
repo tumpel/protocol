@@ -3,6 +3,7 @@ import "@typespec/http";
 import "./triggers.tsp";
 import "./limits.tsp";
 import "./tool.tsp";
+import "./supervisor.tsp";
 
 using TypeSpec.Http;
 
@@ -1003,6 +1004,13 @@ model HostBase {
   @doc("Whether placement may put new boxes on the host, Open by default.")
   @visibility(Lifecycle.Read, Lifecycle.Update)
   placement?: HostPlacement;
+
+  @doc("""
+    The supervisor runtime fields a person set on the host through the host patch operation; each
+    overrides the host's runtime.json default at runtime. Left out when none were set.
+    """)
+  @visibility(Lifecycle.Read, Lifecycle.Update)
+  runtime?: SupervisorRuntimePatch;
 
   @doc("The latest supervisor update phase the host reported, kept by its tenant.")
   @visibility(Lifecycle.Read)

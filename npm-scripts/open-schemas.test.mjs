@@ -19,12 +19,24 @@ test("a host patch names at least one known field and keeps an explicit 0", () =
       accepts({ placement: "Open" }),
       accepts({ placement: "Paused" }),
       accepts({ placement: "Draining" }),
+      accepts({ runtime: { boxCapacity: 20 } }),
+      accepts({
+        runtime: { memoryMib: 8192, budgets: { bootSeconds: 60, firstLineSeconds: 30, snapshotSeconds: 120 } },
+      }),
+      accepts({ runtime: { boxCapacity: 0 } }),
+      accepts({ runtime: { boxCapacity: 257 } }),
+      accepts({ runtime: { unknownField: 1 } }),
+      accepts({ runtime: {} }),
+      accepts({ runtime: null }),
     ],
-    [false, false, false, true, true, false, true, true, false],
+    [false, false, false, true, true, false, true, true, false, true, true, false, false, false, false, false],
   );
   assert.deepEqual(HostPatchSchema.parse({ memoryOversubscriptionPercent: 0 }), { memoryOversubscriptionPercent: 0 });
   assert.deepEqual(HostPatchSchema.parse({ diskOversubscriptionPercent: 0 }), { diskOversubscriptionPercent: 0 });
   assert.deepEqual(HostPatchSchema.parse({ placement: "Paused" }), { placement: "Paused" });
+  assert.deepEqual(HostPatchSchema.parse({ runtime: { boxCapacity: 20, updateGraceSeconds: 0 } }), {
+    runtime: { boxCapacity: 20, updateGraceSeconds: 0 },
+  });
 });
 
 test("decode keeps a host whose placement is missing or unknown", () => {
@@ -57,6 +69,13 @@ test("decode keeps a host whose placement is missing or unknown", () => {
     data: { ...host, placement: "Unrecognised" },
     unrecognised: ["Draining"],
   });
+  const runtime = { boxCapacity: 20, memoryMib: 8192 };
+  assert.deepEqual(decode("HostSchema", { ...host, runtime }), {
+    success: true,
+    data: { ...host, runtime },
+    unrecognised: [],
+  });
+  assert.equal(decode("HostSchema", { ...host, runtime: { boxCapacity: 0 } }).success, false);
 });
 
 test("decode reads an unknown enum value as Unrecognised and names it", () => {

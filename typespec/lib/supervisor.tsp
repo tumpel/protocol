@@ -457,6 +457,16 @@ model SupervisorRuntime {
 }
 
 @doc("""
+  The supervisor runtime fields a person sets on a host through the host patch operation: every
+  field it names overrides the host's runtime.json value at runtime, and every field it leaves
+  out keeps it. runtime.json stays the local default; patched values are not written back to it.
+  It names at least one field, never null, and no other key.
+  """)
+@TypeSpec.OpenAPI.extension("minProperties", 1)
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
+model SupervisorRuntimePatch is OptionalProperties<SupervisorRuntime>;
+
+@doc("""
   The guest's first frame on every vsock connection, and the frame it sends once to the host's
   ready port after it starts listening. `protocolVersion` is the guest's GuestProtocol.Version.
   `lastLineSeq` is the session's line count so far.

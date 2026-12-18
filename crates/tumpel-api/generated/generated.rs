@@ -9880,6 +9880,10 @@ pub mod types {
         ///The health the host reported in its latest Heartbeat, Healthy for a host that reports none.
         #[serde(rename = "reportedHealth")]
         pub reported_health: HostReportedHealth,
+        ///The supervisor runtime fields a person set on the host through the host patch operation; each
+        ///overrides the host's runtime.json default at runtime. Left out when none were set.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub runtime: ::std::option::Option<SupervisorRuntimePatch>,
         pub state: HostState,
         ///The latest supervisor update failure the host reported, kept by its tenant.
         #[serde(rename = "supervisorUpdateFailure")]
@@ -10727,7 +10731,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///A host as enrolment returns it to the supervisor, without the admission policy the control plane keeps.
+    ///A host as enrolment returns it to the supervisor, without the admission policy and the runtime patch the control plane keeps.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct EnrolledHost {
         pub architecture: HostArchitecture,
@@ -15038,6 +15042,10 @@ pub mod types {
         ///The health the host reported in its latest Heartbeat, Healthy for a host that reports none.
         #[serde(rename = "reportedHealth")]
         pub reported_health: HostReportedHealth,
+        ///The supervisor runtime fields a person set on the host through the host patch operation; each
+        ///overrides the host's runtime.json default at runtime. Left out when none were set.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub runtime: ::std::option::Option<SupervisorRuntimePatch>,
         pub state: HostState,
         ///The latest supervisor update failure the host reported, kept by its tenant.
         #[serde(rename = "supervisorUpdateFailure")]
@@ -15914,6 +15922,10 @@ pub mod types {
         ///Whether placement may put new boxes on the host, Open by default.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub placement: ::std::option::Option<HostPlacement>,
+        ///The supervisor runtime fields a person set on the host through the host patch operation; each
+        ///overrides the host's runtime.json default at runtime. Left out when none were set.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub runtime: ::std::option::Option<SupervisorRuntimePatch>,
     }
     ///Whether placement may put new boxes on the host. A person sets it; boxes already on the host keep running.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -19422,6 +19434,10 @@ pub mod types {
         ///The health the host reported in its latest Heartbeat, Healthy for a host that reports none.
         #[serde(rename = "reportedHealth")]
         pub reported_health: HostReportedHealth,
+        ///The supervisor runtime fields a person set on the host through the host patch operation; each
+        ///overrides the host's runtime.json default at runtime. Left out when none were set.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub runtime: ::std::option::Option<SupervisorRuntimePatch>,
         pub state: HostState,
         ///The latest supervisor update failure the host reported, kept by its tenant.
         #[serde(rename = "supervisorUpdateFailure")]
@@ -19660,6 +19676,10 @@ pub mod types {
         ///The health the host reported in its latest Heartbeat, Healthy for a host that reports none.
         #[serde(rename = "reportedHealth")]
         pub reported_health: HostReportedHealth,
+        ///The supervisor runtime fields a person set on the host through the host patch operation; each
+        ///overrides the host's runtime.json default at runtime. Left out when none were set.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub runtime: ::std::option::Option<SupervisorRuntimePatch>,
         pub state: HostState,
         ///The latest supervisor update failure the host reported, kept by its tenant.
         #[serde(rename = "supervisorUpdateFailure")]
@@ -31392,6 +31412,254 @@ pub mod types {
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
+    ///The supervisor runtime fields a person sets on a host through the host patch operation: every
+    ///field it names overrides the host's runtime.json value at runtime, and every field it leaves
+    ///out keeps it. runtime.json stays the local default; patched values are not written back to it.
+    ///It names at least one field, never null, and no other key.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    #[serde(deny_unknown_fields)]
+    pub struct SupervisorRuntimePatch {
+        #[serde(rename = "boxCapacity", skip_serializing_if = "::std::option::Option::is_none")]
+        pub box_capacity: ::std::option::Option<::std::num::NonZeroU32>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub budgets: ::std::option::Option<BoxBudgets>,
+        #[serde(rename = "dataDir", skip_serializing_if = "::std::option::Option::is_none")]
+        pub data_dir: ::std::option::Option<SupervisorRuntimePatchDataDir>,
+        #[serde(rename = "firecrackerPath", skip_serializing_if = "::std::option::Option::is_none")]
+        pub firecracker_path: ::std::option::Option<SupervisorRuntimePatchFirecrackerPath>,
+        #[serde(
+            rename = "heartbeatIntervalSeconds",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub heartbeat_interval_seconds: ::std::option::Option<::std::num::NonZeroU32>,
+        #[serde(rename = "imageCacheDir", skip_serializing_if = "::std::option::Option::is_none")]
+        pub image_cache_dir: ::std::option::Option<SupervisorRuntimePatchImageCacheDir>,
+        #[serde(rename = "layerCacheMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub layer_cache_mib: ::std::option::Option<::std::num::NonZeroU32>,
+        #[serde(rename = "memoryMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub memory_mib: ::std::option::Option<i32>,
+        #[serde(rename = "overlayMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub overlay_mib: ::std::option::Option<i32>,
+        #[serde(
+            rename = "telemetryIntervalSeconds",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub telemetry_interval_seconds: ::std::option::Option<::std::num::NonZeroU32>,
+        #[serde(
+            rename = "updateGraceSeconds",
+            skip_serializing_if = "::std::option::Option::is_none"
+        )]
+        pub update_grace_seconds: ::std::option::Option<i32>,
+        #[serde(rename = "vcpuCount", skip_serializing_if = "::std::option::Option::is_none")]
+        pub vcpu_count: ::std::option::Option<::std::num::NonZeroU32>,
+    }
+    ///`SupervisorRuntimePatchDataDir`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct SupervisorRuntimePatchDataDir(::std::string::String);
+    impl SupervisorRuntimePatchDataDir {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for SupervisorRuntimePatchDataDir {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for SupervisorRuntimePatchDataDir {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for SupervisorRuntimePatchDataDir {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for SupervisorRuntimePatchDataDir {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<SupervisorRuntimePatchDataDir> for ::std::string::String {
+        fn from(value: SupervisorRuntimePatchDataDir) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for SupervisorRuntimePatchDataDir {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 4096usize {
+                return Err("SupervisorRuntimePatchDataDir: longer than 4096 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("SupervisorRuntimePatchDataDir: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for SupervisorRuntimePatchDataDir {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for SupervisorRuntimePatchDataDir {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for SupervisorRuntimePatchDataDir {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`SupervisorRuntimePatchFirecrackerPath`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct SupervisorRuntimePatchFirecrackerPath(::std::string::String);
+    impl SupervisorRuntimePatchFirecrackerPath {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for SupervisorRuntimePatchFirecrackerPath {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for SupervisorRuntimePatchFirecrackerPath {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for SupervisorRuntimePatchFirecrackerPath {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for SupervisorRuntimePatchFirecrackerPath {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<SupervisorRuntimePatchFirecrackerPath> for ::std::string::String {
+        fn from(value: SupervisorRuntimePatchFirecrackerPath) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for SupervisorRuntimePatchFirecrackerPath {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 4096usize {
+                return Err("SupervisorRuntimePatchFirecrackerPath: longer than 4096 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("SupervisorRuntimePatchFirecrackerPath: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for SupervisorRuntimePatchFirecrackerPath {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for SupervisorRuntimePatchFirecrackerPath {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for SupervisorRuntimePatchFirecrackerPath {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`SupervisorRuntimePatchImageCacheDir`
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct SupervisorRuntimePatchImageCacheDir(::std::string::String);
+    impl SupervisorRuntimePatchImageCacheDir {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for SupervisorRuntimePatchImageCacheDir {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for SupervisorRuntimePatchImageCacheDir {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for SupervisorRuntimePatchImageCacheDir {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for SupervisorRuntimePatchImageCacheDir {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<SupervisorRuntimePatchImageCacheDir> for ::std::string::String {
+        fn from(value: SupervisorRuntimePatchImageCacheDir) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for SupervisorRuntimePatchImageCacheDir {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 4096usize {
+                return Err("SupervisorRuntimePatchImageCacheDir: longer than 4096 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("SupervisorRuntimePatchImageCacheDir: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for SupervisorRuntimePatchImageCacheDir {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for SupervisorRuntimePatchImageCacheDir {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for SupervisorRuntimePatchImageCacheDir {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
     ///Why a supervisor update stopped. Every one but SupervisorUpdateRolledBack leaves the running binary in place.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum SupervisorUpdateFailureReason {
@@ -38471,6 +38739,10 @@ pub mod types {
         ///The health the host reported in its latest Heartbeat, Healthy for a host that reports none.
         #[serde(rename = "reportedHealth")]
         pub reported_health: HostReportedHealth,
+        ///The supervisor runtime fields a person set on the host through the host patch operation; each
+        ///overrides the host's runtime.json default at runtime. Left out when none were set.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub runtime: ::std::option::Option<SupervisorRuntimePatch>,
         pub state: HostState,
         #[serde(rename = "supervisorVersion")]
         pub supervisor_version: TenantApiHostRecordSupervisorVersion,
@@ -42622,6 +42894,8 @@ pub mod types {
     ///setSecretMember and removeSecretMember return TenantApiVersionUnsupported.
     ///At version 82, every persona file carries a mediaType, and a file of a text media type travels
     ///as plain UTF-8 instead of base64.
+    ///At version 83, the host patch operation takes every supervisor runtime field as an optional
+    ///input, and host reads return the runtime fields set on the host.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct TenantApiProtocol(pub ::std::num::NonZeroU32);
@@ -62669,6 +62943,7 @@ pub mod types {
         presence,
         public_key,
         reported_health,
+        runtime,
         state,
         supervisor_update_failure,
         supervisor_update_step,
@@ -63100,6 +63375,7 @@ pub mod types {
         placement,
         public_key,
         reported_health,
+        runtime,
         state,
         supervisor_update_failure,
         supervisor_update_step,
@@ -63157,7 +63433,8 @@ pub mod types {
         disk_oversubscription_percent,
         memory_oversubscription_percent,
         name,
-        placement
+        placement,
+        runtime
     );
     unrecognised_union!(HostPlacement, [], [Open, Paused]);
     unrecognised_union!(HostPresence, [], [Online, Degraded, Offline]);
@@ -63479,6 +63756,7 @@ pub mod types {
         presence,
         public_key,
         reported_health,
+        runtime,
         state,
         supervisor_update_failure,
         supervisor_update_step,
@@ -63509,6 +63787,7 @@ pub mod types {
         presence,
         public_key,
         reported_health,
+        runtime,
         state,
         supervisor_update_failure,
         supervisor_update_step,
@@ -64899,6 +65178,24 @@ pub mod types {
     fields_contain_unrecognised!(SupervisorRuntimeDataDir, 0);
     fields_contain_unrecognised!(SupervisorRuntimeFirecrackerPath, 0);
     fields_contain_unrecognised!(SupervisorRuntimeImageCacheDir, 0);
+    fields_contain_unrecognised!(
+        SupervisorRuntimePatch,
+        box_capacity,
+        budgets,
+        data_dir,
+        firecracker_path,
+        heartbeat_interval_seconds,
+        image_cache_dir,
+        layer_cache_mib,
+        memory_mib,
+        overlay_mib,
+        telemetry_interval_seconds,
+        update_grace_seconds,
+        vcpu_count
+    );
+    fields_contain_unrecognised!(SupervisorRuntimePatchDataDir, 0);
+    fields_contain_unrecognised!(SupervisorRuntimePatchFirecrackerPath, 0);
+    fields_contain_unrecognised!(SupervisorRuntimePatchImageCacheDir, 0);
     unrecognised_union!(
         SupervisorUpdateFailureReason,
         [],
@@ -65647,6 +65944,7 @@ pub mod types {
         placement,
         public_key,
         reported_health,
+        runtime,
         state,
         supervisor_version,
         tenant_id,
@@ -70734,7 +71032,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Changes the name, the memory or disk oversubscription percentage, or the placement of a host and keeps every other field; refused HostRevoked for a revoked host and Conflict when the host changed during the patch.
+    ///Changes the name, the memory or disk oversubscription percentage, the placement, or supervisor runtime fields of a host and keeps every other field; refused HostRevoked for a revoked host and Conflict when the host changed during the patch.
     ///
     ///Sends a `PATCH` request to `/v1/hosts/{hostId}`
     ///
@@ -76998,7 +77296,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 82;
+    pub const VERSION: u16 = 83;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;
