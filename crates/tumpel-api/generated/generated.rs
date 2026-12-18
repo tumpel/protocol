@@ -7568,17 +7568,19 @@ pub mod types {
         #[serde(rename = "expiresAt")]
         pub expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
     }
-    ///A persona file of the config named by its `from` path, with the digest and size of its bytes.
+    ///A persona file of the config named by its `from` path, with the media type, digest and size of its bytes.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ConfigFileDigest {
         pub digest: Sha256Digest,
         pub from: LocalFilePath,
+        #[serde(rename = "mediaType")]
+        pub media_type: PersonaFileMediaType,
         #[serde(rename = "sizeBytes")]
         pub size_bytes: PersonaFileSize,
     }
-    ///The bytes of a persona file the config names in `from`: Inline (base64, up to
-    ///PersonaFileLimit.InlineFileBytes), or Stored by the digest and size of a file uploaded with
-    ///Personas_uploadFile.
+    ///The bytes of a persona file the config names in `from`: Inline (plain UTF-8 for a text media
+    ///type, base64 for a binary one, up to PersonaFileLimit.InlineFileBytes before encoding), or
+    ///Stored by the media type, digest and size of a file uploaded with Personas_uploadFile.
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum ConfigFileWrite {
@@ -13866,14 +13868,16 @@ pub mod types {
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
-    ///One persona file for the guest to write under the harness home: its path, digest and base64 bytes.
+    ///One persona file for the guest to write under the harness home: its path, digest, media type and content, plain UTF-8 for a text media type and base64 for a binary one.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct GuestPersonaFile {
         pub content: GuestPersonaFileContent,
         pub digest: Sha256Digest,
+        #[serde(rename = "mediaType")]
+        pub media_type: PersonaFileMediaType,
         pub path: PersonaFilePath,
     }
-    ///A persona file the host hands its guest, base64: at most PersonaFileLimit.PersonaBytes before encoding, since a file uploaded by digest may exceed InlineFileBytes.
+    ///A persona file the host hands its guest: plain UTF-8 for a text media type, base64 for a binary one; at most PersonaFileLimit.PersonaBytes before encoding, since a file uploaded by digest may exceed InlineFileBytes.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
     pub struct GuestPersonaFileContent(::std::string::String);
@@ -13941,7 +13945,7 @@ pub mod types {
     }
     ///A guest protocol version, from Oldest, the oldest version the supervisor still speaks, to Version,
     ///the one this build's guest names in GuestHello; the supervisor fails a box whose guest speaks a
-    ///version outside it. Guest protocol 16 adds tools to the turn start. Guest protocol 17 adds the Antigravity harness.
+    ///version outside it. Guest protocol 16 adds tools to the turn start. Guest protocol 17 adds the Antigravity harness. Guest protocol 18 adds mediaType to each persona file of a turn start.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct GuestProtocol(pub i32);
@@ -14517,7 +14521,8 @@ pub mod types {
     }
     ///The host hands a turn to the guest. The guest starts the harness with every variable of the
     ///credential in its environment and never writes them to disk or logs them. Before the harness
-    ///starts it writes each of `files` under the harness home and deletes the files of an earlier
+    ///starts it writes each of `files` under the harness home, as plain text for a text media type,
+    ///and deletes the files of an earlier
     ///set the new one leaves out. The guest keeps one harness process per box and starts it again,
     ///continuing the conversation, only when the variables, files, ordered tool names and digests, or
     ///model differ from the ones it runs on, or the process has exited.
@@ -16563,6 +16568,8 @@ pub mod types {
     pub struct InlineConfigFile {
         pub content: PersonaFileContent,
         pub from: LocalFilePath,
+        #[serde(rename = "mediaType")]
+        pub media_type: PersonaFileMediaType,
         pub source: InlineConfigFileSource,
     }
     ///`InlineConfigFileSource`
@@ -16605,6 +16612,8 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct InlinePersonaFile {
         pub content: PersonaFileContent,
+        #[serde(rename = "mediaType")]
+        pub media_type: PersonaFileMediaType,
         pub path: PersonaFilePath,
         pub source: InlinePersonaFileSource,
     }
@@ -16615,6 +16624,8 @@ pub mod types {
         #[serde(rename = "createdAt")]
         pub created_at: i64,
         pub digest: Sha256Digest,
+        #[serde(rename = "mediaType")]
+        pub media_type: PersonaFileMediaType,
         pub path: PersonaFilePath,
         #[serde(rename = "sizeBytes")]
         pub size_bytes: PersonaFileSize,
@@ -20705,9 +20716,9 @@ pub mod types {
         pub tumpel_mcp: ::std::option::Option<bool>,
     }
     ///One config file of a persona, at a path relative to the harness home in the box. Its bytes live
-    ///in the store under their sha256 digest; the box receives the path and digest of each file. Each
-    ///variant is the matching PersonaFileWrite with fields the server adds, so a read without them
-    ///is a valid write.
+    ///in the store under their sha256 digest; the box receives the path, digest and media type of each
+    ///file. Each variant is the matching PersonaFileWrite with fields the server adds, so a read without
+    ///them is a valid write.
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum PersonaFile {
@@ -20725,7 +20736,7 @@ pub mod types {
             Self::StoredPersonaFileRead(value)
         }
     }
-    ///A persona file's bytes, base64: at most PersonaFileLimit.InlineFileBytes before encoding.
+    ///A persona file's content: plain UTF-8 for a text media type, base64 for a binary one; at most PersonaFileLimit.InlineFileBytes before encoding.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
     pub struct PersonaFileContent(::std::string::String);
@@ -20825,6 +20836,83 @@ pub mod types {
         {
             Self::try_from(<i64>::deserialize(deserializer)?)
                 .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///A persona file's media type (RFC 6838), derived from the file's path at upload: text/markdown for
+    ///AGENTS.md, application/json for settings.json, and so on. A text media type (text/*, application/json
+    ///and other textual types) travels as plain UTF-8; only a binary media type travels as base64.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct PersonaFileMediaType(::std::string::String);
+    impl PersonaFileMediaType {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for PersonaFileMediaType {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for PersonaFileMediaType {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for PersonaFileMediaType {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for PersonaFileMediaType {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<PersonaFileMediaType> for ::std::string::String {
+        fn from(value: PersonaFileMediaType) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for PersonaFileMediaType {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 255usize {
+                return Err("PersonaFileMediaType: longer than 255 characters".into());
+            }
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(|| {
+                ::regress::Regex::new("^[A-Za-z0-9!#$%&'*+.^_`|~-]+/[A-Za-z0-9!#$%&'*+.^_`|~-]+$").unwrap()
+            });
+            if PATTERN.find(value).is_none() {
+                return Err(
+                    "PersonaFileMediaType: doesn't match pattern \"^[A-Za-z0-9!#$%&'*+.^_`|~-]+/[A-Za-z0-9!#$%&'*+.^_`|~-]+$\""
+                        .into(),
+                );
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for PersonaFileMediaType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for PersonaFileMediaType {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for PersonaFileMediaType {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
     ///A persona file's metadata, without its content or a download URL.
@@ -28936,6 +29024,8 @@ pub mod types {
     pub struct StoredConfigFile {
         pub digest: Sha256Digest,
         pub from: LocalFilePath,
+        #[serde(rename = "mediaType")]
+        pub media_type: PersonaFileMediaType,
         #[serde(rename = "sizeBytes")]
         pub size_bytes: PersonaFileSize,
         pub source: StoredConfigFileSource,
@@ -28980,6 +29070,8 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct StoredPersonaFile {
         pub digest: Sha256Digest,
+        #[serde(rename = "mediaType")]
+        pub media_type: PersonaFileMediaType,
         pub path: PersonaFilePath,
         #[serde(rename = "sizeBytes")]
         pub size_bytes: PersonaFileSize,
@@ -28995,6 +29087,8 @@ pub mod types {
         pub download_expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
         #[serde(rename = "downloadUrl")]
         pub download_url: HttpUrl,
+        #[serde(rename = "mediaType")]
+        pub media_type: PersonaFileMediaType,
         pub path: PersonaFilePath,
         #[serde(rename = "sizeBytes")]
         pub size_bytes: PersonaFileSize,
@@ -42491,6 +42585,8 @@ pub mod types {
     ///input or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.
     ///At version 53, createPersona, updatePersona, patchPersona, createSecretSet,
     ///setSecretMember and removeSecretMember return TenantApiVersionUnsupported.
+    ///At version 82, every persona file carries a mediaType, and a file of a text media type travels
+    ///as plain UTF-8 instead of base64.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct TenantApiProtocol(pub ::std::num::NonZeroU32);
@@ -47207,6 +47303,8 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiStoredFile {
         pub digest: Sha256Digest,
+        #[serde(rename = "mediaType")]
+        pub media_type: PersonaFileMediaType,
         pub path: PersonaFilePath,
         #[serde(rename = "sizeBytes")]
         pub size_bytes: PersonaFileSize,
@@ -47217,6 +47315,8 @@ pub mod types {
         #[serde(rename = "createdAt")]
         pub created_at: i64,
         pub digest: Sha256Digest,
+        #[serde(rename = "mediaType")]
+        pub media_type: PersonaFileMediaType,
         pub path: PersonaFilePath,
         #[serde(rename = "sizeBytes")]
         pub size_bytes: PersonaFileSize,
@@ -62292,7 +62392,7 @@ pub mod types {
     unrecognised_union!(ConfigCrewPicker, [ConfigCrewArbiterPicker, CrewForemanPicker], []);
     unrecognised_union!(ConfigExpiry, [DateTime, SecretValueSource], []);
     fields_contain_unrecognised!(ConfigExpiryValue, env, expires_at);
-    fields_contain_unrecognised!(ConfigFileDigest, digest, from, size_bytes);
+    fields_contain_unrecognised!(ConfigFileDigest, digest, from, media_type, size_bytes);
     unrecognised_union!(ConfigFileWrite, [InlineConfigFile, StoredConfigFile], []);
     fields_contain_unrecognised!(ConfigHost, host_id, labels);
     unrecognised_union!(ConfigPersona, [Name, Names], []);
@@ -62850,7 +62950,7 @@ pub mod types {
     fields_contain_unrecognised!(GuestMetric, description, dimensions, kind, metric, unit, value);
     fields_contain_unrecognised!(GuestMetricDescription, 0);
     fields_contain_unrecognised!(GuestMetricUnit, 0);
-    fields_contain_unrecognised!(GuestPersonaFile, content, digest, path);
+    fields_contain_unrecognised!(GuestPersonaFile, content, digest, media_type, path);
     fields_contain_unrecognised!(GuestPersonaFileContent, 0);
     fields_contain_unrecognised!(GuestProtocol, 0);
     fields_contain_unrecognised!(GuestProtocolRange, guest_protocol_oldest, guest_protocol_version);
@@ -63113,14 +63213,15 @@ pub mod types {
     );
     fields_contain_unrecognised!(ImageReleaseCommit, 0);
     fields_contain_unrecognised!(ImageReleaseImageReleaseVersion, 0);
-    fields_contain_unrecognised!(InlineConfigFile, content, from, source);
+    fields_contain_unrecognised!(InlineConfigFile, content, from, media_type, source);
     unrecognised_union!(InlineConfigFileSource, [], [Inline]);
-    fields_contain_unrecognised!(InlinePersonaFile, content, path, source);
+    fields_contain_unrecognised!(InlinePersonaFile, content, media_type, path, source);
     fields_contain_unrecognised!(
         InlinePersonaFileRead,
         content,
         created_at,
         digest,
+        media_type,
         path,
         size_bytes,
         source,
@@ -63507,6 +63608,7 @@ pub mod types {
     unrecognised_union!(PersonaFile, [InlinePersonaFileRead, StoredPersonaFileRead], []);
     fields_contain_unrecognised!(PersonaFileContent, 0);
     fields_contain_unrecognised!(PersonaFileLimit, 0);
+    fields_contain_unrecognised!(PersonaFileMediaType, 0);
     fields_contain_unrecognised!(PersonaFileMetadata, created_at, digest, path, size_bytes, updated_at);
     unrecognised_union!(
         PersonaFilePatch,
@@ -64492,15 +64594,16 @@ pub mod types {
     );
     unrecognised_union!(StoppingSessionState, [], [Stopping]);
     fields_contain_unrecognised!(StorageKey, 0);
-    fields_contain_unrecognised!(StoredConfigFile, digest, from, size_bytes, source);
+    fields_contain_unrecognised!(StoredConfigFile, digest, from, media_type, size_bytes, source);
     unrecognised_union!(StoredConfigFileSource, [], [Stored]);
-    fields_contain_unrecognised!(StoredPersonaFile, digest, path, size_bytes, source);
+    fields_contain_unrecognised!(StoredPersonaFile, digest, media_type, path, size_bytes, source);
     fields_contain_unrecognised!(
         StoredPersonaFileRead,
         created_at,
         digest,
         download_expires_at,
         download_url,
+        media_type,
         path,
         size_bytes,
         source,
@@ -66525,11 +66628,12 @@ pub mod types {
     unrecognised_union!(TenantApiStoredClaudeSetupCodeType, [], [ClaudeSetupBoxCode]);
     fields_contain_unrecognised!(TenantApiStoredClaudeSetupOffer, box_id, claude_setup_id, type_);
     unrecognised_union!(TenantApiStoredClaudeSetupOfferType, [], [ClaudeSetupBoxOffer]);
-    fields_contain_unrecognised!(TenantApiStoredFile, digest, path, size_bytes);
+    fields_contain_unrecognised!(TenantApiStoredFile, digest, media_type, path, size_bytes);
     fields_contain_unrecognised!(
         TenantApiStoredFileRead,
         created_at,
         digest,
+        media_type,
         path,
         size_bytes,
         updated_at
@@ -76837,7 +76941,7 @@ impl types::ChunkExchange {
 }
 impl types::GuestProtocol {
     pub const OLDEST: u16 = 9;
-    pub const VERSION: u16 = 17;
+    pub const VERSION: u16 = 18;
 }
 impl types::PersonaFileLimit {
     pub const INLINE_FILE_BYTES: i64 = 65536;
@@ -76848,7 +76952,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 81;
+    pub const VERSION: u16 = 82;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

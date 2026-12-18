@@ -231,9 +231,10 @@ model ConfigExpiryValue {
   expiresAt: offsetDateTime;
 }
 
-@doc("A persona file of the config named by its `from` path, with the digest and size of its bytes.")
+@doc("A persona file of the config named by its `from` path, with the media type, digest and size of its bytes.")
 model ConfigFileDigest {
   from: LocalFilePath;
+  mediaType: PersonaFileMediaType;
   digest: Sha256Digest;
   sizeBytes: PersonaFileSize;
 }
@@ -241,6 +242,7 @@ model ConfigFileDigest {
 model InlineConfigFile {
   source: PersonaFileSource.Inline;
   from: LocalFilePath;
+  mediaType: PersonaFileMediaType;
   content: PersonaFileContent;
 }
 
@@ -250,9 +252,9 @@ model StoredConfigFile {
 }
 
 @doc("""
-  The bytes of a persona file the config names in `from`: Inline (base64, up to
-  PersonaFileLimit.InlineFileBytes), or Stored by the digest and size of a file uploaded with
-  Personas_uploadFile.
+  The bytes of a persona file the config names in `from`: Inline (plain UTF-8 for a text media
+  type, base64 for a binary one, up to PersonaFileLimit.InlineFileBytes before encoding), or
+  Stored by the media type, digest and size of a file uploaded with Personas_uploadFile.
   """)
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "source" })
 union ConfigFileWrite {

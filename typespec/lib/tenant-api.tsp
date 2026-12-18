@@ -17,6 +17,8 @@ namespace Tumpel;
   input or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.
   At version 53, createPersona, updatePersona, patchPersona, createSecretSet,
   setSecretMember and removeSecretMember return TenantApiVersionUnsupported.
+  At version 82, every persona file carries a mediaType, and a file of a text media type travels
+  as plain UTF-8 instead of base64.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -24,13 +26,14 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 81;
+const TenantApiVersion = 82;
 
 namespace TenantApi {
 
 @doc("A persona file as the tenant Durable Object stores it: the bytes live in the store under `digest`.")
 model StoredFile {
   path: PersonaFilePath;
+  mediaType: PersonaFileMediaType;
   digest: Sha256Digest;
   sizeBytes: PersonaFileSize;
 }

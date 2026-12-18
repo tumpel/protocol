@@ -471,10 +471,11 @@ model GuestHello {
   lastLineSeq: Sequence;
 }
 
-@doc("One persona file for the guest to write under the harness home: its path, digest and base64 bytes.")
+@doc("One persona file for the guest to write under the harness home: its path, digest, media type and content, plain UTF-8 for a text media type and base64 for a binary one.")
 model GuestPersonaFile {
   path: PersonaFilePath;
   digest: Sha256Digest;
+  mediaType: PersonaFileMediaType;
   content: GuestPersonaFileContent;
 }
 
@@ -489,7 +490,8 @@ model GuestTool {
 @doc("""
   The host hands a turn to the guest. The guest starts the harness with every variable of the
   credential in its environment and never writes them to disk or logs them. Before the harness
-  starts it writes each of `files` under the harness home and deletes the files of an earlier
+  starts it writes each of `files` under the harness home, as plain text for a text media type,
+  and deletes the files of an earlier
   set the new one leaves out. The guest keeps one harness process per box and starts it again,
   continuing the conversation, only when the variables, files, ordered tool names and digests, or
   model differ from the ones it runs on, or the process has exited.

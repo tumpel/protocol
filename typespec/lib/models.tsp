@@ -109,7 +109,7 @@ const DigestsPerCheck = 100;
 @doc("""
   A guest protocol version, from Oldest, the oldest version the supervisor still speaks, to Version,
   the one this build's guest names in GuestHello; the supervisor fails a box whose guest speaks a
-  version outside it. Guest protocol 16 adds tools to the turn start. Guest protocol 17 adds the Antigravity harness.
+  version outside it. Guest protocol 16 adds tools to the turn start. Guest protocol 17 adds the Antigravity harness. Guest protocol 18 adds mediaType to each persona file of a turn start.
   """)
 @minValue(GuestProtocolOldest)
 @maxValue(GuestProtocolVersion)
@@ -117,7 +117,7 @@ const DigestsPerCheck = 100;
 scalar GuestProtocol extends int32;
 
 const GuestProtocolOldest = 9;
-const GuestProtocolVersion = 17;
+const GuestProtocolVersion = 18;
 
 @doc("""
   The contract between the base image's stub init and the guest drive's init: the base writes it to
@@ -185,11 +185,20 @@ scalar PersonaFilePath extends string;
 @maxValue(262144)
 scalar PersonaFileSize extends int64;
 
-@doc("A persona file's bytes, base64: at most PersonaFileLimit.InlineFileBytes before encoding.")
+@doc("""
+  A persona file's media type (RFC 6838), derived from the file's path at upload: text/markdown for
+  AGENTS.md, application/json for settings.json, and so on. A text media type (text/*, application/json
+  and other textual types) travels as plain UTF-8; only a binary media type travels as base64.
+  """)
+@pattern("^[A-Za-z0-9!#$%&'*+.^_`|~-]+/[A-Za-z0-9!#$%&'*+.^_`|~-]+$")
+@maxLength(255)
+scalar PersonaFileMediaType extends string;
+
+@doc("A persona file's content: plain UTF-8 for a text media type, base64 for a binary one; at most PersonaFileLimit.InlineFileBytes before encoding.")
 @maxLength(87384)
 scalar PersonaFileContent extends string;
 
-@doc("A persona file the host hands its guest, base64: at most PersonaFileLimit.PersonaBytes before encoding, since a file uploaded by digest may exceed InlineFileBytes.")
+@doc("A persona file the host hands its guest: plain UTF-8 for a text media type, base64 for a binary one; at most PersonaFileLimit.PersonaBytes before encoding, since a file uploaded by digest may exceed InlineFileBytes.")
 @maxLength(349528)
 scalar GuestPersonaFileContent extends string;
 
@@ -1919,7 +1928,7 @@ model PersonaMetadata {
 model PersonaFileMetadata is PickProperties<InlinePersonaFileRead, "path" | "digest" | "sizeBytes" | "createdAt" | "updatedAt">;
 
 enum PersonaFileSource {
-  @doc("The file's bytes travel in the request, base64, up to PersonaFileLimit.InlineFileBytes.")
+  @doc("The file's content travels in the request, plain UTF-8 for a text media type and base64 for a binary one, up to PersonaFileLimit.InlineFileBytes before encoding.")
   Inline: "Inline",
 
   @doc("The file names bytes the store already holds by digest: uploaded through a presigned URL, or kept from an earlier write.")
@@ -1929,12 +1938,14 @@ enum PersonaFileSource {
 model InlinePersonaFile {
   source: PersonaFileSource.Inline;
   path: PersonaFilePath;
+  mediaType: PersonaFileMediaType;
   content: PersonaFileContent;
 }
 
 model StoredPersonaFile {
   source: PersonaFileSource.Stored;
   path: PersonaFilePath;
+  mediaType: PersonaFileMediaType;
   digest: Sha256Digest;
   sizeBytes: PersonaFileSize;
 }
@@ -1966,9 +1977,9 @@ model StoredPersonaFileRead {
 
 @doc("""
   One config file of a persona, at a path relative to the harness home in the box. Its bytes live
-  in the store under their sha256 digest; the box receives the path and digest of each file. Each
-  variant is the matching PersonaFileWrite with fields the server adds, so a read without them
-  is a valid write.
+  in the store under their sha256 digest; the box receives the path, digest and media type of each
+  file. Each variant is the matching PersonaFileWrite with fields the server adds, so a read without
+  them is a valid write.
   """)
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "source" })
 union PersonaFile {
