@@ -81,7 +81,7 @@ scalar Sha256Digest extends string;
   of at least 50 and a host whose guest protocol range includes 17. Check both before sending
   or replaying either offer. When a reconnected host no longer meets both, the replay sends
   TurnWithdrawn in place of the turn offer and ClaudeSetupBoxDiscard in place of the setup offer,
-  at the offer's original seq.
+  at the offer's original seq. Versions 39 to 55 lack mediaType on PersonaFileDownload.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -89,7 +89,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 55;
+const ChannelProtocolVersion = 56;
 
 const MaxIdleSecondsCeiling = 2147483647;
 
@@ -109,7 +109,7 @@ const DigestsPerCheck = 100;
 @doc("""
   A guest protocol version, from Oldest, the oldest version the supervisor still speaks, to Version,
   the one this build's guest names in GuestHello; the supervisor fails a box whose guest speaks a
-  version outside it. Guest protocol 16 adds tools to the turn start. Guest protocol 17 adds the Antigravity harness. Guest protocol 18 adds mediaType to each persona file of a turn start.
+  version outside it. Guest protocol 16 adds tools to the turn start. Guest protocol 17 adds the Antigravity harness. Guest protocol 18 sends each persona file of a turn start with its mediaType, as plain UTF-8 when the media type selects UTF-8 and base64 otherwise; earlier versions get the base64 shape without a mediaType.
   """)
 @minValue(GuestProtocolOldest)
 @maxValue(GuestProtocolVersion)
@@ -187,18 +187,31 @@ scalar PersonaFileSize extends int64;
 
 @doc("""
   A persona file's media type (RFC 6838), derived from the file's path at upload: text/markdown for
-  AGENTS.md, application/json for settings.json, and so on. A text media type (text/*, application/json
-  and other textual types) travels as plain UTF-8; only a binary media type travels as base64.
+  AGENTS.md, application/json for settings.json, and so on. A media type selects UTF-8 exactly when
+  its type is text, or its subtype is json or xml, or its subtype ends in +json or +xml, or the
+  media type is one of application/javascript, application/ecmascript, application/yaml,
+  application/toml, application/csv or application/x-www-form-urlencoded; every other media type is
+  binary. A file whose media type selects UTF-8 travels as plain UTF-8; only a binary media type
+  travels as base64.
   """)
 @pattern("^[A-Za-z0-9!#$%&'*+.^_`|~-]+/[A-Za-z0-9!#$%&'*+.^_`|~-]+$")
 @maxLength(255)
 scalar PersonaFileMediaType extends string;
 
-@doc("A persona file's content: plain UTF-8 for a text media type, base64 for a binary one; at most PersonaFileLimit.InlineFileBytes before encoding.")
+@doc("""
+  A persona file's content: plain UTF-8 when its mediaType selects UTF-8, base64 when it does not;
+  at most PersonaFileLimit.InlineFileBytes before encoding. The write boundary rejects a file whose
+  content is not valid UTF-8 when its mediaType selects UTF-8, or not valid base64 when it does not.
+  """)
 @maxLength(87384)
 scalar PersonaFileContent extends string;
 
-@doc("A persona file the host hands its guest: plain UTF-8 for a text media type, base64 for a binary one; at most PersonaFileLimit.PersonaBytes before encoding, since a file uploaded by digest may exceed InlineFileBytes.")
+@doc("""
+  A persona file the host hands its guest: base64 in the legacy shape sent to guests below protocol
+  18, plain UTF-8 when the mediaType selects UTF-8 and base64 otherwise in the protocol 18 shape;
+  at most PersonaFileLimit.PersonaBytes before encoding, since a file uploaded by digest may exceed
+  InlineFileBytes.
+  """)
 @maxLength(349528)
 scalar GuestPersonaFileContent extends string;
 
@@ -1918,14 +1931,14 @@ model Crew {
 model CrewCreate is Create<Crew>;
 model CrewUpdate is Update<Crew>;
 
-@doc("A persona's metadata, with file paths, digests, sizes and timestamps and no file content or download URLs.")
+@doc("A persona's metadata, with file paths, media types, digests, sizes and timestamps and no file content or download URLs.")
 model PersonaMetadata {
   ...OmitProperties<Persona, "files">;
   @maxItems(100) files: PersonaFileMetadata[];
 }
 
 @doc("A persona file's metadata, without its content or a download URL.")
-model PersonaFileMetadata is PickProperties<InlinePersonaFileRead, "path" | "digest" | "sizeBytes" | "createdAt" | "updatedAt">;
+model PersonaFileMetadata is PickProperties<InlinePersonaFileRead, "path" | "mediaType" | "digest" | "sizeBytes" | "createdAt" | "updatedAt">;
 
 enum PersonaFileSource {
   @doc("The file's content travels in the request, plain UTF-8 for a text media type and base64 for a binary one, up to PersonaFileLimit.InlineFileBytes before encoding.")

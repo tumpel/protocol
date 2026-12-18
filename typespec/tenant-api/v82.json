@@ -1257,6 +1257,7 @@
       "type": "object",
       "required": [
         "path",
+        "mediaType",
         "digest",
         "sizeBytes",
         "downloadUrl",
@@ -1265,6 +1266,9 @@
       "properties": {
         "path": {
           "$ref": "#/components/schemas/PersonaFilePath"
+        },
+        "mediaType": {
+          "$ref": "#/components/schemas/PersonaFileMediaType"
         },
         "digest": {
           "$ref": "#/components/schemas/Sha256Digest"
@@ -1280,7 +1284,7 @@
           "format": "date-time"
         }
       },
-      "description": "One file of the session's persona. `downloadUrl` is a presigned GET of the blob stored under\n`digest`, valid until `downloadExpiresAt`, the DispatchGrant's expiresAt. The supervisor\nchecks the bytes against `digest` and keeps them in its cache, so a digest it already holds is\nnot fetched again."
+      "description": "One file of the session's persona. `downloadUrl` is a presigned GET of the blob stored under\n`digest`, valid until `downloadExpiresAt`, the DispatchGrant's expiresAt. The supervisor\nchecks the bytes against `digest` and keeps them in its cache, so a digest it already holds is\nnot fetched again. `mediaType` is the file's media type, so the supervisor reads the blob's\nencoding instead of guessing it: the bytes are the file's UTF-8 text when the media type\nselects UTF-8, raw binary otherwise, and `digest` is of those bytes. Sent only on channel 56\nor later."
     },
     "Channel.RestoreChunks": {
       "type": "object",
@@ -5170,7 +5174,7 @@
       "type": "string",
       "maxLength": 255,
       "pattern": "^[A-Za-z0-9!#$%&'*+.^_`|~-]+/[A-Za-z0-9!#$%&'*+.^_`|~-]+$",
-      "description": "A persona file's media type (RFC 6838), derived from the file's path at upload: text/markdown for\nAGENTS.md, application/json for settings.json, and so on. A text media type (text/*, application/json\nand other textual types) travels as plain UTF-8; only a binary media type travels as base64."
+      "description": "A persona file's media type (RFC 6838), derived from the file's path at upload: text/markdown for\nAGENTS.md, application/json for settings.json, and so on. A media type selects UTF-8 exactly when\nits type is text, or its subtype is json or xml, or its subtype ends in +json or +xml, or the\nmedia type is one of application/javascript, application/ecmascript, application/yaml,\napplication/toml, application/csv or application/x-www-form-urlencoded; every other media type is\nbinary. A file whose media type selects UTF-8 travels as plain UTF-8; only a binary media type\ntravels as base64."
     },
     "PersonaFilePath": {
       "type": "string",

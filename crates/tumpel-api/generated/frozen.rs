@@ -46,3 +46,6 @@ pub mod v53;
 #[allow(clippy::pedantic, clippy::unwrap_used, clippy::expect_used)]
 #[path = "frozen/v54.rs"]
 pub mod v54;
+#[allow(clippy::pedantic, clippy::unwrap_used, clippy::expect_used)]
+#[path = "frozen/v55.rs"]
+pub mod v55;

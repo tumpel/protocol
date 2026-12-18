@@ -471,8 +471,15 @@ model GuestHello {
   lastLineSeq: Sequence;
 }
 
-@doc("One persona file for the guest to write under the harness home: its path, digest, media type and content, plain UTF-8 for a text media type and base64 for a binary one.")
+@doc("One persona file for the guest to write under the harness home, as the host sends it to a guest on protocol 17 or earlier: its path, digest and base64 bytes.")
 model GuestPersonaFile {
+  path: PersonaFilePath;
+  digest: Sha256Digest;
+  content: GuestPersonaFileContent;
+}
+
+@doc("One persona file for the guest to write under the harness home, as the host sends it to a guest on protocol 18 or later: its path, digest, media type and content, plain UTF-8 when the media type selects UTF-8 and base64 otherwise.")
+model GuestPersonaFileWithMediaType {
   path: PersonaFilePath;
   digest: Sha256Digest;
   mediaType: PersonaFileMediaType;
@@ -490,8 +497,9 @@ model GuestTool {
 @doc("""
   The host hands a turn to the guest. The guest starts the harness with every variable of the
   credential in its environment and never writes them to disk or logs them. Before the harness
-  starts it writes each of `files` under the harness home, as plain text for a text media type,
-  and deletes the files of an earlier
+  starts it writes each of the persona's files under the harness home, decoding them as base64,
+  or as plain UTF-8 when it received them with a media type that selects UTF-8, and deletes the
+  files of an earlier
   set the new one leaves out. The guest keeps one harness process per box and starts it again,
   continuing the conversation, only when the variables, files, ordered tool names and digests, or
   model differ from the ones it runs on, or the process has exited.
@@ -509,7 +517,10 @@ model GuestTurnStart {
   `model`: ModelName;
   prompt: Prompt;
   credential: Channel.DispatchGrant;
-  @maxItems(100) files: GuestPersonaFile[];
+  @doc("The persona's files as base64, sent to a guest on protocol 17 or earlier. The host sends exactly one of `files` and `filesWithMediaType`: this one to a guest below protocol 18, the other to a guest on 18 or later.")
+  @maxItems(100) files?: GuestPersonaFile[];
+  @doc("The persona's files with their media types, sent to a guest on protocol 18 or later. The host sends exactly one of `files` and `filesWithMediaType`: this one to a guest on 18 or later, the other to a guest below protocol 18.")
+  @maxItems(100) filesWithMediaType?: GuestPersonaFileWithMediaType[];
   @doc("Tools for the guest to extract and add to PATH in order. An omitted list means no tools. The host sends this field only to guests on protocol 16 or later.")
   @maxItems(4) tools?: GuestTool[];
   repository: RepositoryUrl;
