@@ -543,6 +543,16 @@ enum SessionListOrder {
   UpdatedDescending: "UpdatedDescending",
 }
 
+@doc("""
+  The continuation cursor of a session list page: `<key>:<sessionId>`, the sort key of the last session
+  of the previous page and its ID. The key is the session's updatedAt in the default UpdatedDescending
+  order and its createdAt in CreatedAscending. The key is carried from the first page, so a session
+  updated or deleted between two list requests neither repeats nor skips a page.
+  """)
+@pattern("^\\d+:.+$")
+@maxLength(78)
+scalar SessionPageCursor extends string;
+
 enum TurnState {
   Offered: "Offered",
   Running: "Running",

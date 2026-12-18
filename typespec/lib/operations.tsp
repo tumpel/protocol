@@ -637,8 +637,9 @@ model SessionListQuery {
   @maxValue(50)
   limit: int32;
 
+  @doc("Start after this page cursor of the previous page in the list's order.")
   @query
-  after?: EntityId;
+  after?: SessionPageCursor;
 
   @doc("The order of the list; UpdatedDescending when left out.")
   @query
@@ -1224,7 +1225,7 @@ namespace V1 {
     @doc("""
       Lists the tenant's sessions newest first by updatedAt, then by session ID; `order` CreatedAscending lists them oldest first by creation time, then by session ID. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named or started by one trigger.
 
-      When `limit` is set, the list returns at most `limit` sessions per page. Pass the last session's ID as `after` for the next page. A page shorter than `limit` is the last page. If `after` names no session of the tenant, the list returns 400 and names `after` in the error.
+      When `limit` is set, the list returns at most `limit` sessions per page. Pass the last session of a page as `after`, as its `<key>:<sessionId>` cursor: its updatedAt in the default order or its createdAt for CreatedAscending. The page boundary stays at the cursor of the first page, so a session updated or deleted between two list requests neither repeats nor skips a page. A page shorter than `limit` is the last page. If `after` is not such a cursor, the list returns 400 and names `after` in the error.
       """)
     @get
     list(...SessionListQuery): Session[] | ProblemResponse;
