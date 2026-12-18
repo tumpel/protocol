@@ -187,12 +187,14 @@ scalar PersonaFileSize extends int64;
 
 @doc("""
   A persona file's media type (RFC 6838), derived from the file's path at upload: text/markdown for
-  AGENTS.md, application/json for settings.json, and so on. A media type selects UTF-8 exactly when
-  its type is text, or its subtype is json or xml, or its subtype ends in +json or +xml, or the
-  media type is one of application/javascript, application/ecmascript, application/yaml,
-  application/toml, application/csv or application/x-www-form-urlencoded; every other media type is
-  binary. A file whose media type selects UTF-8 travels as plain UTF-8; only a binary media type
-  travels as base64.
+  AGENTS.md, application/json for settings.json, and so on. Type and subtype compare ASCII
+  case-insensitively, so Application/LD+JSON and application/ld+json are the same media type, and
+  the writer and the reader both apply the selection below to the case-insensitive form. A media
+  type selects UTF-8 exactly when its type is text, or its subtype is json or xml, or its subtype
+  ends in +json or +xml, or the media type is one of application/javascript, application/ecmascript,
+  application/yaml, application/toml, application/csv or application/x-www-form-urlencoded; every
+  other media type is binary. A file whose media type selects UTF-8 travels as plain UTF-8; only a
+  binary media type travels as base64.
   """)
 @pattern("^[A-Za-z0-9!#$%&'*+.^_`|~-]+/[A-Za-z0-9!#$%&'*+.^_`|~-]+$")
 @maxLength(255)
@@ -1955,6 +1957,10 @@ model InlinePersonaFile {
   content: PersonaFileContent;
 }
 
+@doc("""
+  A persona file whose bytes the store already holds under `digest`. The write boundary reads those
+  bytes and rejects the write when they are not valid UTF-8 and the mediaType selects UTF-8.
+  """)
 model StoredPersonaFile {
   source: PersonaFileSource.Stored;
   path: PersonaFilePath;

@@ -14552,10 +14552,9 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct GuestTurnStart {
         pub credential: ChannelDispatchGrant,
-        ///The persona's files as base64, sent to a guest on protocol 17 or earlier. The host sends exactly one of `files` and `filesWithMediaType`: this one to a guest below protocol 18, the other to a guest on 18 or later.
-        #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        ///The persona's files as base64, for a guest on protocol 17 or earlier. Always on the wire, an empty list included; the host leaves it empty for a guest on protocol 18 or later, whose files arrive in `filesWithMediaType`.
         pub files: ::std::vec::Vec<GuestPersonaFile>,
-        ///The persona's files with their media types, sent to a guest on protocol 18 or later. The host sends exactly one of `files` and `filesWithMediaType`: this one to a guest on 18 or later, the other to a guest below protocol 18.
+        ///The persona's files with their media types, for a guest on protocol 18 or later, which reads these instead of `files`: plain UTF-8 content when the media type selects UTF-8 and base64 otherwise. Sent only to guests on protocol 18 or later.
         #[serde(
             rename = "filesWithMediaType",
             default,
@@ -20866,12 +20865,14 @@ pub mod types {
         }
     }
     ///A persona file's media type (RFC 6838), derived from the file's path at upload: text/markdown for
-    ///AGENTS.md, application/json for settings.json, and so on. A media type selects UTF-8 exactly when
-    ///its type is text, or its subtype is json or xml, or its subtype ends in +json or +xml, or the
-    ///media type is one of application/javascript, application/ecmascript, application/yaml,
-    ///application/toml, application/csv or application/x-www-form-urlencoded; every other media type is
-    ///binary. A file whose media type selects UTF-8 travels as plain UTF-8; only a binary media type
-    ///travels as base64.
+    ///AGENTS.md, application/json for settings.json, and so on. Type and subtype compare ASCII
+    ///case-insensitively, so Application/LD+JSON and application/ld+json are the same media type, and
+    ///the writer and the reader both apply the selection below to the case-insensitive form. A media
+    ///type selects UTF-8 exactly when its type is text, or its subtype is json or xml, or its subtype
+    ///ends in +json or +xml, or the media type is one of application/javascript, application/ecmascript,
+    ///application/yaml, application/toml, application/csv or application/x-www-form-urlencoded; every
+    ///other media type is binary. A file whose media type selects UTF-8 travels as plain UTF-8; only a
+    ///binary media type travels as base64.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
     pub struct PersonaFileMediaType(::std::string::String);
@@ -29099,7 +29100,8 @@ pub mod types {
             value.parse()
         }
     }
-    ///`StoredPersonaFile`
+    ///A persona file whose bytes the store already holds under `digest`. The write boundary reads those
+    ///bytes and rejects the write when they are not valid UTF-8 and the mediaType selects UTF-8.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct StoredPersonaFile {
         pub digest: Sha256Digest,

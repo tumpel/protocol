@@ -3022,7 +3022,7 @@
       "type": "string",
       "maxLength": 255,
       "pattern": "^[A-Za-z0-9!#$%&'*+.^_`|~-]+/[A-Za-z0-9!#$%&'*+.^_`|~-]+$",
-      "description": "A persona file's media type (RFC 6838), derived from the file's path at upload: text/markdown for\nAGENTS.md, application/json for settings.json, and so on. A media type selects UTF-8 exactly when\nits type is text, or its subtype is json or xml, or its subtype ends in +json or +xml, or the\nmedia type is one of application/javascript, application/ecmascript, application/yaml,\napplication/toml, application/csv or application/x-www-form-urlencoded; every other media type is\nbinary. A file whose media type selects UTF-8 travels as plain UTF-8; only a binary media type\ntravels as base64."
+      "description": "A persona file's media type (RFC 6838), derived from the file's path at upload: text/markdown for\nAGENTS.md, application/json for settings.json, and so on. Type and subtype compare ASCII\ncase-insensitively, so Application/LD+JSON and application/ld+json are the same media type, and\nthe writer and the reader both apply the selection below to the case-insensitive form. A media\ntype selects UTF-8 exactly when its type is text, or its subtype is json or xml, or its subtype\nends in +json or +xml, or the media type is one of application/javascript, application/ecmascript,\napplication/yaml, application/toml, application/csv or application/x-www-form-urlencoded; every\nother media type is binary. A file whose media type selects UTF-8 travels as plain UTF-8; only a\nbinary media type travels as base64."
     },
     "PersonaFilePath": {
       "type": "string",

@@ -517,9 +517,9 @@ model GuestTurnStart {
   `model`: ModelName;
   prompt: Prompt;
   credential: Channel.DispatchGrant;
-  @doc("The persona's files as base64, sent to a guest on protocol 17 or earlier. The host sends exactly one of `files` and `filesWithMediaType`: this one to a guest below protocol 18, the other to a guest on 18 or later.")
-  @maxItems(100) files?: GuestPersonaFile[];
-  @doc("The persona's files with their media types, sent to a guest on protocol 18 or later. The host sends exactly one of `files` and `filesWithMediaType`: this one to a guest on 18 or later, the other to a guest below protocol 18.")
+  @doc("The persona's files as base64, for a guest on protocol 17 or earlier. Always on the wire, an empty list included; the host leaves it empty for a guest on protocol 18 or later, whose files arrive in `filesWithMediaType`.")
+  @maxItems(100) files: GuestPersonaFile[];
+  @doc("The persona's files with their media types, for a guest on protocol 18 or later, which reads these instead of `files`: plain UTF-8 content when the media type selects UTF-8 and base64 otherwise. Sent only to guests on protocol 18 or later.")
   @maxItems(100) filesWithMediaType?: GuestPersonaFileWithMediaType[];
   @doc("Tools for the guest to extract and add to PATH in order. An omitted list means no tools. The host sends this field only to guests on protocol 16 or later.")
   @maxItems(4) tools?: GuestTool[];
