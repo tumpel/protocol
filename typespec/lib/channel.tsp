@@ -385,10 +385,14 @@ model SnapshotDownload {
   One file of the session's persona. `downloadUrl` is a presigned GET of the blob stored under
   `digest`, valid until `downloadExpiresAt`, the DispatchGrant's expiresAt. The supervisor
   checks the bytes against `digest` and keeps them in its cache, so a digest it already holds is
-  not fetched again.
+  not fetched again. `mediaType` is the file's media type, so the supervisor reads the blob's
+  encoding instead of guessing it: the bytes are the file's UTF-8 text when the media type
+  selects UTF-8, raw binary otherwise, and `digest` is of those bytes. Sent only on channel 56
+  or later.
   """)
 model PersonaFileDownload {
   path: PersonaFilePath;
+  mediaType: PersonaFileMediaType;
   digest: Sha256Digest;
   sizeBytes: PersonaFileSize;
   downloadUrl: HttpUrl;
@@ -485,7 +489,7 @@ union BootImage {
   The control plane offers a turn to the host. The host answers TurnClaim, or TurnFailed when it
   cannot run it. `lastLineSeq` is the session's last transcript line, so the box numbers the turn's
   first line `lastLineSeq` + 1. `snapshots` holds the session's latest stored snapshot, which a box
-  that boots cold restores from; it is empty for a session with none. `personaFiles` is the persona's file set as it stands when the offer is sent. `gitAuthorName` and
+  that boots cold restores from; it is empty for a session with none. `personaFiles` is the persona's file set as it stands when the offer is sent, each entry with its media type. `gitAuthorName` and
   `gitAuthorEmail` are the git identity the box commits as: the bot of the stage's GitHub App when the tenant
   installed it, else the GitHub user of the secret set's GITHUB_TOKEN, with its noreply address. `image` is the guest image
   the box boots. A resend of the offer keeps its `seq` and carries a new `credential`, `lastLineSeq`,
