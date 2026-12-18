@@ -26518,6 +26518,80 @@ pub mod types {
             Self::IssueOrigin(value)
         }
     }
+    ///The continuation cursor of a session list page: `<key>:<sessionId>`, the sort key of the last session
+    ///of the previous page and its ID. The key is the session's updatedAt in the default UpdatedDescending
+    ///order and its createdAt in CreatedAscending. The key is carried from the first page, so a session
+    ///updated or deleted between two list requests neither repeats nor skips a page.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct SessionPageCursor(::std::string::String);
+    impl SessionPageCursor {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for SessionPageCursor {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for SessionPageCursor {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for SessionPageCursor {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for SessionPageCursor {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<SessionPageCursor> for ::std::string::String {
+        fn from(value: SessionPageCursor) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for SessionPageCursor {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 78usize {
+                return Err("SessionPageCursor: longer than 78 characters".into());
+            }
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
+                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^\\d+:.+$").unwrap());
+            if PATTERN.find(value).is_none() {
+                return Err("SessionPageCursor: doesn't match pattern \"^\\d+:.+$\"".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for SessionPageCursor {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for SessionPageCursor {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for SessionPageCursor {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
     ///`SessionPrebuildLayer`
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
@@ -44989,9 +45063,9 @@ pub mod types {
     ///`TenantApiSessionFilter`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiSessionFilter {
-        ///Start after this session in the list's order.
+        ///Start after this page cursor in the list's order.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
-        pub after: ::std::option::Option<EntityId>,
+        pub after: ::std::option::Option<SessionPageCursor>,
         #[serde(rename = "hostId", skip_serializing_if = "::std::option::Option::is_none")]
         pub host_id: ::std::option::Option<EntityId>,
         #[serde(rename = "lastTurnBefore", skip_serializing_if = "::std::option::Option::is_none")]
@@ -64122,6 +64196,7 @@ pub mod types {
     unrecognised_union!(SessionListOrder, [], [CreatedAscending, UpdatedDescending]);
     fields_contain_unrecognised!(SessionName, 0);
     unrecognised_union!(SessionOrigin, [PromptOrigin, IssueOrigin], []);
+    fields_contain_unrecognised!(SessionPageCursor, 0);
     unrecognised_union!(SessionPrebuildLayer, [Stored, Absent], []);
     fields_contain_unrecognised!(SessionPrebuildLayerAbsent, detail, layer, reason);
     unrecognised_union!(SessionPrebuildLayerAbsentLayer, [], [None]);
@@ -73655,12 +73730,12 @@ impl Client {
     }
     ///Lists the tenant's sessions newest first by updatedAt, then by session ID; `order` CreatedAscending lists them oldest first by creation time, then by session ID. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named or started by one trigger.
     ///
-    ///When `limit` is set, the list returns at most `limit` sessions per page. Pass the last session's ID as `after` for the next page. A page shorter than `limit` is the last page. If `after` names no session of the tenant, the list returns 400 and names `after` in the error.
+    ///When `limit` is set, the list returns at most `limit` sessions per page. Pass the last session of a page as `after`, as its `<key>:<sessionId>` cursor: its updatedAt in the default order or its createdAt for CreatedAscending. The page boundary stays at the cursor of the first page, so a session updated or deleted between two list requests neither repeats nor skips a page. A page shorter than `limit` is the last page. If `after` is not such a cursor, the list returns 400 and names `after` in the error.
     ///
     ///Sends a `GET` request to `/v1/sessions`
     ///
     ///Arguments:
-    ///- `after`
+    ///- `after`: Start after this page cursor of the previous page in the list's order.
     ///- `host_id`
     ///- `last_turn_before`: Keep only the sessions whose latest turn last changed state at or before this time.
     ///- `limit`
@@ -73671,7 +73746,7 @@ impl Client {
     ///- `trigger_id`: Keep only the sessions this trigger started.
     pub async fn sessions_list<'a>(
         &'a self,
-        after: Option<&'a types::EntityId>,
+        after: Option<&'a types::SessionPageCursor>,
         host_id: Option<&'a types::EntityId>,
         last_turn_before: Option<&'a ::chrono::DateTime<::chrono::FixedOffset>>,
         limit: ::std::num::NonZeroU32,
@@ -76773,7 +76848,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 80;
+    pub const VERSION: u16 = 81;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

@@ -24,9 +24,9 @@ test("session list refuses a query without a page size", () => {
   assert.equal(SessionListQuerySchema.safeParse({ after: "session-1" }).success, false);
 });
 
-test("tenant session list accepts a cursor and whole page sizes from 1 through 50", () => {
+test("tenant session list accepts a page cursor and whole page sizes from 1 through 50", () => {
   const tenantId = "tenant-1";
-  const after = "session-1";
+  const after = "1760000000000:session-1";
   for (const limit of [1, 50]) {
     const input = { tenantId, filter: { limit, after } };
     assert.deepEqual(ListSessionsInputSchema.parse(input), input);
@@ -36,6 +36,11 @@ test("tenant session list accepts a cursor and whole page sizes from 1 through 5
   }
   assert.equal(ListSessionsInputSchema.safeParse({ tenantId, filter: {} }).success, false);
   assert.equal(ListSessionsInputSchema.safeParse({ tenantId, filter: { after } }).success, false);
+  assert.equal(
+    ListSessionsInputSchema.safeParse({ tenantId, filter: { limit: 50, after: "session-1" } }).success,
+    false,
+    "a bare session ID is not a `<key>:<sessionId>` page cursor",
+  );
 });
 
 test("tenant session list accepts null when the cursor session is unknown", () => {
