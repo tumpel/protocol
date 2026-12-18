@@ -582,13 +582,13 @@ enum SessionListOrder {
 }
 
 @doc("""
-  The continuation cursor of a session list page: `<key>:<sessionId>`, the sort key of the last session
-  of the previous page and its ID. The key is the session's updatedAt for updated-time orders
-  and its createdAt for creation-time orders. The server resumes from that key even if the
-  boundary session changes or is deleted.
+  The continuation cursor uses `<key>:<sessionId>` for the last session on the previous page.
+  The key is the session's `updatedAt` for updated-time orders and `createdAt` for creation-time
+  orders. For either name order, the key is the session's name or `~` for an unnamed session.
+  The server resumes from that key even if the boundary session changes or is deleted.
   """)
-@pattern("^\\d+:.+$")
-@maxLength(78)
+@pattern("^(\\d+|[a-z]+ [a-z]+|~):.+$")
+@maxLength(129)
 scalar SessionPageCursor extends string;
 
 enum TurnState {

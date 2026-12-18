@@ -28892,10 +28892,10 @@ pub mod types {
         #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
         pub next_cursor: ::std::option::Option<SessionPageCursor>,
     }
-    ///The continuation cursor of a session list page: `<key>:<sessionId>`, the sort key of the last session
-    ///of the previous page and its ID. The key is the session's updatedAt for updated-time orders
-    ///and its createdAt for creation-time orders. The server resumes from that key even if the
-    ///boundary session changes or is deleted.
+    ///The continuation cursor uses `<key>:<sessionId>` for the last session on the previous page.
+    ///The key is the session's `updatedAt` for updated-time orders and `createdAt` for creation-time
+    ///orders. For either name order, the key is the session's name or `~` for an unnamed session.
+    ///The server resumes from that key even if the boundary session changes or is deleted.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
     pub struct SessionPageCursor(::std::string::String);
@@ -28933,13 +28933,13 @@ pub mod types {
     impl ::std::str::FromStr for SessionPageCursor {
         type Err = self::error::ConversionError;
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 78usize {
-                return Err("SessionPageCursor: longer than 78 characters".into());
+            if value.chars().count() > 129usize {
+                return Err("SessionPageCursor: longer than 129 characters".into());
             }
             static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^\\d+:.+$").unwrap());
+                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^(\\d+|[a-z]+ [a-z]+|~):.+$").unwrap());
             if PATTERN.find(value).is_none() {
-                return Err("SessionPageCursor: doesn't match pattern \"^\\d+:.+$\"".into());
+                return Err("SessionPageCursor: doesn't match pattern \"^(\\d+|[a-z]+ [a-z]+|~):.+$\"".into());
             }
             Ok(Self(value.to_string()))
         }

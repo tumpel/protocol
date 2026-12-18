@@ -36,6 +36,27 @@ test("session list page returns a cursor the next query accepts", () => {
   assert.equal(SessionPageSchema.safeParse({ items: [], nextCursor: "session-1" }).success, false);
 });
 
+test("name-ordered session lists accept the previous page cursor as after", () => {
+  const sessionId = "s".repeat(64);
+  const longestName = `${"a".repeat(61)} ow`;
+  for (const [order, key] of [
+    ["NameAscending", longestName],
+    ["NameDescending", "~"],
+  ]) {
+    const nextCursor = `${key}:${sessionId}`;
+    const page = SessionPageSchema.parse({ items: [], nextCursor });
+    const filter = { order, limit: 1, after: nextCursor };
+    assert.deepEqual(SessionListQuerySchema.parse({ ...filter, after: page.nextCursor }), filter);
+
+    const result = ListSessionsResultSchema.parse({ sessions: [], nextCursor });
+    const tenantId = "tenant-1";
+    assert.deepEqual(ListSessionsInputSchema.parse({ tenantId, filter: { ...filter, after: result.nextCursor } }), {
+      tenantId,
+      filter,
+    });
+  }
+});
+
 test("tenant session list accepts a page cursor and whole page sizes from 1 through 50", () => {
   const tenantId = "tenant-1";
   const { nextCursor: after } = ListSessionsResultSchema.parse({ sessions: [], nextCursor: "1760000000000:session-1" });
