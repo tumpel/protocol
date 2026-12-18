@@ -19,6 +19,8 @@ namespace Tumpel;
   setSecretMember and removeSecretMember return TenantApiVersionUnsupported.
   At version 82, every persona file carries a mediaType, and a file of a text media type travels
   as plain UTF-8 instead of base64.
+  At version 83, the host patch operation takes every supervisor runtime field as an optional
+  input, and host reads return the runtime fields set on the host.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -26,7 +28,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 82;
+const TenantApiVersion = 83;
 
 namespace TenantApi {
 
