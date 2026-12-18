@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ListSessionsInputSchema, ListSessionsResultSchema, SessionListQuerySchema } from "../build/schemas/schemas.ts";
+import {
+  ListSessionsInputSchema,
+  ListSessionsResultSchema,
+  SessionListQuerySchema,
+  SessionPageSchema,
+} from "../build/schemas/schemas.ts";
 
 test("session list accepts whole page sizes from 1 through 50", () => {
   assert.deepEqual(SessionListQuerySchema.parse({ limit: 1 }), { limit: 1 });
@@ -21,12 +26,40 @@ test("session list accepts only UUID host filters", () => {
 
 test("session list refuses a query without a page size", () => {
   assert.equal(SessionListQuerySchema.safeParse({}).success, false);
-  assert.equal(SessionListQuerySchema.safeParse({ after: "session-1" }).success, false);
+  assert.equal(SessionListQuerySchema.safeParse({ after: "1760000000000:session-1" }).success, false);
+});
+
+test("session list page returns a cursor the next query accepts", () => {
+  const nextCursor = "1760000000000:session-1";
+  const page = SessionPageSchema.parse({ items: [], nextCursor });
+  assert.deepEqual(SessionListQuerySchema.parse({ limit: 1, after: page.nextCursor }), { limit: 1, after: nextCursor });
+  assert.equal(SessionPageSchema.safeParse({ items: [], nextCursor: "session-1" }).success, false);
+});
+
+test("name-ordered session lists accept the previous page cursor as after", () => {
+  const sessionId = "s".repeat(64);
+  const longestName = `${"a".repeat(61)} ow`;
+  for (const [order, key] of [
+    ["NameAscending", longestName],
+    ["NameDescending", "~"],
+  ]) {
+    const nextCursor = `${key}:${sessionId}`;
+    const page = SessionPageSchema.parse({ items: [], nextCursor });
+    const filter = { order, limit: 1, after: nextCursor };
+    assert.deepEqual(SessionListQuerySchema.parse({ ...filter, after: page.nextCursor }), filter);
+
+    const result = ListSessionsResultSchema.parse({ sessions: [], nextCursor });
+    const tenantId = "tenant-1";
+    assert.deepEqual(ListSessionsInputSchema.parse({ tenantId, filter: { ...filter, after: result.nextCursor } }), {
+      tenantId,
+      filter,
+    });
+  }
 });
 
 test("tenant session list accepts a page cursor and whole page sizes from 1 through 50", () => {
   const tenantId = "tenant-1";
-  const after = "1760000000000:session-1";
+  const { nextCursor: after } = ListSessionsResultSchema.parse({ sessions: [], nextCursor: "1760000000000:session-1" });
   for (const limit of [1, 50]) {
     const input = { tenantId, filter: { limit, after } };
     assert.deepEqual(ListSessionsInputSchema.parse(input), input);
@@ -43,6 +76,7 @@ test("tenant session list accepts a page cursor and whole page sizes from 1 thro
   );
 });
 
-test("tenant session list accepts null when the cursor session is unknown", () => {
-  assert.deepEqual(ListSessionsResultSchema.parse({ sessions: null }), { sessions: null });
+test("tenant session list accepts a null result for an unreadable cursor", () => {
+  const page = { sessions: null, nextCursor: null };
+  assert.deepEqual(ListSessionsResultSchema.parse(page), page);
 });

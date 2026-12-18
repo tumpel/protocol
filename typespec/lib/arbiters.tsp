@@ -178,7 +178,7 @@ model RulingPath {
   @path rulingId: EntityId;
 }
 
-model RulingListQuery {
+model RulingListQuery is ListQuery<CreatedListOrder> {
   @doc("Keeps the rulings of this arbiter.")
   @query
   arbiterId?: EntityId;
@@ -186,16 +186,17 @@ model RulingListQuery {
   @doc("Keeps the rulings a turn of this session asked for.")
   @query
   sessionId?: EntityId;
-
-  @doc("Starts after this ruling, newest first.")
-  @query
-  after?: EntityId;
-
-  @query
-  @minValue(1)
-  @maxValue(100)
-  limit?: int32;
 }
+
+model RulingPage is ListPage<RulingMetadata>;
+
+model ArbiterListQuery is ListQuery<NamedListOrder> {
+  @doc("Keeps the arbiters of this provider.")
+  @query
+  provider?: ArbiterProvider;
+}
+
+model ArbiterPage is ListPage<Arbiter>;
 
 namespace V1 {
   @route("/arbiters")
@@ -208,9 +209,9 @@ namespace V1 {
     @post
     create(@body body: ArbiterCreate): Arbiter | ProblemResponse;
 
-    @doc("Lists the tenant's arbiters.")
+    @doc("Lists the tenant's arbiters, newest first. `search` matches the name and model.")
     @get
-    list(): Arbiter[] | ProblemResponse;
+    list(...ArbiterListQuery): ArbiterPage | ProblemResponse;
 
     @doc("Reads one arbiter.")
     @route("/{arbiterId}")
@@ -240,9 +241,9 @@ namespace V1 {
 
   @route("/rulings")
   interface Rulings {
-    @doc("Lists the tenant's rulings without their state, choices and probabilities, newest first.")
+    @doc("Lists the tenant's rulings without their state, choices and probabilities, newest first. `search` matches the question and pick.")
     @get
-    list(...RulingListQuery): RulingMetadata[] | ProblemResponse;
+    list(...RulingListQuery): RulingPage | ProblemResponse;
 
     @doc("Reads one ruling in full.")
     @route("/{rulingId}")

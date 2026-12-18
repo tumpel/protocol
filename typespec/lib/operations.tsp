@@ -608,6 +608,8 @@ model StartedSessionFromIssue {
 }
 
 model SessionListQuery {
+  ...PickProperties<ListQuery<SessionListOrder>, "search">;
+
   @query state?: SessionState;
 
   @query
@@ -632,6 +634,10 @@ model SessionListQuery {
   @format("uuid")
   personaId?: EntityId;
 
+  @doc("Keep only the sessions that run this harness.")
+  @query
+  harness?: Harness;
+
   @query
   @minValue(1)
   @maxValue(50)
@@ -645,6 +651,279 @@ model SessionListQuery {
   @query
   order?: SessionListOrder;
 }
+
+model SessionPage is ListPage<SessionSummary, SessionPageCursor>;
+
+enum MembershipListOrder {
+  @doc("Newest membership first, then by tenant ID.")
+  CreatedDescending: "CreatedDescending",
+
+  @doc("Oldest membership first, then by tenant ID.")
+  CreatedAscending: "CreatedAscending",
+
+  @doc("By tenant name from A to Z, then by tenant ID.")
+  NameAscending: "NameAscending",
+
+  @doc("By tenant name from Z to A, then by tenant ID.")
+  NameDescending: "NameDescending",
+}
+
+model MembershipListQuery is ListQuery<MembershipListOrder> {
+  @doc("Keep only the memberships in this role.")
+  @query
+  role?: PrincipalRole;
+}
+
+model MembershipPage is ListPage<Membership>;
+
+enum PrincipalListOrder {
+  @doc("Newest first by creation time, then by principal ID.")
+  CreatedDescending: "CreatedDescending",
+
+  @doc("Oldest first by creation time, then by principal ID.")
+  CreatedAscending: "CreatedAscending",
+
+  @doc("Most recently updated first, then by principal ID.")
+  UpdatedDescending: "UpdatedDescending",
+
+  @doc("Least recently updated first, then by principal ID.")
+  UpdatedAscending: "UpdatedAscending",
+
+  @doc("By email from A to Z, then by principal ID.")
+  EmailAscending: "EmailAscending",
+
+  @doc("By email from Z to A, then by principal ID.")
+  EmailDescending: "EmailDescending",
+}
+
+model PrincipalListQuery is ListQuery<PrincipalListOrder> {
+  @doc("Keep only the principals in this role.")
+  @query
+  role?: PrincipalRole;
+}
+
+model PrincipalPage is ListPage<Principal>;
+
+enum InvitationListOrder {
+  @doc("Newest first by creation time, then by invitation ID.")
+  CreatedDescending: "CreatedDescending",
+
+  @doc("Oldest first by creation time, then by invitation ID.")
+  CreatedAscending: "CreatedAscending",
+
+  @doc("Soonest to expire first, then by invitation ID.")
+  ExpiresAscending: "ExpiresAscending",
+
+  @doc("Latest to expire first, then by invitation ID.")
+  ExpiresDescending: "ExpiresDescending",
+
+  @doc("By email from A to Z, then by invitation ID.")
+  EmailAscending: "EmailAscending",
+
+  @doc("By email from Z to A, then by invitation ID.")
+  EmailDescending: "EmailDescending",
+}
+
+model InvitationListQuery is ListQuery<InvitationListOrder> {
+  @doc("Keep only the invitations to this role.")
+  @query
+  role?: PrincipalRole;
+}
+
+model InvitationPage is ListPage<Invitation>;
+
+enum DeviceListOrder {
+  @doc("Newest first by sign-in time, then by device ID.")
+  CreatedDescending: "CreatedDescending",
+
+  @doc("Oldest first by sign-in time, then by device ID.")
+  CreatedAscending: "CreatedAscending",
+
+  @doc("Most recently used first, then by device ID.")
+  LastUsedDescending: "LastUsedDescending",
+
+  @doc("Least recently used first, then by device ID.")
+  LastUsedAscending: "LastUsedAscending",
+
+  @doc("By name from A to Z, then by device ID.")
+  NameAscending: "NameAscending",
+
+  @doc("By name from Z to A, then by device ID.")
+  NameDescending: "NameDescending",
+}
+
+model DeviceListQuery is ListQuery<DeviceListOrder>;
+
+model DevicePage is ListPage<Device>;
+
+model EnrolmentTokenListQuery is ListQuery<TimestampListOrder>;
+
+model EnrolmentTokenPage is ListPage<EnrolmentToken>;
+
+model HostListQuery is ListQuery<NamedListOrder> {
+  @doc("Keep only the hosts in this state.")
+  @query
+  state?: HostState;
+
+  @doc("Keep only the hosts of this architecture.")
+  @query
+  architecture?: HostArchitecture;
+
+  @doc("Keep only the hosts with this label; repeat it to keep those with every label named.")
+  @query(#{ explode: true })
+  @maxItems(64)
+  label?: HostLabel[];
+}
+
+model HostPage is ListPage<Host>;
+
+model HostUsageListQuery is ListQuery<TimestampListOrder>;
+
+model HostUsagePage is ListPage<HostUsageRead>;
+
+model CredentialHandoverListQuery is ListQuery<CreatedListOrder> {
+  @doc("Keep only the handovers of this turn.")
+  @query
+  turnId?: EntityId;
+}
+
+model CredentialHandoverPage is ListPage<CredentialHandover>;
+
+model StopFailureListQuery is ListQuery<CreatedListOrder> {
+  @doc("Keep only the stop failures with this reason.")
+  @query
+  reason?: StopFailureReason;
+}
+
+model StopFailurePage is ListPage<StopFailure>;
+
+model TurnListQuery is ListQuery<TimestampListOrder> {
+  @doc("Keep only the turns in this state.")
+  @query
+  state?: TurnState;
+}
+
+model TurnPage is ListPage<TurnSummary>;
+
+model SteerListQuery is ListQuery<CreatedListOrder> {
+  @doc("Keep only the steers in this state.")
+  @query
+  state?: SteerState;
+}
+
+model SteerPage is ListPage<Steer>;
+
+model SnapshotListQuery is ListQuery<TimestampListOrder> {
+  @doc("Keep only the snapshots of this turn.")
+  @query
+  turnId?: EntityId;
+}
+
+model SnapshotPage is ListPage<Snapshot>;
+
+model HarnessListQuery is ListQuery<HarnessListOrder> {
+  @doc("Keep only this harness.")
+  @query
+  harness?: Harness;
+}
+
+model HarnessCatalogPage is ListPage<HarnessCatalogEntry>;
+
+model HarnessPinListQuery is ListQuery<HarnessListOrder> {
+  @doc("Keep only this harness.")
+  @query
+  harness?: Harness;
+
+  @doc("Keep only the harnesses the tenant pins when true, or only those it does not pin when false.")
+  @query
+  pinned?: boolean;
+}
+
+model EffectiveHarnessVersionPage is ListPage<EffectiveHarnessVersion>;
+
+enum PersonaListOrder {
+  @doc("Newest first by creation time, then by persona ID.")
+  CreatedDescending: "CreatedDescending",
+
+  @doc("Oldest first by creation time, then by persona ID.")
+  CreatedAscending: "CreatedAscending",
+
+  @doc("Most recently updated first, then by persona ID.")
+  UpdatedDescending: "UpdatedDescending",
+
+  @doc("Least recently updated first, then by persona ID.")
+  UpdatedAscending: "UpdatedAscending",
+
+  @doc("By name from A to Z, then by persona ID.")
+  NameAscending: "NameAscending",
+
+  @doc("By name from Z to A, then by persona ID.")
+  NameDescending: "NameDescending",
+
+  @doc("By harness from A to Z, then by name.")
+  HarnessAscending: "HarnessAscending",
+
+  @doc("By harness from Z to A, then by name.")
+  HarnessDescending: "HarnessDescending",
+}
+
+model PersonaListQuery is ListQuery<PersonaListOrder> {
+  @doc("Keep only the personas of this harness.")
+  @query
+  harness?: Harness;
+
+  @doc("Keep only the personas that list this secret set.")
+  @query
+  secretSetId?: EntityId;
+}
+
+model PersonaPage is ListPage<PersonaSummary>;
+
+model CrewListQuery is ListQuery<NamedListOrder> {
+  @doc("Keep only the crews with this foreman persona.")
+  @query
+  foremanPersonaId?: EntityId;
+}
+
+model CrewPage is ListPage<Crew>;
+
+enum ConnectionListOrder {
+  @doc("By kind from A to Z.")
+  KindAscending: "KindAscending",
+
+  @doc("By kind from Z to A.")
+  KindDescending: "KindDescending",
+}
+
+model ConnectionListQuery is ListQuery<ConnectionListOrder> {
+  @doc("Keep only the connections in this state.")
+  @query
+  state?: ConnectionState;
+}
+
+model ConnectionPage is ListPage<ConnectionSummary>;
+
+enum OAuthGrantListOrder {
+  @doc("Most recently issued a token first, then by grant ID.")
+  LastIssuedDescending: "LastIssuedDescending",
+
+  @doc("Least recently issued a token first, then by grant ID.")
+  LastIssuedAscending: "LastIssuedAscending",
+
+  @doc("By client name from A to Z, then by grant ID.")
+  ClientNameAscending: "ClientNameAscending",
+
+  @doc("By client name from Z to A, then by grant ID.")
+  ClientNameDescending: "ClientNameDescending",
+}
+
+model OAuthGrantListQuery is ListQuery<OAuthGrantListOrder>;
+
+model OAuthGrantPage is ListPage<OAuthGrant>;
+
+model SecretSetListQuery is ListQuery<NamedListOrder>;
+
+model SecretSetPage is ListPage<SecretSet>;
 
 model SessionStopQuery {
   @doc("""
@@ -767,9 +1046,8 @@ model CompactTranscriptLine {
   text: LongText;
 }
 
-@doc("The tenant's personas with file metadata and no file content, at most 10,000 entries.")
-@maxItems(10000)
-model PersonaMetadataList is PersonaMetadata[];
+@doc("A page of the tenant's personas with file metadata and no file content.")
+model PersonaMetadataList is ListPage<PersonaMetadata>;
 
 @doc("A new persona with its whole file set: at most PersonaFileLimit.PersonaBytes together, each at a path its harness accepts.")
 model PersonaCreate is Create<Persona> {
@@ -998,19 +1276,20 @@ namespace V1 {
     whoami(): WhoamiWithEndpoint | ProblemResponse;
 
     @doc("""
-      Lists every tenant the caller's principal belongs to, with its role there. A token acts in
-      one tenant; to act in another, sign in again and choose it on the device or consent page.
+      Lists every tenant the caller's principal belongs to, with its role there, newest membership
+      first. `search` matches the tenant name. A token acts in one tenant; to act in another, sign in
+      again and choose it on the device or consent page.
       """)
     @route("/tenants")
     @get
-    listTenants(): Membership[] | ProblemResponse;
+    listTenants(...MembershipListQuery): MembershipPage | ProblemResponse;
   }
 
   @route("/members")
   interface Members {
-    @doc("Lists the principals of the tenant with their roles there.")
+    @doc("Lists the principals of the tenant with their roles there, newest first. `search` matches the email.")
     @get
-    list(): Principal[] | ProblemResponse;
+    list(...PrincipalListQuery): PrincipalPage | ProblemResponse;
 
     @doc("""
       Removes a principal from the tenant and signs out its devices and tokens there. Owner only;
@@ -1030,9 +1309,9 @@ namespace V1 {
     @post
     create(@body body: InvitationCreate): InvitationCreated | ProblemResponse;
 
-    @doc("Lists the tenant's open invitations.")
+    @doc("Lists the tenant's open invitations, newest first. `search` matches the email.")
     @get
-    list(): Invitation[] | ProblemResponse;
+    list(...InvitationListQuery): InvitationPage | ProblemResponse;
 
     @doc("Revokes an open invitation; its link stops working. Owner only.")
     @route("/{invitationId}")
@@ -1076,9 +1355,9 @@ namespace V1 {
 
   @route("/devices")
   interface Devices {
-    @doc("Lists the devices signed in as the caller.")
+    @doc("Lists the devices signed in as the caller, newest first. `search` matches the device name.")
     @get
-    list(): Device[] | ProblemResponse;
+    list(...DeviceListQuery): DevicePage | ProblemResponse;
 
     @doc("Signs a device out; its token stops working at once.")
     @route("/{deviceId}")
@@ -1095,9 +1374,9 @@ namespace V1 {
     @post
     mint(@body body: EnrolmentTokenMint): MintedEnrolmentToken | ProblemResponse;
 
-    @doc("Lists the tenant's enrolment tokens that are unused and unexpired, without their token values.")
+    @doc("Lists the tenant's enrolment tokens that are unused and unexpired, without their token values, newest first. `search` matches the enrolment token ID.")
     @get
-    list(): EnrolmentToken[] | ProblemResponse;
+    list(...EnrolmentTokenListQuery): EnrolmentTokenPage | ProblemResponse;
 
     @doc("Revokes an unused enrolment token; no host can enrol with it.")
     @route("/{enrolmentTokenId}")
@@ -1113,14 +1392,14 @@ namespace V1 {
     @post
     enrol(@body body: HostEnrol): EnrolledHost | ProblemResponse;
 
-    @doc("Lists the tenant's hosts with their state and their presence: Online, Degraded or Offline.")
+    @doc("Lists the tenant's hosts with their state and their presence: Online, Degraded or Offline, newest first. `search` matches the host name and labels.")
     @get
-    list(): Host[] | ProblemResponse;
+    list(...HostListQuery): HostPage | ProblemResponse;
 
-    @doc("Lists the box slots, running and warm boxes, load and available memory of each of the tenant's hosts that has connected since it enrolled and is not revoked.")
+    @doc("Lists the box slots, running and warm boxes, load and available memory of each of the tenant's hosts that has connected since it enrolled and is not revoked, newest first. `search` matches the host ID.")
     @route("/usage")
     @get
-    listUsage(): HostUsageRead[] | ProblemResponse;
+    listUsage(...HostUsageListQuery): HostUsagePage | ProblemResponse;
 
     @doc("Reads one host with its presence and labels.")
     @route("/{hostId}")
@@ -1223,12 +1502,12 @@ namespace V1 {
     startFromIssue(@body body: SessionStartFromIssue): StartedSessionFromIssue | ProblemResponse;
 
     @doc("""
-      Lists the tenant's sessions newest first by updatedAt, then by session ID; `order` CreatedAscending lists them oldest first by creation time, then by session ID. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named or started by one trigger.
+      Lists the tenant's session summaries with a summary of each latest turn without its prompt or goal, newest first by updatedAt, then by session ID, or in the `order` asked for. `search` matches the session name, repository and tags. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named, started by one trigger, of one persona or running one harness. Read one session to get the full latest turn.
 
-      When `limit` is set, the list returns at most `limit` sessions per page. Pass the last session of a page as `after`, as its `<key>:<sessionId>` cursor: its updatedAt in the default order or its createdAt for CreatedAscending. The page boundary stays at the cursor of the first page, so a session updated or deleted between two list requests neither repeats nor skips a page. A page shorter than `limit` is the last page. If `after` is not such a cursor, the list returns 400 and names `after` in the error.
+      Pass the previous page's `nextCursor` as `after`. A null cursor marks the last page. If the list cannot read the cursor, it returns 400 and names `after` in the error.
       """)
     @get
-    list(...SessionListQuery): Session[] | ProblemResponse;
+    list(...SessionListQuery): SessionPage | ProblemResponse;
 
     @doc("Reads one session.")
     @route("/{sessionId}")
@@ -1274,15 +1553,15 @@ namespace V1 {
     @patch(#{ implicitOptionality: false })
     patchTags(...SessionPath, @body body: SessionTagsPatch): Session | ProblemResponse;
 
-    @doc("Lists the credential handovers of a session, oldest first: which variables each turn offer carried, never their values.")
+    @doc("Lists the credential handovers of a session, newest first: which variables each turn offer carried, never their values. `search` matches the variable names.")
     @route("/{sessionId}/credential-handovers")
     @get
-    listCredentialHandovers(...SessionPath): CredentialHandover[] | ProblemResponse;
+    listCredentialHandovers(...SessionPath, ...CredentialHandoverListQuery): CredentialHandoverPage | ProblemResponse;
 
-    @doc("Lists the stops of a session that failed, oldest first; each returned the session to Idle with its box kept.")
+    @doc("Lists the stops of a session that failed, newest first; each returned the session to Idle with its box kept. `search` matches the detail.")
     @route("/{sessionId}/stop-failures")
     @get
-    listStopFailures(...SessionPath): StopFailure[] | ProblemResponse;
+    listStopFailures(...SessionPath, ...StopFailureListQuery): StopFailurePage | ProblemResponse;
   }
 
   interface Turns {
@@ -1300,10 +1579,10 @@ namespace V1 {
     @post
     send(...SessionPath, @body body: TurnSend): Turn | ProblemResponse;
 
-    @doc("Lists a session's turns, oldest first.")
+    @doc("Lists a session's turn summaries without their prompts or goals, newest first. `search` matches the prompt. Read one turn to get its prompt and goal.")
     @route("/sessions/{sessionId}/turns")
     @get
-    list(...SessionPath): Turn[] | ProblemResponse;
+    list(...SessionPath, ...TurnListQuery): TurnPage | ProblemResponse;
 
     @doc("Reads one turn; its state is Offered, Running, Completed or Failed.")
     @route("/turns/{turnId}")
@@ -1335,10 +1614,10 @@ namespace V1 {
     @post
     steer(...TurnPath, @body body: SteerCreate): Steer | ProblemResponse;
 
-    @doc("Lists a turn's steers, oldest first, with whether the harness took each one.")
+    @doc("Lists a turn's steers, newest first, with whether the harness took each one. `search` matches the prompt.")
     @route("/turns/{turnId}/steers")
     @get
-    listSteers(...TurnPath): Steer[] | ProblemResponse;
+    listSteers(...TurnPath, ...SteerListQuery): SteerPage | ProblemResponse;
   }
 
   interface Transcripts {
@@ -1352,10 +1631,10 @@ namespace V1 {
   }
 
   interface Snapshots {
-    @doc("Lists a session's snapshots in order, each stored or failed with its reason.")
+    @doc("Lists a session's snapshots, newest first, each stored or failed with its reason. `search` matches the snapshot and turn IDs.")
     @route("/sessions/{sessionId}/snapshots")
     @get
-    list(...SessionPath): Snapshot[] | ProblemResponse;
+    list(...SessionPath, ...SnapshotListQuery): SnapshotPage | ProblemResponse;
 
     @doc("Reads one snapshot: its stored size, or why it was not stored.")
     @route("/snapshots/{snapshotId}")
@@ -1404,14 +1683,14 @@ namespace V1 {
 
   @route("/harnesses")
   interface HarnessCatalog {
-    @doc("Lists the harness catalog: every harness and version a tenant can pin.")
+    @doc("Lists the harness catalog: every harness and version a tenant can pin, by harness from A to Z. `search` matches the harness and version.")
     @get
-    list(): HarnessCatalogEntry[] | ProblemResponse;
+    list(...HarnessListQuery): HarnessCatalogPage | ProblemResponse;
 
-    @doc("Lists every harness of the catalog with the version new sessions of it run and whether the tenant pins that version.")
+    @doc("Lists every harness of the catalog with the version new sessions of it run and whether the tenant pins that version, by harness from A to Z. `search` matches the harness and version.")
     @route("/pins")
     @get
-    listPins(): EffectiveHarnessVersion[] | ProblemResponse;
+    listPins(...HarnessPinListQuery): EffectiveHarnessVersionPage | ProblemResponse;
 
     @doc("Pins the harness to a version of the catalog, replacing its pin.")
     @route("/pins")
@@ -1446,9 +1725,9 @@ namespace V1 {
     @post
     uploadFile(@body body: PersonaFileUploadRequest): PersonaFileUpload | ProblemResponse;
 
-    @doc("Lists the tenant's personas.")
+    @doc("Lists the tenant's persona summaries without file content or download URLs, newest first. `search` matches the persona name and harness. Read one persona to get file content.")
     @get
-    list(): Persona[] | ProblemResponse;
+    list(...PersonaListQuery): PersonaPage | ProblemResponse;
 
     @doc("Reads one persona.")
     @route("/{personaId}")
@@ -1506,9 +1785,9 @@ namespace V1 {
     @post
     create(@body body: CrewCreate): Crew | ProblemResponse;
 
-    @doc("Lists the tenant's crews.")
+    @doc("Lists the tenant's crews, newest first. `search` matches the crew name.")
     @get
-    list(): Crew[] | ProblemResponse;
+    list(...CrewListQuery): CrewPage | ProblemResponse;
 
     @doc("Reads one crew with everything an arbiter needs to choose a member.")
     @route("/{crewId}")
@@ -1532,10 +1811,10 @@ namespace V1 {
     @get
     get(): GitHubConnection | ProblemResponse;
 
-    @doc("Lists every installation of the stage's GitHub App the tenant holds, one per connected account or organization, with its account type and its last reported status. Refused GitHubInstallationUnreadable when GitHub does not answer the one-time read of the account type of an installation linked before the control plane stored it.")
+    @doc("Lists every installation of the stage's GitHub App the tenant holds, one per connected account or organization, with its account type and its last reported status, newest first. `search` matches the account login. Refused GitHubInstallationUnreadable when GitHub does not answer the one-time read of the account type of an installation linked before the control plane stored it.")
     @route("/installations")
     @get
-    list(): GitHubInstallation[] | ProblemResponse;
+    list(...GitHubInstallationListQuery): GitHubInstallationPage | ProblemResponse;
 
     @doc("""
       Answers the URL where a person installs the stage's GitHub App on one more account or
@@ -1558,15 +1837,15 @@ namespace V1 {
     @delete
     delete(...GitHubInstallationPath): NoContentResponse | ProblemResponse;
 
-    @doc("Lists the repositories every installation of the tenant covers. Refused GitHubAppMissing while the stage has no App, GitHubNotConnected while the tenant holds no installation, and RepositoryUnreadable when GitHub refuses the listing of any of them.")
+    @doc("Lists the repositories every installation of the tenant covers, by owner and name from A to Z. `search` matches the owner and name. Refused GitHubAppMissing while the stage has no App, GitHubNotConnected while the tenant holds no installation, and RepositoryUnreadable when GitHub refuses the listing of any of them.")
     @route("/repositories")
     @get
-    listRepositories(): GitHubRepository[] | ProblemResponse;
+    listRepositories(...GitHubRepositoryListQuery): GitHubRepositoryPage | ProblemResponse;
 
-    @doc("Lists the open issues of a repository, read with the installation on its owner, most recently updated first; pull requests are left out.")
+    @doc("Lists the open issues of a repository, read with the installation on its owner, most recently updated first; pull requests are left out. `search` matches the title.")
     @route("/repositories/{owner}/{name}/issues")
     @get
-    listIssues(...GitHubRepositoryPath): GitHubIssue[] | ProblemResponse;
+    listIssues(...GitHubRepositoryPath, ...GitHubIssueListQuery): GitHubIssuePage | ProblemResponse;
   }
 
   @route("/prebuilds")
@@ -1583,14 +1862,14 @@ namespace V1 {
     @post
     start(@body body: PrebuildStart): Prebuild | ProblemResponse;
 
-    @doc("Lists the prebuilds of one repository, or of every repository of the tenant when repository is left out, newest first.")
+    @doc("Lists the prebuilds of one repository, or of every repository of the tenant when repository is left out, newest first. `search` matches the repository.")
     @get
-    list(...PrebuildListQuery): Prebuild[] | ProblemResponse;
+    list(...PrebuildListQuery): PrebuildPage | ProblemResponse;
 
-    @doc("Lists the newest prebuild of each repository the tenant has prebuilt, ordered by repository.")
+    @doc("Lists the newest prebuild of each repository the tenant has prebuilt, newest first. `search` matches the repository.")
     @route("/latest")
     @get
-    listLatest(): Prebuild[] | ProblemResponse;
+    listLatest(...PrebuildLatestListQuery): PrebuildPage | ProblemResponse;
 
     @doc("""
       Reads what a prebuild of a repository's default branch would run, without starting one or
@@ -1620,9 +1899,9 @@ namespace V1 {
 
   @route("/prebuild-templates")
   interface PrebuildTemplates {
-    @doc("Lists every devcontainer.json template the control plane ships, by id, each with its versions newest first and the toolchains each version pins.")
+    @doc("Lists every devcontainer.json template the control plane ships, by id from A to Z, each with its versions newest first and the toolchains each version pins. `search` matches the template id.")
     @get
-    list(): PrebuildTemplate[] | ProblemResponse;
+    list(...PrebuildTemplateListQuery): PrebuildTemplatePage | ProblemResponse;
 
     @doc("Reads one template version with its devcontainer.json text. Refused PrebuildTemplateNotFound, listing the valid ids or versions, for an unknown template or version.")
     @route("/{prebuildTemplateId}/versions/{prebuildTemplateVersion}")
@@ -1659,9 +1938,9 @@ namespace V1 {
 
   @route("/connections")
   interface Connections {
-    @doc("Lists one row per connection kind, the GitHub App and OpenRouter, with its state and, once Connected, the account.")
+    @doc("Lists one row per connection kind, the GitHub App and OpenRouter, with its state and, once Connected, the account, by kind from A to Z. `search` matches the kind and account.")
     @get
-    list(): ConnectionSummary[] | ProblemResponse;
+    list(...ConnectionListQuery): ConnectionPage | ProblemResponse;
   }
 
   @route("/tenant-config")
@@ -1701,9 +1980,9 @@ namespace V1 {
 
   @route("/oauth-grants")
   interface OAuthGrants {
-    @doc("Lists the OAuth clients, such as an MCP connector or the dashboard, that hold a live token for the caller in this tenant.")
+    @doc("Lists the OAuth clients, such as an MCP connector or the dashboard, that hold a live token for the caller in this tenant, most recently issued first. `search` matches the client name.")
     @get
-    list(): OAuthGrant[] | ProblemResponse;
+    list(...OAuthGrantListQuery): OAuthGrantPage | ProblemResponse;
 
     @doc("Revokes one of the caller's OAuth grants: every access and refresh token of the grant stops working at once.")
     @route("/{grantId}")
@@ -1718,9 +1997,9 @@ namespace V1 {
     @post
     create(@body body: SecretSetCreate): SecretSet | ProblemResponse;
 
-    @doc("Lists the tenant's secret sets with their member names and kinds; values are write-only and never returned.")
+    @doc("Lists the tenant's secret sets with their member names and kinds, newest first; values are write-only and never returned. `search` matches the set name and member names.")
     @get
-    list(): SecretSet[] | ProblemResponse;
+    list(...SecretSetListQuery): SecretSetPage | ProblemResponse;
 
     @doc("Reads one secret set with its member names and kinds; values are write-only and never returned.")
     @route("/{secretSetId}")
@@ -1773,9 +2052,9 @@ namespace V1 {
     @post
     start(@body body: ClaudeSetupStart): ClaudeSetup | ProblemResponse;
 
-    @doc("Lists the running Claude setups of one secret set, each read as get reads it: at most one, still Starting, AwaitingCode or Minting, for a client to resume.")
+    @doc("Lists the running Claude setups of one secret set, each read as get reads it, newest first: at most one, still Starting, AwaitingCode or Minting, for a client to resume. `search` matches the harness version.")
     @get
-    list(...ClaudeSetupListQuery): ClaudeSetup[] | ProblemResponse;
+    list(...ClaudeSetupListQuery): ClaudeSetupPage | ProblemResponse;
 
     @doc("Reads one Claude setup: Starting until urlDueAt, AwaitingCode with the sign-in URL until codeDueAt, Minting until tokenDueAt, Completed with the member it wrote, or Failed with its reason. A setup read past the end of its phase fails with that phase's reason before it answers. Never carries the token.")
     @route("/{claudeSetupId}")
@@ -1815,8 +2094,8 @@ namespace V1 {
 namespace V2 {
   @route("/personas")
   interface Personas {
-    @doc("Lists the tenant's persona metadata and each file's path, digest, size and timestamps without content or download URLs. Read one persona to get file content.")
+    @doc("Lists the tenant's persona metadata and each file's path, digest, size and timestamps without content or download URLs, newest first. `search` matches the persona name and harness. Read one persona to get file content.")
     @get
-    listMetadata(): PersonaMetadataList | ProblemResponse;
+    listMetadata(...PersonaListQuery): PersonaMetadataList | ProblemResponse;
   }
 }

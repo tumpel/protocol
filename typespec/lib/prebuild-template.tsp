@@ -72,6 +72,18 @@ model PrebuildTemplateVersion {
   devcontainer: LongText;
 }
 
+enum PrebuildTemplateListOrder {
+  @doc("By template id from A to Z.")
+  IdAscending: "IdAscending",
+
+  @doc("By template id from Z to A.")
+  IdDescending: "IdDescending",
+}
+
+model PrebuildTemplateListQuery is ListQuery<PrebuildTemplateListOrder>;
+
+model PrebuildTemplatePage is ListPage<PrebuildTemplate>;
+
 model PrebuildTemplateVersionPath {
   @path prebuildTemplateId: PrebuildTemplateId;
   @path prebuildTemplateVersion: PrebuildTemplateVersionNumber;

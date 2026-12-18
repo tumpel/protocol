@@ -32,7 +32,7 @@ test("metadata lists omit file content, download URLs and unknown fields", () =>
     ...persona,
     futureField: "unknown",
     files: [
-      { ...persona.files[0], source: "Inline", content: "aGVsbG8K", futureField: "unknown" },
+      { ...persona.files[0], source: "Inline", content: "hello\n", futureField: "unknown" },
       {
         ...persona.files[0],
         path: ".claude/settings.json",
@@ -43,22 +43,34 @@ test("metadata lists omit file content, download URLs and unknown fields", () =>
       },
     ],
   };
-  assert.deepEqual(PersonaMetadataListSchema.parse([previous]), [
-    {
-      ...persona,
-      files: [persona.files[0], { ...persona.files[0], path: ".claude/settings.json", mediaType: "application/json" }],
-    },
-  ]);
+  assert.deepEqual(PersonaMetadataListSchema.parse({ items: [previous], nextCursor: "next-page" }), {
+    items: [
+      {
+        ...persona,
+        files: [
+          persona.files[0],
+          { ...persona.files[0], path: ".claude/settings.json", mediaType: "application/json" },
+        ],
+      },
+    ],
+    nextCursor: "next-page",
+  });
   assert.deepEqual(
-    PersonaMetadataListSchema.parse([{ ...persona, files: [{ ...persona.files[0], source: "FutureSource" }] }]),
-    [persona],
+    PersonaMetadataListSchema.parse({
+      items: [{ ...persona, files: [{ ...persona.files[0], source: "FutureSource" }] }],
+      nextCursor: null,
+    }),
+    { items: [persona], nextCursor: null },
   );
 });
 
-test("metadata lists accept 10,000 entries and refuse one more", () => {
-  assert.equal(PersonaMetadataListSchema.parse(Array(10_000).fill(persona)).length, 10_000);
-  const result = PersonaMetadataListSchema.safeParse(Array(10_001).fill(persona));
+test("metadata pages accept 100 entries and refuse one more", () => {
+  assert.equal(
+    PersonaMetadataListSchema.parse({ items: Array(100).fill(persona), nextCursor: null }).items.length,
+    100,
+  );
+  const result = PersonaMetadataListSchema.safeParse({ items: Array(101).fill(persona), nextCursor: null });
   assert.equal(result.success, false);
   assert.equal(result.error.issues[0].code, "too_big");
-  assert.equal(result.error.issues[0].maximum, 10_000);
+  assert.equal(result.error.issues[0].maximum, 100);
 });
