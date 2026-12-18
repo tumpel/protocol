@@ -16,6 +16,7 @@ const persona = {
   files: [
     {
       path: ".claude/CLAUDE.md",
+      mediaType: "text/markdown",
       digest: "a".repeat(64),
       sizeBytes: 6,
       createdAt: 1000,
@@ -35,6 +36,7 @@ test("metadata lists omit file content, download URLs and unknown fields", () =>
       {
         ...persona.files[0],
         path: ".claude/settings.json",
+        mediaType: "application/json",
         source: "Stored",
         downloadUrl: "https://files.example.test/persona",
         downloadExpiresAt: "2026-11-22T12:00:00Z",
@@ -42,7 +44,10 @@ test("metadata lists omit file content, download URLs and unknown fields", () =>
     ],
   };
   assert.deepEqual(PersonaMetadataListSchema.parse([previous]), [
-    { ...persona, files: [persona.files[0], { ...persona.files[0], path: ".claude/settings.json" }] },
+    {
+      ...persona,
+      files: [persona.files[0], { ...persona.files[0], path: ".claude/settings.json", mediaType: "application/json" }],
+    },
   ]);
   assert.deepEqual(
     PersonaMetadataListSchema.parse([{ ...persona, files: [{ ...persona.files[0], source: "FutureSource" }] }]),
