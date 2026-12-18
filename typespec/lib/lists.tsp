@@ -101,10 +101,10 @@ model ListWindow<Order> {
 }
 
 @doc("One page of a list in the order it was asked for.")
-model ListPage<Item> {
+model ListPage<Item, Cursor = ListCursor> {
   @maxItems(100)
   items: Item[];
 
   @doc("The cursor for the next page; null on the last page.")
-  nextCursor: ListCursor | null;
+  nextCursor: Cursor | null;
 }

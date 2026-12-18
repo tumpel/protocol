@@ -838,7 +838,7 @@ model SessionFilter {
   @doc("Keep only the sessions that run this harness.")
   harness?: Harness;
 
-  ...OmitProperties<ListWindow<SessionListOrder>, "limit" | "after" | "order">;
+  ...PickProperties<ListWindow<SessionListOrder>, "search">;
 
   @minValue(1)
   @maxValue(50)
@@ -3325,11 +3325,11 @@ model GetSessionResult {
 }
 
 model ListSessionsResult {
-  @doc("Null when the cursor names no session of the tenant.")
+  @doc("Null when the list cannot read the cursor.")
   @maxItems(10000) sessions: SessionSummary[] | null;
 
   @doc("The cursor for the next page; null on the last page.")
-  nextCursor: ListCursor | null;
+  nextCursor: SessionPageCursor | null;
 }
 
 model ListTurnsResult {

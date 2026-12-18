@@ -583,9 +583,9 @@ enum SessionListOrder {
 
 @doc("""
   The continuation cursor of a session list page: `<key>:<sessionId>`, the sort key of the last session
-  of the previous page and its ID. The key is the session's updatedAt in the default UpdatedDescending
-  order and its createdAt in CreatedAscending. The key is carried from the first page, so a session
-  updated or deleted between two list requests neither repeats nor skips a page.
+  of the previous page and its ID. The key is the session's updatedAt for updated-time orders
+  and its createdAt for creation-time orders. The server resumes from that key even if the
+  boundary session changes or is deleted.
   """)
 @pattern("^\\d+:.+$")
 @maxLength(78)
@@ -2117,11 +2117,7 @@ model PersonaSummary {
 @doc("A persona file's summary as a persona list returns it, without content or a download URL.")
 model PersonaFileSummary {
   source: PersonaFileSource;
-  path: PersonaFilePath;
-  digest: Sha256Digest;
-  sizeBytes: PersonaFileSize;
-  createdAt: int64;
-  updatedAt: int64;
+  ...PersonaFileMetadata;
 }
 
 enum PersonaFileSource {

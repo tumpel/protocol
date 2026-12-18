@@ -78,6 +78,75 @@ pub mod types {
             value.parse()
         }
     }
+    ///`ActiveSubscriptionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ActiveSubscriptionSummary {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///Crew turns and sessions that failed since a crew turn last completed; at 10 the subscription pauses CrewFailing.
+        #[serde(rename = "crewFailuresInARow")]
+        pub crew_failures_in_a_row: i32,
+        ///The tags a session must all carry to be part of the crew.
+        #[serde(rename = "crewTags")]
+        pub crew_tags: ::std::vec::Vec<SessionTag>,
+        ///The last event a completed delivery turn held. A create sets it to the end of the log.
+        #[serde(rename = "cursorEventId")]
+        pub cursor_event_id: Sequence,
+        ///Delivery turns that failed since one last completed; at 3 the subscription pauses DeliveryFailed.
+        #[serde(rename = "deliveryFailuresInARow")]
+        pub delivery_failures_in_a_row: i32,
+        ///The event types that start a delivery turn.
+        pub events: ::std::vec::Vec<SubscriptionEventType>,
+        ///When the subscription ends Expired.
+        #[serde(rename = "expiresAt")]
+        pub expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session that receives the delivery turns. Its harness must take a goal.
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        pub state: ActiveSubscriptionSummaryState,
+        #[serde(rename = "subscriptionId")]
+        pub subscription_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`ActiveSubscriptionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ActiveSubscriptionSummaryState {
+        Active,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ActiveSubscriptionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Active => f.write_str("Active"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ActiveSubscriptionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Active" => Ok(Self::Active),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ActiveSubscriptionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ActiveSubscriptionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`ApiKeyKey`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ApiKeyKey {
@@ -437,6 +506,14 @@ pub mod types {
         #[serde(rename = "secretSetId")]
         pub secret_set_id: EntityId,
     }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ArbiterPage {
+        pub items: ::std::vec::Vec<Arbiter>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///The providers an arbiter calls: the ModelProvider values that speak System One.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum ArbiterProvider {
@@ -625,6 +702,102 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for ArchivedSessionState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`ArchivedSessionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ArchivedSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: ArchivedSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`ArchivedSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ArchivedSessionSummaryState {
+        Archived,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ArchivedSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Archived => f.write_str("Archived"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ArchivedSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Archived" => Ok(Self::Archived),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ArchivedSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ArchivedSessionSummaryState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -6645,6 +6818,14 @@ pub mod types {
             value.parse()
         }
     }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ClaudeSetupPage {
+        pub items: ::std::vec::Vec<ClaudeSetup>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///Starts a Claude setup for one secret set of the tenant.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ClaudeSetupStart {
@@ -7218,6 +7399,137 @@ pub mod types {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
+        }
+    }
+    ///`CompletedTurnSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct CompletedTurnSummary {
+        ///The control plane mints the id of the box that runs the turn.
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub image: ::std::option::Option<TurnImage>,
+        ///How many transcript lines this turn has written so far, counting its own lines alone. A line's `lineSeq` numbers the session's lines instead, so the turn's last line is the `lineSeq` the session held before the turn plus `lineCount`.
+        #[serde(rename = "lineCount")]
+        pub line_count: Sequence,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        pub state: CompletedTurnSummaryState,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "turnId")]
+        pub turn_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub warning: ::std::option::Option<CompletedTurnSummaryWarning>,
+    }
+    ///`CompletedTurnSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum CompletedTurnSummaryState {
+        Completed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for CompletedTurnSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Completed => f.write_str("Completed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for CompletedTurnSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Completed" => Ok(Self::Completed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for CompletedTurnSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for CompletedTurnSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///A condition the turn completed under that the persona must act on, such as a box disk with less than a hundredth of it free, with its size and the boxDiskMib that raises it. Absent when there was none.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct CompletedTurnSummaryWarning(::std::string::String);
+    impl CompletedTurnSummaryWarning {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for CompletedTurnSummaryWarning {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for CompletedTurnSummaryWarning {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for CompletedTurnSummaryWarning {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for CompletedTurnSummaryWarning {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<CompletedTurnSummaryWarning> for ::std::string::String {
+        fn from(value: CompletedTurnSummaryWarning) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for CompletedTurnSummaryWarning {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 16384usize {
+                return Err("CompletedTurnSummaryWarning: longer than 16384 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("CompletedTurnSummaryWarning: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for CompletedTurnSummaryWarning {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for CompletedTurnSummaryWarning {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for CompletedTurnSummaryWarning {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
     ///A condition the turn completed under that the persona should act on, such as a box disk with less than a hundredth of it free, with its size and the boxDiskMib that raises it. Absent when there was none.
@@ -8050,6 +8362,53 @@ pub mod types {
             value.parse()
         }
     }
+    ///`ConnectionListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ConnectionListOrder {
+        KindAscending,
+        KindDescending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ConnectionListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::KindAscending => f.write_str("KindAscending"),
+                Self::KindDescending => f.write_str("KindDescending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for ConnectionListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "KindAscending" => Ok(Self::KindAscending),
+                "KindDescending" => Ok(Self::KindDescending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ConnectionListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ConnectionListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ConnectionPage {
+        pub items: ::std::vec::Vec<ConnectionSummary>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///`ConnectionState`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum ConnectionState {
@@ -8397,6 +8756,24 @@ pub mod types {
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub webhook: ::std::option::Option<ConnectorWebhook>,
     }
+    ///Search, order and cursor paging, as the query of an HTTP list. Each list names the fields `search`
+    ///matches and the default `order`. A page holds at most `limit` entries, and its `nextCursor` reads
+    ///the next page; null marks the last page. A cursor the list cannot read returns 400 and names
+    ///`after`.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct ConnectorListQuery {
+        ///The `nextCursor` of the previous page; left out, the list starts at its first entry.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        ///The order of the list; each list names its default.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<NamedListOrder>,
+        ///Keep only the entries whose searched fields contain this text, case-insensitive.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
+    }
     ///`ConnectorNotConnected`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ConnectorNotConnected {
@@ -8437,6 +8814,14 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct ConnectorPage {
+        pub items: ::std::vec::Vec<Connector>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
     ///Whether a connector can serve a new turn.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -9132,6 +9517,45 @@ pub mod types {
             Self::CreateScheduleTriggerSource(value)
         }
     }
+    ///`CreatedListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum CreatedListOrder {
+        CreatedDescending,
+        CreatedAscending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for CreatedListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::CreatedDescending => f.write_str("CreatedDescending"),
+                Self::CreatedAscending => f.write_str("CreatedAscending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for CreatedListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "CreatedDescending" => Ok(Self::CreatedDescending),
+                "CreatedAscending" => Ok(Self::CreatedAscending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for CreatedListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for CreatedListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///How a turn picks one of the credentials a harness accepts.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum CredentialChoice {
@@ -9387,6 +9811,14 @@ pub mod types {
         pub turn_id: EntityId,
         #[serde(rename = "variableNames")]
         pub variable_names: ::std::vec::Vec<ShortText>,
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct CredentialHandoverPage {
+        pub items: ::std::vec::Vec<CredentialHandover>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
     ///The kinds of provider credential a secret set can hold.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -9689,6 +10121,14 @@ pub mod types {
                 .parse()
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct CrewPage {
+        pub items: ::std::vec::Vec<Crew>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
     ///Who picks the member for a task: the crew's arbiter, or the foreman itself.
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
@@ -10264,6 +10704,83 @@ pub mod types {
         #[serde(rename = "userCode")]
         pub user_code: Token,
     }
+    ///`DeviceListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum DeviceListOrder {
+        CreatedDescending,
+        CreatedAscending,
+        LastUsedDescending,
+        LastUsedAscending,
+        NameAscending,
+        NameDescending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for DeviceListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::CreatedDescending => f.write_str("CreatedDescending"),
+                Self::CreatedAscending => f.write_str("CreatedAscending"),
+                Self::LastUsedDescending => f.write_str("LastUsedDescending"),
+                Self::LastUsedAscending => f.write_str("LastUsedAscending"),
+                Self::NameAscending => f.write_str("NameAscending"),
+                Self::NameDescending => f.write_str("NameDescending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for DeviceListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "CreatedDescending" => Ok(Self::CreatedDescending),
+                "CreatedAscending" => Ok(Self::CreatedAscending),
+                "LastUsedDescending" => Ok(Self::LastUsedDescending),
+                "LastUsedAscending" => Ok(Self::LastUsedAscending),
+                "NameAscending" => Ok(Self::NameAscending),
+                "NameDescending" => Ok(Self::NameDescending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for DeviceListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for DeviceListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Search, order and cursor paging, as the query of an HTTP list. Each list names the fields `search`
+    ///matches and the default `order`. A page holds at most `limit` entries, and its `nextCursor` reads
+    ///the next page; null marks the last page. A cursor the list cannot read returns 400 and names
+    ///`after`.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct DeviceListQuery {
+        ///The `nextCursor` of the previous page; left out, the list starts at its first entry.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        ///The order of the list; each list names its default.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<DeviceListOrder>,
+        ///Keep only the entries whose searched fields contain this text, case-insensitive.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct DevicePage {
+        pub items: ::std::vec::Vec<Device>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///`DeviceToken`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct DeviceToken {
@@ -10586,6 +11103,14 @@ pub mod types {
         pub harness_version: HarnessVersion,
         pub pinned: bool,
     }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct EffectiveHarnessVersionPage {
+        pub items: ::std::vec::Vec<EffectiveHarnessVersion>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///`EmailAddress`
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -10726,6 +11251,78 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for EndedSubscriptionState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`EndedSubscriptionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct EndedSubscriptionSummary {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///Crew turns and sessions that failed since a crew turn last completed; at 10 the subscription pauses CrewFailing.
+        #[serde(rename = "crewFailuresInARow")]
+        pub crew_failures_in_a_row: i32,
+        ///The tags a session must all carry to be part of the crew.
+        #[serde(rename = "crewTags")]
+        pub crew_tags: ::std::vec::Vec<SessionTag>,
+        ///The last event a completed delivery turn held. A create sets it to the end of the log.
+        #[serde(rename = "cursorEventId")]
+        pub cursor_event_id: Sequence,
+        ///Delivery turns that failed since one last completed; at 3 the subscription pauses DeliveryFailed.
+        #[serde(rename = "deliveryFailuresInARow")]
+        pub delivery_failures_in_a_row: i32,
+        #[serde(rename = "endedAt")]
+        pub ended_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The event types that start a delivery turn.
+        pub events: ::std::vec::Vec<SubscriptionEventType>,
+        ///When the subscription ends Expired.
+        #[serde(rename = "expiresAt")]
+        pub expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        pub reason: SubscriptionEndReason,
+        ///The session that receives the delivery turns. Its harness must take a goal.
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        pub state: EndedSubscriptionSummaryState,
+        #[serde(rename = "subscriptionId")]
+        pub subscription_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`EndedSubscriptionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum EndedSubscriptionSummaryState {
+        Ended,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for EndedSubscriptionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Ended => f.write_str("Ended"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for EndedSubscriptionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Ended" => Ok(Self::Ended),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for EndedSubscriptionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for EndedSubscriptionSummaryState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -10915,11 +11512,37 @@ pub mod types {
         #[serde(rename = "updatedAt")]
         pub updated_at: i64,
     }
+    ///Search, order and cursor paging, as the query of an HTTP list. Each list names the fields `search`
+    ///matches and the default `order`. A page holds at most `limit` entries, and its `nextCursor` reads
+    ///the next page; null marks the last page. A cursor the list cannot read returns 400 and names
+    ///`after`.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct EnrolmentTokenListQuery {
+        ///The `nextCursor` of the previous page; left out, the list starts at its first entry.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        ///The order of the list; each list names its default.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<TimestampListOrder>,
+        ///Keep only the entries whose searched fields contain this text, case-insensitive.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
+    }
     ///`EnrolmentTokenMint`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct EnrolmentTokenMint {
         #[serde(rename = "expiresInSeconds")]
         pub expires_in_seconds: i32,
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct EnrolmentTokenPage {
+        pub items: ::std::vec::Vec<EnrolmentToken>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
     ///`EnrolmentTokenState`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -11516,6 +12139,102 @@ pub mod types {
             value.parse()
         }
     }
+    ///`FailedSessionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct FailedSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: FailedSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`FailedSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum FailedSessionSummaryState {
+        Failed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for FailedSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Failed => f.write_str("Failed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for FailedSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Failed" => Ok(Self::Failed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for FailedSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for FailedSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///A turn that ended Failed, with why.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct FailedTurn {
@@ -11580,6 +12299,71 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for FailedTurnState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///A turn summary for a turn that ended Failed, with why.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct FailedTurnSummary {
+        ///The control plane mints the id of the box that runs the turn.
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///What failed and what fixes it, with the tail of the harness's standard error when there is one.
+        pub detail: Detail,
+        #[serde(rename = "failedAt")]
+        pub failed_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub image: ::std::option::Option<TurnImage>,
+        ///How many transcript lines this turn has written so far, counting its own lines alone. A line's `lineSeq` numbers the session's lines instead, so the turn's last line is the `lineSeq` the session held before the turn plus `lineCount`.
+        #[serde(rename = "lineCount")]
+        pub line_count: Sequence,
+        pub reason: TurnFailureReason,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        pub state: FailedTurnSummaryState,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "turnId")]
+        pub turn_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`FailedTurnSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum FailedTurnSummaryState {
+        Failed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for FailedTurnSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Failed => f.write_str("Failed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for FailedTurnSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Failed" => Ok(Self::Failed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for FailedTurnSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for FailedTurnSummaryState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -11926,6 +12710,65 @@ pub mod types {
         #[serde(rename = "updatedAt")]
         pub updated_at: i64,
     }
+    ///`GitHubInstallationListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum GitHubInstallationListOrder {
+        CreatedDescending,
+        CreatedAscending,
+        UpdatedDescending,
+        UpdatedAscending,
+        AccountLoginAscending,
+        AccountLoginDescending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for GitHubInstallationListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::CreatedDescending => f.write_str("CreatedDescending"),
+                Self::CreatedAscending => f.write_str("CreatedAscending"),
+                Self::UpdatedDescending => f.write_str("UpdatedDescending"),
+                Self::UpdatedAscending => f.write_str("UpdatedAscending"),
+                Self::AccountLoginAscending => f.write_str("AccountLoginAscending"),
+                Self::AccountLoginDescending => f.write_str("AccountLoginDescending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for GitHubInstallationListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "CreatedDescending" => Ok(Self::CreatedDescending),
+                "CreatedAscending" => Ok(Self::CreatedAscending),
+                "UpdatedDescending" => Ok(Self::UpdatedDescending),
+                "UpdatedAscending" => Ok(Self::UpdatedAscending),
+                "AccountLoginAscending" => Ok(Self::AccountLoginAscending),
+                "AccountLoginDescending" => Ok(Self::AccountLoginDescending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for GitHubInstallationListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for GitHubInstallationListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct GitHubInstallationPage {
+        pub items: ::std::vec::Vec<GitHubInstallation>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///The installation's state as GitHub's last installation webhook reported it.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum GitHubInstallationStatus {
@@ -11979,6 +12822,51 @@ pub mod types {
         #[serde(rename = "updatedAt")]
         pub updated_at: ::chrono::DateTime<::chrono::FixedOffset>,
     }
+    ///`GitHubIssueListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum GitHubIssueListOrder {
+        UpdatedDescending,
+        UpdatedAscending,
+        NumberDescending,
+        NumberAscending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for GitHubIssueListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::UpdatedDescending => f.write_str("UpdatedDescending"),
+                Self::UpdatedAscending => f.write_str("UpdatedAscending"),
+                Self::NumberDescending => f.write_str("NumberDescending"),
+                Self::NumberAscending => f.write_str("NumberAscending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for GitHubIssueListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "UpdatedDescending" => Ok(Self::UpdatedDescending),
+                "UpdatedAscending" => Ok(Self::UpdatedAscending),
+                "NumberDescending" => Ok(Self::NumberDescending),
+                "NumberAscending" => Ok(Self::NumberAscending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for GitHubIssueListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for GitHubIssueListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///The number of an issue in its repository.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
@@ -12021,6 +12909,14 @@ pub mod types {
         fn try_from(value: String) -> ::std::result::Result<Self, Self::Error> {
             value.parse()
         }
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct GitHubIssuePage {
+        pub items: ::std::vec::Vec<GitHubIssue>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
     ///A GitHub user or organization login.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -12104,6 +13000,45 @@ pub mod types {
         pub owner: GitHubLogin,
         pub private: bool,
     }
+    ///`GitHubRepositoryListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum GitHubRepositoryListOrder {
+        NameAscending,
+        NameDescending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for GitHubRepositoryListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NameAscending => f.write_str("NameAscending"),
+                Self::NameDescending => f.write_str("NameDescending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for GitHubRepositoryListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NameAscending" => Ok(Self::NameAscending),
+                "NameDescending" => Ok(Self::NameDescending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for GitHubRepositoryListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for GitHubRepositoryListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///The name of a GitHub repository, without its owner.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -12174,6 +13109,14 @@ pub mod types {
                 .parse()
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct GitHubRepositoryPage {
+        pub items: ::std::vec::Vec<GitHubRepository>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
     ///A GitHub webhook event type a trigger listens to, as GitHub names it in X-GitHub-Event.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -14776,6 +15719,14 @@ pub mod types {
         #[serde(rename = "personaFilePaths")]
         pub persona_file_paths: ::std::vec::Vec<PersonaFilePath>,
     }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct HarnessCatalogPage {
+        pub items: ::std::vec::Vec<HarnessCatalogEntry>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///A credential a harness accepts, and what a turn gets from it: the credential under `variable`,
     ///the `fixed` variables beside it, and the `arguments` the guest adds to the harness command, such
     ///as the Codex model provider that reads `variable`. The arguments hold no secret.
@@ -14809,6 +15760,45 @@ pub mod types {
         pub layer_digest: Sha256Digest,
         #[serde(rename = "recipeDigest")]
         pub recipe_digest: Sha256Digest,
+    }
+    ///`HarnessListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum HarnessListOrder {
+        HarnessAscending,
+        HarnessDescending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for HarnessListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::HarnessAscending => f.write_str("HarnessAscending"),
+                Self::HarnessDescending => f.write_str("HarnessDescending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for HarnessListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "HarnessAscending" => Ok(Self::HarnessAscending),
+                "HarnessDescending" => Ok(Self::HarnessDescending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for HarnessListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for HarnessListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
     }
     ///The harness version a tenant runs for one harness. It names an entry of the harness catalog.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -15893,6 +16883,14 @@ pub mod types {
             value.parse()
         }
     }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct HostPage {
+        pub items: ::std::vec::Vec<Host>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///Changes the host fields it names and leaves every other field as it is. It names at least one
     ///field, never null, and no other key.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
@@ -16172,6 +17170,32 @@ pub mod types {
         #[serde(rename = "suspendedDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
         pub suspended_disk_mib: ::std::option::Option<i64>,
     }
+    ///Search, order and cursor paging, as the query of an HTTP list. Each list names the fields `search`
+    ///matches and the default `order`. A page holds at most `limit` entries, and its `nextCursor` reads
+    ///the next page; null marks the last page. A cursor the list cannot read returns 400 and names
+    ///`after`.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct HostUsageListQuery {
+        ///The `nextCursor` of the previous page; left out, the list starts at its first entry.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        ///The order of the list; each list names its default.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<TimestampListOrder>,
+        ///Keep only the entries whose searched fields contain this text, case-insensitive.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct HostUsagePage {
+        pub items: ::std::vec::Vec<HostUsageRead>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///A host's usage as Hosts.listUsage returns it. `boxesRunning` stays the count of the tenant's
     ///Offered and Running turns on the host. `freeSlots` is the smaller of the unused box slots and the
     ///default-size boxes that still fit the memory and disk reservation limits.
@@ -16372,6 +17396,102 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for IdleSessionState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`IdleSessionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct IdleSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: IdleSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`IdleSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum IdleSessionSummaryState {
+        Idle,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for IdleSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Idle => f.write_str("Idle"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for IdleSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Idle" => Ok(Self::Idle),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for IdleSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for IdleSessionSummaryState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -17031,6 +18151,65 @@ pub mod types {
         pub accept_url: HttpUrl,
         pub invitation: Invitation,
     }
+    ///`InvitationListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum InvitationListOrder {
+        CreatedDescending,
+        CreatedAscending,
+        ExpiresAscending,
+        ExpiresDescending,
+        EmailAscending,
+        EmailDescending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for InvitationListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::CreatedDescending => f.write_str("CreatedDescending"),
+                Self::CreatedAscending => f.write_str("CreatedAscending"),
+                Self::ExpiresAscending => f.write_str("ExpiresAscending"),
+                Self::ExpiresDescending => f.write_str("ExpiresDescending"),
+                Self::EmailAscending => f.write_str("EmailAscending"),
+                Self::EmailDescending => f.write_str("EmailDescending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for InvitationListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "CreatedDescending" => Ok(Self::CreatedDescending),
+                "CreatedAscending" => Ok(Self::CreatedAscending),
+                "ExpiresAscending" => Ok(Self::ExpiresAscending),
+                "ExpiresDescending" => Ok(Self::ExpiresDescending),
+                "EmailAscending" => Ok(Self::EmailAscending),
+                "EmailDescending" => Ok(Self::EmailDescending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for InvitationListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for InvitationListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct InvitationPage {
+        pub items: ::std::vec::Vec<Invitation>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///An RS256 public key of the stage's issuer, in the JWK form of RFC 7517.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct IssuerJwk {
@@ -17453,6 +18632,75 @@ pub mod types {
             value.parse()
         }
     }
+    ///An opaque position in a list. Pass a page's `nextCursor` as `after` to read the page after it.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct ListCursor(::std::string::String);
+    impl ListCursor {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for ListCursor {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for ListCursor {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for ListCursor {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for ListCursor {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<ListCursor> for ::std::string::String {
+        fn from(value: ListCursor) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for ListCursor {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 1024usize {
+                return Err("ListCursor: longer than 1024 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("ListCursor: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ListCursor {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ListCursor {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for ListCursor {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
     ///A path on the machine that applies the file, relative to the tenant config file.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -17596,6 +18844,59 @@ pub mod types {
         pub created_at: i64,
         pub role: PrincipalRole,
         pub tenant: Tenant,
+    }
+    ///`MembershipListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum MembershipListOrder {
+        CreatedDescending,
+        CreatedAscending,
+        NameAscending,
+        NameDescending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for MembershipListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::CreatedDescending => f.write_str("CreatedDescending"),
+                Self::CreatedAscending => f.write_str("CreatedAscending"),
+                Self::NameAscending => f.write_str("NameAscending"),
+                Self::NameDescending => f.write_str("NameDescending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for MembershipListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "CreatedDescending" => Ok(Self::CreatedDescending),
+                "CreatedAscending" => Ok(Self::CreatedAscending),
+                "NameAscending" => Ok(Self::NameAscending),
+                "NameDescending" => Ok(Self::NameDescending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for MembershipListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for MembershipListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct MembershipPage {
+        pub items: ::std::vec::Vec<Membership>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
     ///The points one call writes into a tenant's metrics store, with the instruments that declare their
     ///metrics. A point whose metric the batch and the store both lack is refused.
@@ -18627,6 +19928,57 @@ pub mod types {
             value.parse()
         }
     }
+    ///`NamedListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum NamedListOrder {
+        CreatedDescending,
+        CreatedAscending,
+        UpdatedDescending,
+        UpdatedAscending,
+        NameAscending,
+        NameDescending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for NamedListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::CreatedDescending => f.write_str("CreatedDescending"),
+                Self::CreatedAscending => f.write_str("CreatedAscending"),
+                Self::UpdatedDescending => f.write_str("UpdatedDescending"),
+                Self::UpdatedAscending => f.write_str("UpdatedAscending"),
+                Self::NameAscending => f.write_str("NameAscending"),
+                Self::NameDescending => f.write_str("NameDescending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for NamedListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "CreatedDescending" => Ok(Self::CreatedDescending),
+                "CreatedAscending" => Ok(Self::CreatedAscending),
+                "UpdatedDescending" => Ok(Self::UpdatedDescending),
+                "UpdatedAscending" => Ok(Self::UpdatedAscending),
+                "NameAscending" => Ok(Self::NameAscending),
+                "NameDescending" => Ok(Self::NameDescending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for NamedListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for NamedListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`NeverRun`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct NeverRun {
@@ -19209,6 +20561,77 @@ pub mod types {
         #[serde(rename = "redirectOrigin")]
         pub redirect_origin: HttpUrl,
     }
+    ///`OAuthGrantListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum OAuthGrantListOrder {
+        LastIssuedDescending,
+        LastIssuedAscending,
+        ClientNameAscending,
+        ClientNameDescending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for OAuthGrantListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::LastIssuedDescending => f.write_str("LastIssuedDescending"),
+                Self::LastIssuedAscending => f.write_str("LastIssuedAscending"),
+                Self::ClientNameAscending => f.write_str("ClientNameAscending"),
+                Self::ClientNameDescending => f.write_str("ClientNameDescending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for OAuthGrantListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "LastIssuedDescending" => Ok(Self::LastIssuedDescending),
+                "LastIssuedAscending" => Ok(Self::LastIssuedAscending),
+                "ClientNameAscending" => Ok(Self::ClientNameAscending),
+                "ClientNameDescending" => Ok(Self::ClientNameDescending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for OAuthGrantListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for OAuthGrantListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Search, order and cursor paging, as the query of an HTTP list. Each list names the fields `search`
+    ///matches and the default `order`. A page holds at most `limit` entries, and its `nextCursor` reads
+    ///the next page; null marks the last page. A cursor the list cannot read returns 400 and names
+    ///`after`.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct OAuthGrantListQuery {
+        ///The `nextCursor` of the previous page; left out, the list starts at its first entry.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        ///The order of the list; each list names its default.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<OAuthGrantListOrder>,
+        ///Keep only the entries whose searched fields contain this text, case-insensitive.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct OAuthGrantPage {
+        pub items: ::std::vec::Vec<OAuthGrant>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///An RFC 6749 refresh, which spends the refresh token and issues a new pair.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct OAuthRefreshTokenRequest {
@@ -19385,6 +20808,66 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for OfferedTurnState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`OfferedTurnSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct OfferedTurnSummary {
+        ///The control plane mints the id of the box that runs the turn.
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub image: ::std::option::Option<TurnImage>,
+        ///How many transcript lines this turn has written so far, counting its own lines alone. A line's `lineSeq` numbers the session's lines instead, so the turn's last line is the `lineSeq` the session held before the turn plus `lineCount`.
+        #[serde(rename = "lineCount")]
+        pub line_count: Sequence,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        pub state: OfferedTurnSummaryState,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "turnId")]
+        pub turn_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`OfferedTurnSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum OfferedTurnSummaryState {
+        Offered,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for OfferedTurnSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Offered => f.write_str("Offered"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for OfferedTurnSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Offered" => Ok(Self::Offered),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for OfferedTurnSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for OfferedTurnSummaryState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -20425,6 +21908,49 @@ pub mod types {
             Self::Failed(value)
         }
     }
+    ///The most entries a list page holds; left out, 100.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct PageLimit(pub ::std::num::NonZeroU32);
+    impl ::std::ops::Deref for PageLimit {
+        type Target = ::std::num::NonZeroU32;
+        fn deref(&self) -> &::std::num::NonZeroU32 {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<PageLimit> for ::std::num::NonZeroU32 {
+        fn from(value: PageLimit) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::num::NonZeroU32> for PageLimit {
+        fn from(value: ::std::num::NonZeroU32) -> Self {
+            Self(value)
+        }
+    }
+    impl ::std::fmt::Display for PageLimit {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            self.0.fmt(f)
+        }
+    }
+    impl ::std::str::FromStr for PageLimit {
+        type Err = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
+        fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+            Ok(Self(value.parse()?))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for PageLimit {
+        type Error = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
+        fn try_from(value: &str) -> ::std::result::Result<Self, Self::Error> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<String> for PageLimit {
+        type Error = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
+        fn try_from(value: String) -> ::std::result::Result<Self, Self::Error> {
+            value.parse()
+        }
+    }
     ///A file system path, a socket or an object storage key; 4096 is the Linux PATH_MAX.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -20610,6 +22136,78 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for PausedSubscriptionState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`PausedSubscriptionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PausedSubscriptionSummary {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///Crew turns and sessions that failed since a crew turn last completed; at 10 the subscription pauses CrewFailing.
+        #[serde(rename = "crewFailuresInARow")]
+        pub crew_failures_in_a_row: i32,
+        ///The tags a session must all carry to be part of the crew.
+        #[serde(rename = "crewTags")]
+        pub crew_tags: ::std::vec::Vec<SessionTag>,
+        ///The last event a completed delivery turn held. A create sets it to the end of the log.
+        #[serde(rename = "cursorEventId")]
+        pub cursor_event_id: Sequence,
+        ///Delivery turns that failed since one last completed; at 3 the subscription pauses DeliveryFailed.
+        #[serde(rename = "deliveryFailuresInARow")]
+        pub delivery_failures_in_a_row: i32,
+        ///The event types that start a delivery turn.
+        pub events: ::std::vec::Vec<SubscriptionEventType>,
+        ///When the subscription ends Expired.
+        #[serde(rename = "expiresAt")]
+        pub expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        #[serde(rename = "pausedAt")]
+        pub paused_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        pub reason: SubscriptionPauseReason,
+        ///The session that receives the delivery turns. Its harness must take a goal.
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        pub state: PausedSubscriptionSummaryState,
+        #[serde(rename = "subscriptionId")]
+        pub subscription_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`PausedSubscriptionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum PausedSubscriptionSummaryState {
+        Paused,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for PausedSubscriptionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Paused => f.write_str("Paused"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for PausedSubscriptionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Paused" => Ok(Self::Paused),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for PausedSubscriptionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for PausedSubscriptionSummaryState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -21200,6 +22798,21 @@ pub mod types {
             value.parse()
         }
     }
+    ///A persona file's summary as a persona list returns it, without content or a download URL.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PersonaFileSummary {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub digest: Sha256Digest,
+        #[serde(rename = "mediaType")]
+        pub media_type: PersonaFileMediaType,
+        pub path: PersonaFilePath,
+        #[serde(rename = "sizeBytes")]
+        pub size_bytes: PersonaFileSize,
+        pub source: PersonaFileSource,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
     ///Where to PUT the file's bytes: `uploadUrl` is a presigned PUT of the blob stored under `digest`
     ///alone, valid until `uploadExpiresAt`. Once uploaded, name the file in a persona write as a
     ///Stored file with this digest and size; the control plane checks the stored object before it
@@ -21237,6 +22850,63 @@ pub mod types {
     impl ::std::convert::From<StoredPersonaFile> for PersonaFileWrite {
         fn from(value: StoredPersonaFile) -> Self {
             Self::StoredPersonaFile(value)
+        }
+    }
+    ///`PersonaListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum PersonaListOrder {
+        CreatedDescending,
+        CreatedAscending,
+        UpdatedDescending,
+        UpdatedAscending,
+        NameAscending,
+        NameDescending,
+        HarnessAscending,
+        HarnessDescending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for PersonaListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::CreatedDescending => f.write_str("CreatedDescending"),
+                Self::CreatedAscending => f.write_str("CreatedAscending"),
+                Self::UpdatedDescending => f.write_str("UpdatedDescending"),
+                Self::UpdatedAscending => f.write_str("UpdatedAscending"),
+                Self::NameAscending => f.write_str("NameAscending"),
+                Self::NameDescending => f.write_str("NameDescending"),
+                Self::HarnessAscending => f.write_str("HarnessAscending"),
+                Self::HarnessDescending => f.write_str("HarnessDescending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for PersonaListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "CreatedDescending" => Ok(Self::CreatedDescending),
+                "CreatedAscending" => Ok(Self::CreatedAscending),
+                "UpdatedDescending" => Ok(Self::UpdatedDescending),
+                "UpdatedAscending" => Ok(Self::UpdatedAscending),
+                "NameAscending" => Ok(Self::NameAscending),
+                "NameDescending" => Ok(Self::NameDescending),
+                "HarnessAscending" => Ok(Self::HarnessAscending),
+                "HarnessDescending" => Ok(Self::HarnessDescending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for PersonaListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for PersonaListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
         }
     }
     ///A persona's metadata, with file paths, media types, digests, sizes and timestamps and no file content or download URLs.
@@ -21294,25 +22964,21 @@ pub mod types {
         #[serde(rename = "updatedAt")]
         pub updated_at: i64,
     }
-    ///The tenant's personas with file metadata and no file content, at most 10,000 entries.
+    ///A page of the tenant's personas with file metadata and no file content.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    #[serde(transparent)]
-    pub struct PersonaMetadataList(pub ::std::vec::Vec<PersonaMetadata>);
-    impl ::std::ops::Deref for PersonaMetadataList {
-        type Target = ::std::vec::Vec<PersonaMetadata>;
-        fn deref(&self) -> &::std::vec::Vec<PersonaMetadata> {
-            &self.0
-        }
+    pub struct PersonaMetadataList {
+        pub items: ::std::vec::Vec<PersonaMetadata>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
-    impl ::std::convert::From<PersonaMetadataList> for ::std::vec::Vec<PersonaMetadata> {
-        fn from(value: PersonaMetadataList) -> Self {
-            value.0
-        }
-    }
-    impl ::std::convert::From<::std::vec::Vec<PersonaMetadata>> for PersonaMetadataList {
-        fn from(value: ::std::vec::Vec<PersonaMetadata>) -> Self {
-            Self(value)
-        }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PersonaPage {
+        pub items: ::std::vec::Vec<PersonaSummary>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
     ///Changes the persona fields it names and keeps every other field and file. A patch with secretSetIds replaces the list. A patch with only secretSetId for a persona listing several sets returns Conflict (409), lists the sets and asks for secretSetIds. The harness is fixed at create, and files change through a file patch.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
@@ -21388,6 +23054,61 @@ pub mod types {
             Self::try_from(<i64>::deserialize(deserializer)?)
                 .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
+    }
+    ///A persona summary as a list returns it, without file content or download URLs.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PersonaSummary {
+        ///The disk in MiB of each box the persona's sessions boot, from BoxDiskLimit.MinMib up to BoxDiskLimit.MaxMib; left
+        ///out, the boxes get BoxDiskLimit.DefaultMib. A host refuses a box whose disk does not fit its disk
+        ///budget, and a box already running keeps the disk it booted with.
+        #[serde(rename = "boxDiskMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub box_disk_mib: ::std::option::Option<i32>,
+        ///The memory in MiB of each box the persona's sessions boot, from BoxMemoryLimit.MinMib up to
+        ///BoxMemoryLimit.MaxMib; left out, the boxes get BoxMemoryLimit.DefaultMib. A session is placed only on a host
+        ///whose available memory holds it, and a box already running keeps the memory it booted with.
+        #[serde(rename = "boxMemoryMib", skip_serializing_if = "::std::option::Option::is_none")]
+        pub box_memory_mib: ::std::option::Option<i32>,
+        ///What happens to the box of each of the persona's sessions after each turn, unless the start names another mode.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        ///The connectors every session of the persona reaches, each once; a repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts; a later edit changes later sessions only.
+        #[serde(rename = "connectorIds")]
+        pub connector_ids: ::std::vec::Vec<EntityId>,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub files: ::std::vec::Vec<PersonaFileSummary>,
+        ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
+        pub harness: Harness,
+        ///The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
+        ///in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
+        ///ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A create
+        ///that leaves it out stores no maximum; an update or patch that leaves it out keeps the stored
+        ///value, and a person clears it by setting zero. A change applies from each session's next turn.
+        #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
+        pub max_idle_seconds: ::std::option::Option<i32>,
+        pub name: DisplayName,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///On reads, the first of the persona's secret sets by name. When a write sends both secretSetId and secretSetIds, secretSetId must appear in secretSetIds.
+        #[serde(rename = "secretSetId")]
+        pub secret_set_id: EntityId,
+        ///The persona's secret sets, each once. A repeated ID is refused InvalidRequest and another
+        ///tenant's ID is refused NotFound. A change applies from the next offer. A turn receives the union
+        ///of the sets, up to PersonaSecretLimit.UnionMembers members, with each member name and credential
+        ///provider appearing once. All sets have equal precedence. Overlap details name the member and
+        ///both sets.
+        #[serde(rename = "secretSetIds")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        ///The tools in PATH order. A repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts.
+        #[serde(rename = "toolIds")]
+        pub tool_ids: ::std::vec::Vec<EntityId>,
+        ///Whether every session of the persona reaches the Tumpel MCP server as the built-in connector `tumpel`, calling it with a token of its turn.
+        #[serde(rename = "tumpelMcp")]
+        pub tumpel_mcp: bool,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
     }
     ///Replaces the persona's name, connectors, box memory, box retention, Tumpel MCP and whole file set: a file the update leaves out is deleted, a box memory it leaves out goes back to BoxMemoryLimit.DefaultMib, a box retention it leaves out goes back to Auto, and a tumpelMcp it leaves out goes back to false. The harness is fixed at create.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -22045,6 +23766,14 @@ pub mod types {
             value.parse()
         }
     }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PrebuildPage {
+        pub items: ::std::vec::Vec<Prebuild>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///What a prebuild of the repository would run, read without starting one.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct PrebuildPreview {
@@ -22464,6 +24193,63 @@ pub mod types {
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
+    ///`PrebuildTemplateListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum PrebuildTemplateListOrder {
+        IdAscending,
+        IdDescending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for PrebuildTemplateListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::IdAscending => f.write_str("IdAscending"),
+                Self::IdDescending => f.write_str("IdDescending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for PrebuildTemplateListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "IdAscending" => Ok(Self::IdAscending),
+                "IdDescending" => Ok(Self::IdDescending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for PrebuildTemplateListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for PrebuildTemplateListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Search, order and cursor paging, as the query of an HTTP list. Each list names the fields `search`
+    ///matches and the default `order`. A page holds at most `limit` entries, and its `nextCursor` reads
+    ///the next page; null marks the last page. A cursor the list cannot read returns 400 and names
+    ///`after`.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct PrebuildTemplateListQuery {
+        ///The `nextCursor` of the previous page; left out, the list starts at its first entry.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        ///The order of the list; each list names its default.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<PrebuildTemplateListOrder>,
+        ///Keep only the entries whose searched fields contain this text, case-insensitive.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
+    }
     ///The template.json beside a template version's devcontainer.json.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct PrebuildTemplateManifest {
@@ -22472,6 +24258,14 @@ pub mod types {
         pub summary: PrebuildTemplateSummary,
         ///The toolchains the version pins: the guest image it targets.
         pub toolchains: ::std::vec::Vec<PrebuildTemplateToolchain>,
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PrebuildTemplatePage {
+        pub items: ::std::vec::Vec<PrebuildTemplate>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
     ///The pull request on a repository's template branch, tumpel/prebuild-template.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -22730,6 +24524,65 @@ pub mod types {
         pub tenant_id: EntityId,
         #[serde(rename = "updatedAt")]
         pub updated_at: i64,
+    }
+    ///`PrincipalListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum PrincipalListOrder {
+        CreatedDescending,
+        CreatedAscending,
+        UpdatedDescending,
+        UpdatedAscending,
+        EmailAscending,
+        EmailDescending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for PrincipalListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::CreatedDescending => f.write_str("CreatedDescending"),
+                Self::CreatedAscending => f.write_str("CreatedAscending"),
+                Self::UpdatedDescending => f.write_str("UpdatedDescending"),
+                Self::UpdatedAscending => f.write_str("UpdatedAscending"),
+                Self::EmailAscending => f.write_str("EmailAscending"),
+                Self::EmailDescending => f.write_str("EmailDescending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for PrincipalListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "CreatedDescending" => Ok(Self::CreatedDescending),
+                "CreatedAscending" => Ok(Self::CreatedAscending),
+                "UpdatedDescending" => Ok(Self::UpdatedDescending),
+                "UpdatedAscending" => Ok(Self::UpdatedAscending),
+                "EmailAscending" => Ok(Self::EmailAscending),
+                "EmailDescending" => Ok(Self::EmailDescending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for PrincipalListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for PrincipalListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PrincipalPage {
+        pub items: ::std::vec::Vec<Principal>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
     ///`PrincipalRole`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -23716,6 +25569,14 @@ pub mod types {
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PushSubscriptionPage {
+        pub items: ::std::vec::Vec<PushSubscription>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///`PutPersonaFilePatch`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct PutPersonaFilePatch {
@@ -23845,6 +25706,98 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for QueuedSessionState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///A started session that waits for room on a host. It has no host or box yet.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct QueuedSessionSummary {
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: QueuedSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`QueuedSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum QueuedSessionSummaryState {
+        Queued,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for QueuedSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Queued => f.write_str("Queued"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for QueuedSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Queued" => Ok(Self::Queued),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for QueuedSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for QueuedSessionSummaryState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -25221,6 +27174,14 @@ pub mod types {
             value.parse()
         }
     }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct RulingPage {
+        pub items: ::std::vec::Vec<RulingMetadata>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///`RulingQuestion`
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -25481,6 +27442,102 @@ pub mod types {
             value.parse()
         }
     }
+    ///`RunningSessionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct RunningSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: RunningSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`RunningSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum RunningSessionSummaryState {
+        Running,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for RunningSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Running => f.write_str("Running"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for RunningSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Running" => Ok(Self::Running),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for RunningSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for RunningSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`RunningTurn`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct RunningTurn {
@@ -25540,6 +27597,66 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for RunningTurnState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`RunningTurnSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct RunningTurnSummary {
+        ///The control plane mints the id of the box that runs the turn.
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub image: ::std::option::Option<TurnImage>,
+        ///How many transcript lines this turn has written so far, counting its own lines alone. A line's `lineSeq` numbers the session's lines instead, so the turn's last line is the `lineSeq` the session held before the turn plus `lineCount`.
+        #[serde(rename = "lineCount")]
+        pub line_count: Sequence,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        pub state: RunningTurnSummaryState,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "turnId")]
+        pub turn_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`RunningTurnSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum RunningTurnSummaryState {
+        Running,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for RunningTurnSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Running => f.write_str("Running"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for RunningTurnSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Running" => Ok(Self::Running),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for RunningTurnSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for RunningTurnSummaryState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -25656,6 +27773,75 @@ pub mod types {
     impl ::std::convert::From<AtSchedule> for ScheduleWhen {
         fn from(value: AtSchedule) -> Self {
             Self::AtSchedule(value)
+        }
+    }
+    ///Free text a list search matches, case-insensitive, as a substring of the fields the list names.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct SearchText(::std::string::String);
+    impl SearchText {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for SearchText {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for SearchText {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for SearchText {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for SearchText {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<SearchText> for ::std::string::String {
+        fn from(value: SearchText) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for SearchText {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 200usize {
+                return Err("SearchText: longer than 200 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("SearchText: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for SearchText {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for SearchText {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for SearchText {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
     ///One member of a secret set, without its value. The value never leaves the control plane in a response.
@@ -25856,6 +28042,32 @@ pub mod types {
     pub struct SecretSetCreate {
         pub name: DisplayName,
         pub secrets: ::std::vec::Vec<SecretValue>,
+    }
+    ///Search, order and cursor paging, as the query of an HTTP list. Each list names the fields `search`
+    ///matches and the default `order`. A page holds at most `limit` entries, and its `nextCursor` reads
+    ///the next page; null marks the last page. A cursor the list cannot read returns 400 and names
+    ///`after`.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct SecretSetListQuery {
+        ///The `nextCursor` of the previous page; left out, the list starts at its first entry.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        ///The order of the list; each list names its default.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<NamedListOrder>,
+        ///Keep only the entries whose searched fields contain this text, case-insensitive.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SecretSetPage {
+        pub items: ::std::vec::Vec<SecretSet>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
     ///Changes the set's name when it names one, and writes each member it lists as an update does: a
     ///member sent without a value keeps the value stored under its previousName, or under its name when
@@ -26533,7 +28745,11 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum SessionListOrder {
         CreatedAscending,
+        CreatedDescending,
         UpdatedDescending,
+        UpdatedAscending,
+        NameAscending,
+        NameDescending,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -26541,7 +28757,11 @@ pub mod types {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             match *self {
                 Self::CreatedAscending => f.write_str("CreatedAscending"),
+                Self::CreatedDescending => f.write_str("CreatedDescending"),
                 Self::UpdatedDescending => f.write_str("UpdatedDescending"),
+                Self::UpdatedAscending => f.write_str("UpdatedAscending"),
+                Self::NameAscending => f.write_str("NameAscending"),
+                Self::NameDescending => f.write_str("NameDescending"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -26551,7 +28771,11 @@ pub mod types {
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "CreatedAscending" => Ok(Self::CreatedAscending),
+                "CreatedDescending" => Ok(Self::CreatedDescending),
                 "UpdatedDescending" => Ok(Self::UpdatedDescending),
+                "UpdatedAscending" => Ok(Self::UpdatedAscending),
+                "NameAscending" => Ok(Self::NameAscending),
+                "NameDescending" => Ok(Self::NameDescending),
                 _ => Err("invalid value".into()),
             }
         }
@@ -26660,10 +28884,18 @@ pub mod types {
             Self::IssueOrigin(value)
         }
     }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SessionPage {
+        pub items: ::std::vec::Vec<SessionSummary>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<SessionPageCursor>,
+    }
     ///The continuation cursor of a session list page: `<key>:<sessionId>`, the sort key of the last session
-    ///of the previous page and its ID. The key is the session's updatedAt in the default UpdatedDescending
-    ///order and its createdAt in CreatedAscending. The key is carried from the first page, so a session
-    ///updated or deleted between two list requests neither repeats nor skips a page.
+    ///of the previous page and its ID. The key is the session's updatedAt for updated-time orders
+    ///and its createdAt for creation-time orders. The server resumes from that key even if the
+    ///boundary session changes or is deleted.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
     pub struct SessionPageCursor(::std::string::String);
@@ -27128,6 +29360,127 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///A session summary as a list returns it, with a summary of its latest turn and no turn prompt or goal. Read one session to get the full latest turn.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum SessionSummary {
+        QueuedSessionSummary(QueuedSessionSummary),
+        StartingSessionSummary(StartingSessionSummary),
+        IdleSessionSummary(IdleSessionSummary),
+        RunningSessionSummary(RunningSessionSummary),
+        StoppingSessionSummary(StoppingSessionSummary),
+        StoppedSessionSummary(StoppedSessionSummary),
+        SuspendedSessionSummary(SuspendedSessionSummary),
+        ArchivedSessionSummary(ArchivedSessionSummary),
+        FailedSessionSummary(FailedSessionSummary),
+        UnknownSessionSummary(UnknownSessionSummary),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<QueuedSessionSummary> for SessionSummary {
+        fn from(value: QueuedSessionSummary) -> Self {
+            Self::QueuedSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<StartingSessionSummary> for SessionSummary {
+        fn from(value: StartingSessionSummary) -> Self {
+            Self::StartingSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<IdleSessionSummary> for SessionSummary {
+        fn from(value: IdleSessionSummary) -> Self {
+            Self::IdleSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<RunningSessionSummary> for SessionSummary {
+        fn from(value: RunningSessionSummary) -> Self {
+            Self::RunningSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<StoppingSessionSummary> for SessionSummary {
+        fn from(value: StoppingSessionSummary) -> Self {
+            Self::StoppingSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<StoppedSessionSummary> for SessionSummary {
+        fn from(value: StoppedSessionSummary) -> Self {
+            Self::StoppedSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<SuspendedSessionSummary> for SessionSummary {
+        fn from(value: SuspendedSessionSummary) -> Self {
+            Self::SuspendedSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<ArchivedSessionSummary> for SessionSummary {
+        fn from(value: ArchivedSessionSummary) -> Self {
+            Self::ArchivedSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<FailedSessionSummary> for SessionSummary {
+        fn from(value: FailedSessionSummary) -> Self {
+            Self::FailedSessionSummary(value)
+        }
+    }
+    impl ::std::convert::From<UnknownSessionSummary> for SessionSummary {
+        fn from(value: UnknownSessionSummary) -> Self {
+            Self::UnknownSessionSummary(value)
+        }
+    }
+    ///The fields every session summary carries, with a summary of its latest turn.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SessionSummaryBase {
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
     }
     ///`SessionSuspendedEvent`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -27982,6 +30335,14 @@ pub mod types {
             Self::Failure(value)
         }
     }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SnapshotPage {
+        pub items: ::std::vec::Vec<Snapshot>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///A snapshot as stored under its storage key: the chunks of its encoded manifest in order, each at
     ///its placement. A snapshot uploads only the manifest chunks that changed. A restore reads the
     ///latest root only, reassembles the manifest, and hands the box the whole upper directory. The
@@ -28624,6 +30985,102 @@ pub mod types {
             value.parse()
         }
     }
+    ///`StartingSessionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct StartingSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: StartingSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`StartingSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum StartingSessionSummaryState {
+        Starting,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for StartingSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Starting => f.write_str("Starting"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for StartingSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Starting" => Ok(Self::Starting),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for StartingSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for StartingSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///A remote MCP server the tenant connects once with one static token. Every session in the tenant
     ///whose persona lists it reaches it through the box's loopback forwarder, which sends the token as
     ///Authorization: Bearer. The URL is fixed at create; the token is write-only.
@@ -28711,6 +31168,14 @@ pub mod types {
     pub struct SteerCreate {
         pub prompt: Prompt,
     }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SteerPage {
+        pub items: ::std::vec::Vec<Steer>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///`SteerState`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum SteerState {
@@ -28769,6 +31234,14 @@ pub mod types {
         pub stop_failure_id: EntityId,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct StopFailurePage {
+        pub items: ::std::vec::Vec<StopFailure>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
     ///Why a stop returned its session to Idle with its box kept.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -28908,6 +31381,102 @@ pub mod types {
             value.parse()
         }
     }
+    ///`StoppedSessionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct StoppedSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: StoppedSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`StoppedSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum StoppedSessionSummaryState {
+        Stopped,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for StoppedSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Stopped => f.write_str("Stopped"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for StoppedSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Stopped" => Ok(Self::Stopped),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for StoppedSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for StoppedSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`StoppingSession`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct StoppingSession {
@@ -28999,6 +31568,102 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for StoppingSessionState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`StoppingSessionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct StoppingSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: StoppingSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`StoppingSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum StoppingSessionSummaryState {
+        Stopping,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for StoppingSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Stopping => f.write_str("Stopping"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for StoppingSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Stopping" => Ok(Self::Stopping),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for StoppingSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for StoppingSessionSummaryState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -29525,6 +32190,14 @@ pub mod types {
             value.parse()
         }
     }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SubscriptionPage {
+        pub items: ::std::vec::Vec<SubscriptionSummary>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///Pauses a subscription with a note for the person who resumes it.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SubscriptionPause {
@@ -29939,6 +32612,62 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///A subscription summary as a list returns it, without its prompt or goal. Read one subscription to get the prompt and goal.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum SubscriptionSummary {
+        ActiveSubscriptionSummary(ActiveSubscriptionSummary),
+        PausedSubscriptionSummary(PausedSubscriptionSummary),
+        EndedSubscriptionSummary(EndedSubscriptionSummary),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<ActiveSubscriptionSummary> for SubscriptionSummary {
+        fn from(value: ActiveSubscriptionSummary) -> Self {
+            Self::ActiveSubscriptionSummary(value)
+        }
+    }
+    impl ::std::convert::From<PausedSubscriptionSummary> for SubscriptionSummary {
+        fn from(value: PausedSubscriptionSummary) -> Self {
+            Self::PausedSubscriptionSummary(value)
+        }
+    }
+    impl ::std::convert::From<EndedSubscriptionSummary> for SubscriptionSummary {
+        fn from(value: EndedSubscriptionSummary) -> Self {
+            Self::EndedSubscriptionSummary(value)
+        }
+    }
+    ///The fields every subscription summary carries, without its prompt or goal.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SubscriptionSummaryBase {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///Crew turns and sessions that failed since a crew turn last completed; at 10 the subscription pauses CrewFailing.
+        #[serde(rename = "crewFailuresInARow")]
+        pub crew_failures_in_a_row: i32,
+        ///The tags a session must all carry to be part of the crew.
+        #[serde(rename = "crewTags")]
+        pub crew_tags: ::std::vec::Vec<SessionTag>,
+        ///The last event a completed delivery turn held. A create sets it to the end of the log.
+        #[serde(rename = "cursorEventId")]
+        pub cursor_event_id: Sequence,
+        ///Delivery turns that failed since one last completed; at 3 the subscription pauses DeliveryFailed.
+        #[serde(rename = "deliveryFailuresInARow")]
+        pub delivery_failures_in_a_row: i32,
+        ///The event types that start a delivery turn.
+        pub events: ::std::vec::Vec<SubscriptionEventType>,
+        ///When the subscription ends Expired.
+        #[serde(rename = "expiresAt")]
+        pub expires_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session that receives the delivery turns. Its harness must take a goal.
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        #[serde(rename = "subscriptionId")]
+        pub subscription_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
     }
     ///`SubscriptionTokenKey`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -32148,6 +34877,102 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for SuspendedSessionState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`SuspendedSessionSummary`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SuspendedSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: SuspendedSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`SuspendedSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum SuspendedSessionSummaryState {
+        Suspended,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for SuspendedSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Suspended => f.write_str("Suspended"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for SuspendedSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Suspended" => Ok(Self::Suspended),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for SuspendedSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for SuspendedSessionSummaryState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -38995,7 +41820,17 @@ pub mod types {
     ///`TenantApiListClaudeSetupsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListClaudeSetupsInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub harness: ::std::option::Option<ClaudeSetupHarness>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
         pub now: i64,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<TimestampListOrder>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
         #[serde(rename = "secretSetId")]
         pub secret_set_id: EntityId,
         #[serde(rename = "tenantId")]
@@ -39049,12 +41884,23 @@ pub mod types {
     ///`TenantApiListClaudeSetupsResult`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListClaudeSetupsResult {
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
         pub setups: ::std::vec::Vec<ClaudeSetup>,
     }
     ///`TenantApiListConnectorsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListConnectorsInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
         pub now: i64,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<NamedListOrder>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
@@ -39107,14 +41953,27 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListConnectorsResult {
         pub connectors: ::std::vec::Vec<Connector>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
     ///`TenantApiListCredentialHandoversInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListCredentialHandoversInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<CreatedListOrder>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
+        #[serde(rename = "turnId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub turn_id: ::std::option::Option<EntityId>,
     }
     ///`TenantApiListCredentialHandoversRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -39166,6 +42025,9 @@ pub mod types {
     pub struct TenantApiListCredentialHandoversResult {
         #[serde(deserialize_with = "::std::option::Option::deserialize")]
         pub handovers: ::std::option::Option<::std::vec::Vec<CredentialHandover>>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
     ///`TenantApiListEventsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -39255,6 +42117,14 @@ pub mod types {
     ///`TenantApiListHostUsageInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListHostUsageInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<TimestampListOrder>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
@@ -39306,11 +42176,24 @@ pub mod types {
     ///`TenantApiListHostUsageResult`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListHostUsageResult {
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
         pub usage: ::std::vec::Vec<TenantApiTenantHostUsage>,
     }
     ///`TenantApiListLatestPrebuildsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListLatestPrebuildsInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<TimestampListOrder>,
+        #[serde(rename = "personaId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub persona_id: ::std::option::Option<EntityId>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
@@ -39362,11 +42245,26 @@ pub mod types {
     ///`TenantApiListLatestPrebuildsResult`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListLatestPrebuildsResult {
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
         pub prebuilds: ::std::vec::Vec<Prebuild>,
     }
     ///`TenantApiListPersonasInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListPersonasInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub harness: ::std::option::Option<Harness>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<PersonaListOrder>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
+        #[serde(rename = "secretSetId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub secret_set_id: ::std::option::Option<EntityId>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
@@ -39418,27 +42316,24 @@ pub mod types {
     ///`TenantApiListPersonasResult`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListPersonasResult {
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
         pub personas: ::std::vec::Vec<TenantApiStoredPersona>,
     }
     ///`TenantApiListPinsInput`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    #[serde(transparent)]
-    pub struct TenantApiListPinsInput(pub ::serde_json::Map<::std::string::String, ::serde_json::Value>);
-    impl ::std::ops::Deref for TenantApiListPinsInput {
-        type Target = ::serde_json::Map<::std::string::String, ::serde_json::Value>;
-        fn deref(&self) -> &::serde_json::Map<::std::string::String, ::serde_json::Value> {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<TenantApiListPinsInput> for ::serde_json::Map<::std::string::String, ::serde_json::Value> {
-        fn from(value: TenantApiListPinsInput) -> Self {
-            value.0
-        }
-    }
-    impl ::std::convert::From<::serde_json::Map<::std::string::String, ::serde_json::Value>> for TenantApiListPinsInput {
-        fn from(value: ::serde_json::Map<::std::string::String, ::serde_json::Value>) -> Self {
-            Self(value)
-        }
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct TenantApiListPinsInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub harness: ::std::option::Option<Harness>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<HarnessListOrder>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
     }
     ///`TenantApiListPinsRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -39488,13 +42383,26 @@ pub mod types {
     ///`TenantApiListPinsResult`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListPinsResult {
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
         pub pins: ::std::vec::Vec<HarnessPin>,
     }
     ///`TenantApiListPrebuildsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListPrebuildsInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<TimestampListOrder>,
+        #[serde(rename = "personaId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub persona_id: ::std::option::Option<EntityId>,
         #[serde(deserialize_with = "::std::option::Option::deserialize")]
         pub repository: ::std::option::Option<ShortText>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
@@ -39546,13 +42454,26 @@ pub mod types {
     ///`TenantApiListPrebuildsResult`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListPrebuildsResult {
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
         pub prebuilds: ::std::vec::Vec<Prebuild>,
     }
     ///`TenantApiListPushSubscriptionsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListPushSubscriptionsInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub event: ::std::option::Option<TenantEventType>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<CreatedListOrder>,
         #[serde(rename = "principalId")]
         pub principal_id: EntityId,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
@@ -39604,11 +42525,22 @@ pub mod types {
     ///`TenantApiListPushSubscriptionsResult`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListPushSubscriptionsResult {
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
         pub subscriptions: ::std::vec::Vec<PushSubscription>,
     }
     ///`TenantApiListSecretSetsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListSecretSetsInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<NamedListOrder>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
@@ -39735,17 +42667,30 @@ pub mod types {
     ///`TenantApiListSessionsResult`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListSessionsResult {
-        ///Null when the cursor names no session of the tenant.
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<SessionPageCursor>,
+        ///Null when the list cannot read the cursor.
         #[serde(deserialize_with = "::std::option::Option::deserialize")]
-        pub sessions: ::std::option::Option<::std::vec::Vec<Session>>,
+        pub sessions: ::std::option::Option<::std::vec::Vec<SessionSummary>>,
     }
     ///`TenantApiListSnapshotsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListSnapshotsInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<TimestampListOrder>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
+        #[serde(rename = "turnId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub turn_id: ::std::option::Option<EntityId>,
     }
     ///`TenantApiListSnapshotsRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -39795,12 +42740,25 @@ pub mod types {
     ///`TenantApiListSnapshotsResult`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListSnapshotsResult {
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
         #[serde(deserialize_with = "::std::option::Option::deserialize")]
         pub snapshots: ::std::option::Option<::std::vec::Vec<Snapshot>>,
     }
     ///`TenantApiListSteersInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListSteersInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<CreatedListOrder>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub state: ::std::option::Option<SteerState>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
         #[serde(rename = "turnId")]
@@ -39854,12 +42812,25 @@ pub mod types {
     ///`TenantApiListSteersResult`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListSteersResult {
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
         #[serde(deserialize_with = "::std::option::Option::deserialize")]
         pub steers: ::std::option::Option<::std::vec::Vec<Steer>>,
     }
     ///`TenantApiListStopFailuresInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListStopFailuresInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<CreatedListOrder>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub reason: ::std::option::Option<StopFailureReason>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
         #[serde(rename = "tenantId")]
@@ -39915,11 +42886,22 @@ pub mod types {
     pub struct TenantApiListStopFailuresResult {
         #[serde(deserialize_with = "::std::option::Option::deserialize")]
         pub failures: ::std::option::Option<::std::vec::Vec<StopFailure>>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
     ///`TenantApiListSubscriptionsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListSubscriptionsInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
         pub filter: TenantApiSubscriptionFilter,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<TimestampListOrder>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
@@ -39971,11 +42953,22 @@ pub mod types {
     ///`TenantApiListSubscriptionsResult`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListSubscriptionsResult {
-        pub subscriptions: ::std::vec::Vec<Subscription>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+        pub subscriptions: ::std::vec::Vec<SubscriptionSummary>,
     }
     ///`TenantApiListToolVersionsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListToolVersionsInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<ToolVersionListOrder>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
         #[serde(rename = "toolId")]
@@ -40029,6 +43022,9 @@ pub mod types {
     ///`TenantApiListToolVersionsResult`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListToolVersionsResult {
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
         pub versions: TenantApiListToolVersionsResultVersions,
     }
     ///`TenantApiListToolVersionsResultVersions`
@@ -40052,7 +43048,15 @@ pub mod types {
     ///`TenantApiListToolsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListToolsInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
         pub labels: ::std::vec::Vec<HostLabel>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<ToolListOrder>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
         pub tags: ::std::vec::Vec<SessionTag>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
@@ -40105,11 +43109,26 @@ pub mod types {
     ///`TenantApiListToolsResult`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListToolsResult {
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
         pub tools: ::std::vec::Vec<TenantApiStoredTool>,
     }
     ///`TenantApiListTriggersInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListTriggersInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<NamedListOrder>,
+        #[serde(rename = "personaId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub persona_id: ::std::option::Option<EntityId>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
+        #[serde(rename = "sessionId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub session_id: ::std::option::Option<EntityId>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
@@ -40161,13 +43180,26 @@ pub mod types {
     ///`TenantApiListTriggersResult`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListTriggersResult {
-        pub triggers: ::std::vec::Vec<Trigger>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+        pub triggers: ::std::vec::Vec<TriggerSummary>,
     }
     ///`TenantApiListTurnsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListTurnsInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<TimestampListOrder>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub state: ::std::option::Option<TurnState>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
@@ -40219,12 +43251,25 @@ pub mod types {
     ///`TenantApiListTurnsResult`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListTurnsResult {
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
         #[serde(deserialize_with = "::std::option::Option::deserialize")]
-        pub turns: ::std::option::Option<::std::vec::Vec<Turn>>,
+        pub turns: ::std::option::Option<::std::vec::Vec<TurnSummary>>,
     }
     ///`TenantApiListWebhookEndpointsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListWebhookEndpointsInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub event: ::std::option::Option<TenantEventType>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<CreatedListOrder>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
@@ -40277,6 +43322,9 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListWebhookEndpointsResult {
         pub endpoints: ::std::vec::Vec<WebhookEndpoint>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
     ///`TenantApiMistralSignInFound`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -44962,6 +48010,9 @@ pub mod types {
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiSecretSetsRead {
         pub kind: TenantApiSecretSetsReadKind,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
         #[serde(rename = "secretSets")]
         pub secret_sets: ::std::vec::Vec<SecretSet>,
     }
@@ -45471,6 +48522,9 @@ pub mod types {
         ///Start after this page cursor in the list's order.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub after: ::std::option::Option<SessionPageCursor>,
+        ///Keep only the sessions that run this harness.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub harness: ::std::option::Option<Harness>,
         #[serde(rename = "hostId", skip_serializing_if = "::std::option::Option::is_none")]
         pub host_id: ::std::option::Option<EntityId>,
         #[serde(rename = "lastTurnBefore", skip_serializing_if = "::std::option::Option::is_none")]
@@ -45482,6 +48536,8 @@ pub mod types {
         ///Keep only the sessions of this persona.
         #[serde(rename = "personaId", skip_serializing_if = "::std::option::Option::is_none")]
         pub persona_id: ::std::option::Option<EntityId>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub state: ::std::option::Option<SessionState>,
         ///Keep only the sessions that carry every tag named.
@@ -54195,6 +57251,51 @@ pub mod types {
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
+    ///`TimestampListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TimestampListOrder {
+        CreatedDescending,
+        CreatedAscending,
+        UpdatedDescending,
+        UpdatedAscending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TimestampListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::CreatedDescending => f.write_str("CreatedDescending"),
+                Self::CreatedAscending => f.write_str("CreatedAscending"),
+                Self::UpdatedDescending => f.write_str("UpdatedDescending"),
+                Self::UpdatedAscending => f.write_str("UpdatedAscending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TimestampListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "CreatedDescending" => Ok(Self::CreatedDescending),
+                "CreatedAscending" => Ok(Self::CreatedAscending),
+                "UpdatedDescending" => Ok(Self::UpdatedDescending),
+                "UpdatedAscending" => Ok(Self::UpdatedAscending),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TimestampListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TimestampListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///A token, a key, a code, a nonce or a signature, as its issuer encodes it.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     #[serde(transparent)]
@@ -54441,24 +57542,57 @@ pub mod types {
                 .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
-    ///The tenant's tools, up to ToolLimit.ToolsPerTenant.
+    ///A page of the tenant's tools.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    #[serde(transparent)]
-    pub struct ToolList(pub ::std::vec::Vec<Tool>);
-    impl ::std::ops::Deref for ToolList {
-        type Target = ::std::vec::Vec<Tool>;
-        fn deref(&self) -> &::std::vec::Vec<Tool> {
-            &self.0
+    pub struct ToolList {
+        pub items: ::std::vec::Vec<Tool>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
+    ///`ToolListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ToolListOrder {
+        UpdatedDescending,
+        UpdatedAscending,
+        NameAscending,
+        NameDescending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ToolListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::UpdatedDescending => f.write_str("UpdatedDescending"),
+                Self::UpdatedAscending => f.write_str("UpdatedAscending"),
+                Self::NameAscending => f.write_str("NameAscending"),
+                Self::NameDescending => f.write_str("NameDescending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
         }
     }
-    impl ::std::convert::From<ToolList> for ::std::vec::Vec<Tool> {
-        fn from(value: ToolList) -> Self {
-            value.0
+    impl ::std::str::FromStr for ToolListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "UpdatedDescending" => Ok(Self::UpdatedDescending),
+                "UpdatedAscending" => Ok(Self::UpdatedAscending),
+                "NameAscending" => Ok(Self::NameAscending),
+                "NameDescending" => Ok(Self::NameDescending),
+                _ => Err("invalid value".into()),
+            }
         }
     }
-    impl ::std::convert::From<::std::vec::Vec<Tool>> for ToolList {
-        fn from(value: ::std::vec::Vec<Tool>) -> Self {
-            Self(value)
+    impl ::std::convert::TryFrom<&str> for ToolListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ToolListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
         }
     }
     ///A tool's name, unique in the tenant.
@@ -54745,25 +57879,70 @@ pub mod types {
             value.parse()
         }
     }
-    ///A tool's versions, up to ToolLimit.VersionsPerTool.
+    ///A page of a tool's versions.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    #[serde(transparent)]
-    pub struct ToolVersionList(pub ::std::vec::Vec<ToolVersion>);
-    impl ::std::ops::Deref for ToolVersionList {
-        type Target = ::std::vec::Vec<ToolVersion>;
-        fn deref(&self) -> &::std::vec::Vec<ToolVersion> {
-            &self.0
+    pub struct ToolVersionList {
+        pub items: ::std::vec::Vec<ToolVersion>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
+    ///`ToolVersionListOrder`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum ToolVersionListOrder {
+        VersionDescending,
+        VersionAscending,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for ToolVersionListOrder {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::VersionDescending => f.write_str("VersionDescending"),
+                Self::VersionAscending => f.write_str("VersionAscending"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
         }
     }
-    impl ::std::convert::From<ToolVersionList> for ::std::vec::Vec<ToolVersion> {
-        fn from(value: ToolVersionList) -> Self {
-            value.0
+    impl ::std::str::FromStr for ToolVersionListOrder {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "VersionDescending" => Ok(Self::VersionDescending),
+                "VersionAscending" => Ok(Self::VersionAscending),
+                _ => Err("invalid value".into()),
+            }
         }
     }
-    impl ::std::convert::From<::std::vec::Vec<ToolVersion>> for ToolVersionList {
-        fn from(value: ::std::vec::Vec<ToolVersion>) -> Self {
-            Self(value)
+    impl ::std::convert::TryFrom<&str> for ToolVersionListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
         }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for ToolVersionListOrder {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Search, order and cursor paging, as the query of an HTTP list. Each list names the fields `search`
+    ///matches and the default `order`. A page holds at most `limit` entries, and its `nextCursor` reads
+    ///the next page; null marks the last page. A cursor the list cannot read returns 400 and names
+    ///`after`.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct ToolVersionListQuery {
+        ///The `nextCursor` of the previous page; left out, the list starts at its first entry.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        ///The order of the list; each list names its default.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<ToolVersionListOrder>,
+        ///Keep only the entries whose searched fields contain this text, case-insensitive.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
     }
     ///`ToolVersionNumber`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -55687,6 +58866,14 @@ pub mod types {
             value.parse()
         }
     }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TriggerPage {
+        pub items: ::std::vec::Vec<TriggerSummary>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///Changes the trigger fields it names and leaves every other field as it is. A named source replaces the whole source, its event and conditions included.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
     pub struct TriggerPatch {
@@ -55810,6 +58997,35 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///A trigger summary as a list returns it, without its prompt. Read one trigger to get the prompt.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TriggerSummary {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///Only a Schedule source supports a handover. It starts a session on the source's required repository instead of starting a plain one. Refused with sessionId or on any other source.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub handover: ::std::option::Option<TriggerHandover>,
+        ///The model of every session the trigger starts; it must be one the persona's harness runs. A targeted trigger names its session's model.
+        pub model: ModelName,
+        ///Unique in the tenant, such as agent-review.
+        pub name: DisplayName,
+        ///The persona of every session the trigger starts. A start after the persona is deleted is refused. A targeted trigger names its session's persona.
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The principal who created or last changed the trigger: an Owner, or the turn's principal for a trigger a session created on itself. Every session the trigger starts, or turn it sends, runs as this principal.
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///The session the trigger sends to. It must name a session of the tenant that is not Archived or Failed.
+        #[serde(rename = "sessionId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub session_id: ::std::option::Option<EntityId>,
+        pub source: TriggerSource,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "triggerId")]
+        pub trigger_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
     }
     ///A trigger and a pasted payload to match it against. The payload carries no event type, so the test takes it to be of the event its source names.
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
@@ -56327,6 +59543,14 @@ pub mod types {
             value.parse()
         }
     }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TurnPage {
+        pub items: ::std::vec::Vec<TurnSummary>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
     ///One value of a Turn metric, with the turn and session it belongs to.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TurnPoint {
@@ -56485,6 +59709,65 @@ pub mod types {
             value.parse()
         }
     }
+    ///A turn summary as a list returns it, without its prompt or goal. Read one turn to get the prompt and goal.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TurnSummary {
+        OfferedTurnSummary(OfferedTurnSummary),
+        RunningTurnSummary(RunningTurnSummary),
+        CompletedTurnSummary(CompletedTurnSummary),
+        FailedTurnSummary(FailedTurnSummary),
+        UnknownTurnSummary(UnknownTurnSummary),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<OfferedTurnSummary> for TurnSummary {
+        fn from(value: OfferedTurnSummary) -> Self {
+            Self::OfferedTurnSummary(value)
+        }
+    }
+    impl ::std::convert::From<RunningTurnSummary> for TurnSummary {
+        fn from(value: RunningTurnSummary) -> Self {
+            Self::RunningTurnSummary(value)
+        }
+    }
+    impl ::std::convert::From<CompletedTurnSummary> for TurnSummary {
+        fn from(value: CompletedTurnSummary) -> Self {
+            Self::CompletedTurnSummary(value)
+        }
+    }
+    impl ::std::convert::From<FailedTurnSummary> for TurnSummary {
+        fn from(value: FailedTurnSummary) -> Self {
+            Self::FailedTurnSummary(value)
+        }
+    }
+    impl ::std::convert::From<UnknownTurnSummary> for TurnSummary {
+        fn from(value: UnknownTurnSummary) -> Self {
+            Self::UnknownTurnSummary(value)
+        }
+    }
+    ///The fields every turn summary carries, without its prompt or goal.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TurnSummaryBase {
+        ///The control plane mints the id of the box that runs the turn.
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub image: ::std::option::Option<TurnImage>,
+        ///How many transcript lines this turn has written so far, counting its own lines alone. A line's `lineSeq` numbers the session's lines instead, so the turn's last line is the `lineSeq` the session held before the turn plus `lineCount`.
+        #[serde(rename = "lineCount")]
+        pub line_count: Sequence,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "turnId")]
+        pub turn_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
     ///A Starting, Running, Idle or Stopping session whose host is Degraded, read in place of its stored state until the host reports again.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct UnknownSession {
@@ -56584,6 +59867,105 @@ pub mod types {
             value.parse()
         }
     }
+    ///A Starting, Running, Idle or Stopping session whose host is Degraded, read in place of its stored state until the host reports again.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct UnknownSessionSummary {
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        ///What happens to the session's box after each turn, fixed when the session starts.
+        #[serde(rename = "boxRetention")]
+        pub box_retention: BoxRetention,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        ///When the session's host last sent a Hello or Heartbeat.
+        #[serde(rename = "heardAt")]
+        pub heard_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        #[serde(rename = "hostId")]
+        pub host_id: EntityId,
+        ///A summary of the session's latest turn, without its prompt or goal.
+        #[serde(rename = "lastTurn")]
+        pub last_turn: TurnSummary,
+        ///When the latest turn last changed state.
+        #[serde(rename = "lastTurnAt")]
+        pub last_turn_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The session's latest turn. A start offers the first turn together with the session, so every session has one.
+        #[serde(rename = "lastTurnId")]
+        pub last_turn_id: EntityId,
+        ///The image the latest turn's box boots. Present once the control plane offered the latest turn.
+        #[serde(rename = "lastTurnImage", skip_serializing_if = "::std::option::Option::is_none")]
+        pub last_turn_image: ::std::option::Option<TurnImage>,
+        #[serde(rename = "lastTurnState")]
+        pub last_turn_state: TurnState,
+        pub model: ModelName,
+        ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub name: ::std::option::Option<SessionName>,
+        ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
+        pub origin: SessionOrigin,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///The prebuild layer the session's files start from, or why they start without one. The control
+        ///plane records it for each box it boots while the session holds no snapshot of its own; once a
+        ///snapshot exists, every box restores that snapshot and the layer stays. Present once the control
+        ///plane offered the session's first turn.
+        #[serde(rename = "prebuildLayer", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prebuild_layer: ::std::option::Option<SessionPrebuildLayer>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        ///Who started the session: a person, a turn of another session that called Tumpel with a turn token, or a trigger.
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+        pub state: UnknownSessionSummaryState,
+        ///The tags the session carries, each once.
+        pub tags: ::std::vec::Vec<SessionTag>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`UnknownSessionSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum UnknownSessionSummaryState {
+        Unknown,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for UnknownSessionSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Unknown => f.write_str("Unknown"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for UnknownSessionSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Unknown" => Ok(Self::Unknown),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for UnknownSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for UnknownSessionSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///An Offered or Running turn whose host is Degraded, read in place of its stored state until the host reports again.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct UnknownTurn {
@@ -56648,6 +60030,71 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for UnknownTurnState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///An Offered or Running turn whose host is Degraded, read in place of its stored state until the host reports again.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct UnknownTurnSummary {
+        ///The control plane mints the id of the box that runs the turn.
+        #[serde(rename = "boxId")]
+        pub box_id: EntityId,
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        ///Which host went silent and since when.
+        pub detail: Detail,
+        ///When the turn's host last sent a Hello or Heartbeat.
+        #[serde(rename = "heardAt")]
+        pub heard_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub image: ::std::option::Option<TurnImage>,
+        ///How many transcript lines this turn has written so far, counting its own lines alone. A line's `lineSeq` numbers the session's lines instead, so the turn's last line is the `lineSeq` the session held before the turn plus `lineCount`.
+        #[serde(rename = "lineCount")]
+        pub line_count: Sequence,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        pub state: UnknownTurnSummaryState,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        #[serde(rename = "turnId")]
+        pub turn_id: EntityId,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///`UnknownTurnSummaryState`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum UnknownTurnSummaryState {
+        Unknown,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for UnknownTurnSummaryState {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Unknown => f.write_str("Unknown"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for UnknownTurnSummaryState {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Unknown" => Ok(Self::Unknown),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for UnknownTurnSummaryState {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for UnknownTurnSummaryState {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -57354,6 +60801,14 @@ pub mod types {
     pub struct WebhookEndpointCreate {
         pub events: ::std::vec::Vec<TenantEventType>,
         pub url: WebhookUrl,
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct WebhookEndpointPage {
+        pub items: ::std::vec::Vec<WebhookEndpoint>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
     }
     ///An event name from the webhooks map of a connector's OpenAPI 3.1 webhooks document, such as answer.posted.
     #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -59086,6 +62541,57 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for SessionSummary {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("state").and_then(::serde_json::Value::as_str) {
+                Some("Queued") => Self::QueuedSessionSummary(
+                    ::serde_json::from_value::<QueuedSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Starting") => Self::StartingSessionSummary(
+                    ::serde_json::from_value::<StartingSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Idle") => Self::IdleSessionSummary(
+                    ::serde_json::from_value::<IdleSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Running") => Self::RunningSessionSummary(
+                    ::serde_json::from_value::<RunningSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Stopping") => Self::StoppingSessionSummary(
+                    ::serde_json::from_value::<StoppingSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Stopped") => Self::StoppedSessionSummary(
+                    ::serde_json::from_value::<StoppedSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Suspended") => Self::SuspendedSessionSummary(
+                    ::serde_json::from_value::<SuspendedSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Archived") => Self::ArchivedSessionSummary(
+                    ::serde_json::from_value::<ArchivedSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Failed") => Self::FailedSessionSummary(
+                    ::serde_json::from_value::<FailedSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Unknown") => Self::UnknownSessionSummary(
+                    ::serde_json::from_value::<UnknownSessionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for SnapshotEntry {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -59180,6 +62686,29 @@ pub mod types {
                 ),
                 Some("StartsRefused") => Self::StartsRefused(
                     ::serde_json::from_value::<SubscriptionPausedStartsRefused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for SubscriptionSummary {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("state").and_then(::serde_json::Value::as_str) {
+                Some("Active") => Self::ActiveSubscriptionSummary(
+                    ::serde_json::from_value::<ActiveSubscriptionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Paused") => Self::PausedSubscriptionSummary(
+                    ::serde_json::from_value::<PausedSubscriptionSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Ended") => Self::EndedSubscriptionSummary(
+                    ::serde_json::from_value::<EndedSubscriptionSummary>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -61931,6 +65460,36 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for TurnSummary {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("state").and_then(::serde_json::Value::as_str) {
+                Some("Offered") => Self::OfferedTurnSummary(
+                    ::serde_json::from_value::<OfferedTurnSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Running") => Self::RunningTurnSummary(
+                    ::serde_json::from_value::<RunningTurnSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Completed") => Self::CompletedTurnSummary(
+                    ::serde_json::from_value::<CompletedTurnSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Failed") => Self::FailedTurnSummary(
+                    ::serde_json::from_value::<FailedTurnSummary>(value.clone()).map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Unknown") => Self::UnknownTurnSummary(
+                    ::serde_json::from_value::<UnknownTurnSummary>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for UpdateTriggerSource {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -61990,6 +65549,22 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(ActiveSubscriptionState, [], [Active]);
+    fields_contain_unrecognised!(
+        ActiveSubscriptionSummary,
+        created_at,
+        crew_failures_in_a_row,
+        crew_tags,
+        cursor_event_id,
+        delivery_failures_in_a_row,
+        events,
+        expires_at,
+        session_id,
+        state,
+        subscription_id,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(ActiveSubscriptionSummaryState, [], [Active]);
     fields_contain_unrecognised!(ApiKeyKey, kind, name, provider, updated_at);
     unrecognised_union!(ApiKeyKeyKind, [], [ApiKey]);
     fields_contain_unrecognised!(ApiKeyMember, kind, name, provider);
@@ -62013,6 +65588,7 @@ pub mod types {
     fields_contain_unrecognised!(ArbiterChoiceDescription, 0);
     fields_contain_unrecognised!(ArbiterChoiceKey, 0);
     fields_contain_unrecognised!(ArbiterCreate, model, name, provider, secret_set_id);
+    fields_contain_unrecognised!(ArbiterPage, items, next_cursor);
     unrecognised_union!(ArbiterProvider, [], [TypeSafe, OpenRouter]);
     fields_contain_unrecognised!(ArbiterUpdate, model, name, provider, secret_set_id);
     fields_contain_unrecognised!(ArchiveInstallRecipe, archives, kind, strip_components);
@@ -62045,6 +65621,34 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(ArchivedSessionState, [], [Archived]);
+    fields_contain_unrecognised!(
+        ArchivedSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(ArchivedSessionSummaryState, [], [Archived]);
     fields_contain_unrecognised!(ArmedSchedule, kind, next_run_at);
     unrecognised_union!(ArmedScheduleKind, [], [Armed]);
     fields_contain_unrecognised!(AtSchedule, at, kind);
@@ -62640,6 +66244,7 @@ pub mod types {
     );
     fields_contain_unrecognised!(ClaudeSetupMinting, state, token_due_at);
     unrecognised_union!(ClaudeSetupMintingState, [], [Minting]);
+    fields_contain_unrecognised!(ClaudeSetupPage, items, next_cursor);
     fields_contain_unrecognised!(ClaudeSetupStart, harness, secret_set_id);
     fields_contain_unrecognised!(ClaudeSetupStarting, state, url_due_at);
     unrecognised_union!(ClaudeSetupStartingState, [], [Starting]);
@@ -62688,6 +66293,21 @@ pub mod types {
         warning
     );
     unrecognised_union!(CompletedTurnState, [], [Completed]);
+    fields_contain_unrecognised!(
+        CompletedTurnSummary,
+        box_id,
+        created_at,
+        image,
+        line_count,
+        session_id,
+        state,
+        tenant_id,
+        turn_id,
+        updated_at,
+        warning
+    );
+    unrecognised_union!(CompletedTurnSummaryState, [], [Completed]);
+    fields_contain_unrecognised!(CompletedTurnSummaryWarning, 0);
     fields_contain_unrecognised!(CompletedTurnWarning, 0);
     fields_contain_unrecognised!(ConfigApiKey, kind, name, provider, value_from);
     unrecognised_union!(ConfigApiKeyKind, [], [ApiKey]);
@@ -62757,6 +66377,8 @@ pub mod types {
     fields_contain_unrecognised!(ConnectedConnection, account, kind, state);
     unrecognised_union!(ConnectedConnectionState, [], [Connected]);
     unrecognised_union!(ConnectionKind, [], [GitHub, OpenRouter]);
+    unrecognised_union!(ConnectionListOrder, [], [KindAscending, KindDescending]);
+    fields_contain_unrecognised!(ConnectionPage, items, next_cursor);
     unrecognised_union!(ConnectionState, [], [NotConfigured, NotConnected, Connected]);
     unrecognised_union!(
         ConnectionSummary,
@@ -62801,8 +66423,10 @@ pub mod types {
         url,
         webhook
     );
+    fields_contain_unrecognised!(ConnectorListQuery, after, limit, order, search);
     fields_contain_unrecognised!(ConnectorNotConnected, state);
     unrecognised_union!(ConnectorNotConnectedState, [], [NotConnected]);
+    fields_contain_unrecognised!(ConnectorPage, items, next_cursor);
     unrecognised_union!(
         ConnectorState,
         [],
@@ -62869,6 +66493,7 @@ pub mod types {
         [GitHubTriggerSource, ConnectorTriggerSource, CreateScheduleTriggerSource],
         []
     );
+    unrecognised_union!(CreatedListOrder, [], [CreatedDescending, CreatedAscending]);
     unrecognised_union!(CredentialChoice, [], [CatalogOrder, ModelProvider]);
     fields_contain_unrecognised!(CredentialFileKey, expires_at, kind, name, provider, updated_at);
     unrecognised_union!(CredentialFileKeyKind, [], [CredentialFile]);
@@ -62898,6 +66523,7 @@ pub mod types {
         turn_id,
         variable_names
     );
+    fields_contain_unrecognised!(CredentialHandoverPage, items, next_cursor);
     unrecognised_union!(CredentialKind, [], [ApiKey, SubscriptionToken, CredentialFile]);
     fields_contain_unrecognised!(CredentialText, 0);
     fields_contain_unrecognised!(
@@ -62918,6 +66544,7 @@ pub mod types {
     unrecognised_union!(CrewForemanPickerKind, [], [Foreman]);
     fields_contain_unrecognised!(CrewMember, description, model, persona_id);
     fields_contain_unrecognised!(CrewMemberDescription, 0);
+    fields_contain_unrecognised!(CrewPage, items, next_cursor);
     unrecognised_union!(CrewPicker, [ArbiterPicker, ForemanPicker], []);
     fields_contain_unrecognised!(CrewUpdate, foreman_persona_id, members, name, picker);
     fields_contain_unrecognised!(CronExpression, 0);
@@ -62979,6 +66606,20 @@ pub mod types {
     );
     fields_contain_unrecognised!(DeviceCodeRequest, device_name);
     fields_contain_unrecognised!(DeviceDecision, user_code);
+    unrecognised_union!(
+        DeviceListOrder,
+        [],
+        [
+            CreatedDescending,
+            CreatedAscending,
+            LastUsedDescending,
+            LastUsedAscending,
+            NameAscending,
+            NameDescending
+        ]
+    );
+    fields_contain_unrecognised!(DeviceListQuery, after, limit, order, search);
+    fields_contain_unrecognised!(DevicePage, items, next_cursor);
     fields_contain_unrecognised!(DeviceToken, access_token, token_type);
     fields_contain_unrecognised!(DeviceTokenRequest, device_code, grant_type);
     unrecognised_union!(DeviceTokenRequestGrantType, [], [UrnIetfParamsOauthGrantTypeDeviceCode]);
@@ -62990,6 +66631,7 @@ pub mod types {
     unrecognised_union!(EditPersonaFilePatchKind, [], [Edit]);
     fields_contain_unrecognised!(EditPersonaFilePatchOldText, 0);
     fields_contain_unrecognised!(EffectiveHarnessVersion, harness, harness_version, pinned);
+    fields_contain_unrecognised!(EffectiveHarnessVersionPage, items, next_cursor);
     fields_contain_unrecognised!(EmailAddress, 0);
     fields_contain_unrecognised!(
         EndedSubscription,
@@ -63011,6 +66653,24 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(EndedSubscriptionState, [], [Ended]);
+    fields_contain_unrecognised!(
+        EndedSubscriptionSummary,
+        created_at,
+        crew_failures_in_a_row,
+        crew_tags,
+        cursor_event_id,
+        delivery_failures_in_a_row,
+        ended_at,
+        events,
+        expires_at,
+        reason,
+        session_id,
+        state,
+        subscription_id,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(EndedSubscriptionSummaryState, [], [Ended]);
     fields_contain_unrecognised!(
         EnrolledHost,
         architecture,
@@ -63040,7 +66700,9 @@ pub mod types {
         tenant_id,
         updated_at
     );
+    fields_contain_unrecognised!(EnrolmentTokenListQuery, after, limit, order, search);
     fields_contain_unrecognised!(EnrolmentTokenMint, expires_in_seconds);
+    fields_contain_unrecognised!(EnrolmentTokenPage, items, next_cursor);
     unrecognised_union!(EnrolmentTokenState, [], [Unused, Spent]);
     fields_contain_unrecognised!(EntityId, 0);
     fields_contain_unrecognised!(EnvironmentVariableName, 0);
@@ -63113,10 +66775,54 @@ pub mod types {
     );
     unrecognised_union!(FailedSessionState, [], [Failed]);
     fields_contain_unrecognised!(
+        FailedSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(FailedSessionSummaryState, [], [Failed]);
+    fields_contain_unrecognised!(
         FailedTurn, box_id, created_at, detail, failed_at, goal, image, line_count, prompt, reason, session_id, state,
         tenant_id, turn_id, updated_at
     );
     unrecognised_union!(FailedTurnState, [], [Failed]);
+    fields_contain_unrecognised!(
+        FailedTurnSummary,
+        box_id,
+        created_at,
+        detail,
+        failed_at,
+        image,
+        line_count,
+        reason,
+        session_id,
+        state,
+        tenant_id,
+        turn_id,
+        updated_at
+    );
+    unrecognised_union!(FailedTurnSummaryState, [], [Failed]);
     fields_contain_unrecognised!(FixedVariable, name, value);
     fields_contain_unrecognised!(FixedVariableValue, 0);
     unrecognised_union!(GitHubAccountType, [], [User, Organization]);
@@ -63139,12 +66845,33 @@ pub mod types {
         tenant_id,
         updated_at
     );
+    unrecognised_union!(
+        GitHubInstallationListOrder,
+        [],
+        [
+            CreatedDescending,
+            CreatedAscending,
+            UpdatedDescending,
+            UpdatedAscending,
+            AccountLoginAscending,
+            AccountLoginDescending
+        ]
+    );
+    fields_contain_unrecognised!(GitHubInstallationPage, items, next_cursor);
     unrecognised_union!(GitHubInstallationStatus, [], [Active, Suspended]);
     fields_contain_unrecognised!(GitHubIssue, html_url, issue_number, labels, title, updated_at);
+    unrecognised_union!(
+        GitHubIssueListOrder,
+        [],
+        [UpdatedDescending, UpdatedAscending, NumberDescending, NumberAscending]
+    );
     fields_contain_unrecognised!(GitHubIssueNumber, 0);
+    fields_contain_unrecognised!(GitHubIssuePage, items, next_cursor);
     fields_contain_unrecognised!(GitHubLogin, 0);
     fields_contain_unrecognised!(GitHubRepository, default_branch, html_url, name, owner, private);
+    unrecognised_union!(GitHubRepositoryListOrder, [], [NameAscending, NameDescending]);
     fields_contain_unrecognised!(GitHubRepositoryName, 0);
+    fields_contain_unrecognised!(GitHubRepositoryPage, items, next_cursor);
     unrecognised_union!(
         GitHubTriggerEvent,
         [],
@@ -63339,6 +67066,7 @@ pub mod types {
         install_recipe,
         persona_file_paths
     );
+    fields_contain_unrecognised!(HarnessCatalogPage, items, next_cursor);
     fields_contain_unrecognised!(
         HarnessCredential,
         arguments,
@@ -63351,6 +67079,7 @@ pub mod types {
         variable
     );
     fields_contain_unrecognised!(HarnessLayerManifest, architecture, harness, layer_digest, recipe_digest);
+    unrecognised_union!(HarnessListOrder, [], [HarnessAscending, HarnessDescending]);
     fields_contain_unrecognised!(HarnessPin, harness, harness_version, updated_at);
     fields_contain_unrecognised!(HarnessPinCreate, harness, harness_version);
     fields_contain_unrecognised!(HarnessVersion, 0);
@@ -63428,6 +67157,7 @@ pub mod types {
     unrecognised_union!(HostOfflineEventEvent, [], [HostOffline]);
     fields_contain_unrecognised!(HostOnlineEvent, created_at, event, event_id, host_id, tenant_id);
     unrecognised_union!(HostOnlineEventEvent, [], [HostOnline]);
+    fields_contain_unrecognised!(HostPage, items, next_cursor);
     fields_contain_unrecognised!(
         HostPatch,
         disk_oversubscription_percent,
@@ -63453,6 +67183,8 @@ pub mod types {
         memory_held_mib,
         suspended_disk_mib
     );
+    fields_contain_unrecognised!(HostUsageListQuery, after, limit, order, search);
+    fields_contain_unrecognised!(HostUsagePage, items, next_cursor);
     fields_contain_unrecognised!(
         HostUsageRead,
         box_capacity,
@@ -63503,6 +67235,34 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(IdleSessionState, [], [Idle]);
+    fields_contain_unrecognised!(
+        IdleSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(IdleSessionSummaryState, [], [Idle]);
     unrecognised_union!(
         ImageHarness,
         [],
@@ -63578,6 +67338,19 @@ pub mod types {
     fields_contain_unrecognised!(InvitationAcceptToken, 0);
     fields_contain_unrecognised!(InvitationCreate, email, role);
     fields_contain_unrecognised!(InvitationCreated, accept_url, invitation);
+    unrecognised_union!(
+        InvitationListOrder,
+        [],
+        [
+            CreatedDescending,
+            CreatedAscending,
+            ExpiresAscending,
+            ExpiresDescending,
+            EmailAscending,
+            EmailDescending
+        ]
+    );
+    fields_contain_unrecognised!(InvitationPage, items, next_cursor);
     fields_contain_unrecognised!(IssuerJwk, alg, e, kid, kty, n, use_);
     unrecognised_union!(IssuerJwkAlg, [], [Rs256]);
     fields_contain_unrecognised!(IssuerJwkE, 0);
@@ -63589,9 +67362,16 @@ pub mod types {
     fields_contain_unrecognised!(LastRun, due_at, fired_at, kind);
     unrecognised_union!(LastRunKind, [], [Ran]);
     unrecognised_union!(LineKind, [], [Code, Text]);
+    fields_contain_unrecognised!(ListCursor, 0);
     fields_contain_unrecognised!(LocalFilePath, 0);
     fields_contain_unrecognised!(LongText, 0);
     fields_contain_unrecognised!(Membership, created_at, role, tenant);
+    unrecognised_union!(
+        MembershipListOrder,
+        [],
+        [CreatedDescending, CreatedAscending, NameAscending, NameDescending]
+    );
+    fields_contain_unrecognised!(MembershipPage, items, next_cursor);
     fields_contain_unrecognised!(MetricBatch, instruments, samples, turns);
     unrecognised_union!(MetricBucket, [], [Minute, Hour, Day]);
     fields_contain_unrecognised!(MetricCatalog, metrics);
@@ -63643,6 +67423,18 @@ pub mod types {
     unrecognised_union!(ModelSupportListedKind, [], [Listed]);
     fields_contain_unrecognised!(ModelSupportProviderChecked, kind);
     unrecognised_union!(ModelSupportProviderCheckedKind, [], [ProviderChecked]);
+    unrecognised_union!(
+        NamedListOrder,
+        [],
+        [
+            CreatedDescending,
+            CreatedAscending,
+            UpdatedDescending,
+            UpdatedAscending,
+            NameAscending,
+            NameDescending
+        ]
+    );
     fields_contain_unrecognised!(NeverRun, kind);
     unrecognised_union!(NeverRunKind, [], [Never]);
     fields_contain_unrecognised!(NotConfiguredConnection, kind, state);
@@ -63717,6 +67509,18 @@ pub mod types {
         last_issued_at,
         redirect_origin
     );
+    unrecognised_union!(
+        OAuthGrantListOrder,
+        [],
+        [
+            LastIssuedDescending,
+            LastIssuedAscending,
+            ClientNameAscending,
+            ClientNameDescending
+        ]
+    );
+    fields_contain_unrecognised!(OAuthGrantListQuery, after, limit, order, search);
+    fields_contain_unrecognised!(OAuthGrantPage, items, next_cursor);
     fields_contain_unrecognised!(OAuthRefreshTokenRequest, client_id, grant_type, refresh_token, resource);
     unrecognised_union!(OAuthRefreshTokenRequestGrantType, [], [RefreshToken]);
     fields_contain_unrecognised!(OAuthRevocationRequest, client_id, token, token_type_hint);
@@ -63738,6 +67542,19 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(OfferedTurnState, [], [Offered]);
+    fields_contain_unrecognised!(
+        OfferedTurnSummary,
+        box_id,
+        created_at,
+        image,
+        line_count,
+        session_id,
+        state,
+        tenant_id,
+        turn_id,
+        updated_at
+    );
+    unrecognised_union!(OfferedTurnSummaryState, [], [Offered]);
     fields_contain_unrecognised!(
         OfflineHost,
         architecture,
@@ -63863,6 +67680,7 @@ pub mod types {
         [AwaitingCallback, Exchanging, Completed, Failed],
         []
     );
+    fields_contain_unrecognised!(PageLimit, 0);
     fields_contain_unrecognised!(PathText, 0);
     fields_contain_unrecognised!(PausedSchedule, kind, paused_at);
     unrecognised_union!(PausedScheduleKind, [], [Paused]);
@@ -63886,6 +67704,24 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(PausedSubscriptionState, [], [Paused]);
+    fields_contain_unrecognised!(
+        PausedSubscriptionSummary,
+        created_at,
+        crew_failures_in_a_row,
+        crew_tags,
+        cursor_event_id,
+        delivery_failures_in_a_row,
+        events,
+        expires_at,
+        paused_at,
+        reason,
+        session_id,
+        state,
+        subscription_id,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(PausedSubscriptionSummaryState, [], [Paused]);
     fields_contain_unrecognised!(PersonOrigin, kind, principal_id);
     unrecognised_union!(PersonOriginKind, [], [Person]);
     fields_contain_unrecognised!(
@@ -63944,9 +67780,33 @@ pub mod types {
     fields_contain_unrecognised!(PersonaFilePath, 0);
     fields_contain_unrecognised!(PersonaFileSize, 0);
     unrecognised_union!(PersonaFileSource, [], [Inline, Stored]);
+    fields_contain_unrecognised!(
+        PersonaFileSummary,
+        created_at,
+        digest,
+        media_type,
+        path,
+        size_bytes,
+        source,
+        updated_at
+    );
     fields_contain_unrecognised!(PersonaFileUpload, digest, size_bytes, upload_expires_at, upload_url);
     fields_contain_unrecognised!(PersonaFileUploadRequest, digest, size_bytes);
     unrecognised_union!(PersonaFileWrite, [InlinePersonaFile, StoredPersonaFile], []);
+    unrecognised_union!(
+        PersonaListOrder,
+        [],
+        [
+            CreatedDescending,
+            CreatedAscending,
+            UpdatedDescending,
+            UpdatedAscending,
+            NameAscending,
+            NameDescending,
+            HarnessAscending,
+            HarnessDescending
+        ]
+    );
     fields_contain_unrecognised!(
         PersonaMetadata,
         box_disk_mib,
@@ -63966,7 +67826,8 @@ pub mod types {
         tumpel_mcp,
         updated_at
     );
-    fields_contain_unrecognised!(PersonaMetadataList, 0);
+    fields_contain_unrecognised!(PersonaMetadataList, items, next_cursor);
+    fields_contain_unrecognised!(PersonaPage, items, next_cursor);
     fields_contain_unrecognised!(
         PersonaPatch,
         box_disk_mib,
@@ -63981,6 +67842,25 @@ pub mod types {
         tumpel_mcp
     );
     fields_contain_unrecognised!(PersonaSecretLimit, 0);
+    fields_contain_unrecognised!(
+        PersonaSummary,
+        box_disk_mib,
+        box_memory_mib,
+        box_retention,
+        connector_ids,
+        created_at,
+        files,
+        harness,
+        max_idle_seconds,
+        name,
+        persona_id,
+        secret_set_id,
+        secret_set_ids,
+        tenant_id,
+        tool_ids,
+        tumpel_mcp,
+        updated_at
+    );
     fields_contain_unrecognised!(
         PersonaUpdate,
         box_disk_mib,
@@ -64077,6 +67957,7 @@ pub mod types {
             PostStartCommand
         ]
     );
+    fields_contain_unrecognised!(PrebuildPage, items, next_cursor);
     fields_contain_unrecognised!(
         PrebuildPreview,
         commands,
@@ -64099,7 +67980,10 @@ pub mod types {
     unrecognised_union!(PrebuildStatus, [Dispatched, Building, Converting, Done, Failed], []);
     fields_contain_unrecognised!(PrebuildTemplate, prebuild_template_id, versions);
     fields_contain_unrecognised!(PrebuildTemplateId, 0);
+    unrecognised_union!(PrebuildTemplateListOrder, [], [IdAscending, IdDescending]);
+    fields_contain_unrecognised!(PrebuildTemplateListQuery, after, limit, order, search);
     fields_contain_unrecognised!(PrebuildTemplateManifest, installs, summary, toolchains);
+    fields_contain_unrecognised!(PrebuildTemplatePage, items, next_cursor);
     fields_contain_unrecognised!(
         PrebuildTemplatePullRequest,
         branch,
@@ -64138,6 +68022,19 @@ pub mod types {
         toolchains
     );
     fields_contain_unrecognised!(Principal, created_at, email, principal_id, role, tenant_id, updated_at);
+    unrecognised_union!(
+        PrincipalListOrder,
+        [],
+        [
+            CreatedDescending,
+            CreatedAscending,
+            UpdatedDescending,
+            UpdatedAscending,
+            EmailAscending,
+            EmailDescending
+        ]
+    );
+    fields_contain_unrecognised!(PrincipalPage, items, next_cursor);
     unrecognised_union!(PrincipalRole, [], [Owner, Member]);
     fields_contain_unrecognised!(Problem, code, detail, fix, title);
     unrecognised_union!(
@@ -64262,6 +68159,7 @@ pub mod types {
     fields_contain_unrecognised!(PushSubscriptionKeys, auth, p256dh);
     fields_contain_unrecognised!(PushSubscriptionKeysAuth, 0);
     fields_contain_unrecognised!(PushSubscriptionKeysP256dh, 0);
+    fields_contain_unrecognised!(PushSubscriptionPage, items, next_cursor);
     fields_contain_unrecognised!(PutPersonaFilePatch, file, kind);
     unrecognised_union!(PutPersonaFilePatchKind, [], [Put]);
     fields_contain_unrecognised!(
@@ -64290,6 +68188,32 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(QueuedSessionState, [], [Queued]);
+    fields_contain_unrecognised!(
+        QueuedSessionSummary,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(QueuedSessionSummaryState, [], [Queued]);
     unrecognised_union!(
         QuotaWindow,
         [],
@@ -64468,6 +68392,7 @@ pub mod types {
     fields_contain_unrecognised!(RulingOutcomeWrite, note, result, verdict);
     fields_contain_unrecognised!(RulingOverruled, chosen_key, verdict);
     unrecognised_union!(RulingOverruledVerdict, [], [Overruled]);
+    fields_contain_unrecognised!(RulingPage, items, next_cursor);
     fields_contain_unrecognised!(RulingQuestion, 0);
     fields_contain_unrecognised!(RulingRequest, choices, question, state);
     fields_contain_unrecognised!(RulingRequestQuestion, 0);
@@ -64501,6 +68426,34 @@ pub mod types {
     );
     unrecognised_union!(RunningSessionState, [], [Running]);
     fields_contain_unrecognised!(
+        RunningSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(RunningSessionSummaryState, [], [Running]);
+    fields_contain_unrecognised!(
         RunningTurn,
         box_id,
         created_at,
@@ -64515,12 +68468,26 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(RunningTurnState, [], [Running]);
+    fields_contain_unrecognised!(
+        RunningTurnSummary,
+        box_id,
+        created_at,
+        image,
+        line_count,
+        session_id,
+        state,
+        tenant_id,
+        turn_id,
+        updated_at
+    );
+    unrecognised_union!(RunningTurnSummaryState, [], [Running]);
     fields_contain_unrecognised!(SamplePoint, at, dimensions, metric, value);
     unrecognised_union!(ScheduleLastRun, [NeverRun, LastRun], []);
     unrecognised_union!(ScheduleState, [ArmedSchedule, PausedSchedule], []);
     fields_contain_unrecognised!(ScheduleTriggerSource, kind, last_run, repository, state, when);
     unrecognised_union!(ScheduleTriggerSourceKind, [], [Schedule]);
     unrecognised_union!(ScheduleWhen, [CronSchedule, AtSchedule], []);
+    fields_contain_unrecognised!(SearchText, 0);
     unrecognised_union!(
         SecretKey,
         [SecretVariableKey, ApiKeyKey, SubscriptionTokenKey, CredentialFileKey],
@@ -64540,6 +68507,8 @@ pub mod types {
     fields_contain_unrecognised!(SecretName, 0);
     fields_contain_unrecognised!(SecretSet, created_at, keys, name, secret_set_id, tenant_id, updated_at);
     fields_contain_unrecognised!(SecretSetCreate, name, secrets);
+    fields_contain_unrecognised!(SecretSetListQuery, after, limit, order, search);
+    fields_contain_unrecognised!(SecretSetPage, items, next_cursor);
     fields_contain_unrecognised!(SecretSetPatch, name, secrets);
     fields_contain_unrecognised!(SecretSetUpdate, name, secrets);
     fields_contain_unrecognised!(SecretText, 0);
@@ -64620,9 +68589,21 @@ pub mod types {
     fields_contain_unrecognised!(SessionIssue, branch, html_url, issue_number, session_id, title);
     fields_contain_unrecognised!(SessionIssueOrigin, branch, html_url, issue_number, kind, title);
     unrecognised_union!(SessionIssueOriginKind, [], [Issue]);
-    unrecognised_union!(SessionListOrder, [], [CreatedAscending, UpdatedDescending]);
+    unrecognised_union!(
+        SessionListOrder,
+        [],
+        [
+            CreatedAscending,
+            CreatedDescending,
+            UpdatedDescending,
+            UpdatedAscending,
+            NameAscending,
+            NameDescending
+        ]
+    );
     fields_contain_unrecognised!(SessionName, 0);
     unrecognised_union!(SessionOrigin, [PromptOrigin, IssueOrigin], []);
+    fields_contain_unrecognised!(SessionPage, items, next_cursor);
     fields_contain_unrecognised!(SessionPageCursor, 0);
     unrecognised_union!(SessionPrebuildLayer, [Stored, Absent], []);
     fields_contain_unrecognised!(SessionPrebuildLayerAbsent, detail, layer, reason);
@@ -64660,6 +68641,46 @@ pub mod types {
     );
     fields_contain_unrecognised!(SessionStoppedEvent, created_at, event, event_id, session_id, tenant_id);
     unrecognised_union!(SessionStoppedEventEvent, [], [SessionStopped]);
+    unrecognised_union!(
+        SessionSummary,
+        [
+            QueuedSessionSummary,
+            StartingSessionSummary,
+            IdleSessionSummary,
+            RunningSessionSummary,
+            StoppingSessionSummary,
+            StoppedSessionSummary,
+            SuspendedSessionSummary,
+            ArchivedSessionSummary,
+            FailedSessionSummary,
+            UnknownSessionSummary
+        ],
+        []
+    );
+    fields_contain_unrecognised!(
+        SessionSummaryBase,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        tags,
+        tenant_id,
+        updated_at
+    );
     fields_contain_unrecognised!(
         SessionSuspendedEvent,
         created_at,
@@ -64743,6 +68764,7 @@ pub mod types {
     unrecognised_union!(SnapshotOpaqueDirectoryEntryKind, [], [OpaqueDirectory]);
     fields_contain_unrecognised!(SnapshotOpaqueDirectoryEntryPath, 0);
     unrecognised_union!(SnapshotOutcome, [Stored, Failure], []);
+    fields_contain_unrecognised!(SnapshotPage, items, next_cursor);
     fields_contain_unrecognised!(SnapshotRoot, manifest);
     fields_contain_unrecognised!(SnapshotStored, state, uploaded_bytes);
     unrecognised_union!(SnapshotStoredState, [], [Stored]);
@@ -64834,6 +68856,34 @@ pub mod types {
     );
     unrecognised_union!(StartingSessionState, [], [Starting]);
     fields_contain_unrecognised!(
+        StartingSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(StartingSessionSummaryState, [], [Starting]);
+    fields_contain_unrecognised!(
         StaticConnector,
         auth,
         connector_id,
@@ -64850,6 +68900,7 @@ pub mod types {
     fields_contain_unrecognised!(StaticConnectorTokenWrite, value);
     fields_contain_unrecognised!(Steer, created_at, prompt, state, steer_id, turn_id);
     fields_contain_unrecognised!(SteerCreate, prompt);
+    fields_contain_unrecognised!(SteerPage, items, next_cursor);
     unrecognised_union!(SteerState, [], [Pending, Delivered, TurnEnded]);
     fields_contain_unrecognised!(
         StopFailure,
@@ -64861,6 +68912,7 @@ pub mod types {
         stop_failure_id,
         tenant_id
     );
+    fields_contain_unrecognised!(StopFailurePage, items, next_cursor);
     unrecognised_union!(StopFailureReason, [], [BoxDirty, BoxNotStopped, NotAnswered]);
     fields_contain_unrecognised!(
         StoppedSession,
@@ -64891,6 +68943,34 @@ pub mod types {
     );
     unrecognised_union!(StoppedSessionState, [], [Stopped]);
     fields_contain_unrecognised!(
+        StoppedSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(StoppedSessionSummaryState, [], [Stopped]);
+    fields_contain_unrecognised!(
         StoppingSession,
         box_id,
         box_retention,
@@ -64918,6 +68998,34 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(StoppingSessionState, [], [Stopping]);
+    fields_contain_unrecognised!(
+        StoppingSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(StoppingSessionSummaryState, [], [Stopping]);
     fields_contain_unrecognised!(StorageKey, 0);
     fields_contain_unrecognised!(StoredConfigFile, digest, from, media_type, size_bytes, source);
     unrecognised_union!(StoredConfigFileSource, [], [Stored]);
@@ -65002,6 +69110,7 @@ pub mod types {
             CapacityAvailable
         ]
     );
+    fields_contain_unrecognised!(SubscriptionPage, items, next_cursor);
     fields_contain_unrecognised!(SubscriptionPause, message);
     fields_contain_unrecognised!(SubscriptionPauseMessage, 0);
     unrecognised_union!(
@@ -65031,6 +69140,29 @@ pub mod types {
     fields_contain_unrecognised!(SubscriptionPausedStartsRefused, kind);
     unrecognised_union!(SubscriptionPausedStartsRefusedKind, [], [StartsRefused]);
     unrecognised_union!(SubscriptionState, [], [Active, Paused, Ended]);
+    unrecognised_union!(
+        SubscriptionSummary,
+        [
+            ActiveSubscriptionSummary,
+            PausedSubscriptionSummary,
+            EndedSubscriptionSummary
+        ],
+        []
+    );
+    fields_contain_unrecognised!(
+        SubscriptionSummaryBase,
+        created_at,
+        crew_failures_in_a_row,
+        crew_tags,
+        cursor_event_id,
+        delivery_failures_in_a_row,
+        events,
+        expires_at,
+        session_id,
+        subscription_id,
+        tenant_id,
+        updated_at
+    );
     fields_contain_unrecognised!(SubscriptionTokenKey, expires_at, kind, name, provider, updated_at);
     unrecognised_union!(SubscriptionTokenKeyKind, [], [SubscriptionToken]);
     fields_contain_unrecognised!(SubscriptionTokenMember, expires_at, kind, name, provider);
@@ -65271,6 +69403,34 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(SuspendedSessionState, [], [Suspended]);
+    fields_contain_unrecognised!(
+        SuspendedSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(SuspendedSessionSummaryState, [], [Suspended]);
     fields_contain_unrecognised!(Tenant, created_at, name, tenant_id, tier, updated_at);
     fields_contain_unrecognised!(TenantApiApplyConfigInput, now, tenant_id, writes);
     fields_contain_unrecognised!(TenantApiApplyConfigRequest, input, operation, tenant_api_version);
@@ -65963,15 +70123,42 @@ pub mod types {
         [LandedReady, LandedRefused, NotPending],
         []
     );
-    fields_contain_unrecognised!(TenantApiListClaudeSetupsInput, now, secret_set_id, tenant_id);
+    fields_contain_unrecognised!(
+        TenantApiListClaudeSetupsInput,
+        after,
+        harness,
+        limit,
+        now,
+        order,
+        search,
+        secret_set_id,
+        tenant_id
+    );
     fields_contain_unrecognised!(TenantApiListClaudeSetupsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListClaudeSetupsRequestOperation, [], [ListClaudeSetups]);
-    fields_contain_unrecognised!(TenantApiListClaudeSetupsResult, setups);
-    fields_contain_unrecognised!(TenantApiListConnectorsInput, now, tenant_id);
+    fields_contain_unrecognised!(TenantApiListClaudeSetupsResult, next_cursor, setups);
+    fields_contain_unrecognised!(
+        TenantApiListConnectorsInput,
+        after,
+        limit,
+        now,
+        order,
+        search,
+        tenant_id
+    );
     fields_contain_unrecognised!(TenantApiListConnectorsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListConnectorsRequestOperation, [], [ListConnectors]);
-    fields_contain_unrecognised!(TenantApiListConnectorsResult, connectors);
-    fields_contain_unrecognised!(TenantApiListCredentialHandoversInput, session_id, tenant_id);
+    fields_contain_unrecognised!(TenantApiListConnectorsResult, connectors, next_cursor);
+    fields_contain_unrecognised!(
+        TenantApiListCredentialHandoversInput,
+        after,
+        limit,
+        order,
+        search,
+        session_id,
+        tenant_id,
+        turn_id
+    );
     fields_contain_unrecognised!(
         TenantApiListCredentialHandoversRequest,
         input,
@@ -65983,7 +70170,7 @@ pub mod types {
         [],
         [ListCredentialHandovers]
     );
-    fields_contain_unrecognised!(TenantApiListCredentialHandoversResult, handovers);
+    fields_contain_unrecognised!(TenantApiListCredentialHandoversResult, handovers, next_cursor);
     fields_contain_unrecognised!(
         TenantApiListEventsInput,
         after_event_id,
@@ -65996,11 +70183,19 @@ pub mod types {
     unrecognised_union!(TenantApiListEventsRequestOperation, [], [ListEvents]);
     fields_contain_unrecognised!(TenantApiListEventsResult, listed);
     unrecognised_union!(TenantApiListEventsResultListed, [EventsRead, EventCursorExpired], []);
-    fields_contain_unrecognised!(TenantApiListHostUsageInput, tenant_id);
+    fields_contain_unrecognised!(TenantApiListHostUsageInput, after, limit, order, search, tenant_id);
     fields_contain_unrecognised!(TenantApiListHostUsageRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListHostUsageRequestOperation, [], [ListHostUsage]);
-    fields_contain_unrecognised!(TenantApiListHostUsageResult, usage);
-    fields_contain_unrecognised!(TenantApiListLatestPrebuildsInput, tenant_id);
+    fields_contain_unrecognised!(TenantApiListHostUsageResult, next_cursor, usage);
+    fields_contain_unrecognised!(
+        TenantApiListLatestPrebuildsInput,
+        after,
+        limit,
+        order,
+        persona_id,
+        search,
+        tenant_id
+    );
     fields_contain_unrecognised!(
         TenantApiListLatestPrebuildsRequest,
         input,
@@ -66008,20 +70203,47 @@ pub mod types {
         tenant_api_version
     );
     unrecognised_union!(TenantApiListLatestPrebuildsRequestOperation, [], [ListLatestPrebuilds]);
-    fields_contain_unrecognised!(TenantApiListLatestPrebuildsResult, prebuilds);
-    fields_contain_unrecognised!(TenantApiListPersonasInput, tenant_id);
+    fields_contain_unrecognised!(TenantApiListLatestPrebuildsResult, next_cursor, prebuilds);
+    fields_contain_unrecognised!(
+        TenantApiListPersonasInput,
+        after,
+        harness,
+        limit,
+        order,
+        search,
+        secret_set_id,
+        tenant_id
+    );
     fields_contain_unrecognised!(TenantApiListPersonasRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListPersonasRequestOperation, [], [ListPersonas]);
-    fields_contain_unrecognised!(TenantApiListPersonasResult, personas);
-    fields_contain_unrecognised!(TenantApiListPinsInput, 0);
+    fields_contain_unrecognised!(TenantApiListPersonasResult, next_cursor, personas);
+    fields_contain_unrecognised!(TenantApiListPinsInput, after, harness, limit, order, search);
     fields_contain_unrecognised!(TenantApiListPinsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListPinsRequestOperation, [], [ListPins]);
-    fields_contain_unrecognised!(TenantApiListPinsResult, pins);
-    fields_contain_unrecognised!(TenantApiListPrebuildsInput, repository, tenant_id);
+    fields_contain_unrecognised!(TenantApiListPinsResult, next_cursor, pins);
+    fields_contain_unrecognised!(
+        TenantApiListPrebuildsInput,
+        after,
+        limit,
+        order,
+        persona_id,
+        repository,
+        search,
+        tenant_id
+    );
     fields_contain_unrecognised!(TenantApiListPrebuildsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListPrebuildsRequestOperation, [], [ListPrebuilds]);
-    fields_contain_unrecognised!(TenantApiListPrebuildsResult, prebuilds);
-    fields_contain_unrecognised!(TenantApiListPushSubscriptionsInput, principal_id, tenant_id);
+    fields_contain_unrecognised!(TenantApiListPrebuildsResult, next_cursor, prebuilds);
+    fields_contain_unrecognised!(
+        TenantApiListPushSubscriptionsInput,
+        after,
+        event,
+        limit,
+        order,
+        principal_id,
+        search,
+        tenant_id
+    );
     fields_contain_unrecognised!(
         TenantApiListPushSubscriptionsRequest,
         input,
@@ -66033,8 +70255,8 @@ pub mod types {
         [],
         [ListPushSubscriptions]
     );
-    fields_contain_unrecognised!(TenantApiListPushSubscriptionsResult, subscriptions);
-    fields_contain_unrecognised!(TenantApiListSecretSetsInput, tenant_id);
+    fields_contain_unrecognised!(TenantApiListPushSubscriptionsResult, next_cursor, subscriptions);
+    fields_contain_unrecognised!(TenantApiListSecretSetsInput, after, limit, order, search, tenant_id);
     fields_contain_unrecognised!(TenantApiListSecretSetsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListSecretSetsRequestOperation, [], [ListSecretSets]);
     fields_contain_unrecognised!(TenantApiListSecretSetsResult, read);
@@ -66042,45 +70264,123 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiListSessionsInput, filter, tenant_id);
     fields_contain_unrecognised!(TenantApiListSessionsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListSessionsRequestOperation, [], [ListSessions]);
-    fields_contain_unrecognised!(TenantApiListSessionsResult, sessions);
-    fields_contain_unrecognised!(TenantApiListSnapshotsInput, session_id, tenant_id);
+    fields_contain_unrecognised!(TenantApiListSessionsResult, next_cursor, sessions);
+    fields_contain_unrecognised!(
+        TenantApiListSnapshotsInput,
+        after,
+        limit,
+        order,
+        search,
+        session_id,
+        tenant_id,
+        turn_id
+    );
     fields_contain_unrecognised!(TenantApiListSnapshotsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListSnapshotsRequestOperation, [], [ListSnapshots]);
-    fields_contain_unrecognised!(TenantApiListSnapshotsResult, snapshots);
-    fields_contain_unrecognised!(TenantApiListSteersInput, tenant_id, turn_id);
+    fields_contain_unrecognised!(TenantApiListSnapshotsResult, next_cursor, snapshots);
+    fields_contain_unrecognised!(
+        TenantApiListSteersInput,
+        after,
+        limit,
+        order,
+        search,
+        state,
+        tenant_id,
+        turn_id
+    );
     fields_contain_unrecognised!(TenantApiListSteersRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListSteersRequestOperation, [], [ListSteers]);
-    fields_contain_unrecognised!(TenantApiListSteersResult, steers);
-    fields_contain_unrecognised!(TenantApiListStopFailuresInput, session_id, tenant_id);
+    fields_contain_unrecognised!(TenantApiListSteersResult, next_cursor, steers);
+    fields_contain_unrecognised!(
+        TenantApiListStopFailuresInput,
+        after,
+        limit,
+        order,
+        reason,
+        search,
+        session_id,
+        tenant_id
+    );
     fields_contain_unrecognised!(TenantApiListStopFailuresRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListStopFailuresRequestOperation, [], [ListStopFailures]);
-    fields_contain_unrecognised!(TenantApiListStopFailuresResult, failures);
-    fields_contain_unrecognised!(TenantApiListSubscriptionsInput, filter, tenant_id);
+    fields_contain_unrecognised!(TenantApiListStopFailuresResult, failures, next_cursor);
+    fields_contain_unrecognised!(
+        TenantApiListSubscriptionsInput,
+        after,
+        filter,
+        limit,
+        order,
+        search,
+        tenant_id
+    );
     fields_contain_unrecognised!(TenantApiListSubscriptionsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListSubscriptionsRequestOperation, [], [ListSubscriptions]);
-    fields_contain_unrecognised!(TenantApiListSubscriptionsResult, subscriptions);
-    fields_contain_unrecognised!(TenantApiListToolVersionsInput, tenant_id, tool_id);
+    fields_contain_unrecognised!(TenantApiListSubscriptionsResult, next_cursor, subscriptions);
+    fields_contain_unrecognised!(
+        TenantApiListToolVersionsInput,
+        after,
+        limit,
+        order,
+        search,
+        tenant_id,
+        tool_id
+    );
     fields_contain_unrecognised!(TenantApiListToolVersionsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListToolVersionsRequestOperation, [], [ListToolVersions]);
-    fields_contain_unrecognised!(TenantApiListToolVersionsResult, versions);
+    fields_contain_unrecognised!(TenantApiListToolVersionsResult, next_cursor, versions);
     unrecognised_union!(
         TenantApiListToolVersionsResultVersions,
         [StoredToolVersions, ToolNotFound],
         []
     );
-    fields_contain_unrecognised!(TenantApiListToolsInput, labels, tags, tenant_id);
+    fields_contain_unrecognised!(
+        TenantApiListToolsInput,
+        after,
+        labels,
+        limit,
+        order,
+        search,
+        tags,
+        tenant_id
+    );
     fields_contain_unrecognised!(TenantApiListToolsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListToolsRequestOperation, [], [ListTools]);
-    fields_contain_unrecognised!(TenantApiListToolsResult, tools);
-    fields_contain_unrecognised!(TenantApiListTriggersInput, tenant_id);
+    fields_contain_unrecognised!(TenantApiListToolsResult, next_cursor, tools);
+    fields_contain_unrecognised!(
+        TenantApiListTriggersInput,
+        after,
+        limit,
+        order,
+        persona_id,
+        search,
+        session_id,
+        tenant_id
+    );
     fields_contain_unrecognised!(TenantApiListTriggersRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListTriggersRequestOperation, [], [ListTriggers]);
-    fields_contain_unrecognised!(TenantApiListTriggersResult, triggers);
-    fields_contain_unrecognised!(TenantApiListTurnsInput, session_id, tenant_id);
+    fields_contain_unrecognised!(TenantApiListTriggersResult, next_cursor, triggers);
+    fields_contain_unrecognised!(
+        TenantApiListTurnsInput,
+        after,
+        limit,
+        order,
+        search,
+        session_id,
+        state,
+        tenant_id
+    );
     fields_contain_unrecognised!(TenantApiListTurnsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListTurnsRequestOperation, [], [ListTurns]);
-    fields_contain_unrecognised!(TenantApiListTurnsResult, turns);
-    fields_contain_unrecognised!(TenantApiListWebhookEndpointsInput, tenant_id);
+    fields_contain_unrecognised!(TenantApiListTurnsResult, next_cursor, turns);
+    fields_contain_unrecognised!(
+        TenantApiListWebhookEndpointsInput,
+        after,
+        event,
+        limit,
+        order,
+        search,
+        tenant_id
+    );
     fields_contain_unrecognised!(
         TenantApiListWebhookEndpointsRequest,
         input,
@@ -66092,7 +70392,7 @@ pub mod types {
         [],
         [ListWebhookEndpoints]
     );
-    fields_contain_unrecognised!(TenantApiListWebhookEndpointsResult, endpoints);
+    fields_contain_unrecognised!(TenantApiListWebhookEndpointsResult, endpoints, next_cursor);
     fields_contain_unrecognised!(TenantApiMistralSignInFound, kind, sign_in);
     unrecognised_union!(TenantApiMistralSignInFoundKind, [], [Found]);
     fields_contain_unrecognised!(TenantApiMistralSignInStartedOk, kind, sign_in);
@@ -66619,7 +70919,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiSecretSetUpdated, kind, secret_set);
     unrecognised_union!(TenantApiSecretSetUpdatedKind, [], [Updated]);
     fields_contain_unrecognised!(TenantApiSecretSetWritten, ok, value);
-    fields_contain_unrecognised!(TenantApiSecretSetsRead, kind, secret_sets);
+    fields_contain_unrecognised!(TenantApiSecretSetsRead, kind, next_cursor, secret_sets);
     unrecognised_union!(TenantApiSecretSetsReadKind, [], [Read]);
     fields_contain_unrecognised!(TenantApiSendTurnInput, caller, hosts, now, send, session_id, tenant_id);
     fields_contain_unrecognised!(TenantApiSendTurnRequest, input, operation, tenant_api_version);
@@ -66682,11 +70982,13 @@ pub mod types {
     fields_contain_unrecognised!(
         TenantApiSessionFilter,
         after,
+        harness,
         host_id,
         last_turn_before,
         limit,
         order,
         persona_id,
+        search,
         state,
         tags,
         trigger_id
@@ -67748,6 +72050,11 @@ pub mod types {
     unrecognised_union!(TenantUsageMeasure, [], [Requests, Writes, RowsWritten, RowsRead]);
     unrecognised_union!(TenantUsageWindow, [], [Minute, Hour, Day]);
     fields_contain_unrecognised!(TimeZoneName, 0);
+    unrecognised_union!(
+        TimestampListOrder,
+        [],
+        [CreatedDescending, CreatedAscending, UpdatedDescending, UpdatedAscending]
+    );
     fields_contain_unrecognised!(Token, 0);
     unrecognised_union!(TokenKind, [], [Input, Output, CacheRead, CacheWrite]);
     unrecognised_union!(Tool, [NoActiveVersion, ActiveVersion], []);
@@ -67785,7 +72092,12 @@ pub mod types {
         variable_names
     );
     fields_contain_unrecognised!(ToolLimit, 0);
-    fields_contain_unrecognised!(ToolList, 0);
+    fields_contain_unrecognised!(ToolList, items, next_cursor);
+    unrecognised_union!(
+        ToolListOrder,
+        [],
+        [UpdatedDescending, UpdatedAscending, NameAscending, NameDescending]
+    );
     fields_contain_unrecognised!(ToolName, 0);
     fields_contain_unrecognised!(
         ToolNoActiveVersion,
@@ -67805,7 +72117,9 @@ pub mod types {
     fields_contain_unrecognised!(ToolVersionCreate, digest, size_bytes);
     fields_contain_unrecognised!(ToolVersionExpired, kind, tool_version);
     unrecognised_union!(ToolVersionExpiredKind, [], [Expired]);
-    fields_contain_unrecognised!(ToolVersionList, 0);
+    fields_contain_unrecognised!(ToolVersionList, items, next_cursor);
+    unrecognised_union!(ToolVersionListOrder, [], [VersionDescending, VersionAscending]);
+    fields_contain_unrecognised!(ToolVersionListQuery, after, limit, order, search);
     fields_contain_unrecognised!(ToolVersionNumber, 0);
     fields_contain_unrecognised!(ToolVersionPending, kind, tool_version, upload_expires_at);
     unrecognised_union!(ToolVersionPendingKind, [], [Pending]);
@@ -67885,6 +72199,7 @@ pub mod types {
     fields_contain_unrecognised!(TriggerHandover, session_id);
     fields_contain_unrecognised!(TriggerOrigin, delivery_id, kind, trigger_id);
     unrecognised_union!(TriggerOriginKind, [], [Trigger]);
+    fields_contain_unrecognised!(TriggerPage, items, next_cursor);
     fields_contain_unrecognised!(TriggerPatch, model, name, persona_id, prompt, source);
     fields_contain_unrecognised!(TriggerPayload, 0);
     unrecognised_union!(
@@ -67904,6 +72219,20 @@ pub mod types {
         trigger_id
     );
     unrecognised_union!(TriggerStartRefusedEventEvent, [], [TriggerStartRefused]);
+    fields_contain_unrecognised!(
+        TriggerSummary,
+        created_at,
+        handover,
+        model,
+        name,
+        persona_id,
+        principal_id,
+        session_id,
+        source,
+        tenant_id,
+        trigger_id,
+        updated_at
+    );
     unrecognised_union!(TriggerTest, [StoredTriggerTest, DraftTriggerTest], []);
     fields_contain_unrecognised!(TriggerTestResult, conditions, matched, missing_fields, prompt);
     unrecognised_union!(
@@ -67998,6 +72327,7 @@ pub mod types {
     unrecognised_union!(TurnLayeredImageKind, [], [Layered]);
     fields_contain_unrecognised!(TurnOrigin, kind, session_id, turn_id);
     unrecognised_union!(TurnOriginKind, [], [Turn]);
+    fields_contain_unrecognised!(TurnPage, items, next_cursor);
     fields_contain_unrecognised!(TurnPoint, at, dimensions, metric, session_id, turn_id, value);
     fields_contain_unrecognised!(TurnSend, goal, prompt);
     unrecognised_union!(TurnStartKind, [], [Warm, Cold]);
@@ -68012,6 +72342,28 @@ pub mod types {
     );
     unrecognised_union!(TurnStartedEventEvent, [], [TurnStarted]);
     unrecognised_union!(TurnState, [], [Offered, Running, Completed, Failed, Unknown]);
+    unrecognised_union!(
+        TurnSummary,
+        [
+            OfferedTurnSummary,
+            RunningTurnSummary,
+            CompletedTurnSummary,
+            FailedTurnSummary,
+            UnknownTurnSummary
+        ],
+        []
+    );
+    fields_contain_unrecognised!(
+        TurnSummaryBase,
+        box_id,
+        created_at,
+        image,
+        line_count,
+        session_id,
+        tenant_id,
+        turn_id,
+        updated_at
+    );
     fields_contain_unrecognised!(
         UnknownSession,
         box_id,
@@ -68042,6 +72394,35 @@ pub mod types {
     );
     unrecognised_union!(UnknownSessionState, [], [Unknown]);
     fields_contain_unrecognised!(
+        UnknownSessionSummary,
+        box_id,
+        box_retention,
+        created_at,
+        harness,
+        harness_version,
+        heard_at,
+        host_id,
+        last_turn,
+        last_turn_at,
+        last_turn_id,
+        last_turn_image,
+        last_turn_state,
+        model,
+        name,
+        origin,
+        persona_id,
+        prebuild_layer,
+        principal_id,
+        repository,
+        session_id,
+        started_by,
+        state,
+        tags,
+        tenant_id,
+        updated_at
+    );
+    unrecognised_union!(UnknownSessionSummaryState, [], [Unknown]);
+    fields_contain_unrecognised!(
         UnknownTurn,
         box_id,
         created_at,
@@ -68058,6 +72439,21 @@ pub mod types {
         updated_at
     );
     unrecognised_union!(UnknownTurnState, [], [Unknown]);
+    fields_contain_unrecognised!(
+        UnknownTurnSummary,
+        box_id,
+        created_at,
+        detail,
+        heard_at,
+        image,
+        line_count,
+        session_id,
+        state,
+        tenant_id,
+        turn_id,
+        updated_at
+    );
+    unrecognised_union!(UnknownTurnSummaryState, [], [Unknown]);
     fields_contain_unrecognised!(UpdateScheduleTriggerSource, kind, repository, when);
     unrecognised_union!(UpdateScheduleTriggerSourceKind, [], [Schedule]);
     unrecognised_union!(
@@ -68115,6 +72511,7 @@ pub mod types {
         webhook_endpoint_id
     );
     fields_contain_unrecognised!(WebhookEndpointCreate, events, url);
+    fields_contain_unrecognised!(WebhookEndpointPage, items, next_cursor);
     fields_contain_unrecognised!(WebhookEventName, 0);
     fields_contain_unrecognised!(WebhookFailing, delivery, detail, failing_since);
     unrecognised_union!(WebhookFailingDelivery, [], [Failing]);
@@ -68588,13 +72985,24 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's arbiters.
+    ///Lists the tenant's arbiters, newest first. `search` matches the name and model.
     ///
     ///Sends a `GET` request to `/v1/arbiters`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `provider`: Keeps the arbiters of this provider.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn arbiters_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::Arbiter>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::NamedListOrder>,
+        provider: Option<types::ArbiterProvider>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::ArbiterPage>, Error<types::Problem>> {
         let url = format!("{}/v1/arbiters", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -68609,6 +73017,11 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("provider", &provider))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -68889,14 +73302,26 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the running Claude setups of one secret set, each read as get reads it: at most one, still Starting, AwaitingCode or Minting, for a client to resume.
+    ///Lists the running Claude setups of one secret set, each read as get reads it, newest first: at most one, still Starting, AwaitingCode or Minting, for a client to resume. `search` matches the harness version.
     ///
     ///Sends a `GET` request to `/v1/claude-setups`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `harness`: Keep only the setups of this harness.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
+    ///- `secret_set_id`
     pub async fn claude_setups_list<'a>(
         &'a self,
+        after: Option<&'a types::ListCursor>,
+        harness: Option<types::ClaudeSetupHarness>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::TimestampListOrder>,
+        search: Option<&'a types::SearchText>,
         secret_set_id: &'a types::EntityId,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::ClaudeSetup>>, Error<types::Problem>> {
+    ) -> Result<ResponseValue<types::ClaudeSetupPage>, Error<types::Problem>> {
         let url = format!("{}/v1/claude-setups", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -68911,6 +73336,11 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("harness", &harness))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .query(&progenitor_client::QueryParam::new("secretSetId", &secret_set_id))
             .headers(header_map)
             .build()?;
@@ -69165,13 +73595,24 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists one row per connection kind, the GitHub App and OpenRouter, with its state and, once Connected, the account.
+    ///Lists one row per connection kind, the GitHub App and OpenRouter, with its state and, once Connected, the account, by kind from A to Z. `search` matches the kind and account.
     ///
     ///Sends a `GET` request to `/v1/connections`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
+    ///- `state`: Keep only the connections in this state.
     pub async fn connections_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::ConnectionSummary>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::ConnectionListOrder>,
+        search: Option<&'a types::SearchText>,
+        state: Option<types::ConnectionState>,
+    ) -> Result<ResponseValue<types::ConnectionPage>, Error<types::Problem>> {
         let url = format!("{}/v1/connections", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -69186,6 +73627,11 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
+            .query(&progenitor_client::QueryParam::new("state", &state))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -69288,13 +73734,22 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's connectors of both kinds with their status; credentials are write-only and never returned.
+    ///Lists the tenant's connectors of both kinds with their status, newest first; credentials are write-only and never returned. `search` matches the name and URL.
     ///
     ///Sends a `GET` request to `/v1/connectors`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn connectors_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::Connector>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::NamedListOrder>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::ConnectorPage>, Error<types::Problem>> {
         let url = format!("{}/v1/connectors", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -69309,6 +73764,10 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -69557,13 +74016,24 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's crews.
+    ///Lists the tenant's crews, newest first. `search` matches the crew name.
     ///
     ///Sends a `GET` request to `/v1/crews`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `foreman_persona_id`: Keep only the crews with this foreman persona.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn crews_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::Crew>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        foreman_persona_id: Option<&'a types::EntityId>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::NamedListOrder>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::CrewPage>, Error<types::Problem>> {
         let url = format!("{}/v1/crews", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -69578,6 +74048,14 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new(
+                "foremanPersonaId",
+                &foreman_persona_id,
+            ))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -69973,13 +74451,22 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the devices signed in as the caller.
+    ///Lists the devices signed in as the caller, newest first. `search` matches the device name.
     ///
     ///Sends a `GET` request to `/v1/devices`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn devices_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::Device>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::DeviceListOrder>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::DevicePage>, Error<types::Problem>> {
         let url = format!("{}/v1/devices", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -69994,6 +74481,10 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -70068,13 +74559,22 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's enrolment tokens that are unused and unexpired, without their token values.
+    ///Lists the tenant's enrolment tokens that are unused and unexpired, without their token values, newest first. `search` matches the enrolment token ID.
     ///
     ///Sends a `GET` request to `/v1/enrolment-tokens`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn enrolment_tokens_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::EnrolmentToken>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::TimestampListOrder>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::EnrolmentTokenPage>, Error<types::Problem>> {
         let url = format!("{}/v1/enrolment-tokens", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -70089,6 +74589,10 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -70332,13 +74836,26 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists every installation of the stage's GitHub App the tenant holds, one per connected account or organization, with its account type and its last reported status. Refused GitHubInstallationUnreadable when GitHub does not answer the one-time read of the account type of an installation linked before the control plane stored it.
+    ///Lists every installation of the stage's GitHub App the tenant holds, one per connected account or organization, with its account type and its last reported status, newest first. `search` matches the account login. Refused GitHubInstallationUnreadable when GitHub does not answer the one-time read of the account type of an installation linked before the control plane stored it.
     ///
     ///Sends a `GET` request to `/v1/github-connection/installations`
     ///
+    ///Arguments:
+    ///- `account_type`: Keep only the installations on this type of account.
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
+    ///- `status`: Keep only the installations with this status.
     pub async fn git_hub_connections_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::GitHubInstallation>>, Error<types::Problem>> {
+        account_type: Option<types::GitHubAccountType>,
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::GitHubInstallationListOrder>,
+        search: Option<&'a types::SearchText>,
+        status: Option<types::GitHubInstallationStatus>,
+    ) -> Result<ResponseValue<types::GitHubInstallationPage>, Error<types::Problem>> {
         let url = format!("{}/v1/github-connection/installations", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -70353,6 +74870,12 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("accountType", &account_type))
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
+            .query(&progenitor_client::QueryParam::new("status", &status))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -70431,13 +74954,26 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the repositories every installation of the tenant covers. Refused GitHubAppMissing while the stage has no App, GitHubNotConnected while the tenant holds no installation, and RepositoryUnreadable when GitHub refuses the listing of any of them.
+    ///Lists the repositories every installation of the tenant covers, by owner and name from A to Z. `search` matches the owner and name. Refused GitHubAppMissing while the stage has no App, GitHubNotConnected while the tenant holds no installation, and RepositoryUnreadable when GitHub refuses the listing of any of them.
     ///
     ///Sends a `GET` request to `/v1/github-connection/repositories`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `owner`: Keep only the repositories of this owner.
+    ///- `private`: Keep only the private repositories when true, or only the public ones when false.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn git_hub_connections_list_repositories<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::GitHubRepository>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::GitHubRepositoryListOrder>,
+        owner: Option<&'a types::GitHubLogin>,
+        private: Option<bool>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::GitHubRepositoryPage>, Error<types::Problem>> {
         let url = format!("{}/v1/github-connection/repositories", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -70452,6 +74988,12 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("owner", &owner))
+            .query(&progenitor_client::QueryParam::new("private", &private))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -70478,15 +75020,28 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the open issues of a repository, read with the installation on its owner, most recently updated first; pull requests are left out.
+    ///Lists the open issues of a repository, read with the installation on its owner, most recently updated first; pull requests are left out. `search` matches the title.
     ///
     ///Sends a `GET` request to `/v1/github-connection/repositories/{owner}/{name}/issues`
     ///
+    ///Arguments:
+    ///- `owner`
+    ///- `name`
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `label`: Keep only the issues with this label; repeat it to keep those with every label named.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn git_hub_connections_list_issues<'a>(
         &'a self,
         owner: &'a types::GitHubLogin,
         name: &'a types::GitHubRepositoryName,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::GitHubIssue>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        label: Option<&'a ::std::vec::Vec<types::ShortText>>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::GitHubIssueListOrder>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::GitHubIssuePage>, Error<types::Problem>> {
         let url = format!(
             "{}/v1/github-connection/repositories/{}/{}/issues",
             self.baseurl,
@@ -70506,6 +75061,11 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("label", &label))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -70598,13 +75158,24 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the harness catalog: every harness and version a tenant can pin.
+    ///Lists the harness catalog: every harness and version a tenant can pin, by harness from A to Z. `search` matches the harness and version.
     ///
     ///Sends a `GET` request to `/v1/harnesses`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `harness`: Keep only this harness.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn harness_catalog_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::HarnessCatalogEntry>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        harness: Option<types::Harness>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::HarnessListOrder>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::HarnessCatalogPage>, Error<types::Problem>> {
         let url = format!("{}/v1/harnesses", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -70619,6 +75190,11 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("harness", &harness))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -70645,13 +75221,26 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists every harness of the catalog with the version new sessions of it run and whether the tenant pins that version.
+    ///Lists every harness of the catalog with the version new sessions of it run and whether the tenant pins that version, by harness from A to Z. `search` matches the harness and version.
     ///
     ///Sends a `GET` request to `/v1/harnesses/pins`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `harness`: Keep only this harness.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `pinned`: Keep only the harnesses the tenant pins when true, or only those it does not pin when false.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn harness_catalog_list_pins<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::EffectiveHarnessVersion>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        harness: Option<types::Harness>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::HarnessListOrder>,
+        pinned: Option<bool>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::EffectiveHarnessVersionPage>, Error<types::Problem>> {
         let url = format!("{}/v1/harnesses/pins", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -70666,6 +75255,12 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("harness", &harness))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("pinned", &pinned))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -70793,13 +75388,28 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's hosts with their state and their presence: Online, Degraded or Offline.
+    ///Lists the tenant's hosts with their state and their presence: Online, Degraded or Offline, newest first. `search` matches the host name and labels.
     ///
     ///Sends a `GET` request to `/v1/hosts`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `architecture`: Keep only the hosts of this architecture.
+    ///- `label`: Keep only the hosts with this label; repeat it to keep those with every label named.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
+    ///- `state`: Keep only the hosts in this state.
     pub async fn hosts_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::Host>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        architecture: Option<types::HostArchitecture>,
+        label: Option<&'a ::std::vec::Vec<types::HostLabel>>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::NamedListOrder>,
+        search: Option<&'a types::SearchText>,
+        state: Option<types::HostState>,
+    ) -> Result<ResponseValue<types::HostPage>, Error<types::Problem>> {
         let url = format!("{}/v1/hosts", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -70814,6 +75424,13 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("architecture", &architecture))
+            .query(&progenitor_client::QueryParam::new("label", &label))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
+            .query(&progenitor_client::QueryParam::new("state", &state))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -70889,13 +75506,22 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the box slots, running and warm boxes, load and available memory of each of the tenant's hosts that has connected since it enrolled and is not revoked.
+    ///Lists the box slots, running and warm boxes, load and available memory of each of the tenant's hosts that has connected since it enrolled and is not revoked, newest first. `search` matches the host ID.
     ///
     ///Sends a `GET` request to `/v1/hosts/usage`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn hosts_list_usage<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::HostUsageRead>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::TimestampListOrder>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::HostUsagePage>, Error<types::Problem>> {
         let url = format!("{}/v1/hosts/usage", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -70910,6 +75536,10 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -71230,13 +75860,24 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's open invitations.
+    ///Lists the tenant's open invitations, newest first. `search` matches the email.
     ///
     ///Sends a `GET` request to `/v1/invitations`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `role`: Keep only the invitations to this role.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn invitations_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::Invitation>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::InvitationListOrder>,
+        role: Option<types::PrincipalRole>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::InvitationPage>, Error<types::Problem>> {
         let url = format!("{}/v1/invitations", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -71251,6 +75892,11 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("role", &role))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -71528,13 +76174,24 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the principals of the tenant with their roles there.
+    ///Lists the principals of the tenant with their roles there, newest first. `search` matches the email.
     ///
     ///Sends a `GET` request to `/v1/members`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `role`: Keep only the principals in this role.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn members_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::Principal>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::PrincipalListOrder>,
+        role: Option<types::PrincipalRole>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::PrincipalPage>, Error<types::Problem>> {
         let url = format!("{}/v1/members", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -71549,6 +76206,11 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("role", &role))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -72030,13 +76692,22 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the OAuth clients, such as an MCP connector or the dashboard, that hold a live token for the caller in this tenant.
+    ///Lists the OAuth clients, such as an MCP connector or the dashboard, that hold a live token for the caller in this tenant, most recently issued first. `search` matches the client name.
     ///
     ///Sends a `GET` request to `/v1/oauth-grants`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn o_auth_grants_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::OAuthGrant>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::OAuthGrantListOrder>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::OAuthGrantPage>, Error<types::Problem>> {
         let url = format!("{}/v1/oauth-grants", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -72051,6 +76722,10 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -72236,13 +76911,26 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's personas.
+    ///Lists the tenant's persona summaries without file content or download URLs, newest first. `search` matches the persona name and harness. Read one persona to get file content.
     ///
     ///Sends a `GET` request to `/v1/personas`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `harness`: Keep only the personas of this harness.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
+    ///- `secret_set_id`: Keep only the personas that list this secret set.
     pub async fn personas_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::Persona>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        harness: Option<types::Harness>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::PersonaListOrder>,
+        search: Option<&'a types::SearchText>,
+        secret_set_id: Option<&'a types::EntityId>,
+    ) -> Result<ResponseValue<types::PersonaPage>, Error<types::Problem>> {
         let url = format!("{}/v1/personas", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -72257,6 +76945,12 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("harness", &harness))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
+            .query(&progenitor_client::QueryParam::new("secretSetId", &secret_set_id))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -72658,13 +77352,22 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists every devcontainer.json template the control plane ships, by id, each with its versions newest first and the toolchains each version pins.
+    ///Lists every devcontainer.json template the control plane ships, by id from A to Z, each with its versions newest first and the toolchains each version pins. `search` matches the template id.
     ///
     ///Sends a `GET` request to `/v1/prebuild-templates`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn prebuild_templates_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::PrebuildTemplate>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::PrebuildTemplateListOrder>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::PrebuildTemplatePage>, Error<types::Problem>> {
         let url = format!("{}/v1/prebuild-templates", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -72679,6 +77382,10 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -72872,16 +77579,26 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the prebuilds of one repository, or of every repository of the tenant when repository is left out, newest first.
+    ///Lists the prebuilds of one repository, or of every repository of the tenant when repository is left out, newest first. `search` matches the repository.
     ///
     ///Sends a `GET` request to `/v1/prebuilds`
     ///
     ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `persona_id`: Keep only the prebuilds of this persona.
     ///- `repository`: A GitHub repository, in any form a start accepts. Leave it out to list every prebuild of the tenant.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn prebuilds_list<'a>(
         &'a self,
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::TimestampListOrder>,
+        persona_id: Option<&'a types::EntityId>,
         repository: Option<&'a types::RepositoryUrl>,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::Prebuild>>, Error<types::Problem>> {
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::PrebuildPage>, Error<types::Problem>> {
         let url = format!("{}/v1/prebuilds", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -72896,7 +77613,12 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("personaId", &persona_id))
             .query(&progenitor_client::QueryParam::new("repository", &repository))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -72978,13 +77700,24 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the newest prebuild of each repository the tenant has prebuilt, ordered by repository.
+    ///Lists the newest prebuild of each repository the tenant has prebuilt, newest first. `search` matches the repository.
     ///
     ///Sends a `GET` request to `/v1/prebuilds/latest`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `persona_id`: Keep only the prebuilds of this persona.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn prebuilds_list_latest<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::Prebuild>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::TimestampListOrder>,
+        persona_id: Option<&'a types::EntityId>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::PrebuildPage>, Error<types::Problem>> {
         let url = format!("{}/v1/prebuilds/latest", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -72999,6 +77732,11 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("personaId", &persona_id))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -73231,13 +77969,24 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the caller's push subscriptions in the tenant.
+    ///Lists the caller's push subscriptions in the tenant, newest first. `search` matches the endpoint URL.
     ///
     ///Sends a `GET` request to `/v1/push-subscriptions`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `event`: Keep only the subscriptions that receive this event type.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn push_subscriptions_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::PushSubscription>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        event: Option<types::TenantEventType>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::CreatedListOrder>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::PushSubscriptionPage>, Error<types::Problem>> {
         let url = format!("{}/v1/push-subscriptions", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -73252,6 +78001,11 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("event", &event))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -73598,22 +78352,26 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's rulings without their state, choices and probabilities, newest first.
+    ///Lists the tenant's rulings without their state, choices and probabilities, newest first. `search` matches the question and pick.
     ///
     ///Sends a `GET` request to `/v1/rulings`
     ///
     ///Arguments:
-    ///- `after`: Starts after this ruling, newest first.
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
     ///- `arbiter_id`: Keeps the rulings of this arbiter.
     ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     ///- `session_id`: Keeps the rulings a turn of this session asked for.
     pub async fn rulings_list<'a>(
         &'a self,
-        after: Option<&'a types::EntityId>,
+        after: Option<&'a types::ListCursor>,
         arbiter_id: Option<&'a types::EntityId>,
-        limit: Option<::std::num::NonZeroU32>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::CreatedListOrder>,
+        search: Option<&'a types::SearchText>,
         session_id: Option<&'a types::EntityId>,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::RulingMetadata>>, Error<types::Problem>> {
+    ) -> Result<ResponseValue<types::RulingPage>, Error<types::Problem>> {
         let url = format!("{}/v1/rulings", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -73631,6 +78389,8 @@ impl Client {
             .query(&progenitor_client::QueryParam::new("after", &after))
             .query(&progenitor_client::QueryParam::new("arbiterId", &arbiter_id))
             .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .query(&progenitor_client::QueryParam::new("sessionId", &session_id))
             .headers(header_map)
             .build()?;
@@ -73760,13 +78520,22 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's secret sets with their member names and kinds; values are write-only and never returned.
+    ///Lists the tenant's secret sets with their member names and kinds, newest first; values are write-only and never returned. `search` matches the set name and member names.
     ///
     ///Sends a `GET` request to `/v1/secret-sets`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn secret_sets_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::SecretSet>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::NamedListOrder>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::SecretSetPage>, Error<types::Problem>> {
         let url = format!("{}/v1/secret-sets", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -73781,6 +78550,10 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -74176,34 +78949,38 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's sessions newest first by updatedAt, then by session ID; `order` CreatedAscending lists them oldest first by creation time, then by session ID. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named or started by one trigger.
+    ///Lists the tenant's session summaries with a summary of each latest turn without its prompt or goal, newest first by updatedAt, then by session ID, or in the `order` asked for. `search` matches the session name, repository and tags. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named, started by one trigger, of one persona or running one harness. Read one session to get the full latest turn.
     ///
-    ///When `limit` is set, the list returns at most `limit` sessions per page. Pass the last session of a page as `after`, as its `<key>:<sessionId>` cursor: its updatedAt in the default order or its createdAt for CreatedAscending. The page boundary stays at the cursor of the first page, so a session updated or deleted between two list requests neither repeats nor skips a page. A page shorter than `limit` is the last page. If `after` is not such a cursor, the list returns 400 and names `after` in the error.
+    ///Pass the previous page's `nextCursor` as `after`. A null cursor marks the last page. If the list cannot read the cursor, it returns 400 and names `after` in the error.
     ///
     ///Sends a `GET` request to `/v1/sessions`
     ///
     ///Arguments:
     ///- `after`: Start after this page cursor of the previous page in the list's order.
+    ///- `harness`: Keep only the sessions that run this harness.
     ///- `host_id`
     ///- `last_turn_before`: Keep only the sessions whose latest turn last changed state at or before this time.
     ///- `limit`
     ///- `order`: The order of the list; UpdatedDescending when left out.
     ///- `persona_id`: Keep only the sessions of this persona.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     ///- `state`
     ///- `tag`: Keep only the sessions that carry this tag; repeat it to keep those that carry every tag named.
     ///- `trigger_id`: Keep only the sessions this trigger started.
     pub async fn sessions_list<'a>(
         &'a self,
         after: Option<&'a types::SessionPageCursor>,
+        harness: Option<types::Harness>,
         host_id: Option<&'a types::EntityId>,
         last_turn_before: Option<&'a ::chrono::DateTime<::chrono::FixedOffset>>,
         limit: ::std::num::NonZeroU32,
         order: Option<types::SessionListOrder>,
         persona_id: Option<&'a types::EntityId>,
+        search: Option<&'a types::SearchText>,
         state: Option<types::SessionState>,
         tag: Option<&'a ::std::vec::Vec<types::SessionTag>>,
         trigger_id: Option<&'a types::EntityId>,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::Session>>, Error<types::Problem>> {
+    ) -> Result<ResponseValue<types::SessionPage>, Error<types::Problem>> {
         let url = format!("{}/v1/sessions", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -74219,11 +78996,13 @@ impl Client {
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
             .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("harness", &harness))
             .query(&progenitor_client::QueryParam::new("hostId", &host_id))
             .query(&progenitor_client::QueryParam::new("lastTurnBefore", &last_turn_before))
             .query(&progenitor_client::QueryParam::new("limit", &limit))
             .query(&progenitor_client::QueryParam::new("order", &order))
             .query(&progenitor_client::QueryParam::new("personaId", &persona_id))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .query(&progenitor_client::QueryParam::new("state", &state))
             .query(&progenitor_client::QueryParam::new("tag", &tag))
             .query(&progenitor_client::QueryParam::new("triggerId", &trigger_id))
@@ -74539,7 +79318,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the credential handovers of a session, oldest first: which variables each turn offer carried, never their values.
+    ///Lists the credential handovers of a session, newest first: which variables each turn offer carried, never their values. `search` matches the variable names.
     ///
     ///Sends a `GET` request to `/v1/sessions/{sessionId}/credential-handovers`
     ///
@@ -74549,10 +79328,20 @@ impl Client {
     ///that name without regard to case. A reference that is neither a UUID nor such a name is refused
     ///InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
     ///NotFound (404).
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
+    ///- `turn_id`: Keep only the handovers of this turn.
     pub async fn sessions_list_credential_handovers<'a>(
         &'a self,
         session_id: &'a types::EntityId,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::CredentialHandover>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::CreatedListOrder>,
+        search: Option<&'a types::SearchText>,
+        turn_id: Option<&'a types::EntityId>,
+    ) -> Result<ResponseValue<types::CredentialHandoverPage>, Error<types::Problem>> {
         let url = format!(
             "{}/v1/sessions/{}/credential-handovers",
             self.baseurl,
@@ -74571,6 +79360,11 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
+            .query(&progenitor_client::QueryParam::new("turnId", &turn_id))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -74597,7 +79391,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists a session's snapshots in order, each stored or failed with its reason.
+    ///Lists a session's snapshots, newest first, each stored or failed with its reason. `search` matches the snapshot and turn IDs.
     ///
     ///Sends a `GET` request to `/v1/sessions/{sessionId}/snapshots`
     ///
@@ -74607,10 +79401,20 @@ impl Client {
     ///that name without regard to case. A reference that is neither a UUID nor such a name is refused
     ///InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
     ///NotFound (404).
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
+    ///- `turn_id`: Keep only the snapshots of this turn.
     pub async fn snapshots_list<'a>(
         &'a self,
         session_id: &'a types::EntityId,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::Snapshot>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::TimestampListOrder>,
+        search: Option<&'a types::SearchText>,
+        turn_id: Option<&'a types::EntityId>,
+    ) -> Result<ResponseValue<types::SnapshotPage>, Error<types::Problem>> {
         let url = format!(
             "{}/v1/sessions/{}/snapshots",
             self.baseurl,
@@ -74629,6 +79433,11 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
+            .query(&progenitor_client::QueryParam::new("turnId", &turn_id))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -74721,7 +79530,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the stops of a session that failed, oldest first; each returned the session to Idle with its box kept.
+    ///Lists the stops of a session that failed, newest first; each returned the session to Idle with its box kept. `search` matches the detail.
     ///
     ///Sends a `GET` request to `/v1/sessions/{sessionId}/stop-failures`
     ///
@@ -74731,10 +79540,20 @@ impl Client {
     ///that name without regard to case. A reference that is neither a UUID nor such a name is refused
     ///InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
     ///NotFound (404).
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `reason`: Keep only the stop failures with this reason.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn sessions_list_stop_failures<'a>(
         &'a self,
         session_id: &'a types::EntityId,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::StopFailure>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::CreatedListOrder>,
+        reason: Option<types::StopFailureReason>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::StopFailurePage>, Error<types::Problem>> {
         let url = format!(
             "{}/v1/sessions/{}/stop-failures",
             self.baseurl,
@@ -74753,6 +79572,11 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("reason", &reason))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -74975,7 +79799,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists a session's turns, oldest first.
+    ///Lists a session's turn summaries without their prompts or goals, newest first. `search` matches the prompt. Read one turn to get its prompt and goal.
     ///
     ///Sends a `GET` request to `/v1/sessions/{sessionId}/turns`
     ///
@@ -74985,10 +79809,20 @@ impl Client {
     ///that name without regard to case. A reference that is neither a UUID nor such a name is refused
     ///InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
     ///NotFound (404).
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
+    ///- `state`: Keep only the turns in this state.
     pub async fn turns_list<'a>(
         &'a self,
         session_id: &'a types::EntityId,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::Turn>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::TimestampListOrder>,
+        search: Option<&'a types::SearchText>,
+        state: Option<types::TurnState>,
+    ) -> Result<ResponseValue<types::TurnPage>, Error<types::Problem>> {
         let url = format!(
             "{}/v1/sessions/{}/turns",
             self.baseurl,
@@ -75007,6 +79841,11 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
+            .query(&progenitor_client::QueryParam::new("state", &state))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -75258,15 +80097,26 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's subscriptions, optionally only those of one session or in one state.
+    ///Lists the tenant's subscription summaries without their prompts or goals, optionally only those of one session or in one state, newest first. `search` matches the prompt. Read one subscription to get its prompt and goal.
     ///
     ///Sends a `GET` request to `/v1/subscriptions`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
+    ///- `session_id`
+    ///- `state`
     pub async fn subscriptions_list<'a>(
         &'a self,
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::TimestampListOrder>,
+        search: Option<&'a types::SearchText>,
         session_id: Option<&'a types::EntityId>,
         state: Option<types::SubscriptionState>,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::Subscription>>, Error<types::Problem>> {
+    ) -> Result<ResponseValue<types::SubscriptionPage>, Error<types::Problem>> {
         let url = format!("{}/v1/subscriptions", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -75281,6 +80131,10 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .query(&progenitor_client::QueryParam::new("sessionId", &session_id))
             .query(&progenitor_client::QueryParam::new("state", &state))
             .headers(header_map)
@@ -75802,16 +80656,24 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's tools, filtered by label and tag. Members can read tools.
+    ///Lists the tenant's tools, filtered by label and tag, most recently updated first. `search` matches the name and summary. Members can read tools.
     ///
     ///Sends a `GET` request to `/v1/tools`
     ///
     ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
     ///- `label`: Keep only tools with every named label.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     ///- `tag`: Keep only tools with every named tag.
     pub async fn tools_list<'a>(
         &'a self,
+        after: Option<&'a types::ListCursor>,
         label: Option<&'a ::std::vec::Vec<types::HostLabel>>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::ToolListOrder>,
+        search: Option<&'a types::SearchText>,
         tag: Option<&'a ::std::vec::Vec<types::SessionTag>>,
     ) -> Result<ResponseValue<types::ToolList>, Error<types::Problem>> {
         let url = format!("{}/v1/tools", self.baseurl,);
@@ -75828,7 +80690,11 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
             .query(&progenitor_client::QueryParam::new("label", &label))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .query(&progenitor_client::QueryParam::new("tag", &tag))
             .headers(header_map)
             .build()?;
@@ -76007,13 +80873,23 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists one tool's versions, newest first. Members can read versions.
+    ///Lists one tool's versions, newest first. `search` matches the version number. Members can read versions.
     ///
     ///Sends a `GET` request to `/v1/tools/{toolId}/versions`
     ///
+    ///Arguments:
+    ///- `tool_id`
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn tools_list_versions<'a>(
         &'a self,
         tool_id: &'a types::EntityId,
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::ToolVersionListOrder>,
+        search: Option<&'a types::SearchText>,
     ) -> Result<ResponseValue<types::ToolVersionList>, Error<types::Problem>> {
         let url = format!(
             "{}/v1/tools/{}/versions",
@@ -76033,6 +80909,10 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -76113,13 +80993,26 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's triggers.
+    ///Lists the tenant's trigger summaries without their prompts, newest first. `search` matches the name and prompt. Read one trigger to get its prompt.
     ///
     ///Sends a `GET` request to `/v1/triggers`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `persona_id`: Keep only the triggers that start sessions of this persona.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
+    ///- `session_id`: Keep only the triggers that send turns to this session.
     pub async fn triggers_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::Trigger>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::NamedListOrder>,
+        persona_id: Option<&'a types::EntityId>,
+        search: Option<&'a types::SearchText>,
+        session_id: Option<&'a types::EntityId>,
+    ) -> Result<ResponseValue<types::TriggerPage>, Error<types::Problem>> {
         let url = format!("{}/v1/triggers", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -76134,6 +81027,12 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("personaId", &persona_id))
+            .query(&progenitor_client::QueryParam::new("search", &search))
+            .query(&progenitor_client::QueryParam::new("sessionId", &session_id))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -76757,14 +81656,26 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists a turn's steers, oldest first, with whether the harness took each one.
+    ///Lists a turn's steers, newest first, with whether the harness took each one. `search` matches the prompt.
     ///
     ///Sends a `GET` request to `/v1/turns/{turnId}/steers`
     ///
+    ///Arguments:
+    ///- `turn_id`
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
+    ///- `state`: Keep only the steers in this state.
     pub async fn turns_list_steers<'a>(
         &'a self,
         turn_id: &'a types::EntityId,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::Steer>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::CreatedListOrder>,
+        search: Option<&'a types::SearchText>,
+        state: Option<types::SteerState>,
+    ) -> Result<ResponseValue<types::SteerPage>, Error<types::Problem>> {
         let url = format!("{}/v1/turns/{}/steers", self.baseurl, encode_path(&turn_id.to_string()),);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -76779,6 +81690,11 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
+            .query(&progenitor_client::QueryParam::new("state", &state))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -76858,13 +81774,24 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's webhook endpoints with their delivery status.
+    ///Lists the tenant's webhook endpoints with their delivery status, newest first. `search` matches the URL.
     ///
     ///Sends a `GET` request to `/v1/webhook-endpoints`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `event`: Keep only the endpoints that receive this event type.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn webhook_endpoints_list<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::WebhookEndpoint>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        event: Option<types::TenantEventType>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::CreatedListOrder>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::WebhookEndpointPage>, Error<types::Problem>> {
         let url = format!("{}/v1/webhook-endpoints", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -76879,6 +81806,11 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("event", &event))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -77152,14 +82084,26 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists every tenant the caller's principal belongs to, with its role there. A token acts in
-    ///one tenant; to act in another, sign in again and choose it on the device or consent page.
+    ///Lists every tenant the caller's principal belongs to, with its role there, newest membership
+    ///first. `search` matches the tenant name. A token acts in one tenant; to act in another, sign in
+    ///again and choose it on the device or consent page.
     ///
     ///Sends a `GET` request to `/v1/whoami/tenants`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `role`: Keep only the memberships in this role.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn identity_list_tenants<'a>(
         &'a self,
-    ) -> Result<ResponseValue<::std::vec::Vec<types::Membership>>, Error<types::Problem>> {
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::MembershipListOrder>,
+        role: Option<types::PrincipalRole>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::MembershipPage>, Error<types::Problem>> {
         let url = format!("{}/v1/whoami/tenants", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -77174,6 +82118,11 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("role", &role))
+            .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -77200,12 +82149,25 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's persona metadata and each file's path, digest, size and timestamps without content or download URLs. Read one persona to get file content.
+    ///Lists the tenant's persona metadata and each file's path, digest, size and timestamps without content or download URLs, newest first. `search` matches the persona name and harness. Read one persona to get file content.
     ///
     ///Sends a `GET` request to `/v2/personas`
     ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `harness`: Keep only the personas of this harness.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
+    ///- `secret_set_id`: Keep only the personas that list this secret set.
     pub async fn personas_list_metadata<'a>(
         &'a self,
+        after: Option<&'a types::ListCursor>,
+        harness: Option<types::Harness>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::PersonaListOrder>,
+        search: Option<&'a types::SearchText>,
+        secret_set_id: Option<&'a types::EntityId>,
     ) -> Result<ResponseValue<types::PersonaMetadataList>, Error<types::Problem>> {
         let url = format!("{}/v2/personas", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
@@ -77221,6 +82183,12 @@ impl Client {
                 ::reqwest::header::ACCEPT,
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("harness", &harness))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("search", &search))
+            .query(&progenitor_client::QueryParam::new("secretSetId", &secret_set_id))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -77296,7 +82264,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 83;
+    pub const VERSION: u16 = 84;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

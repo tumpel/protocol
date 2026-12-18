@@ -607,7 +607,9 @@ model StartedSessionFromIssue {
   issue: SessionIssue;
 }
 
-model SessionListQuery is OmitProperties<ListQuery<SessionListOrder>, "limit" | "after" | "order"> {
+model SessionListQuery {
+  ...PickProperties<ListQuery<SessionListOrder>, "search">;
+
   @query state?: SessionState;
 
   @query
@@ -650,7 +652,7 @@ model SessionListQuery is OmitProperties<ListQuery<SessionListOrder>, "limit" | 
   order?: SessionListOrder;
 }
 
-model SessionPage is ListPage<SessionSummary>;
+model SessionPage is ListPage<SessionSummary, SessionPageCursor>;
 
 enum MembershipListOrder {
   @doc("Newest membership first, then by tenant ID.")
@@ -1501,6 +1503,8 @@ namespace V1 {
 
     @doc("""
       Lists the tenant's session summaries with a summary of each latest turn without its prompt or goal, newest first by updatedAt, then by session ID, or in the `order` asked for. `search` matches the session name, repository and tags. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named, started by one trigger, of one persona or running one harness. Read one session to get the full latest turn.
+
+      Pass the previous page's `nextCursor` as `after`. A null cursor marks the last page. If the list cannot read the cursor, it returns 400 and names `after` in the error.
       """)
     @get
     list(...SessionListQuery): SessionPage | ProblemResponse;
