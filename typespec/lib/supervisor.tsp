@@ -715,7 +715,8 @@ model GuestTurnCancel {
 @doc("""
   Asks the guest to write the snapshot to /rom/overlay/snapshot/<snapshotId>, outside the upper
   directory, and sync it. Work uses git in the workspace. Layer uses mksquashfs with zstd and
-  xattrs to retain overlay whiteouts and trusted.overlay attributes.
+  xattrs to retain overlay whiteouts and trusted.overlay attributes. A guest on guest protocol 20
+  or later answers it; an older guest ignores it.
   """)
 model GuestSnapshotCapture {
   type: "SnapshotCapture";

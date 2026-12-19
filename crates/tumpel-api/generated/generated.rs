@@ -14515,6 +14515,7 @@ pub mod types {
     ///the one this build's guest names in GuestHello; the supervisor fails a box whose guest speaks a
     ///version outside it. Guest protocol 16 adds tools to the turn start. Guest protocol 17 adds the Antigravity harness. Guest protocol 18 sends each persona file of a turn start with its mediaType, as plain UTF-8 when the media type selects UTF-8 and base64 otherwise; earlier versions get the base64 shape without a mediaType.
     ///Guest protocol 19 captures work and prebuild layers and restores work into the workspace.
+    ///Guest protocol 20 is the first guest that answers SnapshotCapture.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct GuestProtocol(pub i32);
@@ -14567,7 +14568,8 @@ pub mod types {
     }
     ///Asks the guest to write the snapshot to /rom/overlay/snapshot/<snapshotId>, outside the upper
     ///directory, and sync it. Work uses git in the workspace. Layer uses mksquashfs with zstd and
-    ///xattrs to retain overlay whiteouts and trusted.overlay attributes.
+    ///xattrs to retain overlay whiteouts and trusted.overlay attributes. A guest on guest protocol 20
+    ///or later answers it; an older guest ignores it.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct GuestSnapshotCapture {
         pub capture: ChannelSnapshotCapture,
@@ -83280,7 +83282,7 @@ impl types::ChunkExchange {
 }
 impl types::GuestProtocol {
     pub const OLDEST: u16 = 9;
-    pub const VERSION: u16 = 19;
+    pub const VERSION: u16 = 20;
 }
 impl types::PersonaFileLimit {
     pub const INLINE_FILE_BYTES: i64 = 65536;
