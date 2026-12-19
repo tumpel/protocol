@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  ListSessionSummariesResultSchema,
   ListSessionsInputSchema,
   ListSessionsResultSchema,
   SessionListQuerySchema,
@@ -79,4 +80,14 @@ test("tenant session list accepts a page cursor and whole page sizes from 1 thro
 test("tenant session list accepts a null result for an unreadable cursor", () => {
   const page = { sessions: null, nextCursor: null };
   assert.deepEqual(ListSessionsResultSchema.parse(page), page);
+});
+
+test("tenant session summaries preserve the cursor for the next public page", () => {
+  const nextCursor = "1760000000000:session-1";
+  const result = ListSessionSummariesResultSchema.parse({ sessions: [], nextCursor });
+  const page = SessionPageSchema.parse({ items: result.sessions, nextCursor: result.nextCursor });
+  assert.deepEqual(SessionListQuerySchema.parse({ limit: 50, after: page.nextCursor }), {
+    limit: 50,
+    after: nextCursor,
+  });
 });

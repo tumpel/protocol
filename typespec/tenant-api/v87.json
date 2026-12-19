@@ -17877,45 +17877,6 @@
         }
       }
     },
-    "TenantApi.ListSessionSummariesRequest": {
-      "type": "object",
-      "required": [
-        "tenantApiVersion",
-        "operation",
-        "input"
-      ],
-      "properties": {
-        "tenantApiVersion": {
-          "$ref": "#/components/schemas/TenantApiProtocol"
-        },
-        "operation": {
-          "type": "string",
-          "enum": [
-            "listSessionSummaries"
-          ]
-        },
-        "input": {
-          "$ref": "#/components/schemas/TenantApi.ListSessionsInput"
-        }
-      }
-    },
-    "TenantApi.ListSessionSummariesResult": {
-      "type": "object",
-      "required": [
-        "sessions"
-      ],
-      "properties": {
-        "sessions": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/SessionSummary"
-          },
-          "nullable": true,
-          "maxItems": 50,
-          "description": "Null when the list cannot read the cursor."
-        }
-      }
-    },
     "TenantApi.ListSnapshotsInput": {
       "type": "object",
       "required": [
@@ -25170,9 +25131,6 @@
           "$ref": "#/components/schemas/TenantApi.ListSessionsRequest"
         },
         {
-          "$ref": "#/components/schemas/TenantApi.ListSessionSummariesRequest"
-        },
-        {
           "$ref": "#/components/schemas/TenantApi.ListTurnsRequest"
         },
         {
@@ -25418,7 +25376,6 @@
           "deleteSession": "#/components/schemas/TenantApi.DeleteSessionRequest",
           "getSession": "#/components/schemas/TenantApi.GetSessionRequest",
           "listSessions": "#/components/schemas/TenantApi.ListSessionsRequest",
-          "listSessionSummaries": "#/components/schemas/TenantApi.ListSessionSummariesRequest",
           "listTurns": "#/components/schemas/TenantApi.ListTurnsRequest",
           "getTurn": "#/components/schemas/TenantApi.GetTurnRequest",
           "cancelTurn": "#/components/schemas/TenantApi.CancelTurnRequest",

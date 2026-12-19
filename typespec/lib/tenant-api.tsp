@@ -28,7 +28,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 87;
+const TenantApiVersion = 88;
 
 namespace TenantApi {
 
@@ -3449,6 +3449,9 @@ model ListSessionsResult {
 model ListSessionSummariesResult {
   @doc("Null when the list cannot read the cursor.")
   @maxItems(50) sessions: SessionSummary[] | null;
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: SessionPageCursor | null;
 }
 
 model ListTurnsResult {
