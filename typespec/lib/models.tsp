@@ -108,6 +108,7 @@ const DigestsPerPart = 500;
   the one this build's guest names in GuestHello; the supervisor fails a box whose guest speaks a
   version outside it. Guest protocol 16 adds tools to the turn start. Guest protocol 17 adds the Antigravity harness. Guest protocol 18 sends each persona file of a turn start with its mediaType, as plain UTF-8 when the media type selects UTF-8 and base64 otherwise; earlier versions get the base64 shape without a mediaType.
   Guest protocol 19 captures work and prebuild layers and restores work into the workspace.
+  Guest protocol 20 is the first guest that answers SnapshotCapture.
   """)
 @minValue(GuestProtocolOldest)
 @maxValue(GuestProtocolVersion)
@@ -115,7 +116,7 @@ const DigestsPerPart = 500;
 scalar GuestProtocol extends int32;
 
 const GuestProtocolOldest = 9;
-const GuestProtocolVersion = 19;
+const GuestProtocolVersion = 20;
 
 @doc("""
   The contract between the base image's stub init and the guest drive's init: the base writes it to
