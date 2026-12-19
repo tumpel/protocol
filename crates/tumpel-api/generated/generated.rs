@@ -6849,6 +6849,26 @@ pub mod types {
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
+    ///`CompactSessionList`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct CompactSessionList(pub ::std::vec::Vec<SessionSummary>);
+    impl ::std::ops::Deref for CompactSessionList {
+        type Target = ::std::vec::Vec<SessionSummary>;
+        fn deref(&self) -> &::std::vec::Vec<SessionSummary> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<CompactSessionList> for ::std::vec::Vec<SessionSummary> {
+        fn from(value: CompactSessionList) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::vec::Vec<SessionSummary>> for CompactSessionList {
+        fn from(value: ::std::vec::Vec<SessionSummary>) -> Self {
+            Self(value)
+        }
+    }
     ///One kept line of a compact page: assistant text, or a tool call shortened to one line.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct CompactTranscriptLine {
@@ -12024,6 +12044,26 @@ pub mod types {
             ::std::string::String::deserialize(deserializer)?
                 .parse()
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
+    ///`FullSessionList`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct FullSessionList(pub ::std::vec::Vec<Session>);
+    impl ::std::ops::Deref for FullSessionList {
+        type Target = ::std::vec::Vec<Session>;
+        fn deref(&self) -> &::std::vec::Vec<Session> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<FullSessionList> for ::std::vec::Vec<Session> {
+        fn from(value: FullSessionList) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::vec::Vec<Session>> for FullSessionList {
+        fn from(value: ::std::vec::Vec<Session>) -> Self {
+            Self(value)
         }
     }
     ///The kind of GitHub account an installation is on, as GitHub reports it.
@@ -28813,6 +28853,14 @@ pub mod types {
             value.parse()
         }
     }
+    ///`SessionList`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct SessionList {
+        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
+        pub subtype_0: ::std::option::Option<FullSessionList>,
+        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
+        pub subtype_1: ::std::option::Option<CompactSessionList>,
+    }
     ///`SessionListOrder`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum SessionListOrder {
@@ -43149,6 +43197,58 @@ pub mod types {
             Self::SetUnreadable(value)
         }
     }
+    ///`TenantApiListSessionSummariesRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiListSessionSummariesRequest {
+        pub input: TenantApiListSessionsInput,
+        pub operation: TenantApiListSessionSummariesRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiListSessionSummariesRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiListSessionSummariesRequestOperation {
+        #[serde(rename = "listSessionSummaries")]
+        ListSessionSummaries,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiListSessionSummariesRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::ListSessionSummaries => f.write_str("listSessionSummaries"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiListSessionSummariesRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "listSessionSummaries" => Ok(Self::ListSessionSummaries),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiListSessionSummariesRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiListSessionSummariesRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiListSessionSummariesResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiListSessionSummariesResult {
+        ///Null when the list cannot read the cursor.
+        #[serde(deserialize_with = "::std::option::Option::deserialize")]
+        pub sessions: ::std::option::Option<::std::vec::Vec<SessionSummary>>,
+    }
     ///`TenantApiListSessionsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiListSessionsInput {
@@ -52901,6 +53001,7 @@ pub mod types {
         DeleteSessionRequest(TenantApiDeleteSessionRequest),
         GetSessionRequest(TenantApiGetSessionRequest),
         ListSessionsRequest(TenantApiListSessionsRequest),
+        ListSessionSummariesRequest(TenantApiListSessionSummariesRequest),
         ListTurnsRequest(TenantApiListTurnsRequest),
         GetTurnRequest(TenantApiGetTurnRequest),
         CancelTurnRequest(TenantApiCancelTurnRequest),
@@ -53341,6 +53442,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiListSessionsRequest> for TenantApiTenantRequest {
         fn from(value: TenantApiListSessionsRequest) -> Self {
             Self::ListSessionsRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiListSessionSummariesRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiListSessionSummariesRequest) -> Self {
+            Self::ListSessionSummariesRequest(value)
         }
     }
     impl ::std::convert::From<TenantApiListTurnsRequest> for TenantApiTenantRequest {
@@ -65655,6 +65761,10 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiListSessionsRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("listSessionSummaries") => Self::ListSessionSummariesRequest(
+                    ::serde_json::from_value::<TenantApiListSessionSummariesRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 Some("listTurns") => Self::ListTurnsRequest(
                     ::serde_json::from_value::<TenantApiListTurnsRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
@@ -67126,6 +67236,7 @@ pub mod types {
     fields_contain_unrecognised!(CliProofCredentials, client_id, client_secret);
     fields_contain_unrecognised!(CliProofCredentialsClientId, 0);
     fields_contain_unrecognised!(CliProofCredentialsClientSecret, 0);
+    fields_contain_unrecognised!(CompactSessionList, 0);
     fields_contain_unrecognised!(CompactTranscriptLine, line_seq, text);
     fields_contain_unrecognised!(
         CompactTranscriptPage,
@@ -67687,6 +67798,7 @@ pub mod types {
     unrecognised_union!(FailedTurnSummaryState, [], [Failed]);
     fields_contain_unrecognised!(FixedVariable, name, value);
     fields_contain_unrecognised!(FixedVariableValue, 0);
+    fields_contain_unrecognised!(FullSessionList, 0);
     unrecognised_union!(GitHubAccountType, [], [User, Organization]);
     fields_contain_unrecognised!(GitHubAppMissing, setup_url, state);
     unrecognised_union!(GitHubAppMissingState, [], [AppMissing]);
@@ -69497,6 +69609,7 @@ pub mod types {
     fields_contain_unrecognised!(SessionIssue, branch, html_url, issue_number, session_id, title);
     fields_contain_unrecognised!(SessionIssueOrigin, branch, html_url, issue_number, kind, title);
     unrecognised_union!(SessionIssueOriginKind, [], [Issue]);
+    fields_contain_unrecognised!(SessionList, subtype_0, subtype_1);
     unrecognised_union!(
         SessionListOrder,
         [],
@@ -71194,6 +71307,18 @@ pub mod types {
     unrecognised_union!(TenantApiListSecretSetsRequestOperation, [], [ListSecretSets]);
     fields_contain_unrecognised!(TenantApiListSecretSetsResult, read);
     unrecognised_union!(TenantApiListSecretSetsResultRead, [SetsRead, SetUnreadable], []);
+    fields_contain_unrecognised!(
+        TenantApiListSessionSummariesRequest,
+        input,
+        operation,
+        tenant_api_version
+    );
+    unrecognised_union!(
+        TenantApiListSessionSummariesRequestOperation,
+        [],
+        [ListSessionSummaries]
+    );
+    fields_contain_unrecognised!(TenantApiListSessionSummariesResult, sessions);
     fields_contain_unrecognised!(TenantApiListSessionsInput, filter, tenant_id);
     fields_contain_unrecognised!(TenantApiListSessionsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListSessionsRequestOperation, [], [ListSessions]);
@@ -72557,6 +72682,7 @@ pub mod types {
             DeleteSessionRequest,
             GetSessionRequest,
             ListSessionsRequest,
+            ListSessionSummariesRequest,
             ListTurnsRequest,
             GetTurnRequest,
             CancelTurnRequest,
@@ -79944,14 +80070,17 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the tenant's session summaries with a summary of each latest turn without its prompt or goal, newest first by updatedAt, then by session ID, or in the `order` asked for. `search` matches the session name, repository and tags. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named, started by one trigger, of one persona or running one harness. Read one session to get the full latest turn.
+    ///Lists the tenant's sessions, newest first by updatedAt, then by session ID, or in the `order` asked for. `search` matches the session name, repository and tags. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named, started by one trigger, of one persona or running one harness.
     ///
-    ///Pass the previous page's `nextCursor` as `after`. A null cursor marks the last page. If the list cannot read the cursor, it returns 400 and names `after` in the error.
+    ///Pass `compact=true` to return session summaries that omit the latest turn's prompt and goal. Omit `compact` or pass `compact=false` to return full sessions.
+    ///
+    ///Pass the last row's `<key>:<sessionId>` cursor as `after`. A page shorter than `limit` marks the last page. If the list cannot read the cursor, it returns 400 and names `after` in the error.
     ///
     ///Sends a `GET` request to `/v1/sessions`
     ///
     ///Arguments:
     ///- `after`: Start after this page cursor of the previous page in the list's order.
+    ///- `compact`: Return summaries that omit the latest turn's prompt and goal. The default is false and returns full sessions.
     ///- `harness`: Keep only the sessions that run this harness.
     ///- `host_id`
     ///- `last_turn_before`: Keep only the sessions whose latest turn last changed state at or before this time.
@@ -79965,6 +80094,7 @@ impl Client {
     pub async fn sessions_list<'a>(
         &'a self,
         after: Option<&'a types::SessionPageCursor>,
+        compact: Option<bool>,
         harness: Option<types::Harness>,
         host_id: Option<&'a types::EntityId>,
         last_turn_before: Option<&'a ::chrono::DateTime<::chrono::FixedOffset>>,
@@ -79975,7 +80105,7 @@ impl Client {
         state: Option<types::SessionState>,
         tag: Option<&'a ::std::vec::Vec<types::SessionTag>>,
         trigger_id: Option<&'a types::EntityId>,
-    ) -> Result<ResponseValue<types::SessionPage>, Error<types::Problem>> {
+    ) -> Result<ResponseValue<types::SessionList>, Error<types::Problem>> {
         let url = format!("{}/v1/sessions", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
         header_map.append(
@@ -79991,6 +80121,7 @@ impl Client {
                 ::reqwest::header::HeaderValue::from_static("application/json"),
             )
             .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("compact", &compact))
             .query(&progenitor_client::QueryParam::new("harness", &harness))
             .query(&progenitor_client::QueryParam::new("hostId", &host_id))
             .query(&progenitor_client::QueryParam::new("lastTurnBefore", &last_turn_before))

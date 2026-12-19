@@ -1849,6 +1849,12 @@ model ListSessionsRequest {
   input: ListSessionsInput;
 }
 
+model ListSessionSummariesRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "listSessionSummaries";
+  input: ListSessionsInput;
+}
+
 model ListTurnsRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "listTurns";
@@ -2247,6 +2253,7 @@ union TenantRequest {
   deleteSession: DeleteSessionRequest,
   getSession: GetSessionRequest,
   listSessions: ListSessionsRequest,
+  listSessionSummaries: ListSessionSummariesRequest,
   listTurns: ListTurnsRequest,
   getTurn: GetTurnRequest,
   cancelTurn: CancelTurnRequest,
@@ -3437,6 +3444,11 @@ model ListSessionsResult {
 
   @doc("The cursor for the next page; null on the last page.")
   nextCursor: SessionPageCursor | null;
+}
+
+model ListSessionSummariesResult {
+  @doc("Null when the list cannot read the cursor.")
+  @maxItems(50) sessions: SessionSummary[] | null;
 }
 
 model ListTurnsResult {
