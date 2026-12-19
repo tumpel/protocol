@@ -28,7 +28,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 88;
+const TenantApiVersion = 89;
 
 namespace TenantApi {
 
@@ -3437,6 +3437,9 @@ model ListSessionsResult {
 
   @doc("The cursor for the next page; null on the last page.")
   nextCursor: SessionPageCursor | null;
+
+  @doc("The number of matching sessions across all pages; null for an unreadable cursor.")
+  total: int64 | null;
 }
 
 model ListTurnsResult {

@@ -28966,6 +28966,9 @@ pub mod types {
         ///The cursor for the next page; null on the last page.
         #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
         pub next_cursor: ::std::option::Option<SessionPageCursor>,
+        ///The number of sessions matching the filters across all pages. Older servers omit it.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub total: ::std::option::Option<i64>,
     }
     ///The continuation cursor uses `<key>:<sessionId>` for the last session on the previous page.
     ///The key is the session's `updatedAt` for updated-time orders and `createdAt` for creation-time
@@ -43219,6 +43222,9 @@ pub mod types {
         ///Null when the list cannot read the cursor.
         #[serde(deserialize_with = "::std::option::Option::deserialize")]
         pub sessions: ::std::option::Option<::std::vec::Vec<SessionSummary>>,
+        ///The number of matching sessions across all pages; null for an unreadable cursor.
+        #[serde(deserialize_with = "::std::option::Option::deserialize")]
+        pub total: ::std::option::Option<i64>,
     }
     ///`TenantApiListSnapshotsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -69526,7 +69532,7 @@ pub mod types {
     );
     fields_contain_unrecognised!(SessionName, 0);
     unrecognised_union!(SessionOrigin, [PromptOrigin, IssueOrigin], []);
-    fields_contain_unrecognised!(SessionPage, items, next_cursor);
+    fields_contain_unrecognised!(SessionPage, items, next_cursor, total);
     fields_contain_unrecognised!(SessionPageCursor, 0);
     unrecognised_union!(SessionPrebuildLayer, [Stored, Absent], []);
     fields_contain_unrecognised!(SessionPrebuildLayerAbsent, detail, layer, reason);
@@ -71212,7 +71218,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiListSessionsInput, filter, tenant_id);
     fields_contain_unrecognised!(TenantApiListSessionsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListSessionsRequestOperation, [], [ListSessions]);
-    fields_contain_unrecognised!(TenantApiListSessionsResult, next_cursor, sessions);
+    fields_contain_unrecognised!(TenantApiListSessionsResult, next_cursor, sessions, total);
     fields_contain_unrecognised!(
         TenantApiListSnapshotsInput,
         after,
@@ -83273,7 +83279,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 88;
+    pub const VERSION: u16 = 89;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;
