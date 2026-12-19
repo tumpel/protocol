@@ -1,5 +1,5 @@
 use serde_json::{json, Value};
-use tumpel_api::types::ChannelDispatchGrant;
+use tumpel_api::types::{ChannelDispatchGrant, ChannelDispatchVariable};
 
 fn grant() -> Value {
     json!({
@@ -34,4 +34,19 @@ fn a_grant_reads_the_same_with_or_without_arguments() {
     );
     let written = serde_json::to_value(&older).expect("the grant writes");
     assert!(written.get("arguments").is_none(), "{written}");
+}
+
+#[test]
+fn a_dispatch_variable_is_secret_by_default_and_preserves_false() {
+    let variable = json!({ "name": "TUMPEL_SESSION_ID", "value": "session-123" });
+    let omitted: ChannelDispatchVariable =
+        serde_json::from_value(variable.clone()).expect("a variable without a flag reads");
+    assert!(omitted.secret);
+
+    let mut visible = variable;
+    visible["secret"] = json!(false);
+    let explicit: ChannelDispatchVariable =
+        serde_json::from_value(visible.clone()).expect("a variable with a flag reads");
+    assert!(!explicit.secret);
+    assert_eq!(serde_json::to_value(explicit).expect("the variable writes"), visible);
 }

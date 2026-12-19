@@ -311,10 +311,13 @@ model HostHeartbeat {
   telemetry: MetricBatch;
 }
 
-@doc("One environment variable for one turn: a secret set member's value. It lives in box memory only and is never written to the host's disk.")
+@doc("One environment variable for one turn. It lives in box memory only and is never written to the host's disk.")
 model DispatchVariable {
   @minLength(1) name: ShortText;
   @minLength(1) value: CredentialText;
+
+  @doc("The guest scrubs every secret value from turn output and changed files. A variable is secret unless marked false.")
+  secret?: boolean = true;
 }
 
 @doc("""

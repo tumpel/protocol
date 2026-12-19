@@ -2789,10 +2789,13 @@ pub mod types {
                 .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
-    ///One environment variable for one turn: a secret set member's value. It lives in box memory only and is never written to the host's disk.
+    ///One environment variable for one turn. It lives in box memory only and is never written to the host's disk.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelDispatchVariable {
         pub name: ChannelDispatchVariableName,
+        ///The guest scrubs every secret value from turn output and changed files. A variable is secret unless marked false.
+        #[serde(default = "defaults::default_bool::<true>")]
+        pub secret: bool,
         pub value: ChannelDispatchVariableValue,
     }
     ///`ChannelDispatchVariableName`
@@ -62010,6 +62013,12 @@ pub mod types {
             value.parse()
         }
     }
+    /// Generation of default values for serde.
+    pub mod defaults {
+        pub(super) fn default_bool<const V: bool>() -> bool {
+            V
+        }
+    }
     /// Error types.
     pub mod error {
         /// Error from a `TryFrom` or `FromStr` implementation.
@@ -66762,7 +66771,7 @@ pub mod types {
     fields_contain_unrecognised!(ChannelDispatchGrantCredentialFile, path, value);
     fields_contain_unrecognised!(ChannelDispatchGrantCredentialFilePath, 0);
     fields_contain_unrecognised!(ChannelDispatchGrantCredentialFileValue, 0);
-    fields_contain_unrecognised!(ChannelDispatchVariable, name, value);
+    fields_contain_unrecognised!(ChannelDispatchVariable, name, secret, value);
     fields_contain_unrecognised!(ChannelDispatchVariableName, 0);
     fields_contain_unrecognised!(ChannelDispatchVariableValue, 0);
     fields_contain_unrecognised!(

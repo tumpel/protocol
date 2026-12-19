@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decode, HostPatchSchema, InvitationCreateSchema } from "../build/schemas/schemas.ts";
+import { DispatchVariableSchema, decode, HostPatchSchema, InvitationCreateSchema } from "../build/schemas/schemas.ts";
+
+test("dispatch variable parsing preserves the value and an explicit false flag", () => {
+  const variable = { name: "TUMPEL_SESSION_ID", value: "session-123" };
+  assert.deepEqual(DispatchVariableSchema.parse(variable), variable);
+  assert.deepEqual(DispatchVariableSchema.parse({ ...variable, secret: false }), { ...variable, secret: false });
+});
 
 test("the named schemas refuse an unknown enum value", () => {
   assert.equal(InvitationCreateSchema.safeParse({ email: "a@example.com", role: "Admin" }).success, false);
