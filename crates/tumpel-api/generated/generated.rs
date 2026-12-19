@@ -38568,6 +38568,7 @@ pub mod types {
     pub enum TenantApiCreateSecretSetResultWritten {
         SecretSetWritten(TenantApiSecretSetWritten),
         WriteConflict(TenantApiWriteConflict),
+        SecretSetForbidden(TenantApiSecretSetForbidden),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiSecretSetWritten> for TenantApiCreateSecretSetResultWritten {
@@ -38578,6 +38579,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiWriteConflict> for TenantApiCreateSecretSetResultWritten {
         fn from(value: TenantApiWriteConflict) -> Self {
             Self::WriteConflict(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetForbidden> for TenantApiCreateSecretSetResultWritten {
+        fn from(value: TenantApiSecretSetForbidden) -> Self {
+            Self::SecretSetForbidden(value)
         }
     }
     ///`TenantApiCreateSecretSetWrite`
@@ -48077,7 +48083,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///The caller answers Forbidden (403). The detail names the set and the session that owns it, or says a person owns it.
+    ///The caller answers Forbidden (403). The detail identifies the ended turn or names the set and its owner.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiSecretSetForbidden {
         pub detail: Detail,
@@ -70639,7 +70645,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiCreateSecretSetResult, written);
     unrecognised_union!(
         TenantApiCreateSecretSetResultWritten,
-        [SecretSetWritten, WriteConflict],
+        [SecretSetWritten, WriteConflict, SecretSetForbidden],
         []
     );
     fields_contain_unrecognised!(
@@ -83258,7 +83264,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 87;
+    pub const VERSION: u16 = 88;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;
