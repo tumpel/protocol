@@ -42743,6 +42743,8 @@ pub mod types {
         pub persona_id: ::std::option::Option<EntityId>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub search: ::std::option::Option<SearchText>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub state: ::std::option::Option<PrebuildState>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
@@ -42952,6 +42954,8 @@ pub mod types {
         pub repository: ::std::option::Option<ShortText>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub search: ::std::option::Option<SearchText>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub state: ::std::option::Option<PrebuildState>,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
@@ -71148,6 +71152,7 @@ pub mod types {
         order,
         persona_id,
         search,
+        state,
         tenant_id
     );
     fields_contain_unrecognised!(
@@ -71183,6 +71188,7 @@ pub mod types {
         persona_id,
         repository,
         search,
+        state,
         tenant_id
     );
     fields_contain_unrecognised!(TenantApiListPrebuildsRequest, input, operation, tenant_api_version);
@@ -78606,6 +78612,7 @@ impl Client {
     ///- `persona_id`: Keep only the prebuilds of this persona.
     ///- `repository`: A GitHub repository, in any form a start accepts. Leave it out to list every prebuild of the tenant.
     ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
+    ///- `state`: Keep only the prebuilds in this state.
     pub async fn prebuilds_list<'a>(
         &'a self,
         after: Option<&'a types::ListCursor>,
@@ -78614,6 +78621,7 @@ impl Client {
         persona_id: Option<&'a types::EntityId>,
         repository: Option<&'a types::RepositoryUrl>,
         search: Option<&'a types::SearchText>,
+        state: Option<types::PrebuildState>,
     ) -> Result<ResponseValue<types::PrebuildPage>, Error<types::Problem>> {
         let url = format!("{}/v1/prebuilds", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
@@ -78635,6 +78643,7 @@ impl Client {
             .query(&progenitor_client::QueryParam::new("personaId", &persona_id))
             .query(&progenitor_client::QueryParam::new("repository", &repository))
             .query(&progenitor_client::QueryParam::new("search", &search))
+            .query(&progenitor_client::QueryParam::new("state", &state))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -78726,6 +78735,7 @@ impl Client {
     ///- `order`: The order of the list; each list names its default.
     ///- `persona_id`: Keep only the prebuilds of this persona.
     ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
+    ///- `state`: Keep only the prebuilds in this state.
     pub async fn prebuilds_list_latest<'a>(
         &'a self,
         after: Option<&'a types::ListCursor>,
@@ -78733,6 +78743,7 @@ impl Client {
         order: Option<types::TimestampListOrder>,
         persona_id: Option<&'a types::EntityId>,
         search: Option<&'a types::SearchText>,
+        state: Option<types::PrebuildState>,
     ) -> Result<ResponseValue<types::PrebuildPage>, Error<types::Problem>> {
         let url = format!("{}/v1/prebuilds/latest", self.baseurl,);
         let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
@@ -78753,6 +78764,7 @@ impl Client {
             .query(&progenitor_client::QueryParam::new("order", &order))
             .query(&progenitor_client::QueryParam::new("personaId", &persona_id))
             .query(&progenitor_client::QueryParam::new("search", &search))
+            .query(&progenitor_client::QueryParam::new("state", &state))
             .headers(header_map)
             .build()?;
         let info = OperationInfo {
@@ -83279,7 +83291,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 89;
+    pub const VERSION: u16 = 90;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

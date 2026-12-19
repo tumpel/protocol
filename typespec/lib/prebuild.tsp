@@ -198,12 +198,20 @@ model PrebuildListQuery is ListQuery<TimestampListOrder> {
   @doc("Keep only the prebuilds of this persona.")
   @query
   personaId?: EntityId;
+
+  @doc("Keep only the prebuilds in this state.")
+  @query
+  state?: PrebuildState;
 }
 
 model PrebuildLatestListQuery is ListQuery<TimestampListOrder> {
   @doc("Keep only the prebuilds of this persona.")
   @query
   personaId?: EntityId;
+
+  @doc("Keep only the prebuilds in this state.")
+  @query
+  state?: PrebuildState;
 }
 
 model PrebuildPage is ListPage<Prebuild>;
