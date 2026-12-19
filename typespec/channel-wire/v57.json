@@ -1674,6 +1674,7 @@
         "BoxNotFound",
         "UpperDirectoryUnreadable",
         "WorkUnreadable",
+        "SnapshotUnwritable",
         "LayerTooLarge",
         "UploadExpired",
         "UploadRejected",

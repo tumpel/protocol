@@ -819,6 +819,9 @@ enum SnapshotFailureReason {
   @doc("Git could not read the work for the tar. The detail carries its error.")
   WorkUnreadable: "WorkUnreadable",
 
+  @doc("The host could not write or sync the snapshot file. The box drive may be full. If it is, free up space.")
+  SnapshotUnwritable: "SnapshotUnwritable",
+
   @doc("The layer is larger than the 5 GiB a single PUT to the tenant store carries.")
   LayerTooLarge: "LayerTooLarge",
   UploadExpired: "UploadExpired",
