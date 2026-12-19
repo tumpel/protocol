@@ -28,7 +28,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 87;
+const TenantApiVersion = 88;
 
 namespace TenantApi {
 
@@ -2615,7 +2615,7 @@ model LandToolVersionResult {
   }
 
   model CreateSecretSetResult {
-    written: SecretSetWritten | WriteConflict;
+    written: SecretSetWritten | WriteConflict | SecretSetForbidden;
   }
 
   model SecretSetUpdated {
@@ -2656,7 +2656,7 @@ model LandToolVersionResult {
     secretSet: SecretSet;
   }
 
-  @doc("The caller answers Forbidden (403). The detail names the set and the session that owns it, or says a person owns it.")
+  @doc("The caller answers Forbidden (403). The detail identifies the ended turn or names the set and its owner.")
   model SecretSetForbidden {
     kind: "Forbidden";
     detail: Detail;
