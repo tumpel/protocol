@@ -652,7 +652,11 @@ model SessionListQuery {
   order?: SessionListOrder;
 }
 
-model SessionPage is ListPage<SessionSummary, SessionPageCursor>;
+model SessionPage is ListPage<SessionSummary, SessionPageCursor> {
+  @doc("The number of sessions matching the filters across all pages. Older servers omit it.")
+  @minValue(0)
+  total?: int64;
+}
 
 enum MembershipListOrder {
   @doc("Newest membership first, then by tenant ID.")
