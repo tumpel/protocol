@@ -578,7 +578,7 @@ enum GuestTurnEndReason {
   HarnessExited: "HarnessExited",
   HarnessStartFailed: "HarnessStartFailed",
 
-  @doc("The kernel ran out of memory and killed the harness tree; the detail names the box memory and the process the kernel picked.")
+  @doc("The kernel killed a process in the box for lack of memory during the turn, and the harness then exited or was killed without finishing the turn. Any process counts, not only the harness. The guest sends it ahead of HarnessExited. The detail names the box memory, the killed process and the kernel's kill line, and carries no standard error or console dump. A turn the harness finished keeps its own end reason, even when the kernel killed a process during it.")
   HarnessOutOfMemory: "HarnessOutOfMemory",
 
   @doc("The host sent TurnCancel for the turn and the guest killed the harness; a guest older than guest protocol 12 never sends it.")

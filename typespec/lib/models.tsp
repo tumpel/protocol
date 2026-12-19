@@ -628,7 +628,7 @@ enum TurnFailureReason {
   SnapshotUnreadable: "SnapshotUnreadable",
   HarnessExited: "HarnessExited",
 
-  @doc("The box ran out of memory and the kernel killed the harness; the detail names the box memory and the process the kernel picked, so the persona can run lighter builds or ask for more boxMemoryMib.")
+  @doc("The kernel killed a process in the box for lack of memory during the turn, and the harness then exited or was killed without finishing the turn. Any process counts, not only the harness. The supervisor fails the turn HarnessOutOfMemory ahead of HarnessExited and HarnessReportedError, whatever error the harness printed. The detail names the box memory, the killed process and the kernel's kill line, so the persona can run lighter builds or ask for more boxMemoryMib, and carries no standard error or console dump. A turn the harness finished keeps its own outcome, even when the kernel killed a process during it.")
   HarnessOutOfMemory: "HarnessOutOfMemory",
 
   @doc("The boxes of the host together touched more memory than its budget, and the kernel killed a process of this turn's box; the detail names the budget, what the boxes held and the box size. A supervisor creates the frame only on a channel that negotiated 43 or later; the control plane accepts a stored frame replayed unchanged on any channel version it speaks.")
