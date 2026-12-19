@@ -28,7 +28,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 89;
+const TenantApiVersion = 90;
 
 namespace TenantApi {
 
@@ -668,12 +668,14 @@ model ListPrebuildsInput {
   repository: ShortText | null;
   ...ListWindow<TimestampListOrder>;
   personaId?: EntityId;
+  state?: PrebuildState;
 }
 
 model ListLatestPrebuildsInput {
   tenantId: EntityId;
   ...ListWindow<TimestampListOrder>;
   personaId?: EntityId;
+  state?: PrebuildState;
 }
 
 model GetPrebuildInput {
