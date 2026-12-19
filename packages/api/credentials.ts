@@ -1,4 +1,4 @@
-import type { decode, ProblemSchema, SecretSetCreateSchema } from "@tumpel/schemas";
+import type { DispatchVariableSchema, decode, ProblemSchema, SecretSetCreateSchema } from "@tumpel/schemas";
 import type { z } from "zod";
 
 type Decoded<K extends Parameters<typeof decode>[0]> = Extract<ReturnType<typeof decode<K>>, { success: true }>["data"];
@@ -9,10 +9,7 @@ export type SecretMember = z.infer<typeof SecretSetCreateSchema>["secrets"][numb
 export type SecretKey = Decoded<"SecretSetSchema">["keys"][number];
 type Credential<T extends SecretKey | SecretMember> = Exclude<T, { kind: "Variable" | "Unrecognised" }>;
 
-export interface DispatchVariable {
-  name: string;
-  value: string;
-}
+export type DispatchVariable = z.input<typeof DispatchVariableSchema>;
 
 export interface DispatchFile {
   path: string;
