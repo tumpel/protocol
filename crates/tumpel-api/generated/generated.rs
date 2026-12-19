@@ -28854,12 +28854,22 @@ pub mod types {
         }
     }
     ///`SessionList`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
-    pub struct SessionList {
-        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_0: ::std::option::Option<FullSessionList>,
-        #[serde(flatten, skip_serializing_if = "::std::option::Option::is_none")]
-        pub subtype_1: ::std::option::Option<CompactSessionList>,
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum SessionList {
+        FullSessionList(FullSessionList),
+        CompactSessionList(CompactSessionList),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<FullSessionList> for SessionList {
+        fn from(value: FullSessionList) -> Self {
+            Self::FullSessionList(value)
+        }
+    }
+    impl ::std::convert::From<CompactSessionList> for SessionList {
+        fn from(value: CompactSessionList) -> Self {
+            Self::CompactSessionList(value)
+        }
     }
     ///`SessionListOrder`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -69609,7 +69619,7 @@ pub mod types {
     fields_contain_unrecognised!(SessionIssue, branch, html_url, issue_number, session_id, title);
     fields_contain_unrecognised!(SessionIssueOrigin, branch, html_url, issue_number, kind, title);
     unrecognised_union!(SessionIssueOriginKind, [], [Issue]);
-    fields_contain_unrecognised!(SessionList, subtype_0, subtype_1);
+    unrecognised_union!(SessionList, [FullSessionList, CompactSessionList], []);
     unrecognised_union!(
         SessionListOrder,
         [],

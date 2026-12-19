@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -591,6 +592,39 @@ fn read_spec(root: &Path) -> Result<openapiv3::OpenAPI, String> {
     })
 }
 
+fn prefer_untagged_array_unions(spec: &mut openapiv3::OpenAPI) {
+    use openapiv3::{ReferenceOr, Schema, SchemaKind, Type};
+
+    let Some(components) = &mut spec.components else {
+        return;
+    };
+    let is_array = |schema: &Schema| matches!(schema.schema_kind, SchemaKind::Type(Type::Array(_)));
+    let array_refs: BTreeSet<_> = components
+        .schemas
+        .iter()
+        .filter_map(|(name, schema)| match schema {
+            ReferenceOr::Item(schema) if is_array(schema) => Some(format!("#/components/schemas/{name}")),
+            _ => None,
+        })
+        .collect();
+    for schema in components.schemas.values_mut() {
+        let ReferenceOr::Item(schema) = schema else {
+            continue;
+        };
+        let SchemaKind::AnyOf { any_of } = &mut schema.schema_kind else {
+            continue;
+        };
+        if any_of.iter().all(|variant| match variant {
+            ReferenceOr::Reference { reference } => array_refs.contains(reference),
+            ReferenceOr::Item(schema) => is_array(schema),
+        }) {
+            schema.schema_kind = SchemaKind::OneOf {
+                one_of: std::mem::take(any_of),
+            };
+        }
+    }
+}
+
 fn generate_file(spec: &openapiv3::OpenAPI) -> Result<syn::File, String> {
     let tokens = Generator::new(&settings())
         .generate_tokens(spec)
@@ -699,7 +733,8 @@ fn unrecognised_predicates(types: &mut Vec<syn::Item>) {
 }
 
 fn generate_api(root: &Path) -> Result<(), String> {
-    let spec = read_spec(root)?;
+    let mut spec = read_spec(root)?;
+    prefer_untagged_array_unions(&mut spec);
     let mut file = generate_file(&spec)?;
     let types = types_module(&mut file)?;
     string_newtypes(types)?;
