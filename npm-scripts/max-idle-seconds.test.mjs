@@ -77,6 +77,7 @@ test("a turn offer takes a maxIdleSeconds of 1 or more, or none", () => {
     },
     lastLineSeq: 0,
     snapshots: [],
+    prebuildLayers: [],
     personaFiles: [],
     tools: [],
     image: {
