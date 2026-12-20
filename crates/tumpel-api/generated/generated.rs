@@ -14278,7 +14278,9 @@ pub mod types {
         }
     }
     ///One value the guest read from the harness at the end of a turn. The supervisor records it as a
-    ///turn point with the turn's dimensions beside its own.
+    ///turn point with the turn's dimensions beside its own: harness, harnessVersion, model, personaId,
+    ///personaName and, when the turn has a credential, the secretSetId of the secret set that holds it.
+    ///Grouped by harness and secretSetId, the points show each credential's usage.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct GuestMetric {
         pub description: GuestMetricDescription,
@@ -14516,6 +14518,7 @@ pub mod types {
     ///version outside it. Guest protocol 16 adds tools to the turn start. Guest protocol 17 adds the Antigravity harness. Guest protocol 18 sends each persona file of a turn start with its mediaType, as plain UTF-8 when the media type selects UTF-8 and base64 otherwise; earlier versions get the base64 shape without a mediaType.
     ///Guest protocol 19 captures work and prebuild layers and restores work into the workspace.
     ///Guest protocol 20 is the first guest that answers SnapshotCapture.
+    ///Guest protocol 21 reports every harness's plan window readings as quota.used and its model requests as turn.requests.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct GuestProtocol(pub i32);
@@ -14879,18 +14882,24 @@ pub mod types {
         pub detail: Detail,
         #[serde(rename = "lastLineSeq")]
         pub last_line_seq: Sequence,
-        ///What the harness reported the turn used, read from its lines: turn.tokens per TokenKind and,
-        ///when the harness reported a cost the provider charges, turn.cost. A claude.quota.used point
-        ///(unit %, kind Turn) reports how much of the Claude plan window the turn's credential had used
-        ///at its last reading, from 0 to 100. The guest reads Claude Code's `rate_limit_info.unifiedWindows`,
-        ///the top-level `rate_limit_info.rateLimitType` with its utilization and reset time, and
-        ///`api_error_params.rate_limit_info` on `usage_limit_reached` assistant lines, which report the
-        ///refused window at 100 percent. Its dimensions are window (QuotaWindow) and resetsAt
-        ///(when that window resets, as an ISO 8601 time with an explicit offset). Empty when the harness
-        ///reported no usage or quota readings. A guest older than guest protocol 11 sends no metrics.
+        ///What the harness reported the turn used, read from its lines: turn.tokens per TokenKind,
+        ///turn.requests (unit {request}, kind Turn) for the model requests the turn made when the harness
+        ///reports them and, when the harness reported a cost the provider charges, turn.cost.
         ///
-        ///A codex.quota.used point reports the Codex plan window's last reading with the same unit (%),
-        ///kind (Turn) and dimensions (window and resetsAt) as claude.quota.used.
+        ///A quota.used point (unit %, kind Turn) reports how much of a plan window the turn's credential
+        ///had used at its last reading, from 0 to 100, one point per window the harness reported. Its
+        ///dimensions are window (QuotaWindow) and resetsAt (when that window resets, as an ISO 8601 time
+        ///with an explicit offset). Every harness reports it whenever its lines carry a reading. A harness
+        ///that reports a window only when it refuses a request, such as a plan or quota limit error,
+        ///reports the refused window at 100 percent. Claude Code's readings come from
+        ///`rate_limit_info.unifiedWindows`, the top-level `rate_limit_info.rateLimitType` with its
+        ///utilization and reset time, and `api_error_params.rate_limit_info` on `usage_limit_reached`
+        ///assistant lines.
+        ///
+        ///Empty when the harness reported no usage or quota readings. A guest older than guest protocol 11
+        ///sends no metrics. A guest older than guest protocol 21 sends no turn.requests and names its
+        ///readings claude.quota.used for Claude Code and codex.quota.used for Codex, with the same unit,
+        ///kind and dimensions as quota.used.
         #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub metrics: ::std::vec::Vec<GuestMetric>,
         ///When the limiting plan window resets after the harness reports a plan usage limit. A guest older than guest protocol 15 leaves it out.
@@ -19191,8 +19200,8 @@ pub mod types {
         pub series: ::std::vec::Vec<MetricSeries>,
         pub unit: ShortText,
     }
-    ///A page of the turn points behind a metric, oldest first. Pass `cursor` to read on; `finished`
-    ///is true when no point in the window follows it.
+    ///A page of the turn points behind a metric, in the order the query asked for. Pass `cursor` to read
+    ///on; `finished` is true when no point in the window follows it.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct MetricTurnPage {
         pub cursor: Summary,
@@ -25880,12 +25889,13 @@ pub mod types {
             value.parse()
         }
     }
-    ///The Claude plan limit window a claude.quota.used point reports, as its window dimension.
+    ///The plan limit window a quota.used point reports, as its window dimension.
     ///Claude Code's `seven_day_opus` maps to `SevenDayOpus`, `seven_day_sonnet` to `SevenDaySonnet`,
     ///`seven_day_overage_included` to `SevenDayOverageIncluded`, and `overage` to `Overage`.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum QuotaWindow {
         FiveHour,
+        OneDay,
         SevenDay,
         SevenDayOpus,
         SevenDaySonnet,
@@ -25898,6 +25908,7 @@ pub mod types {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             match *self {
                 Self::FiveHour => f.write_str("FiveHour"),
+                Self::OneDay => f.write_str("OneDay"),
                 Self::SevenDay => f.write_str("SevenDay"),
                 Self::SevenDayOpus => f.write_str("SevenDayOpus"),
                 Self::SevenDaySonnet => f.write_str("SevenDaySonnet"),
@@ -25912,6 +25923,7 @@ pub mod types {
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
                 "FiveHour" => Ok(Self::FiveHour),
+                "OneDay" => Ok(Self::OneDay),
                 "SevenDay" => Ok(Self::SevenDay),
                 "SevenDayOpus" => Ok(Self::SevenDayOpus),
                 "SevenDaySonnet" => Ok(Self::SevenDaySonnet),
@@ -69154,6 +69166,7 @@ pub mod types {
         [],
         [
             FiveHour,
+            OneDay,
             SevenDay,
             SevenDayOpus,
             SevenDaySonnet,
@@ -77438,15 +77451,16 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Lists the turn points behind a metric in the window, oldest first, a page at a time; sessionId keeps one session's points.
+    ///Lists the turn points behind a metric in the window, oldest first unless order says otherwise, a page at a time; sessionId keeps one session's points.
     ///
     ///Sends a `GET` request to `/v1/metrics/{metric}/turns`
     ///
     ///Arguments:
     ///- `metric`
-    ///- `cursor`: The cursor of the previous page; leave it out to read from `from`.
+    ///- `cursor`: The cursor of the previous page; leave it out to read from the first point in `order`.
     ///- `filter`: dimension:value; one key repeated is OR, different keys AND
     ///- `from`: The start of the window; Day buckets start at midnight in its offset, and every answered time is in its offset.
+    ///- `order`: The order of the points; left out, CreatedAscending. CreatedDescending reads the newest points first, such as a credential's last quota.used readings.
     ///- `session_id`: Read the points of this session alone.
     ///- `to`: The end of the window, after `from`.
     pub async fn metrics_turns<'a>(
@@ -77455,6 +77469,7 @@ impl Client {
         cursor: Option<&'a types::Summary>,
         filter: Option<&'a ::std::vec::Vec<types::Summary>>,
         from: &'a ::chrono::DateTime<::chrono::FixedOffset>,
+        order: Option<types::CreatedListOrder>,
         session_id: Option<&'a types::EntityId>,
         to: &'a ::chrono::DateTime<::chrono::FixedOffset>,
     ) -> Result<ResponseValue<types::MetricTurnPage>, Error<types::Problem>> {
@@ -77475,6 +77490,7 @@ impl Client {
             .query(&progenitor_client::QueryParam::new("cursor", &cursor))
             .query(&progenitor_client::QueryParam::new("filter", &filter))
             .query(&progenitor_client::QueryParam::new("from", &from))
+            .query(&progenitor_client::QueryParam::new("order", &order))
             .query(&progenitor_client::QueryParam::new("sessionId", &session_id))
             .query(&progenitor_client::QueryParam::new("to", &to))
             .headers(header_map)
@@ -83282,7 +83298,7 @@ impl types::ChunkExchange {
 }
 impl types::GuestProtocol {
     pub const OLDEST: u16 = 9;
-    pub const VERSION: u16 = 20;
+    pub const VERSION: u16 = 21;
 }
 impl types::PersonaFileLimit {
     pub const INLINE_FILE_BYTES: i64 = 65536;

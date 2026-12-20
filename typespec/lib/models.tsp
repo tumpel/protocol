@@ -109,6 +109,7 @@ const DigestsPerPart = 500;
   version outside it. Guest protocol 16 adds tools to the turn start. Guest protocol 17 adds the Antigravity harness. Guest protocol 18 sends each persona file of a turn start with its mediaType, as plain UTF-8 when the media type selects UTF-8 and base64 otherwise; earlier versions get the base64 shape without a mediaType.
   Guest protocol 19 captures work and prebuild layers and restores work into the workspace.
   Guest protocol 20 is the first guest that answers SnapshotCapture.
+  Guest protocol 21 reports every harness's plan window readings as quota.used and its model requests as turn.requests.
   """)
 @minValue(GuestProtocolOldest)
 @maxValue(GuestProtocolVersion)
@@ -116,7 +117,7 @@ const DigestsPerPart = 500;
 scalar GuestProtocol extends int32;
 
 const GuestProtocolOldest = 9;
-const GuestProtocolVersion = 20;
+const GuestProtocolVersion = 21;
 
 @doc("""
   The contract between the base image's stub init and the guest drive's init: the base writes it to
@@ -1903,12 +1904,16 @@ enum LineKind {
 }
 
 @doc("""
-  The Claude plan limit window a claude.quota.used point reports, as its window dimension.
+  The plan limit window a quota.used point reports, as its window dimension.
   Claude Code's `seven_day_opus` maps to `SevenDayOpus`, `seven_day_sonnet` to `SevenDaySonnet`,
   `seven_day_overage_included` to `SevenDayOverageIncluded`, and `overage` to `Overage`.
   """)
 enum QuotaWindow {
   FiveHour: "FiveHour",
+
+  @doc("A window that resets daily, such as a Gemini daily request quota.")
+  OneDay: "OneDay",
+
   SevenDay: "SevenDay",
   SevenDayOpus: "SevenDayOpus",
   SevenDaySonnet: "SevenDaySonnet",
@@ -2536,8 +2541,8 @@ model MetricPoint {
 }
 
 @doc("""
-  A page of the turn points behind a metric, oldest first. Pass `cursor` to read on; `finished`
-  is true when no point in the window follows it.
+  A page of the turn points behind a metric, in the order the query asked for. Pass `cursor` to read
+  on; `finished` is true when no point in the window follows it.
   """)
 model MetricTurnPage {
   @maxItems(10000) points: MetricTurnPoint[];
