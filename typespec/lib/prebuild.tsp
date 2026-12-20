@@ -1,3 +1,4 @@
+import "@typespec/json-schema";
 import "@typespec/http";
 import "./models.tsp";
 
@@ -90,59 +91,130 @@ union PrebuildStatus {
   Failed: PrebuildFailed,
 }
 
-@doc("A session's first box found no Done prebuild of its repository on the current base image.")
+@doc("A session's key missed at first placement, and its setup turn built this prebuild.")
 model PrebuildSessionMiss {
   kind: "SessionMiss";
   sessionId: EntityId;
+  turnId: EntityId;
 }
 
-@doc("A release changed the base image, and a session had started from the repository's newest Done prebuild.")
-model PrebuildBaseImageRelease {
-  kind: "BaseImageRelease";
-  @minLength(1) releaseVersion: ShortText;
-  supersededPrebuildId: EntityId;
+@doc("A push to the default branch of a repository with primeOnPush found its key missing.")
+model PrebuildPush {
+  kind: "Push";
+  deliveryId: TriggerDeliveryId;
 }
 
-@doc("Who or what started a prebuild.")
+@doc("Who or what started a prebuild. A prebuild stored before the start was recorded reads as Person.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
 union PrebuildStartedBy {
   Person: PersonOrigin,
   SessionMiss: PrebuildSessionMiss,
-  BaseImageRelease: PrebuildBaseImageRelease,
+  Push: PrebuildPush,
 }
 
 @doc("""
-  A repository's dependencies installed once by a turn on one of the tenant's online Amd64 hosts,
-  as a turn of a session the session list leaves out, and stored as one layer: the host's snapshot
-  of the box. The repository, the input digest and the guest image digest are its key: every commit
-  with the same devcontainer files and lockfiles, built on the same guest image, shares one
-  prebuild. A prebuild exists only once its turn is offered to a host.
+  A glob over tracked file paths from the repository root, case-sensitive. * and ? match within one
+  path segment, ** across segments, and a leading ! removes files earlier patterns matched.
+  """)
+@pattern("^!?[^\\s]+$")
+@maxLength(200)
+scalar CacheKeyPattern extends string;
+
+@doc("The files whose contents form a prebuild's key, besides the devcontainer config file, which always counts.")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
+@TypeSpec.JsonSchema.extension("additionalProperties", false)
+model PrebuildCacheKey {
+  @minItems(1) @maxItems(50) files: CacheKeyPattern[];
+}
+
+@doc("customizations.tumpel.prebuild of a repository's devcontainer.json. Without it, the repository builds no prebuild.")
+@TypeSpec.JsonSchema.jsonSchema
+@TypeSpec.JsonSchema.id("PrebuildCustomization.v1.json")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
+@TypeSpec.JsonSchema.extension("additionalProperties", false)
+model PrebuildCustomization {
+  cacheKey: PrebuildCacheKey;
+}
+
+@doc("A file path in a repository, from its root, as git tracks it.")
+@minLength(1)
+@maxLength(4096)
+scalar RepositoryPath extends string;
+
+@doc("""
+  A repository the tenant onboarded as a prebuild repository. A session start, a push to its
+  default branch with primeOnPush, and a manual start build its prebuild when the key misses. Its
+  id is a UUID v5 of the canonical repository URL.
+  """)
+model PrebuildRepository {
+  @key @visibility(Lifecycle.Read) prebuildRepositoryId: EntityId;
+
+  @doc("The repository as https://github.com/<owner>/<name> in lower case, whatever form the create named it in.")
+  @visibility(Lifecycle.Read, Lifecycle.Create)
+  repository: RepositoryUrl;
+
+  @doc("The persona whose harness version and box size a push build runs on.")
+  personaId: EntityId;
+
+  @doc("A push to the default branch builds the prebuild for its commit when its key misses.")
+  primeOnPush: boolean;
+
+  @doc("The Owner who onboarded the repository.")
+  @visibility(Lifecycle.Read)
+  principalId: EntityId;
+
+  @visibility(Lifecycle.Read) onboardedAt: offsetDateTime;
+  @visibility(Lifecycle.Read) createdAt: int64;
+  @visibility(Lifecycle.Read) updatedAt: int64;
+}
+
+model PrebuildRepositoryCreate is Create<PrebuildRepository>;
+
+model PrebuildRepositoryPatch is OptionalProperties<Update<PrebuildRepository>>;
+
+model PrebuildRepositoryPath {
+  @path prebuildRepositoryId: EntityId;
+}
+
+model PrebuildRepositoryListQuery is ListQuery<TimestampListOrder> {
+  @doc("Keep only the onboardings whose push builds run on this persona.")
+  @query
+  personaId?: EntityId;
+}
+
+model PrebuildRepositoryPage is ListPage<PrebuildRepository>;
+
+@doc("""
+  A repository's dependencies installed once by a setup turn on one of the tenant's online Amd64
+  hosts and stored as one layer: the host's capture of the box. The repository, the input digest
+  and the base image digest are its key: every commit with the same key files, built on the same
+  base image, shares one prebuild. A prebuild exists only once its setup turn is offered to a host.
   """)
 model Prebuild {
   @key prebuildId: EntityId;
   tenantId: EntityId;
 
-  @doc("The persona whose secret set's GITHUB_TOKEN read the inputs when the tenant has no GitHub App installation for the repository, and whose harness version picks the guest image.")
+  @doc("The persona whose harness version and box size the setup turn ran on.")
   personaId: EntityId;
 
   @doc("The repository as https://github.com/<owner>/<name> in lower case, whatever form the start named it in.")
   repository: RepositoryUrl;
 
+  @doc("The commit the key was read at and the setup turn ran on.")
+  headSha: ShortText;
+
   @doc("""
-    The sha256 over the repository's devcontainer files and lockfiles on its default branch: every
-    file under .devcontainer/, the file .devcontainer.json, and these lockfiles at the repository
-    root: package-lock.json, npm-shrinkwrap.json, yarn.lock, pnpm-lock.yaml, bun.lock, bun.lockb,
-    Cargo.lock, go.sum, uv.lock, poetry.lock, Pipfile.lock, Gemfile.lock, composer.lock, mix.lock,
-    pubspec.lock and flake.lock, and the manifest the default config reads: package.json. For each
-    file present, in byte order of its path, one line
-    `<path>` NUL `<git blob sha of the file>` LF; the digest is the sha256 of those lines.
+    The sha256 over the key files at headSha: the chosen devcontainer config file plus the tracked
+    blobs that customizations.tumpel.prebuild.cacheKey.files matches. For each key file, in byte
+    order of its path, one line `<path>` NUL `<git blob sha of the file>` LF; the digest is the
+    sha256 of those lines.
     """)
   inputDigest: Sha256Digest;
 
   @doc("""
-    The digest of the guest image the layer is built on: the current release's image of the
-    persona's harness version for Amd64. A layer is a diff against its image, so a new image needs
-    a new prebuild. Prebuilds build on Amd64 until the release carries Arm64 images.
+    The digest of the Amd64 base image the layer is built on, from the release that was current when
+    the key was read. A layer is a diff against its base image, so a release with a new base image
+    gives a new key. Prebuilds build on Amd64 until the release carries Arm64 images.
     """)
   guestImageDigest: Sha256Digest;
 
@@ -186,7 +258,7 @@ model PrebuildStart {
   @doc("The persona whose secret set's GITHUB_TOKEN reads the repository when the tenant's GitHub App installation does not cover it, and whose harness version picks the guest image.")
   personaId: EntityId;
 
-  @doc("Start a job even when a prebuild with the same key is stored or running; false when left out.")
+  @doc("Deprecated. A held key returns its live or building prebuild whatever this says; a missing or failed key builds without it.")
   rebuild?: boolean;
 }
 
@@ -328,4 +400,7 @@ model PrebuildPreview {
 
   @doc("What a build would refuse or fail on; empty when the config is ready to build.")
   @maxItems(100) findings: PrebuildFinding[];
+
+  @doc("The paths the key covers at the commit, in byte order.")
+  @maxItems(10000) keyFiles: RepositoryPath[];
 }

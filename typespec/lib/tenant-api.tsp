@@ -21,6 +21,8 @@ namespace Tumpel;
   as plain UTF-8 instead of base64.
   At version 83, the host patch operation takes every supervisor runtime field as an optional
   input, and host reads return the runtime fields set on the host.
+  At version 91, startSession and startSessionFromIssue carry the session's cache input, and
+  startPrebuild and baseImageReleased are gone.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -28,7 +30,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 90;
+const TenantApiVersion = 91;
 
 namespace TenantApi {
 
@@ -754,32 +756,64 @@ model StartHostPrebuildInput {
   now: int64;
 }
 
-enum PrebuildReuse {
-  @doc("Return a Dispatched, Building, Converting or Done prebuild with the key. A person's start without rebuild.")
-  Stored: "Stored",
-
-  @doc("Also return a Failed one, so a broken build is not started again. Every start nobody asked for.")
-  Attempted: "Attempted",
-
-  @doc("Always start. A person's start with rebuild.")
-  None: "None",
-}
-
-model StartPrebuildInput {
+@doc("""
+  A push to the default branch of an onboarded repository with primeOnPush, with the key the Worker
+  read at the push's after commit. The tenant Durable Object reads the onboarding again, then claims
+  the delivery and the key and starts the hidden setup session through the path of
+  startHostPrebuild, all in one transaction.
+  """)
+model PrimePrebuildInput {
   tenantId: EntityId;
-  principalId: EntityId;
-  personaId: EntityId;
-  repository: RepositoryRef;
-  startedBy: PrebuildStartedBy;
-  reuse: PrebuildReuse;
+  deliveryId: TriggerDeliveryId;
+  commit: PrebuildCommitStart;
+
+  @doc("The committer date of commit.headSha, which orders the repository's layers.")
+  committedAt: offsetDateTime;
+
+  input: NewSession;
   apiOrigin: UrlText;
   now: int64;
 }
 
-model BaseImageReleasedInput {
+model PrebuildKeyAccessInput {
   tenantId: EntityId;
-  @minLength(1) releaseVersion: ShortText;
-  imageDigest: ShortText;
+  repository: RepositoryRef;
+  now: int64;
+}
+
+model CreatePrebuildRepositoryInput {
+  tenantId: EntityId;
+  prebuildRepository: PrebuildRepositoryCreate;
+
+  @doc("The Owner who onboards the repository.")
+  principalId: EntityId;
+
+  now: int64;
+}
+
+model ListPrebuildRepositoriesInput {
+  tenantId: EntityId;
+  ...ListWindow<TimestampListOrder>;
+  personaId?: EntityId;
+}
+
+model GetPrebuildRepositoryInput {
+  tenantId: EntityId;
+  prebuildRepositoryId: EntityId;
+}
+
+@doc("An onboarding patch, which the tenant Durable Object reads, merges and writes in one transaction.")
+model UpdatePrebuildRepositoryInput {
+  tenantId: EntityId;
+  prebuildRepositoryId: EntityId;
+  patch: PrebuildRepositoryPatch;
+  now: int64;
+}
+
+@doc("Offboards the repository and retires every layer of it in one transaction.")
+model DeletePrebuildRepositoryInput {
+  tenantId: EntityId;
+  prebuildRepositoryId: EntityId;
   now: int64;
 }
 
@@ -796,9 +830,49 @@ model RepositoryReadTokenInput {
   @TypeSpec.JsonSchema.maxProperties(64) permissions: Record<"read" | "write">;
 }
 
+@doc("The tenant has not onboarded the session's repository, so the Worker read nothing for the cache.")
+model CacheNotOnboarded {
+  kind: "NotOnboarded";
+}
+
+@doc("The default branch holds no devcontainer config, or the config sets no cacheKey. `detail` says which.")
+model CacheNoKey {
+  kind: "NoCacheKey";
+  detail: ShortText;
+}
+
+@doc("A build would refuse the config, or GitHub truncated the tree. `detail` names each blocker.")
+model CacheConfigInvalid {
+  kind: "ConfigInvalid";
+  detail: ShortText;
+}
+
+@doc("The key the Worker read at the default branch's head, without the base image digest, which the tenant adds at first placement.")
+model CacheKeyed {
+  kind: "Keyed";
+
+  @doc("The commit the key was read at; a setup turn runs on it.")
+  headSha: ShortText;
+
+  @doc("The committer date of headSha, which orders the repository's layers.")
+  committedAt: offsetDateTime;
+
+  inputDigest: Sha256Digest;
+}
+
+@doc("What the Worker read for the session's prebuild cache. The tenant Durable Object stores it with the session and decides hit or miss at first placement.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union SessionCacheInput {
+  NotOnboarded: CacheNotOnboarded,
+  NoCacheKey: CacheNoKey,
+  ConfigInvalid: CacheConfigInvalid,
+  Keyed: CacheKeyed,
+}
+
 model StartSessionInput {
   tenantId: EntityId;
   input: NewSession;
+  cache: SessionCacheInput;
   now: int64;
 }
 
@@ -810,6 +884,7 @@ model StartSessionFromIssueInput {
   tenantId: EntityId;
   input: NewSession;
   issue: IssueOfSession;
+  cache: SessionCacheInput;
   now: int64;
 }
 
@@ -1767,16 +1842,46 @@ model StartHostPrebuildRequest {
   input: StartHostPrebuildInput;
 }
 
-model StartPrebuildRequest {
+model PrimePrebuildRequest {
   tenantApiVersion: TenantApiProtocol;
-  operation: "startPrebuild";
-  input: StartPrebuildInput;
+  operation: "primePrebuild";
+  input: PrimePrebuildInput;
 }
 
-model BaseImageReleasedRequest {
+model PrebuildKeyAccessRequest {
   tenantApiVersion: TenantApiProtocol;
-  operation: "baseImageReleased";
-  input: BaseImageReleasedInput;
+  operation: "prebuildKeyAccess";
+  input: PrebuildKeyAccessInput;
+}
+
+model CreatePrebuildRepositoryRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "createPrebuildRepository";
+  input: CreatePrebuildRepositoryInput;
+}
+
+model ListPrebuildRepositoriesRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "listPrebuildRepositories";
+  input: ListPrebuildRepositoriesInput;
+}
+
+model GetPrebuildRepositoryRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "getPrebuildRepository";
+  input: GetPrebuildRepositoryInput;
+}
+
+model UpdatePrebuildRepositoryRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "updatePrebuildRepository";
+  input: UpdatePrebuildRepositoryInput;
+}
+
+model DeletePrebuildRepositoryRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "deletePrebuildRepository";
+  input: DeletePrebuildRepositoryInput;
 }
 
 model GetPrebuildFailureRequest {
@@ -2235,8 +2340,13 @@ union TenantRequest {
   recordPrebuildBuilding: RecordPrebuildBuildingRequest,
   prebuildDeadlineReached: PrebuildDeadlineReachedRequest,
   startHostPrebuild: StartHostPrebuildRequest,
-  startPrebuild: StartPrebuildRequest,
-  baseImageReleased: BaseImageReleasedRequest,
+  primePrebuild: PrimePrebuildRequest,
+  prebuildKeyAccess: PrebuildKeyAccessRequest,
+  createPrebuildRepository: CreatePrebuildRepositoryRequest,
+  listPrebuildRepositories: ListPrebuildRepositoriesRequest,
+  getPrebuildRepository: GetPrebuildRepositoryRequest,
+  updatePrebuildRepository: UpdatePrebuildRepositoryRequest,
+  deletePrebuildRepository: DeletePrebuildRepositoryRequest,
   getPrebuildFailure: GetPrebuildFailureRequest,
   repositoryReadToken: RepositoryReadTokenRequest,
   startSession: StartSessionRequest,
@@ -2439,8 +2549,14 @@ model PersonaInUse {
   @maxItems(1000) sessions: EntityId[];
 }
 
+@doc("An onboarded repository's push builds run on the persona; change or offboard those onboardings first.")
+model PersonaOnboarded {
+  kind: "Onboarded";
+  @maxItems(1000) prebuildRepositoryIds: EntityId[];
+}
+
 model DeletePersonaResult {
-  deleted: PersonaDeleted | PersonaNotFound | PersonaInUse;
+  deleted: PersonaDeleted | PersonaNotFound | PersonaInUse | PersonaOnboarded;
 }
 
 model ToolCreatedOk {
@@ -3229,17 +3345,95 @@ model PrebuildHeld {
   prebuild: Prebuild;
 }
 
-model PrebuildStartRefused {
-  kind: "Refused";
-  status: int32;
-  problem: Problem;
+@doc("The push's commit is older than the commit of the repository's newest live claim, so it starts nothing.")
+model PrebuildPrimeOlder {
+  kind: "Older";
 }
 
-model StartPrebuildResult {
-  started: HostPrebuildStarted | PrebuildHeld | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | PrebuildStartRefused;
+@doc("An earlier delivery with the same id already started a prebuild, so this one starts nothing.")
+model PrebuildPrimeRepeated {
+  kind: "Repeated";
+  prebuildId: EntityId;
 }
 
-model BaseImageReleasedResult {}
+@doc("The repository is not onboarded, or its primeOnPush is off, so the push starts nothing.")
+model PrebuildPrimeNotOnboarded {
+  kind: "NotOnboarded";
+}
+
+@doc("""
+  Started when the key missed and the push claimed it, Held when a live or building prebuild holds
+  the key, and Older or Repeated when the push starts nothing. A placement refusal stores no claim and
+  appends PrebuildStartRefused with the refusal.
+  """)
+model PrimePrebuildResult {
+  primed: HostPrebuildStarted | PrebuildHeld | PrebuildPrimeOlder | PrebuildPrimeRepeated | PrebuildPrimeNotOnboarded | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable;
+}
+
+@doc("The tenant has not onboarded the repository, so the Worker reads nothing for the cache.")
+model PrebuildKeyNotOnboarded {
+  kind: "NotOnboarded";
+}
+
+@doc("The repository is onboarded. `token` reads its contents, minted as repositoryReadToken mints one for the onboarding's persona.")
+model PrebuildKeyGranted {
+  kind: "Granted";
+  prebuildRepository: PrebuildRepository;
+  token: Token;
+}
+
+model PrebuildKeyAccessResult {
+  access: PrebuildKeyNotOnboarded | PrebuildKeyGranted | PrebuildRefused;
+}
+
+model PrebuildRepositoryCreatedOk {
+  kind: "Created";
+  prebuildRepository: PrebuildRepository;
+}
+
+@doc("The tenant already onboarded the repository; `prebuildRepository` is the stored onboarding.")
+model PrebuildRepositoryExistsRefused {
+  kind: "Exists";
+  prebuildRepository: PrebuildRepository;
+}
+
+model PrebuildRepositoryPersonaNotFound {
+  kind: "PersonaNotFound";
+}
+
+model PrebuildRepositoryNotFound {
+  kind: "NotFound";
+}
+
+model PrebuildRepositoryUpdatedOk {
+  kind: "Updated";
+  prebuildRepository: PrebuildRepository;
+}
+
+model CreatePrebuildRepositoryResult {
+  created: PrebuildRepositoryCreatedOk | PrebuildRepositoryExistsRefused | PrebuildRepositoryPersonaNotFound;
+}
+
+model ListPrebuildRepositoriesResult {
+  @maxItems(10000) prebuildRepositories: PrebuildRepository[];
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
+}
+
+model GetPrebuildRepositoryResult {
+  @doc("Null when the tenant has no onboarding with the id.")
+  prebuildRepository: PrebuildRepository | null;
+}
+
+model UpdatePrebuildRepositoryResult {
+  updated: PrebuildRepositoryUpdatedOk | PrebuildRepositoryNotFound | PrebuildRepositoryPersonaNotFound;
+}
+
+model DeletePrebuildRepositoryResult {
+  @doc("False when the tenant has no onboarding with the id.")
+  deleted: boolean;
+}
 
 model GetPrebuildFailureResult {
   failure: PrebuildFailure | null;

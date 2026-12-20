@@ -137,6 +137,21 @@ enum ProblemCode {
   @doc("The repository's default branch already holds a devcontainer.json and the request does not ask to replace it; the detail names the file.")
   DevcontainerExists: "DevcontainerExists",
 
+  @doc("The tenant has not onboarded the repository as a prebuild repository; the fix names the onboarding. Status 409.")
+  RepositoryNotOnboarded: "RepositoryNotOnboarded",
+
+  @doc("The repository's devcontainer config sets no customizations.tumpel.prebuild.cacheKey; the fix names the field and the templates that set it. Status 409.")
+  CacheKeyMissing: "CacheKeyMissing",
+
+  @doc("A build would refuse the repository's devcontainer config; the detail names each blocker and the fix says how to clear it. Status 409.")
+  PrebuildConfigInvalid: "PrebuildConfigInvalid",
+
+  @doc("GitHub truncated the repository's tree, so the key files cannot be listed; the detail names the repository. Status 409.")
+  RepositoryTreeTruncated: "RepositoryTreeTruncated",
+
+  @doc("The tenant already onboarded the repository; the detail names the stored prebuildRepositoryId, its persona and primeOnPush. Status 409.")
+  PrebuildRepositoryExists: "PrebuildRepositoryExists",
+
   @doc("GitHub refused a call the operation makes, such as creating a branch or a pull request; the detail quotes GitHub's message.")
   GitHubRefused: "GitHubRefused",
 
@@ -1856,16 +1871,47 @@ namespace V1 {
     listIssues(...GitHubRepositoryPath, ...GitHubIssueListQuery): GitHubIssuePage | ProblemResponse;
   }
 
+  @route("/prebuild-repositories")
+  interface PrebuildRepositories {
+    @doc("""
+      Onboards a repository as a prebuild repository, for an Owner. It takes effect as soon as it
+      is stored. Refused PrebuildRepositoryExists naming the stored onboarding, NotFound for the
+      persona, RepositoryUnreadable when the tenant's GitHub App installation does not cover the
+      repository, and OwnerRequired for a caller who is not an Owner.
+      """)
+    @post
+    create(@body body: PrebuildRepositoryCreate): PrebuildRepository | ProblemResponse;
+
+    @doc("Lists the tenant's onboarded repositories, newest first. `search` matches the repository.")
+    @get
+    list(...PrebuildRepositoryListQuery): PrebuildRepositoryPage | ProblemResponse;
+
+    @doc("Reads one onboarded repository.")
+    @route("/{prebuildRepositoryId}")
+    @get
+    get(...PrebuildRepositoryPath): PrebuildRepository | ProblemResponse;
+
+    @doc("Changes an onboarded repository's persona or primeOnPush, for an Owner. Refused NotFound for the onboarding or the persona, and OwnerRequired for a caller who is not an Owner.")
+    @route("/{prebuildRepositoryId}")
+    @patch(#{ implicitOptionality: false })
+    update(...PrebuildRepositoryPath, @body body: PrebuildRepositoryPatch): PrebuildRepository | ProblemResponse;
+
+    @doc("Offboards a repository and retires every layer of it, for an Owner. Its prebuilds stay readable as history.")
+    @route("/{prebuildRepositoryId}")
+    @delete
+    delete(...PrebuildRepositoryPath): NoContentResponse | ProblemResponse;
+  }
+
   @route("/prebuilds")
   interface Prebuilds {
     @doc("""
-      Starts a prebuild of a repository's default branch. Answers the
-      stored or running prebuild with the same key and starts no job, unless rebuild is true. Refused
-      before anything is stored: HarnessNotInCatalog when the persona's harness has no version the
-      tenant can run, NoRelease or ImageNotReleased when the current release carries no Amd64 guest
-      image of that version, RepositoryUnreadable when GitHub refuses to show the inputs or no token
-      reads them, and DevcontainerMissing when the default branch holds neither
-      .devcontainer/devcontainer.json nor .devcontainer.json.
+      Builds the prebuild for the key of an onboarded repository's default branch head, unless a
+      live or building prebuild holds that key, which it returns whatever rebuild says. Refused
+      before anything is stored, each 409 with a fix: RepositoryNotOnboarded, DevcontainerMissing,
+      CacheKeyMissing, PrebuildConfigInvalid naming each blocker, RepositoryTreeTruncated and
+      RepositoryUnreadable. Also refused HarnessNotInCatalog when the persona's harness has no
+      version the tenant can run, NoRelease or ImageNotReleased when the current release carries no
+      Amd64 image of that version, and NoHostAvailable.
       """)
     @post
     start(@body body: PrebuildStart): Prebuild | ProblemResponse;
@@ -1881,14 +1927,15 @@ namespace V1 {
 
     @doc("""
       Reads what a prebuild of a repository's default branch would run, without starting one or
-      storing anything: the config source, the commands in run order, containerEnv, the input digest
-      and the findings a build would refuse or fail on, each worded as the build words it. With
+      storing anything: the config source, the commands in run order, containerEnv, the input digest,
+      the key files and the findings a build would refuse or fail on, each worded as the build words it. With
       source Supplied it reads the supplied text as the repository's .devcontainer/devcontainer.json.
       It compares rust-toolchain.toml, .nvmrc and .python-version with the guest image of the
       persona's harness version. Each GitHub call answers within 10 s. Refused DevcontainerMissing
       when the repository holds no devcontainer.json and none is supplied, RepositoryUnreadable when
-      GitHub refuses to show the repository or no token reads it, HarnessNotInCatalog, NoRelease and
-      ImageNotReleased as a start is.
+      GitHub refuses to show the repository or no token reads it, RepositoryTreeTruncated when
+      GitHub truncates the repository tree, and HarnessNotInCatalog, NoRelease and ImageNotReleased
+      as a start is.
       """)
     @route("/preview")
     @post

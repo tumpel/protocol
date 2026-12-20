@@ -15,7 +15,7 @@ generate-ts:
 generate-rust: generate-ts
     rm -rf crates/tumpel-api/generated
     cargo run --release --quiet -p xtask -- generate-api
-    cp build/json-schema/TenantConfig.json crates/tumpel-api/generated/
+    cp build/json-schema/TenantConfig.json build/json-schema/PrebuildCustomization.json crates/tumpel-api/generated/
     cargo fmt -p tumpel-api
 
 pack: generate-ts

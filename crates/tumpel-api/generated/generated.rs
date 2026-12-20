@@ -1087,6 +1087,78 @@ pub mod types {
             value.parse()
         }
     }
+    ///A glob over tracked file paths from the repository root, case-sensitive. * and ? match within one
+    ///path segment, ** across segments, and a leading ! removes files earlier patterns matched.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct CacheKeyPattern(::std::string::String);
+    impl CacheKeyPattern {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for CacheKeyPattern {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for CacheKeyPattern {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for CacheKeyPattern {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for CacheKeyPattern {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<CacheKeyPattern> for ::std::string::String {
+        fn from(value: CacheKeyPattern) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for CacheKeyPattern {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 200usize {
+                return Err("CacheKeyPattern: longer than 200 characters".into());
+            }
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
+                ::std::sync::LazyLock::new(|| ::regress::Regex::new("^!?[^\\s]+$").unwrap());
+            if PATTERN.find(value).is_none() {
+                return Err("CacheKeyPattern: doesn't match pattern \"^!?[^\\s]+$\"".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for CacheKeyPattern {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for CacheKeyPattern {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for CacheKeyPattern {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
     ///Room on a host may have changed; placement decides whether a send fits. One signal answers every room refusal of a send recorded since the previous signal.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct CapacityAvailableEvent {
@@ -22954,35 +23026,34 @@ pub mod types {
         #[serde(rename = "tumpelMcp", skip_serializing_if = "::std::option::Option::is_none")]
         pub tumpel_mcp: ::std::option::Option<bool>,
     }
-    ///A repository's dependencies installed once by a turn on one of the tenant's online Amd64 hosts,
-    ///as a turn of a session the session list leaves out, and stored as one layer: the host's snapshot
-    ///of the box. The repository, the input digest and the guest image digest are its key: every commit
-    ///with the same devcontainer files and lockfiles, built on the same guest image, shares one
-    ///prebuild. A prebuild exists only once its turn is offered to a host.
+    ///A repository's dependencies installed once by a setup turn on one of the tenant's online Amd64
+    ///hosts and stored as one layer: the host's capture of the box. The repository, the input digest
+    ///and the base image digest are its key: every commit with the same key files, built on the same
+    ///base image, shares one prebuild. A prebuild exists only once its setup turn is offered to a host.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct Prebuild {
         #[serde(rename = "configSource")]
         pub config_source: PrebuildConfigSource,
         #[serde(rename = "createdAt")]
         pub created_at: i64,
-        ///The digest of the guest image the layer is built on: the current release's image of the
-        ///persona's harness version for Amd64. A layer is a diff against its image, so a new image needs
-        ///a new prebuild. Prebuilds build on Amd64 until the release carries Arm64 images.
+        ///The digest of the Amd64 base image the layer is built on, from the release that was current when
+        ///the key was read. A layer is a diff against its base image, so a release with a new base image
+        ///gives a new key. Prebuilds build on Amd64 until the release carries Arm64 images.
         #[serde(rename = "guestImageDigest")]
         pub guest_image_digest: Sha256Digest,
-        ///The sha256 over the repository's devcontainer files and lockfiles on its default branch: every
-        ///file under .devcontainer/, the file .devcontainer.json, and these lockfiles at the repository
-        ///root: package-lock.json, npm-shrinkwrap.json, yarn.lock, pnpm-lock.yaml, bun.lock, bun.lockb,
-        ///Cargo.lock, go.sum, uv.lock, poetry.lock, Pipfile.lock, Gemfile.lock, composer.lock, mix.lock,
-        ///pubspec.lock and flake.lock, and the manifest the default config reads: package.json. For each
-        ///file present, in byte order of its path, one line
-        ///`<path>` NUL `<git blob sha of the file>` LF; the digest is the sha256 of those lines.
+        ///The commit the key was read at and the setup turn ran on.
+        #[serde(rename = "headSha")]
+        pub head_sha: ShortText,
+        ///The sha256 over the key files at headSha: the chosen devcontainer config file plus the tracked
+        ///blobs that customizations.tumpel.prebuild.cacheKey.files matches. For each key file, in byte
+        ///order of its path, one line `<path>` NUL `<git blob sha of the file>` LF; the digest is the
+        ///sha256 of those lines.
         #[serde(rename = "inputDigest")]
         pub input_digest: Sha256Digest,
         ///The transcript of the prebuild's turn: the output of the repository's setup step.
         #[serde(rename = "logUrl")]
         pub log_url: HttpUrl,
-        ///The persona whose secret set's GITHUB_TOKEN read the inputs when the tenant has no GitHub App installation for the repository, and whose harness version picks the guest image.
+        ///The persona whose harness version and box size the setup turn ran on.
         #[serde(rename = "personaId")]
         pub persona_id: EntityId,
         #[serde(rename = "prebuildId")]
@@ -22998,120 +23069,6 @@ pub mod types {
         pub tenant_id: EntityId,
         #[serde(rename = "updatedAt")]
         pub updated_at: i64,
-    }
-    ///A release changed the base image, and a session had started from the repository's newest Done prebuild.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct PrebuildBaseImageRelease {
-        pub kind: PrebuildBaseImageReleaseKind,
-        #[serde(rename = "releaseVersion")]
-        pub release_version: PrebuildBaseImageReleaseReleaseVersion,
-        #[serde(rename = "supersededPrebuildId")]
-        pub superseded_prebuild_id: EntityId,
-    }
-    ///`PrebuildBaseImageReleaseKind`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum PrebuildBaseImageReleaseKind {
-        BaseImageRelease,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for PrebuildBaseImageReleaseKind {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::BaseImageRelease => f.write_str("BaseImageRelease"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for PrebuildBaseImageReleaseKind {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "BaseImageRelease" => Ok(Self::BaseImageRelease),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for PrebuildBaseImageReleaseKind {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for PrebuildBaseImageReleaseKind {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`PrebuildBaseImageReleaseReleaseVersion`
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct PrebuildBaseImageReleaseReleaseVersion(::std::string::String);
-    impl PrebuildBaseImageReleaseReleaseVersion {
-        pub fn as_str(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::convert::AsRef<str> for PrebuildBaseImageReleaseReleaseVersion {
-        fn as_ref(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::fmt::Display for PrebuildBaseImageReleaseReleaseVersion {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            f.write_str(&self.0)
-        }
-    }
-    impl ::std::convert::AsRef<::std::ffi::OsStr> for PrebuildBaseImageReleaseReleaseVersion {
-        fn as_ref(&self) -> &::std::ffi::OsStr {
-            self.0.as_ref()
-        }
-    }
-    impl ::std::ops::Deref for PrebuildBaseImageReleaseReleaseVersion {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<PrebuildBaseImageReleaseReleaseVersion> for ::std::string::String {
-        fn from(value: PrebuildBaseImageReleaseReleaseVersion) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for PrebuildBaseImageReleaseReleaseVersion {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 256usize {
-                return Err("PrebuildBaseImageReleaseReleaseVersion: longer than 256 characters".into());
-            }
-            if value.chars().count() < 1usize {
-                return Err("PrebuildBaseImageReleaseReleaseVersion: shorter than 1 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for PrebuildBaseImageReleaseReleaseVersion {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for PrebuildBaseImageReleaseReleaseVersion {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for PrebuildBaseImageReleaseReleaseVersion {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::string::String::deserialize(deserializer)?
-                .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
-        }
     }
     ///`PrebuildBuilding`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -23153,6 +23110,12 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///The files whose contents form a prebuild's key, besides the devcontainer config file, which always counts.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(deny_unknown_fields)]
+    pub struct PrebuildCacheKey {
+        pub files: ::std::vec::Vec<CacheKeyPattern>,
     }
     ///Where the commands a prebuild runs came from.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -23240,6 +23203,13 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///customizations.tumpel.prebuild of a repository's devcontainer.json. Without it, the repository builds no prebuild.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(deny_unknown_fields)]
+    pub struct PrebuildCustomization {
+        #[serde(rename = "cacheKey")]
+        pub cache_key: PrebuildCacheKey,
     }
     ///`PrebuildDispatched`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -23598,6 +23568,11 @@ pub mod types {
         NoPrebuild,
         OtherGuestImage,
         NotRecorded,
+        NotOnboarded,
+        NoCacheKey,
+        ConfigInvalid,
+        PrebuildRunning,
+        FullImageBoot,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -23610,6 +23585,11 @@ pub mod types {
                 Self::NoPrebuild => f.write_str("NoPrebuild"),
                 Self::OtherGuestImage => f.write_str("OtherGuestImage"),
                 Self::NotRecorded => f.write_str("NotRecorded"),
+                Self::NotOnboarded => f.write_str("NotOnboarded"),
+                Self::NoCacheKey => f.write_str("NoCacheKey"),
+                Self::ConfigInvalid => f.write_str("ConfigInvalid"),
+                Self::PrebuildRunning => f.write_str("PrebuildRunning"),
+                Self::FullImageBoot => f.write_str("FullImageBoot"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -23624,6 +23604,11 @@ pub mod types {
                 "NoPrebuild" => Ok(Self::NoPrebuild),
                 "OtherGuestImage" => Ok(Self::OtherGuestImage),
                 "NotRecorded" => Ok(Self::NotRecorded),
+                "NotOnboarded" => Ok(Self::NotOnboarded),
+                "NoCacheKey" => Ok(Self::NoCacheKey),
+                "ConfigInvalid" => Ok(Self::ConfigInvalid),
+                "PrebuildRunning" => Ok(Self::PrebuildRunning),
+                "FullImageBoot" => Ok(Self::FullImageBoot),
                 _ => Err("invalid value".into()),
             }
         }
@@ -23708,6 +23693,9 @@ pub mod types {
         ///The input digest a start would record now, over the default branch's files; a supplied config counts as .devcontainer/devcontainer.json.
         #[serde(rename = "inputDigest")]
         pub input_digest: Sha256Digest,
+        ///The paths the key covers at the commit, in byte order.
+        #[serde(rename = "keyFiles")]
+        pub key_files: ::std::vec::Vec<RepositoryPath>,
         ///The repository as https://github.com/<owner>/<name> in lower case.
         pub repository: RepositoryUrl,
     }
@@ -23937,12 +23925,114 @@ pub mod types {
             value.parse()
         }
     }
-    ///A session's first box found no Done prebuild of its repository on the current base image.
+    ///A push to the default branch of a repository with primeOnPush found its key missing.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PrebuildPush {
+        #[serde(rename = "deliveryId")]
+        pub delivery_id: TriggerDeliveryId,
+        pub kind: PrebuildPushKind,
+    }
+    ///`PrebuildPushKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum PrebuildPushKind {
+        Push,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for PrebuildPushKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Push => f.write_str("Push"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for PrebuildPushKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Push" => Ok(Self::Push),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for PrebuildPushKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for PrebuildPushKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///A repository the tenant onboarded as a prebuild repository. A session start, a push to its
+    ///default branch with primeOnPush, and a manual start build its prebuild when the key misses. Its
+    ///id is a UUID v5 of the canonical repository URL.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PrebuildRepository {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        #[serde(rename = "onboardedAt")]
+        pub onboarded_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The persona whose harness version and box size a push build runs on.
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        #[serde(rename = "prebuildRepositoryId")]
+        pub prebuild_repository_id: EntityId,
+        ///A push to the default branch builds the prebuild for its commit when its key misses.
+        #[serde(rename = "primeOnPush")]
+        pub prime_on_push: bool,
+        ///The Owner who onboarded the repository.
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        ///The repository as https://github.com/<owner>/<name> in lower case, whatever form the create named it in.
+        pub repository: RepositoryUrl,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///A repository the tenant onboarded as a prebuild repository. A session start, a push to its
+    ///default branch with primeOnPush, and a manual start build its prebuild when the key misses. Its
+    ///id is a UUID v5 of the canonical repository URL.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PrebuildRepositoryCreate {
+        ///The persona whose harness version and box size a push build runs on.
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+        ///A push to the default branch builds the prebuild for its commit when its key misses.
+        #[serde(rename = "primeOnPush")]
+        pub prime_on_push: bool,
+        ///The repository as https://github.com/<owner>/<name> in lower case, whatever form the create named it in.
+        pub repository: RepositoryUrl,
+    }
+    ///One page of a list in the order it was asked for.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct PrebuildRepositoryPage {
+        pub items: ::std::vec::Vec<PrebuildRepository>,
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+    }
+    ///The template for adding optional properties.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct PrebuildRepositoryPatch {
+        ///The persona whose harness version and box size a push build runs on.
+        #[serde(rename = "personaId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub persona_id: ::std::option::Option<EntityId>,
+        ///A push to the default branch builds the prebuild for its commit when its key misses.
+        #[serde(rename = "primeOnPush", skip_serializing_if = "::std::option::Option::is_none")]
+        pub prime_on_push: ::std::option::Option<bool>,
+    }
+    ///A session's key missed at first placement, and its setup turn built this prebuild.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct PrebuildSessionMiss {
         pub kind: PrebuildSessionMissKind,
         #[serde(rename = "sessionId")]
         pub session_id: EntityId,
+        #[serde(rename = "turnId")]
+        pub turn_id: EntityId,
     }
     ///`PrebuildSessionMissKind`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -24029,7 +24119,7 @@ pub mod types {
         ///The persona whose secret set's GITHUB_TOKEN reads the repository when the tenant's GitHub App installation does not cover it, and whose harness version picks the guest image.
         #[serde(rename = "personaId")]
         pub persona_id: EntityId,
-        ///Start a job even when a prebuild with the same key is stored or running; false when left out.
+        ///Deprecated. A held key returns its live or building prebuild whatever this says; a missing or failed key builds without it.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub rebuild: ::std::option::Option<bool>,
         ///A GitHub repository, such as https://github.com/acme/app.git or acme/app.
@@ -24052,7 +24142,7 @@ pub mod types {
         pub refusal: PrebuildStartRefusal,
         pub repository: RepositoryUrl,
         #[serde(rename = "startedBy")]
-        pub started_by: PrebuildBaseImageRelease,
+        pub started_by: PrebuildPush,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
     }
@@ -24092,13 +24182,13 @@ pub mod types {
             value.parse()
         }
     }
-    ///Who or what started a prebuild.
+    ///Who or what started a prebuild. A prebuild stored before the start was recorded reads as Person.
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(untagged)]
     pub enum PrebuildStartedBy {
         PersonOrigin(PersonOrigin),
         PrebuildSessionMiss(PrebuildSessionMiss),
-        PrebuildBaseImageRelease(PrebuildBaseImageRelease),
+        PrebuildPush(PrebuildPush),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<PersonOrigin> for PrebuildStartedBy {
@@ -24111,9 +24201,9 @@ pub mod types {
             Self::PrebuildSessionMiss(value)
         }
     }
-    impl ::std::convert::From<PrebuildBaseImageRelease> for PrebuildStartedBy {
-        fn from(value: PrebuildBaseImageRelease) -> Self {
-            Self::PrebuildBaseImageRelease(value)
+    impl ::std::convert::From<PrebuildPush> for PrebuildStartedBy {
+        fn from(value: PrebuildPush) -> Self {
+            Self::PrebuildPush(value)
         }
     }
     ///`PrebuildState`
@@ -24777,6 +24867,11 @@ pub mod types {
         PrebuildTemplateNotFound,
         DevcontainerMissing,
         DevcontainerExists,
+        RepositoryNotOnboarded,
+        CacheKeyMissing,
+        PrebuildConfigInvalid,
+        RepositoryTreeTruncated,
+        PrebuildRepositoryExists,
         GitHubRefused,
         ConnectorInUse,
         ConnectorChanged,
@@ -24864,6 +24959,11 @@ pub mod types {
                 Self::PrebuildTemplateNotFound => f.write_str("PrebuildTemplateNotFound"),
                 Self::DevcontainerMissing => f.write_str("DevcontainerMissing"),
                 Self::DevcontainerExists => f.write_str("DevcontainerExists"),
+                Self::RepositoryNotOnboarded => f.write_str("RepositoryNotOnboarded"),
+                Self::CacheKeyMissing => f.write_str("CacheKeyMissing"),
+                Self::PrebuildConfigInvalid => f.write_str("PrebuildConfigInvalid"),
+                Self::RepositoryTreeTruncated => f.write_str("RepositoryTreeTruncated"),
+                Self::PrebuildRepositoryExists => f.write_str("PrebuildRepositoryExists"),
                 Self::GitHubRefused => f.write_str("GitHubRefused"),
                 Self::ConnectorInUse => f.write_str("ConnectorInUse"),
                 Self::ConnectorChanged => f.write_str("ConnectorChanged"),
@@ -24953,6 +25053,11 @@ pub mod types {
                 "PrebuildTemplateNotFound" => Ok(Self::PrebuildTemplateNotFound),
                 "DevcontainerMissing" => Ok(Self::DevcontainerMissing),
                 "DevcontainerExists" => Ok(Self::DevcontainerExists),
+                "RepositoryNotOnboarded" => Ok(Self::RepositoryNotOnboarded),
+                "CacheKeyMissing" => Ok(Self::CacheKeyMissing),
+                "PrebuildConfigInvalid" => Ok(Self::PrebuildConfigInvalid),
+                "RepositoryTreeTruncated" => Ok(Self::RepositoryTreeTruncated),
+                "PrebuildRepositoryExists" => Ok(Self::PrebuildRepositoryExists),
                 "GitHubRefused" => Ok(Self::GitHubRefused),
                 "ConnectorInUse" => Ok(Self::ConnectorInUse),
                 "ConnectorChanged" => Ok(Self::ConnectorChanged),
@@ -26704,6 +26809,75 @@ pub mod types {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
+        }
+    }
+    ///A file path in a repository, from its root, as git tracks it.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct RepositoryPath(::std::string::String);
+    impl RepositoryPath {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for RepositoryPath {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for RepositoryPath {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for RepositoryPath {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for RepositoryPath {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<RepositoryPath> for ::std::string::String {
+        fn from(value: RepositoryPath) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for RepositoryPath {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 4096usize {
+                return Err("RepositoryPath: longer than 4096 characters".into());
+            }
+            if value.chars().count() < 1usize {
+                return Err("RepositoryPath: shorter than 1 characters".into());
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for RepositoryPath {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for RepositoryPath {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for RepositoryPath {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
     ///`RepositoryUrl`
@@ -35424,160 +35598,185 @@ pub mod types {
             value.parse()
         }
     }
-    ///`TenantApiBaseImageReleasedInput`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiBaseImageReleasedInput {
-        #[serde(rename = "imageDigest")]
-        pub image_digest: ShortText,
-        pub now: i64,
-        #[serde(rename = "releaseVersion")]
-        pub release_version: TenantApiBaseImageReleasedInputReleaseVersion,
-        #[serde(rename = "tenantId")]
-        pub tenant_id: EntityId,
-    }
-    ///`TenantApiBaseImageReleasedInputReleaseVersion`
-    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    #[serde(transparent)]
-    pub struct TenantApiBaseImageReleasedInputReleaseVersion(::std::string::String);
-    impl TenantApiBaseImageReleasedInputReleaseVersion {
-        pub fn as_str(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::convert::AsRef<str> for TenantApiBaseImageReleasedInputReleaseVersion {
-        fn as_ref(&self) -> &str {
-            &self.0
-        }
-    }
-    impl ::std::fmt::Display for TenantApiBaseImageReleasedInputReleaseVersion {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            f.write_str(&self.0)
-        }
-    }
-    impl ::std::convert::AsRef<::std::ffi::OsStr> for TenantApiBaseImageReleasedInputReleaseVersion {
-        fn as_ref(&self) -> &::std::ffi::OsStr {
-            self.0.as_ref()
-        }
-    }
-    impl ::std::ops::Deref for TenantApiBaseImageReleasedInputReleaseVersion {
-        type Target = ::std::string::String;
-        fn deref(&self) -> &::std::string::String {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<TenantApiBaseImageReleasedInputReleaseVersion> for ::std::string::String {
-        fn from(value: TenantApiBaseImageReleasedInputReleaseVersion) -> Self {
-            value.0
-        }
-    }
-    impl ::std::str::FromStr for TenantApiBaseImageReleasedInputReleaseVersion {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if value.chars().count() > 256usize {
-                return Err("TenantApiBaseImageReleasedInputReleaseVersion: longer than 256 characters".into());
-            }
-            if value.chars().count() < 1usize {
-                return Err("TenantApiBaseImageReleasedInputReleaseVersion: shorter than 1 characters".into());
-            }
-            Ok(Self(value.to_string()))
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for TenantApiBaseImageReleasedInputReleaseVersion {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for TenantApiBaseImageReleasedInputReleaseVersion {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for TenantApiBaseImageReleasedInputReleaseVersion {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            ::std::string::String::deserialize(deserializer)?
-                .parse()
-                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
-        }
-    }
-    ///`TenantApiBaseImageReleasedRequest`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiBaseImageReleasedRequest {
-        pub input: TenantApiBaseImageReleasedInput,
-        pub operation: TenantApiBaseImageReleasedRequestOperation,
-        #[serde(rename = "tenantApiVersion")]
-        pub tenant_api_version: TenantApiProtocol,
-    }
-    ///`TenantApiBaseImageReleasedRequestOperation`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum TenantApiBaseImageReleasedRequestOperation {
-        #[serde(rename = "baseImageReleased")]
-        BaseImageReleased,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for TenantApiBaseImageReleasedRequestOperation {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::BaseImageReleased => f.write_str("baseImageReleased"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for TenantApiBaseImageReleasedRequestOperation {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "baseImageReleased" => Ok(Self::BaseImageReleased),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for TenantApiBaseImageReleasedRequestOperation {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for TenantApiBaseImageReleasedRequestOperation {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`TenantApiBaseImageReleasedResult`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    #[serde(transparent)]
-    pub struct TenantApiBaseImageReleasedResult(pub ::serde_json::Map<::std::string::String, ::serde_json::Value>);
-    impl ::std::ops::Deref for TenantApiBaseImageReleasedResult {
-        type Target = ::serde_json::Map<::std::string::String, ::serde_json::Value>;
-        fn deref(&self) -> &::serde_json::Map<::std::string::String, ::serde_json::Value> {
-            &self.0
-        }
-    }
-    impl ::std::convert::From<TenantApiBaseImageReleasedResult>
-        for ::serde_json::Map<::std::string::String, ::serde_json::Value>
-    {
-        fn from(value: TenantApiBaseImageReleasedResult) -> Self {
-            value.0
-        }
-    }
-    impl ::std::convert::From<::serde_json::Map<::std::string::String, ::serde_json::Value>>
-        for TenantApiBaseImageReleasedResult
-    {
-        fn from(value: ::serde_json::Map<::std::string::String, ::serde_json::Value>) -> Self {
-            Self(value)
-        }
-    }
     ///`TenantApiByteRange`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiByteRange {
         pub length: i64,
         pub offset: i64,
+    }
+    ///A build would refuse the config, or GitHub truncated the tree. `detail` names each blocker.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiCacheConfigInvalid {
+        pub detail: ShortText,
+        pub kind: TenantApiCacheConfigInvalidKind,
+    }
+    ///`TenantApiCacheConfigInvalidKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiCacheConfigInvalidKind {
+        ConfigInvalid,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiCacheConfigInvalidKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::ConfigInvalid => f.write_str("ConfigInvalid"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiCacheConfigInvalidKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "ConfigInvalid" => Ok(Self::ConfigInvalid),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiCacheConfigInvalidKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiCacheConfigInvalidKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The key the Worker read at the default branch's head, without the base image digest, which the tenant adds at first placement.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiCacheKeyed {
+        ///The committer date of headSha, which orders the repository's layers.
+        #[serde(rename = "committedAt")]
+        pub committed_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        ///The commit the key was read at; a setup turn runs on it.
+        #[serde(rename = "headSha")]
+        pub head_sha: ShortText,
+        #[serde(rename = "inputDigest")]
+        pub input_digest: Sha256Digest,
+        pub kind: TenantApiCacheKeyedKind,
+    }
+    ///`TenantApiCacheKeyedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiCacheKeyedKind {
+        Keyed,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiCacheKeyedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Keyed => f.write_str("Keyed"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiCacheKeyedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Keyed" => Ok(Self::Keyed),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiCacheKeyedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiCacheKeyedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The default branch holds no devcontainer config, or the config sets no cacheKey. `detail` says which.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiCacheNoKey {
+        pub detail: ShortText,
+        pub kind: TenantApiCacheNoKeyKind,
+    }
+    ///`TenantApiCacheNoKeyKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiCacheNoKeyKind {
+        NoCacheKey,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiCacheNoKeyKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NoCacheKey => f.write_str("NoCacheKey"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiCacheNoKeyKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NoCacheKey" => Ok(Self::NoCacheKey),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiCacheNoKeyKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiCacheNoKeyKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The tenant has not onboarded the session's repository, so the Worker read nothing for the cache.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiCacheNotOnboarded {
+        pub kind: TenantApiCacheNotOnboardedKind,
+    }
+    ///`TenantApiCacheNotOnboardedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiCacheNotOnboardedKind {
+        NotOnboarded,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiCacheNotOnboardedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NotOnboarded => f.write_str("NotOnboarded"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiCacheNotOnboardedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NotOnboarded" => Ok(Self::NotOnboarded),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiCacheNotOnboardedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiCacheNotOnboardedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
     }
     ///`TenantApiCancelTurnInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -38460,6 +38659,94 @@ pub mod types {
             value.parse()
         }
     }
+    ///`TenantApiCreatePrebuildRepositoryInput`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiCreatePrebuildRepositoryInput {
+        pub now: i64,
+        #[serde(rename = "prebuildRepository")]
+        pub prebuild_repository: PrebuildRepositoryCreate,
+        ///The Owner who onboards the repository.
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`TenantApiCreatePrebuildRepositoryRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiCreatePrebuildRepositoryRequest {
+        pub input: TenantApiCreatePrebuildRepositoryInput,
+        pub operation: TenantApiCreatePrebuildRepositoryRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiCreatePrebuildRepositoryRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiCreatePrebuildRepositoryRequestOperation {
+        #[serde(rename = "createPrebuildRepository")]
+        CreatePrebuildRepository,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiCreatePrebuildRepositoryRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::CreatePrebuildRepository => f.write_str("createPrebuildRepository"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiCreatePrebuildRepositoryRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "createPrebuildRepository" => Ok(Self::CreatePrebuildRepository),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiCreatePrebuildRepositoryRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiCreatePrebuildRepositoryRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiCreatePrebuildRepositoryResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiCreatePrebuildRepositoryResult {
+        pub created: TenantApiCreatePrebuildRepositoryResultCreated,
+    }
+    ///`TenantApiCreatePrebuildRepositoryResultCreated`
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiCreatePrebuildRepositoryResultCreated {
+        CreatedOk(TenantApiPrebuildRepositoryCreatedOk),
+        ExistsRefused(TenantApiPrebuildRepositoryExistsRefused),
+        PersonaNotFound(TenantApiPrebuildRepositoryPersonaNotFound),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiPrebuildRepositoryCreatedOk> for TenantApiCreatePrebuildRepositoryResultCreated {
+        fn from(value: TenantApiPrebuildRepositoryCreatedOk) -> Self {
+            Self::CreatedOk(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPrebuildRepositoryExistsRefused> for TenantApiCreatePrebuildRepositoryResultCreated {
+        fn from(value: TenantApiPrebuildRepositoryExistsRefused) -> Self {
+            Self::ExistsRefused(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPrebuildRepositoryPersonaNotFound>
+        for TenantApiCreatePrebuildRepositoryResultCreated
+    {
+        fn from(value: TenantApiPrebuildRepositoryPersonaNotFound) -> Self {
+            Self::PersonaNotFound(value)
+        }
+    }
     ///`TenantApiCreatePushSubscriptionInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiCreatePushSubscriptionInput {
@@ -39424,6 +39711,7 @@ pub mod types {
         Deleted(TenantApiPersonaDeleted),
         NotFound(TenantApiPersonaNotFound),
         InUse(TenantApiPersonaInUse),
+        Onboarded(TenantApiPersonaOnboarded),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiPersonaDeleted> for TenantApiDeletePersonaResultDeleted {
@@ -39439,6 +39727,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiPersonaInUse> for TenantApiDeletePersonaResultDeleted {
         fn from(value: TenantApiPersonaInUse) -> Self {
             Self::InUse(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPersonaOnboarded> for TenantApiDeletePersonaResultDeleted {
+        fn from(value: TenantApiPersonaOnboarded) -> Self {
+            Self::Onboarded(value)
         }
     }
     ///`TenantApiDeletePersonaWrite`
@@ -39483,6 +39776,66 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///Offboards the repository and retires every layer of it in one transaction.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiDeletePrebuildRepositoryInput {
+        pub now: i64,
+        #[serde(rename = "prebuildRepositoryId")]
+        pub prebuild_repository_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`TenantApiDeletePrebuildRepositoryRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiDeletePrebuildRepositoryRequest {
+        pub input: TenantApiDeletePrebuildRepositoryInput,
+        pub operation: TenantApiDeletePrebuildRepositoryRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiDeletePrebuildRepositoryRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiDeletePrebuildRepositoryRequestOperation {
+        #[serde(rename = "deletePrebuildRepository")]
+        DeletePrebuildRepository,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiDeletePrebuildRepositoryRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::DeletePrebuildRepository => f.write_str("deletePrebuildRepository"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiDeletePrebuildRepositoryRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "deletePrebuildRepository" => Ok(Self::DeletePrebuildRepository),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiDeletePrebuildRepositoryRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiDeletePrebuildRepositoryRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiDeletePrebuildRepositoryResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiDeletePrebuildRepositoryResult {
+        ///False when the tenant has no onboarding with the id.
+        pub deleted: bool,
     }
     ///`TenantApiDeletePushSubscriptionInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -40940,6 +41293,69 @@ pub mod types {
         pub prebuild_id: EntityId,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
+    }
+    ///`TenantApiGetPrebuildRepositoryInput`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiGetPrebuildRepositoryInput {
+        #[serde(rename = "prebuildRepositoryId")]
+        pub prebuild_repository_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`TenantApiGetPrebuildRepositoryRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiGetPrebuildRepositoryRequest {
+        pub input: TenantApiGetPrebuildRepositoryInput,
+        pub operation: TenantApiGetPrebuildRepositoryRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiGetPrebuildRepositoryRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiGetPrebuildRepositoryRequestOperation {
+        #[serde(rename = "getPrebuildRepository")]
+        GetPrebuildRepository,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiGetPrebuildRepositoryRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::GetPrebuildRepository => f.write_str("getPrebuildRepository"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiGetPrebuildRepositoryRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "getPrebuildRepository" => Ok(Self::GetPrebuildRepository),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiGetPrebuildRepositoryRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiGetPrebuildRepositoryRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiGetPrebuildRepositoryResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiGetPrebuildRepositoryResult {
+        ///Null when the tenant has no onboarding with the id.
+        #[serde(
+            rename = "prebuildRepository",
+            deserialize_with = "::std::option::Option::deserialize"
+        )]
+        pub prebuild_repository: ::std::option::Option<PrebuildRepository>,
     }
     ///`TenantApiGetPrebuildRequest`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -42952,6 +43368,76 @@ pub mod types {
         #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
         pub next_cursor: ::std::option::Option<ListCursor>,
         pub pins: ::std::vec::Vec<HarnessPin>,
+    }
+    ///`TenantApiListPrebuildRepositoriesInput`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiListPrebuildRepositoriesInput {
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<TimestampListOrder>,
+        #[serde(rename = "personaId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub persona_id: ::std::option::Option<EntityId>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`TenantApiListPrebuildRepositoriesRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiListPrebuildRepositoriesRequest {
+        pub input: TenantApiListPrebuildRepositoriesInput,
+        pub operation: TenantApiListPrebuildRepositoriesRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiListPrebuildRepositoriesRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiListPrebuildRepositoriesRequestOperation {
+        #[serde(rename = "listPrebuildRepositories")]
+        ListPrebuildRepositories,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiListPrebuildRepositoriesRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::ListPrebuildRepositories => f.write_str("listPrebuildRepositories"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiListPrebuildRepositoriesRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "listPrebuildRepositories" => Ok(Self::ListPrebuildRepositories),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiListPrebuildRepositoriesRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiListPrebuildRepositoriesRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiListPrebuildRepositoriesResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiListPrebuildRepositoriesResult {
+        ///The cursor for the next page; null on the last page.
+        #[serde(rename = "nextCursor", deserialize_with = "::std::option::Option::deserialize")]
+        pub next_cursor: ::std::option::Option<ListCursor>,
+        #[serde(rename = "prebuildRepositories")]
+        pub prebuild_repositories: ::std::vec::Vec<PrebuildRepository>,
     }
     ///`TenantApiListPrebuildsInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -45817,6 +46303,49 @@ pub mod types {
             value.parse()
         }
     }
+    ///An onboarded repository's push builds run on the persona; change or offboard those onboardings first.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPersonaOnboarded {
+        pub kind: TenantApiPersonaOnboardedKind,
+        #[serde(rename = "prebuildRepositoryIds")]
+        pub prebuild_repository_ids: ::std::vec::Vec<EntityId>,
+    }
+    ///`TenantApiPersonaOnboardedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPersonaOnboardedKind {
+        Onboarded,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPersonaOnboardedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Onboarded => f.write_str("Onboarded"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPersonaOnboardedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Onboarded" => Ok(Self::Onboarded),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPersonaOnboardedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPersonaOnboardedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///What a persona patch writes: each field it names replaces the stored one, files as the persona's whole file set, and every field it leaves out stays as it is.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
     pub struct TenantApiPersonaPatchChange {
@@ -46379,6 +46908,298 @@ pub mod types {
         pub input_digest: ShortText,
         pub repository: ShortText,
     }
+    ///`TenantApiPrebuildKeyAccessInput`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrebuildKeyAccessInput {
+        pub now: i64,
+        pub repository: TenantApiRepositoryRef,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`TenantApiPrebuildKeyAccessRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrebuildKeyAccessRequest {
+        pub input: TenantApiPrebuildKeyAccessInput,
+        pub operation: TenantApiPrebuildKeyAccessRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiPrebuildKeyAccessRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPrebuildKeyAccessRequestOperation {
+        #[serde(rename = "prebuildKeyAccess")]
+        PrebuildKeyAccess,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPrebuildKeyAccessRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::PrebuildKeyAccess => f.write_str("prebuildKeyAccess"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPrebuildKeyAccessRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "prebuildKeyAccess" => Ok(Self::PrebuildKeyAccess),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildKeyAccessRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildKeyAccessRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiPrebuildKeyAccessResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrebuildKeyAccessResult {
+        pub access: TenantApiPrebuildKeyAccessResultAccess,
+    }
+    ///`TenantApiPrebuildKeyAccessResultAccess`
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiPrebuildKeyAccessResultAccess {
+        KeyNotOnboarded(TenantApiPrebuildKeyNotOnboarded),
+        KeyGranted(TenantApiPrebuildKeyGranted),
+        Refused(TenantApiPrebuildRefused),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiPrebuildKeyNotOnboarded> for TenantApiPrebuildKeyAccessResultAccess {
+        fn from(value: TenantApiPrebuildKeyNotOnboarded) -> Self {
+            Self::KeyNotOnboarded(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPrebuildKeyGranted> for TenantApiPrebuildKeyAccessResultAccess {
+        fn from(value: TenantApiPrebuildKeyGranted) -> Self {
+            Self::KeyGranted(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPrebuildRefused> for TenantApiPrebuildKeyAccessResultAccess {
+        fn from(value: TenantApiPrebuildRefused) -> Self {
+            Self::Refused(value)
+        }
+    }
+    ///The repository is onboarded. `token` reads its contents, minted as repositoryReadToken mints one for the onboarding's persona.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrebuildKeyGranted {
+        pub kind: TenantApiPrebuildKeyGrantedKind,
+        #[serde(rename = "prebuildRepository")]
+        pub prebuild_repository: PrebuildRepository,
+        pub token: Token,
+    }
+    ///`TenantApiPrebuildKeyGrantedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPrebuildKeyGrantedKind {
+        Granted,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPrebuildKeyGrantedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Granted => f.write_str("Granted"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPrebuildKeyGrantedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Granted" => Ok(Self::Granted),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildKeyGrantedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildKeyGrantedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The tenant has not onboarded the repository, so the Worker reads nothing for the cache.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrebuildKeyNotOnboarded {
+        pub kind: TenantApiPrebuildKeyNotOnboardedKind,
+    }
+    ///`TenantApiPrebuildKeyNotOnboardedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPrebuildKeyNotOnboardedKind {
+        NotOnboarded,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPrebuildKeyNotOnboardedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NotOnboarded => f.write_str("NotOnboarded"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPrebuildKeyNotOnboardedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NotOnboarded" => Ok(Self::NotOnboarded),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildKeyNotOnboardedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildKeyNotOnboardedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The repository is not onboarded, or its primeOnPush is off, so the push starts nothing.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrebuildPrimeNotOnboarded {
+        pub kind: TenantApiPrebuildPrimeNotOnboardedKind,
+    }
+    ///`TenantApiPrebuildPrimeNotOnboardedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPrebuildPrimeNotOnboardedKind {
+        NotOnboarded,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPrebuildPrimeNotOnboardedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NotOnboarded => f.write_str("NotOnboarded"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPrebuildPrimeNotOnboardedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NotOnboarded" => Ok(Self::NotOnboarded),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildPrimeNotOnboardedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildPrimeNotOnboardedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The push's commit is older than the commit of the repository's newest live claim, so it starts nothing.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrebuildPrimeOlder {
+        pub kind: TenantApiPrebuildPrimeOlderKind,
+    }
+    ///`TenantApiPrebuildPrimeOlderKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPrebuildPrimeOlderKind {
+        Older,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPrebuildPrimeOlderKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Older => f.write_str("Older"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPrebuildPrimeOlderKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Older" => Ok(Self::Older),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildPrimeOlderKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildPrimeOlderKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///An earlier delivery with the same id already started a prebuild, so this one starts nothing.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrebuildPrimeRepeated {
+        pub kind: TenantApiPrebuildPrimeRepeatedKind,
+        #[serde(rename = "prebuildId")]
+        pub prebuild_id: EntityId,
+    }
+    ///`TenantApiPrebuildPrimeRepeatedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPrebuildPrimeRepeatedKind {
+        Repeated,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPrebuildPrimeRepeatedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Repeated => f.write_str("Repeated"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPrebuildPrimeRepeatedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Repeated" => Ok(Self::Repeated),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildPrimeRepeatedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildPrimeRepeatedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`TenantApiPrebuildRefused`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiPrebuildRefused {
@@ -46421,86 +47242,212 @@ pub mod types {
             value.parse()
         }
     }
-    ///`TenantApiPrebuildReuse`
+    ///`TenantApiPrebuildRepositoryCreatedOk`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrebuildRepositoryCreatedOk {
+        pub kind: TenantApiPrebuildRepositoryCreatedOkKind,
+        #[serde(rename = "prebuildRepository")]
+        pub prebuild_repository: PrebuildRepository,
+    }
+    ///`TenantApiPrebuildRepositoryCreatedOkKind`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum TenantApiPrebuildReuse {
-        Stored,
-        Attempted,
-        None,
+    pub enum TenantApiPrebuildRepositoryCreatedOkKind {
+        Created,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
-    impl ::std::fmt::Display for TenantApiPrebuildReuse {
+    impl ::std::fmt::Display for TenantApiPrebuildRepositoryCreatedOkKind {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             match *self {
-                Self::Stored => f.write_str("Stored"),
-                Self::Attempted => f.write_str("Attempted"),
-                Self::None => f.write_str("None"),
+                Self::Created => f.write_str("Created"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
     }
-    impl ::std::str::FromStr for TenantApiPrebuildReuse {
+    impl ::std::str::FromStr for TenantApiPrebuildRepositoryCreatedOkKind {
         type Err = self::error::ConversionError;
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
-                "Stored" => Ok(Self::Stored),
-                "Attempted" => Ok(Self::Attempted),
-                "None" => Ok(Self::None),
+                "Created" => Ok(Self::Created),
                 _ => Err("invalid value".into()),
             }
         }
     }
-    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildReuse {
+    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildRepositoryCreatedOkKind {
         type Error = self::error::ConversionError;
         fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildReuse {
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildRepositoryCreatedOkKind {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    ///`TenantApiPrebuildStartRefused`
+    ///The tenant already onboarded the repository; `prebuildRepository` is the stored onboarding.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiPrebuildStartRefused {
-        pub kind: TenantApiPrebuildStartRefusedKind,
-        pub problem: Problem,
-        pub status: i32,
+    pub struct TenantApiPrebuildRepositoryExistsRefused {
+        pub kind: TenantApiPrebuildRepositoryExistsRefusedKind,
+        #[serde(rename = "prebuildRepository")]
+        pub prebuild_repository: PrebuildRepository,
     }
-    ///`TenantApiPrebuildStartRefusedKind`
+    ///`TenantApiPrebuildRepositoryExistsRefusedKind`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum TenantApiPrebuildStartRefusedKind {
-        Refused,
+    pub enum TenantApiPrebuildRepositoryExistsRefusedKind {
+        Exists,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
-    impl ::std::fmt::Display for TenantApiPrebuildStartRefusedKind {
+    impl ::std::fmt::Display for TenantApiPrebuildRepositoryExistsRefusedKind {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             match *self {
-                Self::Refused => f.write_str("Refused"),
+                Self::Exists => f.write_str("Exists"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
     }
-    impl ::std::str::FromStr for TenantApiPrebuildStartRefusedKind {
+    impl ::std::str::FromStr for TenantApiPrebuildRepositoryExistsRefusedKind {
         type Err = self::error::ConversionError;
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
-                "Refused" => Ok(Self::Refused),
+                "Exists" => Ok(Self::Exists),
                 _ => Err("invalid value".into()),
             }
         }
     }
-    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildStartRefusedKind {
+    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildRepositoryExistsRefusedKind {
         type Error = self::error::ConversionError;
         fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildStartRefusedKind {
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildRepositoryExistsRefusedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiPrebuildRepositoryNotFound`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrebuildRepositoryNotFound {
+        pub kind: TenantApiPrebuildRepositoryNotFoundKind,
+    }
+    ///`TenantApiPrebuildRepositoryNotFoundKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPrebuildRepositoryNotFoundKind {
+        NotFound,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPrebuildRepositoryNotFoundKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::NotFound => f.write_str("NotFound"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPrebuildRepositoryNotFoundKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "NotFound" => Ok(Self::NotFound),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildRepositoryNotFoundKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildRepositoryNotFoundKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiPrebuildRepositoryPersonaNotFound`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrebuildRepositoryPersonaNotFound {
+        pub kind: TenantApiPrebuildRepositoryPersonaNotFoundKind,
+    }
+    ///`TenantApiPrebuildRepositoryPersonaNotFoundKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPrebuildRepositoryPersonaNotFoundKind {
+        PersonaNotFound,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPrebuildRepositoryPersonaNotFoundKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::PersonaNotFound => f.write_str("PersonaNotFound"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPrebuildRepositoryPersonaNotFoundKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "PersonaNotFound" => Ok(Self::PersonaNotFound),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildRepositoryPersonaNotFoundKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildRepositoryPersonaNotFoundKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiPrebuildRepositoryUpdatedOk`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrebuildRepositoryUpdatedOk {
+        pub kind: TenantApiPrebuildRepositoryUpdatedOkKind,
+        #[serde(rename = "prebuildRepository")]
+        pub prebuild_repository: PrebuildRepository,
+    }
+    ///`TenantApiPrebuildRepositoryUpdatedOkKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPrebuildRepositoryUpdatedOkKind {
+        Updated,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPrebuildRepositoryUpdatedOkKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Updated => f.write_str("Updated"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPrebuildRepositoryUpdatedOkKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Updated" => Ok(Self::Updated),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildRepositoryUpdatedOkKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildRepositoryUpdatedOkKind {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -46681,6 +47628,143 @@ pub mod types {
             Self::Withdrawn(value)
         }
     }
+    ///A push to the default branch of an onboarded repository with primeOnPush, with the key the Worker
+    ///read at the push's after commit. The tenant Durable Object reads the onboarding again, then claims
+    ///the delivery and the key and starts the hidden setup session through the path of
+    ///startHostPrebuild, all in one transaction.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrimePrebuildInput {
+        #[serde(rename = "apiOrigin")]
+        pub api_origin: UrlText,
+        pub commit: TenantApiPrebuildCommitStart,
+        ///The committer date of commit.headSha, which orders the repository's layers.
+        #[serde(rename = "committedAt")]
+        pub committed_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        #[serde(rename = "deliveryId")]
+        pub delivery_id: TriggerDeliveryId,
+        pub input: TenantApiNewSession,
+        pub now: i64,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`TenantApiPrimePrebuildRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrimePrebuildRequest {
+        pub input: TenantApiPrimePrebuildInput,
+        pub operation: TenantApiPrimePrebuildRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiPrimePrebuildRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPrimePrebuildRequestOperation {
+        #[serde(rename = "primePrebuild")]
+        PrimePrebuild,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPrimePrebuildRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::PrimePrebuild => f.write_str("primePrebuild"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPrimePrebuildRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "primePrebuild" => Ok(Self::PrimePrebuild),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPrimePrebuildRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrimePrebuildRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Started when the key missed and the push claimed it, Held when a live or building prebuild holds
+    ///the key, and Older or Repeated when the push starts nothing. A placement refusal stores no claim and
+    ///appends PrebuildStartRefused with the refusal.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrimePrebuildResult {
+        pub primed: TenantApiPrimePrebuildResultPrimed,
+    }
+    ///`TenantApiPrimePrebuildResultPrimed`
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiPrimePrebuildResultPrimed {
+        HostPrebuildStarted(TenantApiHostPrebuildStarted),
+        PrebuildHeld(TenantApiPrebuildHeld),
+        PrebuildPrimeOlder(TenantApiPrebuildPrimeOlder),
+        PrebuildPrimeRepeated(TenantApiPrebuildPrimeRepeated),
+        PrebuildPrimeNotOnboarded(TenantApiPrebuildPrimeNotOnboarded),
+        StartDraining(TenantApiStartDraining),
+        StartUnplaced(TenantApiStartUnplaced),
+        StartNeverPlaceable(TenantApiStartNeverPlaceable),
+        StartConnectorDisconnected(TenantApiStartConnectorDisconnected),
+        ClaudeSetupReleaseUnreadable(TenantApiClaudeSetupReleaseUnreadable),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiHostPrebuildStarted> for TenantApiPrimePrebuildResultPrimed {
+        fn from(value: TenantApiHostPrebuildStarted) -> Self {
+            Self::HostPrebuildStarted(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPrebuildHeld> for TenantApiPrimePrebuildResultPrimed {
+        fn from(value: TenantApiPrebuildHeld) -> Self {
+            Self::PrebuildHeld(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPrebuildPrimeOlder> for TenantApiPrimePrebuildResultPrimed {
+        fn from(value: TenantApiPrebuildPrimeOlder) -> Self {
+            Self::PrebuildPrimeOlder(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPrebuildPrimeRepeated> for TenantApiPrimePrebuildResultPrimed {
+        fn from(value: TenantApiPrebuildPrimeRepeated) -> Self {
+            Self::PrebuildPrimeRepeated(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPrebuildPrimeNotOnboarded> for TenantApiPrimePrebuildResultPrimed {
+        fn from(value: TenantApiPrebuildPrimeNotOnboarded) -> Self {
+            Self::PrebuildPrimeNotOnboarded(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiStartDraining> for TenantApiPrimePrebuildResultPrimed {
+        fn from(value: TenantApiStartDraining) -> Self {
+            Self::StartDraining(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiStartUnplaced> for TenantApiPrimePrebuildResultPrimed {
+        fn from(value: TenantApiStartUnplaced) -> Self {
+            Self::StartUnplaced(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiStartNeverPlaceable> for TenantApiPrimePrebuildResultPrimed {
+        fn from(value: TenantApiStartNeverPlaceable) -> Self {
+            Self::StartNeverPlaceable(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiStartConnectorDisconnected> for TenantApiPrimePrebuildResultPrimed {
+        fn from(value: TenantApiStartConnectorDisconnected) -> Self {
+            Self::StartConnectorDisconnected(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiClaudeSetupReleaseUnreadable> for TenantApiPrimePrebuildResultPrimed {
+        fn from(value: TenantApiClaudeSetupReleaseUnreadable) -> Self {
+            Self::ClaudeSetupReleaseUnreadable(value)
+        }
+    }
     ///The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always
     ///sends Version. Within a version only a new operation lands; every other change to an operation's
     ///input or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.
@@ -46690,6 +47774,8 @@ pub mod types {
     ///as plain UTF-8 instead of base64.
     ///At version 83, the host patch operation takes every supervisor runtime field as an optional
     ///input, and host reads return the runtime fields set on the host.
+    ///At version 91, startSession and startSessionFromIssue carry the session's cache input, and
+    ///startPrebuild and baseImageReleased are gone.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct TenantApiProtocol(pub ::std::num::NonZeroU32);
@@ -49035,6 +50121,36 @@ pub mod types {
             value.parse()
         }
     }
+    ///What the Worker read for the session's prebuild cache. The tenant Durable Object stores it with the session and decides hit or miss at first placement.
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiSessionCacheInput {
+        NotOnboarded(TenantApiCacheNotOnboarded),
+        NoKey(TenantApiCacheNoKey),
+        ConfigInvalid(TenantApiCacheConfigInvalid),
+        Keyed(TenantApiCacheKeyed),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiCacheNotOnboarded> for TenantApiSessionCacheInput {
+        fn from(value: TenantApiCacheNotOnboarded) -> Self {
+            Self::NotOnboarded(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiCacheNoKey> for TenantApiSessionCacheInput {
+        fn from(value: TenantApiCacheNoKey) -> Self {
+            Self::NoKey(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiCacheConfigInvalid> for TenantApiSessionCacheInput {
+        fn from(value: TenantApiCacheConfigInvalid) -> Self {
+            Self::ConfigInvalid(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiCacheKeyed> for TenantApiSessionCacheInput {
+        fn from(value: TenantApiCacheKeyed) -> Self {
+            Self::Keyed(value)
+        }
+    }
     ///`TenantApiSessionDeadlineName`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum TenantApiSessionDeadlineName {
@@ -50563,127 +51679,6 @@ pub mod types {
             Self::AuthorizationOtherCredential(value)
         }
     }
-    ///`TenantApiStartPrebuildInput`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiStartPrebuildInput {
-        #[serde(rename = "apiOrigin")]
-        pub api_origin: UrlText,
-        pub now: i64,
-        #[serde(rename = "personaId")]
-        pub persona_id: EntityId,
-        #[serde(rename = "principalId")]
-        pub principal_id: EntityId,
-        pub repository: TenantApiRepositoryRef,
-        pub reuse: TenantApiPrebuildReuse,
-        #[serde(rename = "startedBy")]
-        pub started_by: PrebuildStartedBy,
-        #[serde(rename = "tenantId")]
-        pub tenant_id: EntityId,
-    }
-    ///`TenantApiStartPrebuildRequest`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiStartPrebuildRequest {
-        pub input: TenantApiStartPrebuildInput,
-        pub operation: TenantApiStartPrebuildRequestOperation,
-        #[serde(rename = "tenantApiVersion")]
-        pub tenant_api_version: TenantApiProtocol,
-    }
-    ///`TenantApiStartPrebuildRequestOperation`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum TenantApiStartPrebuildRequestOperation {
-        #[serde(rename = "startPrebuild")]
-        StartPrebuild,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for TenantApiStartPrebuildRequestOperation {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::StartPrebuild => f.write_str("startPrebuild"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for TenantApiStartPrebuildRequestOperation {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "startPrebuild" => Ok(Self::StartPrebuild),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for TenantApiStartPrebuildRequestOperation {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for TenantApiStartPrebuildRequestOperation {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///`TenantApiStartPrebuildResult`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiStartPrebuildResult {
-        pub started: TenantApiStartPrebuildResultStarted,
-    }
-    ///`TenantApiStartPrebuildResultStarted`
-    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
-    #[serde(untagged)]
-    pub enum TenantApiStartPrebuildResultStarted {
-        HostPrebuildStarted(TenantApiHostPrebuildStarted),
-        PrebuildHeld(TenantApiPrebuildHeld),
-        StartDraining(TenantApiStartDraining),
-        StartUnplaced(TenantApiStartUnplaced),
-        StartNeverPlaceable(TenantApiStartNeverPlaceable),
-        StartConnectorDisconnected(TenantApiStartConnectorDisconnected),
-        ClaudeSetupReleaseUnreadable(TenantApiClaudeSetupReleaseUnreadable),
-        PrebuildStartRefused(TenantApiPrebuildStartRefused),
-        Unrecognised(::serde_json::Value),
-    }
-    impl ::std::convert::From<TenantApiHostPrebuildStarted> for TenantApiStartPrebuildResultStarted {
-        fn from(value: TenantApiHostPrebuildStarted) -> Self {
-            Self::HostPrebuildStarted(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiPrebuildHeld> for TenantApiStartPrebuildResultStarted {
-        fn from(value: TenantApiPrebuildHeld) -> Self {
-            Self::PrebuildHeld(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiStartDraining> for TenantApiStartPrebuildResultStarted {
-        fn from(value: TenantApiStartDraining) -> Self {
-            Self::StartDraining(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiStartUnplaced> for TenantApiStartPrebuildResultStarted {
-        fn from(value: TenantApiStartUnplaced) -> Self {
-            Self::StartUnplaced(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiStartNeverPlaceable> for TenantApiStartPrebuildResultStarted {
-        fn from(value: TenantApiStartNeverPlaceable) -> Self {
-            Self::StartNeverPlaceable(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiStartConnectorDisconnected> for TenantApiStartPrebuildResultStarted {
-        fn from(value: TenantApiStartConnectorDisconnected) -> Self {
-            Self::StartConnectorDisconnected(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiClaudeSetupReleaseUnreadable> for TenantApiStartPrebuildResultStarted {
-        fn from(value: TenantApiClaudeSetupReleaseUnreadable) -> Self {
-            Self::ClaudeSetupReleaseUnreadable(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiPrebuildStartRefused> for TenantApiStartPrebuildResultStarted {
-        fn from(value: TenantApiPrebuildStartRefused) -> Self {
-            Self::PrebuildStartRefused(value)
-        }
-    }
     ///`TenantApiStartRefusalRecorded`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiStartRefusalRecorded {
@@ -50728,6 +51723,7 @@ pub mod types {
     ///`TenantApiStartSessionFromIssueInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiStartSessionFromIssueInput {
+        pub cache: TenantApiSessionCacheInput,
         pub input: TenantApiNewSession,
         pub issue: TenantApiIssueOfSession,
         pub now: i64,
@@ -50847,6 +51843,7 @@ pub mod types {
     ///`TenantApiStartSessionInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiStartSessionInput {
+        pub cache: TenantApiSessionCacheInput,
         pub input: TenantApiNewSession,
         pub now: i64,
         #[serde(rename = "tenantId")]
@@ -52920,8 +53917,13 @@ pub mod types {
         RecordPrebuildBuildingRequest(TenantApiRecordPrebuildBuildingRequest),
         PrebuildDeadlineReachedRequest(TenantApiPrebuildDeadlineReachedRequest),
         StartHostPrebuildRequest(TenantApiStartHostPrebuildRequest),
-        StartPrebuildRequest(TenantApiStartPrebuildRequest),
-        BaseImageReleasedRequest(TenantApiBaseImageReleasedRequest),
+        PrimePrebuildRequest(TenantApiPrimePrebuildRequest),
+        PrebuildKeyAccessRequest(TenantApiPrebuildKeyAccessRequest),
+        CreatePrebuildRepositoryRequest(TenantApiCreatePrebuildRepositoryRequest),
+        ListPrebuildRepositoriesRequest(TenantApiListPrebuildRepositoriesRequest),
+        GetPrebuildRepositoryRequest(TenantApiGetPrebuildRepositoryRequest),
+        UpdatePrebuildRepositoryRequest(TenantApiUpdatePrebuildRepositoryRequest),
+        DeletePrebuildRepositoryRequest(TenantApiDeletePrebuildRepositoryRequest),
         GetPrebuildFailureRequest(TenantApiGetPrebuildFailureRequest),
         RepositoryReadTokenRequest(TenantApiRepositoryReadTokenRequest),
         StartSessionRequest(TenantApiStartSessionRequest),
@@ -53306,14 +54308,39 @@ pub mod types {
             Self::StartHostPrebuildRequest(value)
         }
     }
-    impl ::std::convert::From<TenantApiStartPrebuildRequest> for TenantApiTenantRequest {
-        fn from(value: TenantApiStartPrebuildRequest) -> Self {
-            Self::StartPrebuildRequest(value)
+    impl ::std::convert::From<TenantApiPrimePrebuildRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiPrimePrebuildRequest) -> Self {
+            Self::PrimePrebuildRequest(value)
         }
     }
-    impl ::std::convert::From<TenantApiBaseImageReleasedRequest> for TenantApiTenantRequest {
-        fn from(value: TenantApiBaseImageReleasedRequest) -> Self {
-            Self::BaseImageReleasedRequest(value)
+    impl ::std::convert::From<TenantApiPrebuildKeyAccessRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiPrebuildKeyAccessRequest) -> Self {
+            Self::PrebuildKeyAccessRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiCreatePrebuildRepositoryRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiCreatePrebuildRepositoryRequest) -> Self {
+            Self::CreatePrebuildRepositoryRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiListPrebuildRepositoriesRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiListPrebuildRepositoriesRequest) -> Self {
+            Self::ListPrebuildRepositoriesRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiGetPrebuildRepositoryRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiGetPrebuildRepositoryRequest) -> Self {
+            Self::GetPrebuildRepositoryRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiUpdatePrebuildRepositoryRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiUpdatePrebuildRepositoryRequest) -> Self {
+            Self::UpdatePrebuildRepositoryRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiDeletePrebuildRepositoryRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiDeletePrebuildRepositoryRequest) -> Self {
+            Self::DeletePrebuildRepositoryRequest(value)
         }
     }
     impl ::std::convert::From<TenantApiGetPrebuildFailureRequest> for TenantApiTenantRequest {
@@ -57105,6 +58132,92 @@ pub mod types {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
+        }
+    }
+    ///An onboarding patch, which the tenant Durable Object reads, merges and writes in one transaction.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiUpdatePrebuildRepositoryInput {
+        pub now: i64,
+        pub patch: PrebuildRepositoryPatch,
+        #[serde(rename = "prebuildRepositoryId")]
+        pub prebuild_repository_id: EntityId,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`TenantApiUpdatePrebuildRepositoryRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiUpdatePrebuildRepositoryRequest {
+        pub input: TenantApiUpdatePrebuildRepositoryInput,
+        pub operation: TenantApiUpdatePrebuildRepositoryRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiUpdatePrebuildRepositoryRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiUpdatePrebuildRepositoryRequestOperation {
+        #[serde(rename = "updatePrebuildRepository")]
+        UpdatePrebuildRepository,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiUpdatePrebuildRepositoryRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::UpdatePrebuildRepository => f.write_str("updatePrebuildRepository"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiUpdatePrebuildRepositoryRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "updatePrebuildRepository" => Ok(Self::UpdatePrebuildRepository),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiUpdatePrebuildRepositoryRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiUpdatePrebuildRepositoryRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiUpdatePrebuildRepositoryResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiUpdatePrebuildRepositoryResult {
+        pub updated: TenantApiUpdatePrebuildRepositoryResultUpdated,
+    }
+    ///`TenantApiUpdatePrebuildRepositoryResultUpdated`
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(untagged)]
+    pub enum TenantApiUpdatePrebuildRepositoryResultUpdated {
+        UpdatedOk(TenantApiPrebuildRepositoryUpdatedOk),
+        NotFound(TenantApiPrebuildRepositoryNotFound),
+        PersonaNotFound(TenantApiPrebuildRepositoryPersonaNotFound),
+        Unrecognised(::serde_json::Value),
+    }
+    impl ::std::convert::From<TenantApiPrebuildRepositoryUpdatedOk> for TenantApiUpdatePrebuildRepositoryResultUpdated {
+        fn from(value: TenantApiPrebuildRepositoryUpdatedOk) -> Self {
+            Self::UpdatedOk(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPrebuildRepositoryNotFound> for TenantApiUpdatePrebuildRepositoryResultUpdated {
+        fn from(value: TenantApiPrebuildRepositoryNotFound) -> Self {
+            Self::NotFound(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPrebuildRepositoryPersonaNotFound>
+        for TenantApiUpdatePrebuildRepositoryResultUpdated
+    {
+        fn from(value: TenantApiPrebuildRepositoryPersonaNotFound) -> Self {
+            Self::PersonaNotFound(value)
         }
     }
     ///`TenantApiUpdateSecretSetInput`
@@ -63000,9 +64113,8 @@ pub mod types {
                     ::serde_json::from_value::<PrebuildSessionMiss>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
-                Some("BaseImageRelease") => Self::PrebuildBaseImageRelease(
-                    ::serde_json::from_value::<PrebuildBaseImageRelease>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
+                Some("Push") => Self::PrebuildPush(
+                    ::serde_json::from_value::<PrebuildPush>(value.clone()).map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
             })
@@ -63913,6 +65025,29 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiCreatePrebuildRepositoryResultCreated {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Created") => Self::CreatedOk(
+                    ::serde_json::from_value::<TenantApiPrebuildRepositoryCreatedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Exists") => Self::ExistsRefused(
+                    ::serde_json::from_value::<TenantApiPrebuildRepositoryExistsRefused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("PersonaNotFound") => Self::PersonaNotFound(
+                    ::serde_json::from_value::<TenantApiPrebuildRepositoryPersonaNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for TenantApiCreateSubscriptionResultCreated {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -64077,6 +65212,10 @@ pub mod types {
                 ),
                 Some("InUse") => Self::InUse(
                     ::serde_json::from_value::<TenantApiPersonaInUse>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Onboarded") => Self::Onboarded(
+                    ::serde_json::from_value::<TenantApiPersonaOnboarded>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -64517,6 +65656,29 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiPrebuildKeyAccessResultAccess {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("NotOnboarded") => Self::KeyNotOnboarded(
+                    ::serde_json::from_value::<TenantApiPrebuildKeyNotOnboarded>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Granted") => Self::KeyGranted(
+                    ::serde_json::from_value::<TenantApiPrebuildKeyGranted>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Refused") => Self::Refused(
+                    ::serde_json::from_value::<TenantApiPrebuildRefused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for TenantApiPrepareClaudeSetupResultPrepared {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -64549,6 +65711,57 @@ pub mod types {
                 ),
                 Some("Withdrawn") => Self::Withdrawn(
                     ::serde_json::from_value::<TenantApiOfferWithdrawn>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiPrimePrebuildResultPrimed {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Started") => Self::HostPrebuildStarted(
+                    ::serde_json::from_value::<TenantApiHostPrebuildStarted>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Held") => Self::PrebuildHeld(
+                    ::serde_json::from_value::<TenantApiPrebuildHeld>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Older") => Self::PrebuildPrimeOlder(
+                    ::serde_json::from_value::<TenantApiPrebuildPrimeOlder>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Repeated") => Self::PrebuildPrimeRepeated(
+                    ::serde_json::from_value::<TenantApiPrebuildPrimeRepeated>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotOnboarded") => Self::PrebuildPrimeNotOnboarded(
+                    ::serde_json::from_value::<TenantApiPrebuildPrimeNotOnboarded>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Draining") => Self::StartDraining(
+                    ::serde_json::from_value::<TenantApiStartDraining>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Unplaced") => Self::StartUnplaced(
+                    ::serde_json::from_value::<TenantApiStartUnplaced>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NeverPlaceable") => Self::StartNeverPlaceable(
+                    ::serde_json::from_value::<TenantApiStartNeverPlaceable>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ConnectorDisconnected") => Self::StartConnectorDisconnected(
+                    ::serde_json::from_value::<TenantApiStartConnectorDisconnected>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ReleaseUnreadable") => Self::ClaudeSetupReleaseUnreadable(
+                    ::serde_json::from_value::<TenantApiClaudeSetupReleaseUnreadable>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -64845,6 +66058,33 @@ pub mod types {
             })
         }
     }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiSessionCacheInput {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("NotOnboarded") => Self::NotOnboarded(
+                    ::serde_json::from_value::<TenantApiCacheNotOnboarded>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NoCacheKey") => Self::NoKey(
+                    ::serde_json::from_value::<TenantApiCacheNoKey>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("ConfigInvalid") => Self::ConfigInvalid(
+                    ::serde_json::from_value::<TenantApiCacheConfigInvalid>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Keyed") => Self::Keyed(
+                    ::serde_json::from_value::<TenantApiCacheKeyed>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
     impl<'de> ::serde::Deserialize<'de> for TenantApiSetSecretMemberResultSet {
         fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
         where
@@ -65067,49 +66307,6 @@ pub mod types {
                 ),
                 Some("OtherCredential") => Self::AuthorizationOtherCredential(
                     ::serde_json::from_value::<TenantApiAuthorizationOtherCredential>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                _ => Self::Unrecognised(value),
-            })
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for TenantApiStartPrebuildResultStarted {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
-            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
-                Some("Started") => Self::HostPrebuildStarted(
-                    ::serde_json::from_value::<TenantApiHostPrebuildStarted>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("Held") => Self::PrebuildHeld(
-                    ::serde_json::from_value::<TenantApiPrebuildHeld>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("Draining") => Self::StartDraining(
-                    ::serde_json::from_value::<TenantApiStartDraining>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("Unplaced") => Self::StartUnplaced(
-                    ::serde_json::from_value::<TenantApiStartUnplaced>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("NeverPlaceable") => Self::StartNeverPlaceable(
-                    ::serde_json::from_value::<TenantApiStartNeverPlaceable>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("ConnectorDisconnected") => Self::StartConnectorDisconnected(
-                    ::serde_json::from_value::<TenantApiStartConnectorDisconnected>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("ReleaseUnreadable") => Self::ClaudeSetupReleaseUnreadable(
-                    ::serde_json::from_value::<TenantApiClaudeSetupReleaseUnreadable>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("Refused") => Self::PrebuildStartRefused(
-                    ::serde_json::from_value::<TenantApiPrebuildStartRefused>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -65638,12 +66835,32 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiStartHostPrebuildRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
-                Some("startPrebuild") => Self::StartPrebuildRequest(
-                    ::serde_json::from_value::<TenantApiStartPrebuildRequest>(value.clone())
+                Some("primePrebuild") => Self::PrimePrebuildRequest(
+                    ::serde_json::from_value::<TenantApiPrimePrebuildRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
-                Some("baseImageReleased") => Self::BaseImageReleasedRequest(
-                    ::serde_json::from_value::<TenantApiBaseImageReleasedRequest>(value.clone())
+                Some("prebuildKeyAccess") => Self::PrebuildKeyAccessRequest(
+                    ::serde_json::from_value::<TenantApiPrebuildKeyAccessRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("createPrebuildRepository") => Self::CreatePrebuildRepositoryRequest(
+                    ::serde_json::from_value::<TenantApiCreatePrebuildRepositoryRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("listPrebuildRepositories") => Self::ListPrebuildRepositoriesRequest(
+                    ::serde_json::from_value::<TenantApiListPrebuildRepositoriesRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("getPrebuildRepository") => Self::GetPrebuildRepositoryRequest(
+                    ::serde_json::from_value::<TenantApiGetPrebuildRepositoryRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("updatePrebuildRepository") => Self::UpdatePrebuildRepositoryRequest(
+                    ::serde_json::from_value::<TenantApiUpdatePrebuildRepositoryRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("deletePrebuildRepository") => Self::DeletePrebuildRepositoryRequest(
+                    ::serde_json::from_value::<TenantApiDeletePrebuildRepositoryRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 Some("getPrebuildFailure") => Self::GetPrebuildFailureRequest(
@@ -66056,6 +67273,29 @@ pub mod types {
                 ),
                 Some("Paused") => Self::Paused(
                     ::serde_json::from_value::<TenantApiUnplaceablePaused>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                _ => Self::Unrecognised(value),
+            })
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiUpdatePrebuildRepositoryResultUpdated {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::serde_json::Value as ::serde::Deserialize>::deserialize(deserializer)?;
+            Ok(match value.get("kind").and_then(::serde_json::Value::as_str) {
+                Some("Updated") => Self::UpdatedOk(
+                    ::serde_json::from_value::<TenantApiPrebuildRepositoryUpdatedOk>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("NotFound") => Self::NotFound(
+                    ::serde_json::from_value::<TenantApiPrebuildRepositoryNotFound>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("PersonaNotFound") => Self::PersonaNotFound(
+                    ::serde_json::from_value::<TenantApiPrebuildRepositoryPersonaNotFound>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -66615,6 +67855,7 @@ pub mod types {
     fields_contain_unrecognised!(BoxDiskLimit, 0);
     fields_contain_unrecognised!(BoxMemoryLimit, 0);
     unrecognised_union!(BoxRetention, [], [Off, Warm, Auto]);
+    fields_contain_unrecognised!(CacheKeyPattern, 0);
     fields_contain_unrecognised!(
         CapacityAvailableEvent,
         code,
@@ -68802,6 +70043,7 @@ pub mod types {
         config_source,
         created_at,
         guest_image_digest,
+        head_sha,
         input_digest,
         log_url,
         persona_id,
@@ -68813,14 +70055,13 @@ pub mod types {
         tenant_id,
         updated_at
     );
-    fields_contain_unrecognised!(PrebuildBaseImageRelease, kind, release_version, superseded_prebuild_id);
-    unrecognised_union!(PrebuildBaseImageReleaseKind, [], [BaseImageRelease]);
-    fields_contain_unrecognised!(PrebuildBaseImageReleaseReleaseVersion, 0);
     fields_contain_unrecognised!(PrebuildBuilding, state);
     unrecognised_union!(PrebuildBuildingState, [], [Building]);
+    fields_contain_unrecognised!(PrebuildCacheKey, files);
     unrecognised_union!(PrebuildConfigSource, [], [RepositoryFile, Default]);
     fields_contain_unrecognised!(PrebuildConverting, layer_digest, layer_size_bytes, state, uploaded_at);
     unrecognised_union!(PrebuildConvertingState, [], [Converting]);
+    fields_contain_unrecognised!(PrebuildCustomization, cache_key);
     fields_contain_unrecognised!(PrebuildDispatched, state);
     unrecognised_union!(PrebuildDispatchedState, [], [Dispatched]);
     fields_contain_unrecognised!(PrebuildDone, finished_at, layer_digest, layer_size_bytes, state);
@@ -68870,7 +70111,12 @@ pub mod types {
             NoAmd64Image,
             NoPrebuild,
             OtherGuestImage,
-            NotRecorded
+            NotRecorded,
+            NotOnboarded,
+            NoCacheKey,
+            ConfigInvalid,
+            PrebuildRunning,
+            FullImageBoot
         ]
     );
     unrecognised_union!(
@@ -68891,6 +70137,7 @@ pub mod types {
         container_env,
         findings,
         input_digest,
+        key_files,
         repository
     );
     fields_contain_unrecognised!(PrebuildPreviewCommand, argv, label, lifecycle);
@@ -68901,7 +70148,23 @@ pub mod types {
     unrecognised_union!(PrebuildPreviewOfSuppliedSource, [], [Supplied]);
     unrecognised_union!(PrebuildPreviewRequest, [Repository, Supplied], []);
     unrecognised_union!(PrebuildPreviewSource, [], [RepositoryFile, Supplied]);
-    fields_contain_unrecognised!(PrebuildSessionMiss, kind, session_id);
+    fields_contain_unrecognised!(PrebuildPush, delivery_id, kind);
+    unrecognised_union!(PrebuildPushKind, [], [Push]);
+    fields_contain_unrecognised!(
+        PrebuildRepository,
+        created_at,
+        onboarded_at,
+        persona_id,
+        prebuild_repository_id,
+        prime_on_push,
+        principal_id,
+        repository,
+        updated_at
+    );
+    fields_contain_unrecognised!(PrebuildRepositoryCreate, persona_id, prime_on_push, repository);
+    fields_contain_unrecognised!(PrebuildRepositoryPage, items, next_cursor);
+    fields_contain_unrecognised!(PrebuildRepositoryPatch, persona_id, prime_on_push);
+    fields_contain_unrecognised!(PrebuildSessionMiss, kind, session_id, turn_id);
     unrecognised_union!(PrebuildSessionMissKind, [], [SessionMiss]);
     fields_contain_unrecognised!(PrebuildSessionOrigin, kind, prebuild_id);
     unrecognised_union!(PrebuildSessionOriginKind, [], [Prebuild]);
@@ -68918,11 +70181,7 @@ pub mod types {
         tenant_id
     );
     unrecognised_union!(PrebuildStartRefusedEventEvent, [], [PrebuildStartRefused]);
-    unrecognised_union!(
-        PrebuildStartedBy,
-        [PersonOrigin, PrebuildSessionMiss, PrebuildBaseImageRelease],
-        []
-    );
+    unrecognised_union!(PrebuildStartedBy, [PersonOrigin, PrebuildSessionMiss, PrebuildPush], []);
     unrecognised_union!(PrebuildState, [], [Dispatched, Building, Converting, Done, Failed]);
     unrecognised_union!(PrebuildStatus, [Dispatched, Building, Converting, Done, Failed], []);
     fields_contain_unrecognised!(PrebuildTemplate, prebuild_template_id, versions);
@@ -69045,6 +70304,11 @@ pub mod types {
             PrebuildTemplateNotFound,
             DevcontainerMissing,
             DevcontainerExists,
+            RepositoryNotOnboarded,
+            CacheKeyMissing,
+            PrebuildConfigInvalid,
+            RepositoryTreeTruncated,
+            PrebuildRepositoryExists,
             GitHubRefused,
             ConnectorInUse,
             ConnectorChanged,
@@ -69272,6 +70536,7 @@ pub mod types {
         [Refused, TimedOut, DirectoryNotEmpty, Other]
     );
     unrecognised_union!(RepositoryCredentialSource, [], [GitHubApp, SecretSet, None]);
+    fields_contain_unrecognised!(RepositoryPath, 0);
     fields_contain_unrecognised!(RepositoryUrl, 0);
     unrecognised_union!(RequestCaller, [PersonOrigin, TurnOrigin], []);
     fields_contain_unrecognised!(RolloutChannelProtocol, channel_protocol_version, host_count);
@@ -70412,18 +71677,15 @@ pub mod types {
     unrecognised_union!(TenantApiAuthorizationNotWaitingKind, [], [NotWaiting]);
     fields_contain_unrecognised!(TenantApiAuthorizationOtherCredential, kind, name);
     unrecognised_union!(TenantApiAuthorizationOtherCredentialKind, [], [OtherCredential]);
-    fields_contain_unrecognised!(
-        TenantApiBaseImageReleasedInput,
-        image_digest,
-        now,
-        release_version,
-        tenant_id
-    );
-    fields_contain_unrecognised!(TenantApiBaseImageReleasedInputReleaseVersion, 0);
-    fields_contain_unrecognised!(TenantApiBaseImageReleasedRequest, input, operation, tenant_api_version);
-    unrecognised_union!(TenantApiBaseImageReleasedRequestOperation, [], [BaseImageReleased]);
-    fields_contain_unrecognised!(TenantApiBaseImageReleasedResult, 0);
     fields_contain_unrecognised!(TenantApiByteRange, length, offset);
+    fields_contain_unrecognised!(TenantApiCacheConfigInvalid, detail, kind);
+    unrecognised_union!(TenantApiCacheConfigInvalidKind, [], [ConfigInvalid]);
+    fields_contain_unrecognised!(TenantApiCacheKeyed, committed_at, head_sha, input_digest, kind);
+    unrecognised_union!(TenantApiCacheKeyedKind, [], [Keyed]);
+    fields_contain_unrecognised!(TenantApiCacheNoKey, detail, kind);
+    unrecognised_union!(TenantApiCacheNoKeyKind, [], [NoCacheKey]);
+    fields_contain_unrecognised!(TenantApiCacheNotOnboarded, kind);
+    unrecognised_union!(TenantApiCacheNotOnboardedKind, [], [NotOnboarded]);
     fields_contain_unrecognised!(TenantApiCancelTurnInput, cancelled_by, now, tenant_id, turn_id);
     fields_contain_unrecognised!(TenantApiCancelTurnRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiCancelTurnRequestOperation, [], [CancelTurn]);
@@ -70648,6 +71910,30 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiCreatePersonaWrite, kind, persona);
     unrecognised_union!(TenantApiCreatePersonaWriteKind, [], [CreatePersona]);
     fields_contain_unrecognised!(
+        TenantApiCreatePrebuildRepositoryInput,
+        now,
+        prebuild_repository,
+        principal_id,
+        tenant_id
+    );
+    fields_contain_unrecognised!(
+        TenantApiCreatePrebuildRepositoryRequest,
+        input,
+        operation,
+        tenant_api_version
+    );
+    unrecognised_union!(
+        TenantApiCreatePrebuildRepositoryRequestOperation,
+        [],
+        [CreatePrebuildRepository]
+    );
+    fields_contain_unrecognised!(TenantApiCreatePrebuildRepositoryResult, created);
+    unrecognised_union!(
+        TenantApiCreatePrebuildRepositoryResultCreated,
+        [CreatedOk, ExistsRefused, PersonaNotFound],
+        []
+    );
+    fields_contain_unrecognised!(
         TenantApiCreatePushSubscriptionInput,
         now,
         principal_id,
@@ -70781,9 +72067,31 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiDeletePersonaRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiDeletePersonaRequestOperation, [], [DeletePersona]);
     fields_contain_unrecognised!(TenantApiDeletePersonaResult, deleted);
-    unrecognised_union!(TenantApiDeletePersonaResultDeleted, [Deleted, NotFound, InUse], []);
+    unrecognised_union!(
+        TenantApiDeletePersonaResultDeleted,
+        [Deleted, NotFound, InUse, Onboarded],
+        []
+    );
     fields_contain_unrecognised!(TenantApiDeletePersonaWrite, kind, persona_id);
     unrecognised_union!(TenantApiDeletePersonaWriteKind, [], [DeletePersona]);
+    fields_contain_unrecognised!(
+        TenantApiDeletePrebuildRepositoryInput,
+        now,
+        prebuild_repository_id,
+        tenant_id
+    );
+    fields_contain_unrecognised!(
+        TenantApiDeletePrebuildRepositoryRequest,
+        input,
+        operation,
+        tenant_api_version
+    );
+    unrecognised_union!(
+        TenantApiDeletePrebuildRepositoryRequestOperation,
+        [],
+        [DeletePrebuildRepository]
+    );
+    fields_contain_unrecognised!(TenantApiDeletePrebuildRepositoryResult, deleted);
     fields_contain_unrecognised!(
         TenantApiDeletePushSubscriptionInput,
         principal_id,
@@ -70954,6 +72262,19 @@ pub mod types {
     unrecognised_union!(TenantApiGetPrebuildFailureRequestOperation, [], [GetPrebuildFailure]);
     fields_contain_unrecognised!(TenantApiGetPrebuildFailureResult, failure);
     fields_contain_unrecognised!(TenantApiGetPrebuildInput, prebuild_id, tenant_id);
+    fields_contain_unrecognised!(TenantApiGetPrebuildRepositoryInput, prebuild_repository_id, tenant_id);
+    fields_contain_unrecognised!(
+        TenantApiGetPrebuildRepositoryRequest,
+        input,
+        operation,
+        tenant_api_version
+    );
+    unrecognised_union!(
+        TenantApiGetPrebuildRepositoryRequestOperation,
+        [],
+        [GetPrebuildRepository]
+    );
+    fields_contain_unrecognised!(TenantApiGetPrebuildRepositoryResult, prebuild_repository);
     fields_contain_unrecognised!(TenantApiGetPrebuildRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiGetPrebuildRequestOperation, [], [GetPrebuild]);
     fields_contain_unrecognised!(TenantApiGetPrebuildResult, prebuild);
@@ -71195,6 +72516,31 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiListPinsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiListPinsRequestOperation, [], [ListPins]);
     fields_contain_unrecognised!(TenantApiListPinsResult, next_cursor, pins);
+    fields_contain_unrecognised!(
+        TenantApiListPrebuildRepositoriesInput,
+        after,
+        limit,
+        order,
+        persona_id,
+        search,
+        tenant_id
+    );
+    fields_contain_unrecognised!(
+        TenantApiListPrebuildRepositoriesRequest,
+        input,
+        operation,
+        tenant_api_version
+    );
+    unrecognised_union!(
+        TenantApiListPrebuildRepositoriesRequestOperation,
+        [],
+        [ListPrebuildRepositories]
+    );
+    fields_contain_unrecognised!(
+        TenantApiListPrebuildRepositoriesResult,
+        next_cursor,
+        prebuild_repositories
+    );
     fields_contain_unrecognised!(
         TenantApiListPrebuildsInput,
         after,
@@ -71618,6 +72964,8 @@ pub mod types {
     unrecognised_union!(TenantApiPersonaInUseKind, [], [InUse]);
     fields_contain_unrecognised!(TenantApiPersonaNotFound, kind);
     unrecognised_union!(TenantApiPersonaNotFoundKind, [], [NotFound]);
+    fields_contain_unrecognised!(TenantApiPersonaOnboarded, kind, prebuild_repository_ids);
+    unrecognised_union!(TenantApiPersonaOnboardedKind, [], [Onboarded]);
     fields_contain_unrecognised!(
         TenantApiPersonaPatchChange,
         box_disk_mib,
@@ -71696,11 +73044,37 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiPrebuildHeld, kind, prebuild);
     unrecognised_union!(TenantApiPrebuildHeldKind, [], [Held]);
     fields_contain_unrecognised!(TenantApiPrebuildKey, guest_image_digest, input_digest, repository);
+    fields_contain_unrecognised!(TenantApiPrebuildKeyAccessInput, now, repository, tenant_id);
+    fields_contain_unrecognised!(TenantApiPrebuildKeyAccessRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiPrebuildKeyAccessRequestOperation, [], [PrebuildKeyAccess]);
+    fields_contain_unrecognised!(TenantApiPrebuildKeyAccessResult, access);
+    unrecognised_union!(
+        TenantApiPrebuildKeyAccessResultAccess,
+        [KeyNotOnboarded, KeyGranted, Refused],
+        []
+    );
+    fields_contain_unrecognised!(TenantApiPrebuildKeyGranted, kind, prebuild_repository, token);
+    unrecognised_union!(TenantApiPrebuildKeyGrantedKind, [], [Granted]);
+    fields_contain_unrecognised!(TenantApiPrebuildKeyNotOnboarded, kind);
+    unrecognised_union!(TenantApiPrebuildKeyNotOnboardedKind, [], [NotOnboarded]);
+    fields_contain_unrecognised!(TenantApiPrebuildPrimeNotOnboarded, kind);
+    unrecognised_union!(TenantApiPrebuildPrimeNotOnboardedKind, [], [NotOnboarded]);
+    fields_contain_unrecognised!(TenantApiPrebuildPrimeOlder, kind);
+    unrecognised_union!(TenantApiPrebuildPrimeOlderKind, [], [Older]);
+    fields_contain_unrecognised!(TenantApiPrebuildPrimeRepeated, kind, prebuild_id);
+    unrecognised_union!(TenantApiPrebuildPrimeRepeatedKind, [], [Repeated]);
     fields_contain_unrecognised!(TenantApiPrebuildRefused, detail, kind);
     unrecognised_union!(TenantApiPrebuildRefusedKind, [], [Refused]);
-    unrecognised_union!(TenantApiPrebuildReuse, [], [Stored, Attempted, None]);
-    fields_contain_unrecognised!(TenantApiPrebuildStartRefused, kind, problem, status);
-    unrecognised_union!(TenantApiPrebuildStartRefusedKind, [], [Refused]);
+    fields_contain_unrecognised!(TenantApiPrebuildRepositoryCreatedOk, kind, prebuild_repository);
+    unrecognised_union!(TenantApiPrebuildRepositoryCreatedOkKind, [], [Created]);
+    fields_contain_unrecognised!(TenantApiPrebuildRepositoryExistsRefused, kind, prebuild_repository);
+    unrecognised_union!(TenantApiPrebuildRepositoryExistsRefusedKind, [], [Exists]);
+    fields_contain_unrecognised!(TenantApiPrebuildRepositoryNotFound, kind);
+    unrecognised_union!(TenantApiPrebuildRepositoryNotFoundKind, [], [NotFound]);
+    fields_contain_unrecognised!(TenantApiPrebuildRepositoryPersonaNotFound, kind);
+    unrecognised_union!(TenantApiPrebuildRepositoryPersonaNotFoundKind, [], [PersonaNotFound]);
+    fields_contain_unrecognised!(TenantApiPrebuildRepositoryUpdatedOk, kind, prebuild_repository);
+    unrecognised_union!(TenantApiPrebuildRepositoryUpdatedOkKind, [], [Updated]);
     fields_contain_unrecognised!(TenantApiPrepareClaudeSetupInput, host_id, now, stored, tenant_id);
     unrecognised_union!(TenantApiPrepareClaudeSetupInputStored, [Offer, Code], []);
     fields_contain_unrecognised!(TenantApiPrepareClaudeSetupRequest, input, operation, tenant_api_version);
@@ -71712,6 +73086,35 @@ pub mod types {
     unrecognised_union!(TenantApiPrepareOfferRequestOperation, [], [PrepareOffer]);
     fields_contain_unrecognised!(TenantApiPrepareOfferResult, prepared);
     unrecognised_union!(TenantApiPrepareOfferResultPrepared, [Ready, Withdrawn], []);
+    fields_contain_unrecognised!(
+        TenantApiPrimePrebuildInput,
+        api_origin,
+        commit,
+        committed_at,
+        delivery_id,
+        input,
+        now,
+        tenant_id
+    );
+    fields_contain_unrecognised!(TenantApiPrimePrebuildRequest, input, operation, tenant_api_version);
+    unrecognised_union!(TenantApiPrimePrebuildRequestOperation, [], [PrimePrebuild]);
+    fields_contain_unrecognised!(TenantApiPrimePrebuildResult, primed);
+    unrecognised_union!(
+        TenantApiPrimePrebuildResultPrimed,
+        [
+            HostPrebuildStarted,
+            PrebuildHeld,
+            PrebuildPrimeOlder,
+            PrebuildPrimeRepeated,
+            PrebuildPrimeNotOnboarded,
+            StartDraining,
+            StartUnplaced,
+            StartNeverPlaceable,
+            StartConnectorDisconnected,
+            ClaudeSetupReleaseUnreadable
+        ],
+        []
+    );
     fields_contain_unrecognised!(TenantApiProtocol, 0);
     fields_contain_unrecognised!(TenantApiPushDeliveryTarget, endpoint, events, keys);
     fields_contain_unrecognised!(TenantApiPushTargetInput, push_subscription_id, tenant_id);
@@ -71965,6 +73368,11 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiSessionArchivedState, kind);
     unrecognised_union!(TenantApiSessionArchivedStateKind, [], [Archived]);
     unrecognised_union!(
+        TenantApiSessionCacheInput,
+        [NotOnboarded, NoKey, ConfigInvalid, Keyed],
+        []
+    );
+    unrecognised_union!(
         TenantApiSessionDeadlineName,
         [],
         [
@@ -72190,37 +73598,9 @@ pub mod types {
         ],
         []
     );
-    fields_contain_unrecognised!(
-        TenantApiStartPrebuildInput,
-        api_origin,
-        now,
-        persona_id,
-        principal_id,
-        repository,
-        reuse,
-        started_by,
-        tenant_id
-    );
-    fields_contain_unrecognised!(TenantApiStartPrebuildRequest, input, operation, tenant_api_version);
-    unrecognised_union!(TenantApiStartPrebuildRequestOperation, [], [StartPrebuild]);
-    fields_contain_unrecognised!(TenantApiStartPrebuildResult, started);
-    unrecognised_union!(
-        TenantApiStartPrebuildResultStarted,
-        [
-            HostPrebuildStarted,
-            PrebuildHeld,
-            StartDraining,
-            StartUnplaced,
-            StartNeverPlaceable,
-            StartConnectorDisconnected,
-            ClaudeSetupReleaseUnreadable,
-            PrebuildStartRefused
-        ],
-        []
-    );
     fields_contain_unrecognised!(TenantApiStartRefusalRecorded, kind);
     unrecognised_union!(TenantApiStartRefusalRecordedKind, [], [Recorded]);
-    fields_contain_unrecognised!(TenantApiStartSessionFromIssueInput, input, issue, now, tenant_id);
+    fields_contain_unrecognised!(TenantApiStartSessionFromIssueInput, cache, input, issue, now, tenant_id);
     fields_contain_unrecognised!(
         TenantApiStartSessionFromIssueRequest,
         input,
@@ -72248,7 +73628,7 @@ pub mod types {
         ],
         []
     );
-    fields_contain_unrecognised!(TenantApiStartSessionInput, input, now, tenant_id);
+    fields_contain_unrecognised!(TenantApiStartSessionInput, cache, input, now, tenant_id);
     fields_contain_unrecognised!(TenantApiStartSessionRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiStartSessionRequestOperation, [], [StartSession]);
     fields_contain_unrecognised!(TenantApiStartSessionResult, started);
@@ -72585,8 +73965,13 @@ pub mod types {
             RecordPrebuildBuildingRequest,
             PrebuildDeadlineReachedRequest,
             StartHostPrebuildRequest,
-            StartPrebuildRequest,
-            BaseImageReleasedRequest,
+            PrimePrebuildRequest,
+            PrebuildKeyAccessRequest,
+            CreatePrebuildRepositoryRequest,
+            ListPrebuildRepositoriesRequest,
+            GetPrebuildRepositoryRequest,
+            UpdatePrebuildRepositoryRequest,
+            DeletePrebuildRepositoryRequest,
             GetPrebuildFailureRequest,
             RepositoryReadTokenRequest,
             StartSessionRequest,
@@ -72937,6 +74322,30 @@ pub mod types {
     );
     fields_contain_unrecognised!(TenantApiUpdatePersonaWrite, kind, persona, persona_id);
     unrecognised_union!(TenantApiUpdatePersonaWriteKind, [], [UpdatePersona]);
+    fields_contain_unrecognised!(
+        TenantApiUpdatePrebuildRepositoryInput,
+        now,
+        patch,
+        prebuild_repository_id,
+        tenant_id
+    );
+    fields_contain_unrecognised!(
+        TenantApiUpdatePrebuildRepositoryRequest,
+        input,
+        operation,
+        tenant_api_version
+    );
+    unrecognised_union!(
+        TenantApiUpdatePrebuildRepositoryRequestOperation,
+        [],
+        [UpdatePrebuildRepository]
+    );
+    fields_contain_unrecognised!(TenantApiUpdatePrebuildRepositoryResult, updated);
+    unrecognised_union!(
+        TenantApiUpdatePrebuildRepositoryResultUpdated,
+        [UpdatedOk, NotFound, PersonaNotFound],
+        []
+    );
     fields_contain_unrecognised!(
         TenantApiUpdateSecretSetInput,
         change,
@@ -78392,6 +79801,279 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
+    ///Lists the tenant's onboarded repositories, newest first. `search` matches the repository.
+    ///
+    ///Sends a `GET` request to `/v1/prebuild-repositories`
+    ///
+    ///Arguments:
+    ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
+    ///- `limit`
+    ///- `order`: The order of the list; each list names its default.
+    ///- `persona_id`: Keep only the onboardings whose push builds run on this persona.
+    ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
+    pub async fn prebuild_repositories_list<'a>(
+        &'a self,
+        after: Option<&'a types::ListCursor>,
+        limit: Option<&'a types::PageLimit>,
+        order: Option<types::TimestampListOrder>,
+        persona_id: Option<&'a types::EntityId>,
+        search: Option<&'a types::SearchText>,
+    ) -> Result<ResponseValue<types::PrebuildRepositoryPage>, Error<types::Problem>> {
+        let url = format!("{}/v1/prebuild-repositories", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .query(&progenitor_client::QueryParam::new("after", &after))
+            .query(&progenitor_client::QueryParam::new("limit", &limit))
+            .query(&progenitor_client::QueryParam::new("order", &order))
+            .query(&progenitor_client::QueryParam::new("personaId", &persona_id))
+            .query(&progenitor_client::QueryParam::new("search", &search))
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "prebuild_repositories_list",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Onboards a repository as a prebuild repository, for an Owner. It takes effect as soon as it
+    ///is stored. Refused PrebuildRepositoryExists naming the stored onboarding, NotFound for the
+    ///persona, RepositoryUnreadable when the tenant's GitHub App installation does not cover the
+    ///repository, and OwnerRequired for a caller who is not an Owner.
+    ///
+    ///Sends a `POST` request to `/v1/prebuild-repositories`
+    ///
+    pub async fn prebuild_repositories_create<'a>(
+        &'a self,
+        body: &'a types::PrebuildRepositoryCreate,
+    ) -> Result<ResponseValue<types::PrebuildRepository>, Error<types::Problem>> {
+        let url = format!("{}/v1/prebuild-repositories", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .post(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "prebuild_repositories_create",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Reads one onboarded repository.
+    ///
+    ///Sends a `GET` request to `/v1/prebuild-repositories/{prebuildRepositoryId}`
+    ///
+    pub async fn prebuild_repositories_get<'a>(
+        &'a self,
+        prebuild_repository_id: &'a types::EntityId,
+    ) -> Result<ResponseValue<types::PrebuildRepository>, Error<types::Problem>> {
+        let url = format!(
+            "{}/v1/prebuild-repositories/{}",
+            self.baseurl,
+            encode_path(&prebuild_repository_id.to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "prebuild_repositories_get",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Offboards a repository and retires every layer of it, for an Owner. Its prebuilds stay readable as history.
+    ///
+    ///Sends a `DELETE` request to `/v1/prebuild-repositories/{prebuildRepositoryId}`
+    ///
+    pub async fn prebuild_repositories_delete<'a>(
+        &'a self,
+        prebuild_repository_id: &'a types::EntityId,
+    ) -> Result<ResponseValue<()>, Error<types::Problem>> {
+        let url = format!(
+            "{}/v1/prebuild-repositories/{}",
+            self.baseurl,
+            encode_path(&prebuild_repository_id.to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .delete(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "prebuild_repositories_delete",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            204u16 => Ok(ResponseValue::empty(response)),
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Changes an onboarded repository's persona or primeOnPush, for an Owner. Refused NotFound for the onboarding or the persona, and OwnerRequired for a caller who is not an Owner.
+    ///
+    ///Sends a `PATCH` request to `/v1/prebuild-repositories/{prebuildRepositoryId}`
+    ///
+    pub async fn prebuild_repositories_update<'a>(
+        &'a self,
+        prebuild_repository_id: &'a types::EntityId,
+        body: &'a types::PrebuildRepositoryPatch,
+    ) -> Result<ResponseValue<types::PrebuildRepository>, Error<types::Problem>> {
+        let url = format!(
+            "{}/v1/prebuild-repositories/{}",
+            self.baseurl,
+            encode_path(&prebuild_repository_id.to_string()),
+        );
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .patch(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "prebuild_repositories_update",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
     ///Lists every devcontainer.json template the control plane ships, by id from A to Z, each with its versions newest first and the toolchains each version pins. `search` matches the template id.
     ///
     ///Sends a `GET` request to `/v1/prebuild-templates`
@@ -78688,13 +80370,13 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Starts a prebuild of a repository's default branch. Answers the
-    ///stored or running prebuild with the same key and starts no job, unless rebuild is true. Refused
-    ///before anything is stored: HarnessNotInCatalog when the persona's harness has no version the
-    ///tenant can run, NoRelease or ImageNotReleased when the current release carries no Amd64 guest
-    ///image of that version, RepositoryUnreadable when GitHub refuses to show the inputs or no token
-    ///reads them, and DevcontainerMissing when the default branch holds neither
-    ///.devcontainer/devcontainer.json nor .devcontainer.json.
+    ///Builds the prebuild for the key of an onboarded repository's default branch head, unless a
+    ///live or building prebuild holds that key, which it returns whatever rebuild says. Refused
+    ///before anything is stored, each 409 with a fix: RepositoryNotOnboarded, DevcontainerMissing,
+    ///CacheKeyMissing, PrebuildConfigInvalid naming each blocker, RepositoryTreeTruncated and
+    ///RepositoryUnreadable. Also refused HarnessNotInCatalog when the persona's harness has no
+    ///version the tenant can run, NoRelease or ImageNotReleased when the current release carries no
+    ///Amd64 image of that version, and NoHostAvailable.
     ///
     ///Sends a `POST` request to `/v1/prebuilds`
     ///
@@ -78810,14 +80492,15 @@ impl Client {
         }
     }
     ///Reads what a prebuild of a repository's default branch would run, without starting one or
-    ///storing anything: the config source, the commands in run order, containerEnv, the input digest
-    ///and the findings a build would refuse or fail on, each worded as the build words it. With
+    ///storing anything: the config source, the commands in run order, containerEnv, the input digest,
+    ///the key files and the findings a build would refuse or fail on, each worded as the build words it. With
     ///source Supplied it reads the supplied text as the repository's .devcontainer/devcontainer.json.
     ///It compares rust-toolchain.toml, .nvmrc and .python-version with the guest image of the
     ///persona's harness version. Each GitHub call answers within 10 s. Refused DevcontainerMissing
     ///when the repository holds no devcontainer.json and none is supplied, RepositoryUnreadable when
-    ///GitHub refuses to show the repository or no token reads it, HarnessNotInCatalog, NoRelease and
-    ///ImageNotReleased as a start is.
+    ///GitHub refuses to show the repository or no token reads it, RepositoryTreeTruncated when
+    ///GitHub truncates the repository tree, and HarnessNotInCatalog, NoRelease and ImageNotReleased
+    ///as a start is.
     ///
     ///Sends a `POST` request to `/v1/prebuilds/preview`
     ///
@@ -83309,7 +84992,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 90;
+    pub const VERSION: u16 = 91;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;
