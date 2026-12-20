@@ -976,7 +976,11 @@ model MetricTurnQuery {
   @query
   sessionId?: EntityId;
 
-  @doc("The cursor of the previous page; leave it out to read from `from`.")
+  @doc("The order of the points; left out, CreatedAscending. CreatedDescending reads the newest points first, such as a credential's last quota.used readings.")
+  @query
+  order?: CreatedListOrder;
+
+  @doc("The cursor of the previous page; leave it out to read from the first point in `order`.")
   @query
   cursor?: Summary;
 }
@@ -1661,7 +1665,7 @@ namespace V1 {
     @get
     query(...MetricPath, ...MetricSeriesQuery): MetricSeriesSet | ProblemResponse;
 
-    @doc("Lists the turn points behind a metric in the window, oldest first, a page at a time; sessionId keeps one session's points.")
+    @doc("Lists the turn points behind a metric in the window, oldest first unless order says otherwise, a page at a time; sessionId keeps one session's points.")
     @route("/{metric}/turns")
     @get
     turns(...MetricPath, ...MetricTurnQuery): MetricTurnPage | ProblemResponse;

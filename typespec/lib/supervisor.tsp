@@ -615,18 +615,24 @@ model GuestTurnEnd {
   credentialFile?: CredentialText;
 
   @doc("""
-    What the harness reported the turn used, read from its lines: turn.tokens per TokenKind and,
-    when the harness reported a cost the provider charges, turn.cost. A claude.quota.used point
-    (unit %, kind Turn) reports how much of the Claude plan window the turn's credential had used
-    at its last reading, from 0 to 100. The guest reads Claude Code's `rate_limit_info.unifiedWindows`,
-    the top-level `rate_limit_info.rateLimitType` with its utilization and reset time, and
-    `api_error_params.rate_limit_info` on `usage_limit_reached` assistant lines, which report the
-    refused window at 100 percent. Its dimensions are window (QuotaWindow) and resetsAt
-    (when that window resets, as an ISO 8601 time with an explicit offset). Empty when the harness
-    reported no usage or quota readings. A guest older than guest protocol 11 sends no metrics.
+    What the harness reported the turn used, read from its lines: turn.tokens per TokenKind,
+    turn.requests (unit {request}, kind Turn) for the model requests the turn made when the harness
+    reports them and, when the harness reported a cost the provider charges, turn.cost.
 
-    A codex.quota.used point reports the Codex plan window's last reading with the same unit (%),
-    kind (Turn) and dimensions (window and resetsAt) as claude.quota.used.
+    A quota.used point (unit %, kind Turn) reports how much of a plan window the turn's credential
+    had used at its last reading, from 0 to 100, one point per window the harness reported. Its
+    dimensions are window (QuotaWindow) and resetsAt (when that window resets, as an ISO 8601 time
+    with an explicit offset). Every harness reports it whenever its lines carry a reading. A harness
+    that reports a window only when it refuses a request, such as a plan or quota limit error,
+    reports the refused window at 100 percent. Claude Code's readings come from
+    `rate_limit_info.unifiedWindows`, the top-level `rate_limit_info.rateLimitType` with its
+    utilization and reset time, and `api_error_params.rate_limit_info` on `usage_limit_reached`
+    assistant lines.
+
+    Empty when the harness reported no usage or quota readings. A guest older than guest protocol 11
+    sends no metrics. A guest older than guest protocol 21 sends no turn.requests and names its
+    readings claude.quota.used for Claude Code and codex.quota.used for Codex, with the same unit,
+    kind and dimensions as quota.used.
     """)
   @maxItems(1000) metrics?: GuestMetric[];
 
@@ -645,7 +651,9 @@ model GuestTurnEnd {
 
 @doc("""
   One value the guest read from the harness at the end of a turn. The supervisor records it as a
-  turn point with the turn's dimensions beside its own.
+  turn point with the turn's dimensions beside its own: harness, harnessVersion, model, personaId,
+  personaName and, when the turn has a credential, the secretSetId of the secret set that holds it.
+  Grouped by harness and secretSetId, the points show each credential's usage.
   """)
 model GuestMetric {
   ...MetricInstrument;
