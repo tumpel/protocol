@@ -915,9 +915,11 @@ model BoxSuspended {
 }
 
 @doc("""
-  The host reports the disk it deleted under pressure from channel 52. The control plane archives
-  only a Suspended session whose retained disk matches the sending host and `boxId`. It acknowledges
-  other reports without changing state or snapshots.
+  The host reports the retained disk it deleted under its own disk pressure, from channel 52. The
+  disk is the host's local copy, and the session keeps its snapshots. The control plane moves only a
+  Suspended session whose retained disk matches the sending host and `boxId` to Stopped, with no
+  grace time, and announces its Archive step. It acknowledges other reports without changing state
+  or snapshots.
   """)
 model SuspendedDiskEvicted {
   type: "SuspendedDiskEvicted";

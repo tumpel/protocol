@@ -616,7 +616,7 @@ pub mod types {
     pub struct ArchivedSession {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -712,7 +712,7 @@ pub mod types {
     pub struct ArchivedSessionSummary {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -1045,7 +1045,10 @@ pub mod types {
                 .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
         }
     }
-    ///What happens to a session's box after each of its turns, whatever the turn's outcome. A snapshot follows every turn in each mode.
+    ///The box mode a turn offer names to the host. The control plane offers every box Warm with no
+    ///maxIdleSeconds, so a host never idles a box out on its own: the tenant's session lifecycle
+    ///timers decide when each session is suspended, stopped and archived. A persona or a start that
+    ///names another mode keeps it stored, and the mode takes no effect. A snapshot follows every turn.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
     pub enum BoxRetention {
         Off,
@@ -4838,9 +4841,11 @@ pub mod types {
             value.parse()
         }
     }
-    ///The host reports the disk it deleted under pressure from channel 52. The control plane archives
-    ///only a Suspended session whose retained disk matches the sending host and `boxId`. It acknowledges
-    ///other reports without changing state or snapshots.
+    ///The host reports the retained disk it deleted under its own disk pressure, from channel 52. The
+    ///disk is the host's local copy, and the session keeps its snapshots. The control plane moves only a
+    ///Suspended session whose retained disk matches the sending host and `boxId` to Stopped, with no
+    ///grace time, and announces its Archive step. It acknowledges other reports without changing state
+    ///or snapshots.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelSuspendedDiskEvicted {
         #[serde(rename = "boxId")]
@@ -7237,12 +7242,12 @@ pub mod types {
         #[serde(rename = "secretSetName")]
         pub secret_set_name: DisplayName,
     }
-    ///One change of a plan: what it does to which persona, secret set, pin, host, trigger, arbiter or crew, and the line tumpel config plan prints for it.
+    ///One change of a plan: what it does to which persona, secret set, pin, host, trigger, arbiter, crew or the session lifecycle timers, and the line tumpel config plan prints for it.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ConfigChange {
         pub action: ConfigChangeAction,
         pub description: Detail,
-        ///The persona, secret set, trigger, arbiter or crew name, the harness of a pin, or the hostId of a host.
+        ///The persona, secret set, trigger, arbiter or crew name, the harness of a pin, the hostId of a host, or SessionLifecycle for the session lifecycle timers.
         pub name: ShortText,
         pub resource: ConfigResource,
     }
@@ -7550,7 +7555,7 @@ pub mod types {
         pub files: ::std::vec::Vec<ConfigPersonaFile>,
         ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
         pub harness: Harness,
-        ///The longest a box stays idle before the host suspends it, as Persona defines. Left out, the persona has no maximum.
+        ///The idle limit the persona stores, which takes no effect, as Persona defines. Left out, the persona stores no limit.
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<::std::num::NonZeroU32>,
         pub name: DisplayName,
@@ -7583,7 +7588,7 @@ pub mod types {
         pub files: ::std::vec::Vec<ConfigPersonaFile>,
         ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
         pub harness: Harness,
-        ///The longest a box stays idle before the host suspends it, as Persona defines. Left out, the persona has no maximum.
+        ///The idle limit the persona stores, which takes no effect, as Persona defines. Left out, the persona stores no limit.
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<::std::num::NonZeroU32>,
         pub name: DisplayName,
@@ -7608,6 +7613,7 @@ pub mod types {
         Trigger,
         Arbiter,
         Crew,
+        SessionLifecycle,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
@@ -7621,6 +7627,7 @@ pub mod types {
                 Self::Trigger => f.write_str("Trigger"),
                 Self::Arbiter => f.write_str("Arbiter"),
                 Self::Crew => f.write_str("Crew"),
+                Self::SessionLifecycle => f.write_str("SessionLifecycle"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
@@ -7636,6 +7643,7 @@ pub mod types {
                 "Trigger" => Ok(Self::Trigger),
                 "Arbiter" => Ok(Self::Arbiter),
                 "Crew" => Ok(Self::Crew),
+                "SessionLifecycle" => Ok(Self::SessionLifecycle),
                 _ => Err("invalid value".into()),
             }
         }
@@ -11360,6 +11368,7 @@ pub mod types {
         SessionStoppedEvent(SessionStoppedEvent),
         SessionFailedEvent(SessionFailedEvent),
         SessionArchivedEvent(SessionArchivedEvent),
+        SessionStepScheduledEvent(SessionStepScheduledEvent),
         HostOnlineEvent(HostOnlineEvent),
         HostOfflineEvent(HostOfflineEvent),
         PrebuildDoneEvent(PrebuildDoneEvent),
@@ -11419,6 +11428,11 @@ pub mod types {
     impl ::std::convert::From<SessionArchivedEvent> for EventFrame {
         fn from(value: SessionArchivedEvent) -> Self {
             Self::SessionArchivedEvent(value)
+        }
+    }
+    impl ::std::convert::From<SessionStepScheduledEvent> for EventFrame {
+        fn from(value: SessionStepScheduledEvent) -> Self {
+            Self::SessionStepScheduledEvent(value)
         }
     }
     impl ::std::convert::From<HostOnlineEvent> for EventFrame {
@@ -11633,7 +11647,7 @@ pub mod types {
     pub struct FailedSession {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -11729,7 +11743,7 @@ pub mod types {
     pub struct FailedSessionSummary {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -17113,7 +17127,7 @@ pub mod types {
     pub struct IdleSession {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -17141,6 +17155,9 @@ pub mod types {
         ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub name: ::std::option::Option<SessionName>,
+        ///The step the session takes next on its own. Absent when no step is due: a turn waits for the session, or the session has not changed state since the control plane began timing sessions.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub next: ::std::option::Option<SessionLifecycleNext>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -17209,7 +17226,7 @@ pub mod types {
     pub struct IdleSessionSummary {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -17237,6 +17254,9 @@ pub mod types {
         ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub name: ::std::option::Option<SessionName>,
+        ///The step the session takes next on its own. Absent when no step is due: a turn waits for the session, or the session has not changed state since the control plane began timing sessions.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub next: ::std::option::Option<SessionLifecycleNext>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -18393,6 +18413,49 @@ pub mod types {
     impl ::std::convert::TryFrom<::std::string::String> for LastRunKind {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///How long a session stays in one state before its next step, in seconds.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct LifecycleSeconds(pub ::std::num::NonZeroU32);
+    impl ::std::ops::Deref for LifecycleSeconds {
+        type Target = ::std::num::NonZeroU32;
+        fn deref(&self) -> &::std::num::NonZeroU32 {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<LifecycleSeconds> for ::std::num::NonZeroU32 {
+        fn from(value: LifecycleSeconds) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::num::NonZeroU32> for LifecycleSeconds {
+        fn from(value: ::std::num::NonZeroU32) -> Self {
+            Self(value)
+        }
+    }
+    impl ::std::fmt::Display for LifecycleSeconds {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            self.0.fmt(f)
+        }
+    }
+    impl ::std::str::FromStr for LifecycleSeconds {
+        type Err = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
+        fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+            Ok(Self(value.parse()?))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for LifecycleSeconds {
+        type Error = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
+        fn try_from(value: &str) -> ::std::result::Result<Self, Self::Error> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<String> for LifecycleSeconds {
+        type Error = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
+        fn try_from(value: String) -> ::std::result::Result<Self, Self::Error> {
             value.parse()
         }
     }
@@ -22072,7 +22135,7 @@ pub mod types {
         ///whose available memory holds it, and a box already running keeps the memory it booted with.
         #[serde(rename = "boxMemoryMib", skip_serializing_if = "::std::option::Option::is_none")]
         pub box_memory_mib: ::std::option::Option<i32>,
-        ///What happens to the box of each of the persona's sessions after each turn, unless the start names another mode.
+        ///The box mode the persona stores, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide each box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         ///The connectors every session of the persona reaches, each once; a repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts; a later edit changes later sessions only.
@@ -22084,11 +22147,10 @@ pub mod types {
         pub files: ::std::vec::Vec<PersonaFile>,
         ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
         pub harness: Harness,
-        ///The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
-        ///in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
-        ///ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A create
-        ///that leaves it out stores no maximum; an update or patch that leaves it out keeps the stored
-        ///value, and a person clears it by setting zero. A change applies from each session's next turn.
+        ///An idle limit in seconds that the persona stores and that takes no effect: the tenant's session
+        ///lifecycle timers decide when every box is suspended, and no offer carries it. Zero means no
+        ///limit. A create that leaves it out stores no limit; an update or patch that leaves it out keeps
+        ///the stored value, and a person clears it by setting zero.
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<i32>,
         pub name: DisplayName,
@@ -22139,11 +22201,10 @@ pub mod types {
         pub files: ::std::vec::Vec<PersonaFileWrite>,
         ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
         pub harness: Harness,
-        ///The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
-        ///in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
-        ///ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A create
-        ///that leaves it out stores no maximum; an update or patch that leaves it out keeps the stored
-        ///value, and a person clears it by setting zero. A change applies from each session's next turn.
+        ///An idle limit in seconds that the persona stores and that takes no effect: the tenant's session
+        ///lifecycle timers decide when every box is suspended, and no offer carries it. Zero means no
+        ///limit. A create that leaves it out stores no limit; an update or patch that leaves it out keeps
+        ///the stored value, and a person clears it by setting zero.
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<i32>,
         pub name: DisplayName,
@@ -22725,7 +22786,7 @@ pub mod types {
         ///whose available memory holds it, and a box already running keeps the memory it booted with.
         #[serde(rename = "boxMemoryMib", skip_serializing_if = "::std::option::Option::is_none")]
         pub box_memory_mib: ::std::option::Option<i32>,
-        ///What happens to the box of each of the persona's sessions after each turn, unless the start names another mode.
+        ///The box mode the persona stores, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide each box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         ///The connectors every session of the persona reaches, each once; a repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts; a later edit changes later sessions only.
@@ -22736,11 +22797,10 @@ pub mod types {
         pub files: ::std::vec::Vec<PersonaFileMetadata>,
         ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
         pub harness: Harness,
-        ///The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
-        ///in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
-        ///ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A create
-        ///that leaves it out stores no maximum; an update or patch that leaves it out keeps the stored
-        ///value, and a person clears it by setting zero. A change applies from each session's next turn.
+        ///An idle limit in seconds that the persona stores and that takes no effect: the tenant's session
+        ///lifecycle timers decide when every box is suspended, and no offer carries it. Zero means no
+        ///limit. A create that leaves it out stores no limit; an update or patch that leaves it out keeps
+        ///the stored value, and a person clears it by setting zero.
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<i32>,
         pub name: DisplayName,
@@ -22802,11 +22862,10 @@ pub mod types {
         ///The connectors every session of the persona reaches, each once; a repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts; a later edit changes later sessions only.
         #[serde(rename = "connectorIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub connector_ids: ::std::vec::Vec<EntityId>,
-        ///The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
-        ///in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
-        ///ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A create
-        ///that leaves it out stores no maximum; an update or patch that leaves it out keeps the stored
-        ///value, and a person clears it by setting zero. A change applies from each session's next turn.
+        ///An idle limit in seconds that the persona stores and that takes no effect: the tenant's session
+        ///lifecycle timers decide when every box is suspended, and no offer carries it. Zero means no
+        ///limit. A create that leaves it out stores no limit; an update or patch that leaves it out keeps
+        ///the stored value, and a person clears it by setting zero.
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<i32>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
@@ -22871,7 +22930,7 @@ pub mod types {
         ///whose available memory holds it, and a box already running keeps the memory it booted with.
         #[serde(rename = "boxMemoryMib", skip_serializing_if = "::std::option::Option::is_none")]
         pub box_memory_mib: ::std::option::Option<i32>,
-        ///What happens to the box of each of the persona's sessions after each turn, unless the start names another mode.
+        ///The box mode the persona stores, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide each box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         ///The connectors every session of the persona reaches, each once; a repeated id is refused InvalidRequest and another tenant's NotFound. A session copies the list when it starts; a later edit changes later sessions only.
@@ -22882,11 +22941,10 @@ pub mod types {
         pub files: ::std::vec::Vec<PersonaFileSummary>,
         ///The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.
         pub harness: Harness,
-        ///The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
-        ///in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
-        ///ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A create
-        ///that leaves it out stores no maximum; an update or patch that leaves it out keeps the stored
-        ///value, and a person clears it by setting zero. A change applies from each session's next turn.
+        ///An idle limit in seconds that the persona stores and that takes no effect: the tenant's session
+        ///lifecycle timers decide when every box is suspended, and no offer carries it. Zero means no
+        ///limit. A create that leaves it out stores no limit; an update or patch that leaves it out keeps
+        ///the stored value, and a person clears it by setting zero.
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<i32>,
         pub name: DisplayName,
@@ -22933,11 +22991,10 @@ pub mod types {
         #[serde(rename = "connectorIds")]
         pub connector_ids: ::std::vec::Vec<EntityId>,
         pub files: ::std::vec::Vec<PersonaFileWrite>,
-        ///The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
-        ///in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
-        ///ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A create
-        ///that leaves it out stores no maximum; an update or patch that leaves it out keeps the stored
-        ///value, and a person clears it by setting zero. A change applies from each session's next turn.
+        ///An idle limit in seconds that the persona stores and that takes no effect: the tenant's session
+        ///lifecycle timers decide when every box is suspended, and no offer carries it. Zero means no
+        ///limit. A create that leaves it out stores no limit; an update or patch that leaves it out keeps
+        ///the stored value, and a person clears it by setting zero.
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<i32>,
         pub name: DisplayName,
@@ -25708,7 +25765,7 @@ pub mod types {
     ///A started session that waits for room on a host. It has no host or box yet.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct QueuedSession {
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -25800,7 +25857,7 @@ pub mod types {
     ///A started session that waits for room on a host. It has no host or box yet.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct QueuedSessionSummary {
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -27440,7 +27497,7 @@ pub mod types {
     pub struct RunningSession {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -27536,7 +27593,7 @@ pub mod types {
     pub struct RunningSessionSummary {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -28566,7 +28623,10 @@ pub mod types {
             Self::UnknownSession(value)
         }
     }
-    ///`SessionArchivedEvent`
+    ///A session entered Archived, by a person's archive or by its Stopped timer. Either keeps the
+    ///session's subscriptions. A person's archive retires the triggers that target the session, and a
+    ///timed archive keeps them. A turn a kept subscription or trigger sends wakes the session on a fresh
+    ///box with its transcript.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SessionArchivedEvent {
         #[serde(rename = "createdAt")]
@@ -28618,7 +28678,7 @@ pub mod types {
     ///The fields every session carries, whatever its state.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SessionBase {
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -28829,6 +28889,89 @@ pub mod types {
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
+    }
+    ///The step a session takes next on its own, and when. A turn sent before dueAt cancels it.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SessionLifecycleNext {
+        #[serde(rename = "dueAt")]
+        pub due_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        pub step: SessionLifecycleStep,
+    }
+    ///A step the control plane takes on its own for a session with no turn in flight.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum SessionLifecycleStep {
+        Suspend,
+        Stop,
+        Archive,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for SessionLifecycleStep {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Suspend => f.write_str("Suspend"),
+                Self::Stop => f.write_str("Stop"),
+                Self::Archive => f.write_str("Archive"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for SessionLifecycleStep {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Suspend" => Ok(Self::Suspend),
+                "Stop" => Ok(Self::Stop),
+                "Archive" => Ok(Self::Archive),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for SessionLifecycleStep {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for SessionLifecycleStep {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///The tenant's session lifecycle timers. Each one is how long a session with no turn in flight
+    ///stays in a state before the control plane takes its next step. A tenant that never set them reads
+    ///300 for each. A change applies to the next step the control plane announces; a step already
+    ///announced keeps its time.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SessionLifecycleTimers {
+        ///Idle to Suspended: the box stops and its disk stays on the host.
+        #[serde(rename = "idleSeconds")]
+        pub idle_seconds: LifecycleSeconds,
+        ///Stopped to Archived: the snapshots are deleted and the transcript stays readable.
+        #[serde(rename = "stoppedSeconds")]
+        pub stopped_seconds: LifecycleSeconds,
+        ///Suspended to Stopped: the host deletes the retained disk and the session keeps its snapshots.
+        #[serde(rename = "suspendedSeconds")]
+        pub suspended_seconds: LifecycleSeconds,
+        #[serde(rename = "updatedAt")]
+        pub updated_at: i64,
+    }
+    ///The tenant's session lifecycle timers. Each one is how long a session with no turn in flight
+    ///stays in a state before the control plane takes its next step. A tenant that never set them reads
+    ///300 for each. A change applies to the next step the control plane announces; a step already
+    ///announced keeps its time.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SessionLifecycleTimersUpdate {
+        ///Idle to Suspended: the box stops and its disk stays on the host.
+        #[serde(rename = "idleSeconds")]
+        pub idle_seconds: LifecycleSeconds,
+        ///Stopped to Archived: the snapshots are deleted and the transcript stays readable.
+        #[serde(rename = "stoppedSeconds")]
+        pub stopped_seconds: LifecycleSeconds,
+        ///Suspended to Stopped: the host deletes the retained disk and the session keeps its snapshots.
+        #[serde(rename = "suspendedSeconds")]
+        pub suspended_seconds: LifecycleSeconds,
     }
     ///`SessionListOrder`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -29410,6 +29553,63 @@ pub mod types {
             value.parse()
         }
     }
+    ///The step a session takes next on its own, and when. The control plane emits it when a session
+    ///with no turn in flight enters Idle, Suspended or Stopped, so the time until dueAt is the grace a
+    ///foreman has to send a turn. An early eviction and a lost disk give no grace: their notice carries
+    ///the current time. A later notice or a TurnStarted of the same session supersedes it. It reaches
+    ///every subscription whose crew holds the session, also when the session has an active subscription
+    ///of its own, and never the session's own subscription.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct SessionStepScheduledEvent {
+        #[serde(rename = "createdAt")]
+        pub created_at: i64,
+        #[serde(rename = "dueAt")]
+        pub due_at: ::chrono::DateTime<::chrono::FixedOffset>,
+        pub event: SessionStepScheduledEventEvent,
+        #[serde(rename = "eventId")]
+        pub event_id: Sequence,
+        #[serde(rename = "sessionId")]
+        pub session_id: EntityId,
+        pub step: SessionLifecycleStep,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`SessionStepScheduledEventEvent`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum SessionStepScheduledEventEvent {
+        SessionStepScheduled,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for SessionStepScheduledEventEvent {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SessionStepScheduled => f.write_str("SessionStepScheduled"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for SessionStepScheduledEventEvent {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SessionStepScheduled" => Ok(Self::SessionStepScheduled),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for SessionStepScheduledEventEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for SessionStepScheduledEventEvent {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
     ///`SessionStoppedEvent`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SessionStoppedEvent {
@@ -29528,7 +29728,7 @@ pub mod types {
     ///The fields every session summary carries, with a summary of its latest turn.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SessionSummaryBase {
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -30982,7 +31182,7 @@ pub mod types {
     pub struct StartingSession {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -31078,7 +31278,7 @@ pub mod types {
     pub struct StartingSessionSummary {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -31378,7 +31578,7 @@ pub mod types {
     pub struct StoppedSession {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -31406,6 +31606,9 @@ pub mod types {
         ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub name: ::std::option::Option<SessionName>,
+        ///The step the session takes next on its own. Absent when no step is due: a turn waits for the session, or the session has not changed state since the control plane began timing sessions.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub next: ::std::option::Option<SessionLifecycleNext>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -31474,7 +31677,7 @@ pub mod types {
     pub struct StoppedSessionSummary {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -31502,6 +31705,9 @@ pub mod types {
         ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub name: ::std::option::Option<SessionName>,
+        ///The step the session takes next on its own. Absent when no step is due: a turn waits for the session, or the session has not changed state since the control plane began timing sessions.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub next: ::std::option::Option<SessionLifecycleNext>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -31570,7 +31776,7 @@ pub mod types {
     pub struct StoppingSession {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -31666,7 +31872,7 @@ pub mod types {
     pub struct StoppingSessionSummary {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -32222,6 +32428,7 @@ pub mod types {
         SessionStopped,
         SessionFailed,
         SessionArchived,
+        SessionStepScheduled,
         SubscriptionPaused,
         SubscriptionEnded,
         StartRefused,
@@ -32239,6 +32446,7 @@ pub mod types {
                 Self::SessionStopped => f.write_str("SessionStopped"),
                 Self::SessionFailed => f.write_str("SessionFailed"),
                 Self::SessionArchived => f.write_str("SessionArchived"),
+                Self::SessionStepScheduled => f.write_str("SessionStepScheduled"),
                 Self::SubscriptionPaused => f.write_str("SubscriptionPaused"),
                 Self::SubscriptionEnded => f.write_str("SubscriptionEnded"),
                 Self::StartRefused => f.write_str("StartRefused"),
@@ -32258,6 +32466,7 @@ pub mod types {
                 "SessionStopped" => Ok(Self::SessionStopped),
                 "SessionFailed" => Ok(Self::SessionFailed),
                 "SessionArchived" => Ok(Self::SessionArchived),
+                "SessionStepScheduled" => Ok(Self::SessionStepScheduled),
                 "SubscriptionPaused" => Ok(Self::SubscriptionPaused),
                 "SubscriptionEnded" => Ok(Self::SubscriptionEnded),
                 "StartRefused" => Ok(Self::StartRefused),
@@ -34887,7 +35096,7 @@ pub mod types {
     pub struct SuspendedSession {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -34915,6 +35124,9 @@ pub mod types {
         ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub name: ::std::option::Option<SessionName>,
+        ///The step the session takes next on its own. Absent when no step is due: a turn waits for the session, or the session has not changed state since the control plane began timing sessions.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub next: ::std::option::Option<SessionLifecycleNext>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -34983,7 +35195,7 @@ pub mod types {
     pub struct SuspendedSessionSummary {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -35011,6 +35223,9 @@ pub mod types {
         ///The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub name: ::std::option::Option<SessionName>,
+        ///The step the session takes next on its own. Absent when no step is due: a turn waits for the session, or the session has not changed state since the control plane began timing sessions.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub next: ::std::option::Option<SessionLifecycleNext>,
         ///What the session's first prompt came from: a prompt sent with Sessions_start, or the issue of Sessions_startFromIssue.
         pub origin: SessionOrigin,
         #[serde(rename = "personaId")]
@@ -36594,6 +36809,7 @@ pub mod types {
         CreateTriggerWrite(TenantApiCreateTriggerWrite),
         UpdateTriggerWrite(TenantApiUpdateTriggerWrite),
         DeleteTriggerWrite(TenantApiDeleteTriggerWrite),
+        SetSessionLifecycleWrite(TenantApiSetSessionLifecycleWrite),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiCreateSecretSetWrite> for TenantApiConfigWrite {
@@ -36649,6 +36865,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiDeleteTriggerWrite> for TenantApiConfigWrite {
         fn from(value: TenantApiDeleteTriggerWrite) -> Self {
             Self::DeleteTriggerWrite(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSetSessionLifecycleWrite> for TenantApiConfigWrite {
+        fn from(value: TenantApiSetSessionLifecycleWrite) -> Self {
+            Self::SetSessionLifecycleWrite(value)
         }
     }
     ///`TenantApiConnectorAuthorizeStartedOk`
@@ -47031,6 +47252,62 @@ pub mod types {
             Self::UnionRefused(value)
         }
     }
+    ///`TenantApiReadSessionLifecycleInput`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiReadSessionLifecycleInput {
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+    }
+    ///`TenantApiReadSessionLifecycleRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiReadSessionLifecycleRequest {
+        pub input: TenantApiReadSessionLifecycleInput,
+        pub operation: TenantApiReadSessionLifecycleRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiReadSessionLifecycleRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiReadSessionLifecycleRequestOperation {
+        #[serde(rename = "readSessionLifecycle")]
+        ReadSessionLifecycle,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiReadSessionLifecycleRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::ReadSessionLifecycle => f.write_str("readSessionLifecycle"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiReadSessionLifecycleRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "readSessionLifecycle" => Ok(Self::ReadSessionLifecycle),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiReadSessionLifecycleRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiReadSessionLifecycleRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiReadSessionLifecycleResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiReadSessionLifecycleResult {
+        pub timers: SessionLifecycleTimers,
+    }
     ///`TenantApiReadTokenOk`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiReadTokenOk {
@@ -49702,6 +49979,106 @@ pub mod types {
     impl ::std::convert::From<TenantApiSecretSetForbidden> for TenantApiSetSecretMemberResultSet {
         fn from(value: TenantApiSecretSetForbidden) -> Self {
             Self::SetForbidden(value)
+        }
+    }
+    ///`TenantApiSetSessionLifecycleInput`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiSetSessionLifecycleInput {
+        pub now: i64,
+        #[serde(rename = "tenantId")]
+        pub tenant_id: EntityId,
+        pub timers: SessionLifecycleTimersUpdate,
+    }
+    ///`TenantApiSetSessionLifecycleRequest`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiSetSessionLifecycleRequest {
+        pub input: TenantApiSetSessionLifecycleInput,
+        pub operation: TenantApiSetSessionLifecycleRequestOperation,
+        #[serde(rename = "tenantApiVersion")]
+        pub tenant_api_version: TenantApiProtocol,
+    }
+    ///`TenantApiSetSessionLifecycleRequestOperation`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiSetSessionLifecycleRequestOperation {
+        #[serde(rename = "setSessionLifecycle")]
+        SetSessionLifecycle,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiSetSessionLifecycleRequestOperation {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SetSessionLifecycle => f.write_str("setSessionLifecycle"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiSetSessionLifecycleRequestOperation {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "setSessionLifecycle" => Ok(Self::SetSessionLifecycle),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiSetSessionLifecycleRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiSetSessionLifecycleRequestOperation {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///`TenantApiSetSessionLifecycleResult`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiSetSessionLifecycleResult {
+        pub timers: SessionLifecycleTimers,
+    }
+    ///`TenantApiSetSessionLifecycleWrite`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiSetSessionLifecycleWrite {
+        pub kind: TenantApiSetSessionLifecycleWriteKind,
+        pub timers: SessionLifecycleTimersUpdate,
+    }
+    ///`TenantApiSetSessionLifecycleWriteKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiSetSessionLifecycleWriteKind {
+        SetSessionLifecycle,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiSetSessionLifecycleWriteKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::SetSessionLifecycle => f.write_str("SetSessionLifecycle"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiSetSessionLifecycleWriteKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "SetSessionLifecycle" => Ok(Self::SetSessionLifecycle),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiSetSessionLifecycleWriteKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiSetSessionLifecycleWriteKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
         }
     }
     ///`TenantApiSetSessionTagsInput`
@@ -52984,6 +53361,8 @@ pub mod types {
         ReadUsageRequest(TenantApiReadUsageRequest),
         ReadLimitsRequest(TenantApiReadLimitsRequest),
         SetLimitsRequest(TenantApiSetLimitsRequest),
+        ReadSessionLifecycleRequest(TenantApiReadSessionLifecycleRequest),
+        SetSessionLifecycleRequest(TenantApiSetSessionLifecycleRequest),
         DeferredOffersRequest(TenantApiDeferredOffersRequest),
         TurnMetricDimensionsRequest(TenantApiTurnMetricDimensionsRequest),
         PrepareOfferRequest(TenantApiPrepareOfferRequest),
@@ -53624,6 +54003,16 @@ pub mod types {
     impl ::std::convert::From<TenantApiSetLimitsRequest> for TenantApiTenantRequest {
         fn from(value: TenantApiSetLimitsRequest) -> Self {
             Self::SetLimitsRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiReadSessionLifecycleRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiReadSessionLifecycleRequest) -> Self {
+            Self::ReadSessionLifecycleRequest(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSetSessionLifecycleRequest> for TenantApiTenantRequest {
+        fn from(value: TenantApiSetSessionLifecycleRequest) -> Self {
+            Self::SetSessionLifecycleRequest(value)
         }
     }
     impl ::std::convert::From<TenantApiDeferredOffersRequest> for TenantApiTenantRequest {
@@ -57477,6 +57866,9 @@ pub mod types {
         pub schema: ::std::option::Option<HttpUrl>,
         #[serde(rename = "secretSets")]
         pub secret_sets: ::std::vec::Vec<ConfigSecretSet>,
+        ///The tenant's session lifecycle timers. Left out, apply keeps the tenant's timers. Only an Owner applies a config that changes them.
+        #[serde(rename = "sessionLifecycle", skip_serializing_if = "::std::option::Option::is_none")]
+        pub session_lifecycle: ::std::option::Option<SessionLifecycleTimersUpdate>,
         ///The tenant's triggers, matched by name; a trigger the list leaves out is deleted. Left out,
         ///apply keeps the tenant's triggers as they are. Only an Owner applies a config that creates,
         ///changes or deletes a trigger.
@@ -57524,6 +57916,7 @@ pub mod types {
         SessionStoppedEvent(SessionStoppedEvent),
         SessionFailedEvent(SessionFailedEvent),
         SessionArchivedEvent(SessionArchivedEvent),
+        SessionStepScheduledEvent(SessionStepScheduledEvent),
         HostOnlineEvent(HostOnlineEvent),
         HostOfflineEvent(HostOfflineEvent),
         PrebuildDoneEvent(PrebuildDoneEvent),
@@ -57578,6 +57971,11 @@ pub mod types {
     impl ::std::convert::From<SessionArchivedEvent> for TenantEvent {
         fn from(value: SessionArchivedEvent) -> Self {
             Self::SessionArchivedEvent(value)
+        }
+    }
+    impl ::std::convert::From<SessionStepScheduledEvent> for TenantEvent {
+        fn from(value: SessionStepScheduledEvent) -> Self {
+            Self::SessionStepScheduledEvent(value)
         }
     }
     impl ::std::convert::From<HostOnlineEvent> for TenantEvent {
@@ -57672,6 +58070,7 @@ pub mod types {
         SessionStopped,
         SessionFailed,
         SessionArchived,
+        SessionStepScheduled,
         HostOnline,
         HostOffline,
         PrebuildDone,
@@ -57700,6 +58099,7 @@ pub mod types {
                 Self::SessionStopped => f.write_str("SessionStopped"),
                 Self::SessionFailed => f.write_str("SessionFailed"),
                 Self::SessionArchived => f.write_str("SessionArchived"),
+                Self::SessionStepScheduled => f.write_str("SessionStepScheduled"),
                 Self::HostOnline => f.write_str("HostOnline"),
                 Self::HostOffline => f.write_str("HostOffline"),
                 Self::PrebuildDone => f.write_str("PrebuildDone"),
@@ -57730,6 +58130,7 @@ pub mod types {
                 "SessionStopped" => Ok(Self::SessionStopped),
                 "SessionFailed" => Ok(Self::SessionFailed),
                 "SessionArchived" => Ok(Self::SessionArchived),
+                "SessionStepScheduled" => Ok(Self::SessionStepScheduled),
                 "HostOnline" => Ok(Self::HostOnline),
                 "HostOffline" => Ok(Self::HostOffline),
                 "PrebuildDone" => Ok(Self::PrebuildDone),
@@ -60591,7 +60992,7 @@ pub mod types {
     pub struct UnknownSession {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -60690,7 +61091,7 @@ pub mod types {
     pub struct UnknownSessionSummary {
         #[serde(rename = "boxId")]
         pub box_id: EntityId,
-        ///What happens to the session's box after each turn, fixed when the session starts.
+        ///The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.
         #[serde(rename = "boxRetention")]
         pub box_retention: BoxRetention,
         #[serde(rename = "createdAt")]
@@ -62548,6 +62949,10 @@ pub mod types {
                     ::serde_json::from_value::<SessionArchivedEvent>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("SessionStepScheduled") => Self::SessionStepScheduledEvent(
+                    ::serde_json::from_value::<SessionStepScheduledEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 Some("HostOnline") => Self::HostOnlineEvent(
                     ::serde_json::from_value::<HostOnlineEvent>(value.clone()).map_err(::serde::de::Error::custom)?,
                 ),
@@ -63815,6 +64220,10 @@ pub mod types {
                 ),
                 Some("DeleteTrigger") => Self::DeleteTriggerWrite(
                     ::serde_json::from_value::<TenantApiDeleteTriggerWrite>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SetSessionLifecycle") => Self::SetSessionLifecycleWrite(
+                    ::serde_json::from_value::<TenantApiSetSessionLifecycleWrite>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -65894,6 +66303,14 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiSetLimitsRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("readSessionLifecycle") => Self::ReadSessionLifecycleRequest(
+                    ::serde_json::from_value::<TenantApiReadSessionLifecycleRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("setSessionLifecycle") => Self::SetSessionLifecycleRequest(
+                    ::serde_json::from_value::<TenantApiSetSessionLifecycleRequest>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 Some("deferredOffers") => Self::DeferredOffersRequest(
                     ::serde_json::from_value::<TenantApiDeferredOffersRequest>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
@@ -66189,6 +66606,10 @@ pub mod types {
                 ),
                 Some("SessionArchived") => Self::SessionArchivedEvent(
                     ::serde_json::from_value::<SessionArchivedEvent>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("SessionStepScheduled") => Self::SessionStepScheduledEvent(
+                    ::serde_json::from_value::<SessionStepScheduledEvent>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 Some("HostOnline") => Self::HostOnlineEvent(
@@ -67257,7 +67678,16 @@ pub mod types {
     unrecognised_union!(
         ConfigResource,
         [],
-        [Persona, SecretSet, HarnessPin, Host, Trigger, Arbiter, Crew]
+        [
+            Persona,
+            SecretSet,
+            HarnessPin,
+            Host,
+            Trigger,
+            Arbiter,
+            Crew,
+            SessionLifecycle
+        ]
     );
     fields_contain_unrecognised!(ConfigScheduleTriggerSource, kind, repository, when);
     unrecognised_union!(ConfigScheduleTriggerSourceKind, [], [Schedule]);
@@ -67619,6 +68049,7 @@ pub mod types {
             SessionStoppedEvent,
             SessionFailedEvent,
             SessionArchivedEvent,
+            SessionStepScheduledEvent,
             HostOnlineEvent,
             HostOfflineEvent,
             PrebuildDoneEvent,
@@ -68144,6 +68575,7 @@ pub mod types {
         last_turn_state,
         model,
         name,
+        next,
         origin,
         persona_id,
         prebuild_layer,
@@ -68172,6 +68604,7 @@ pub mod types {
         last_turn_state,
         model,
         name,
+        next,
         origin,
         persona_id,
         prebuild_layer,
@@ -68283,6 +68716,7 @@ pub mod types {
     fields_contain_unrecognised!(IssuerKeyId, 0);
     fields_contain_unrecognised!(LastRun, due_at, fired_at, kind);
     unrecognised_union!(LastRunKind, [], [Ran]);
+    fields_contain_unrecognised!(LifecycleSeconds, 0);
     unrecognised_union!(LineKind, [], [Code, Text]);
     fields_contain_unrecognised!(ListCursor, 0);
     fields_contain_unrecognised!(LocalFilePath, 0);
@@ -69537,6 +69971,21 @@ pub mod types {
     fields_contain_unrecognised!(SessionIssue, branch, html_url, issue_number, session_id, title);
     fields_contain_unrecognised!(SessionIssueOrigin, branch, html_url, issue_number, kind, title);
     unrecognised_union!(SessionIssueOriginKind, [], [Issue]);
+    fields_contain_unrecognised!(SessionLifecycleNext, due_at, step);
+    unrecognised_union!(SessionLifecycleStep, [], [Suspend, Stop, Archive]);
+    fields_contain_unrecognised!(
+        SessionLifecycleTimers,
+        idle_seconds,
+        stopped_seconds,
+        suspended_seconds,
+        updated_at
+    );
+    fields_contain_unrecognised!(
+        SessionLifecycleTimersUpdate,
+        idle_seconds,
+        stopped_seconds,
+        suspended_seconds
+    );
     unrecognised_union!(
         SessionListOrder,
         [],
@@ -69591,6 +70040,17 @@ pub mod types {
         [],
         [Queued, Starting, Idle, Running, Stopping, Stopped, Suspended, Archived, Failed, Unknown]
     );
+    fields_contain_unrecognised!(
+        SessionStepScheduledEvent,
+        created_at,
+        due_at,
+        event,
+        event_id,
+        session_id,
+        step,
+        tenant_id
+    );
+    unrecognised_union!(SessionStepScheduledEventEvent, [], [SessionStepScheduled]);
     fields_contain_unrecognised!(SessionStoppedEvent, created_at, event, event_id, session_id, tenant_id);
     unrecognised_union!(SessionStoppedEventEvent, [], [SessionStopped]);
     unrecognised_union!(
@@ -69881,6 +70341,7 @@ pub mod types {
         last_turn_state,
         model,
         name,
+        next,
         origin,
         persona_id,
         prebuild_layer,
@@ -69909,6 +70370,7 @@ pub mod types {
         last_turn_state,
         model,
         name,
+        next,
         origin,
         persona_id,
         prebuild_layer,
@@ -70056,6 +70518,7 @@ pub mod types {
             SessionStopped,
             SessionFailed,
             SessionArchived,
+            SessionStepScheduled,
             SubscriptionPaused,
             SubscriptionEnded,
             StartRefused,
@@ -70344,6 +70807,7 @@ pub mod types {
         last_turn_state,
         model,
         name,
+        next,
         origin,
         persona_id,
         prebuild_layer,
@@ -70372,6 +70836,7 @@ pub mod types {
         last_turn_state,
         model,
         name,
+        next,
         origin,
         persona_id,
         prebuild_layer,
@@ -70533,7 +70998,8 @@ pub mod types {
             UnpinWrite,
             CreateTriggerWrite,
             UpdateTriggerWrite,
-            DeleteTriggerWrite
+            DeleteTriggerWrite,
+            SetSessionLifecycleWrite
         ],
         []
     );
@@ -71754,6 +72220,19 @@ pub mod types {
         [Keys, IdNotFound, Unreadable, UnionRefused],
         []
     );
+    fields_contain_unrecognised!(TenantApiReadSessionLifecycleInput, tenant_id);
+    fields_contain_unrecognised!(
+        TenantApiReadSessionLifecycleRequest,
+        input,
+        operation,
+        tenant_api_version
+    );
+    unrecognised_union!(
+        TenantApiReadSessionLifecycleRequestOperation,
+        [],
+        [ReadSessionLifecycle]
+    );
+    fields_contain_unrecognised!(TenantApiReadSessionLifecycleResult, timers);
     fields_contain_unrecognised!(TenantApiReadTokenOk, kind, token);
     unrecognised_union!(TenantApiReadTokenOkKind, [], [Token]);
     fields_contain_unrecognised!(TenantApiReadUsageInput, tenant_id);
@@ -72033,6 +72512,17 @@ pub mod types {
         [MemberWritten, SetMissing, SetConflict, SetUnreadable, SetForbidden],
         []
     );
+    fields_contain_unrecognised!(TenantApiSetSessionLifecycleInput, now, tenant_id, timers);
+    fields_contain_unrecognised!(
+        TenantApiSetSessionLifecycleRequest,
+        input,
+        operation,
+        tenant_api_version
+    );
+    unrecognised_union!(TenantApiSetSessionLifecycleRequestOperation, [], [SetSessionLifecycle]);
+    fields_contain_unrecognised!(TenantApiSetSessionLifecycleResult, timers);
+    fields_contain_unrecognised!(TenantApiSetSessionLifecycleWrite, kind, timers);
+    unrecognised_union!(TenantApiSetSessionLifecycleWriteKind, [], [SetSessionLifecycle]);
     fields_contain_unrecognised!(TenantApiSetSessionTagsInput, now, session_id, tags, tenant_id);
     fields_contain_unrecognised!(TenantApiSetSessionTagsRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiSetSessionTagsRequestOperation, [], [SetSessionTags]);
@@ -72649,6 +73139,8 @@ pub mod types {
             ReadUsageRequest,
             ReadLimitsRequest,
             SetLimitsRequest,
+            ReadSessionLifecycleRequest,
+            SetSessionLifecycleRequest,
             DeferredOffersRequest,
             TurnMetricDimensionsRequest,
             PrepareOfferRequest,
@@ -73013,6 +73505,7 @@ pub mod types {
         personas,
         schema,
         secret_sets,
+        session_lifecycle,
         triggers
     );
     fields_contain_unrecognised!(TenantConfigApply, config, expiry_values, files, secret_values);
@@ -73028,6 +73521,7 @@ pub mod types {
             SessionStoppedEvent,
             SessionFailedEvent,
             SessionArchivedEvent,
+            SessionStepScheduledEvent,
             HostOnlineEvent,
             HostOfflineEvent,
             PrebuildDoneEvent,
@@ -73058,6 +73552,7 @@ pub mod types {
             SessionStopped,
             SessionFailed,
             SessionArchived,
+            SessionStepScheduled,
             HostOnline,
             HostOffline,
             PrebuildDone,
@@ -79995,6 +80490,102 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
+    ///Reads the tenant's session lifecycle timers.
+    ///
+    ///Sends a `GET` request to `/v1/session-lifecycle`
+    ///
+    pub async fn session_lifecycle_get<'a>(
+        &'a self,
+    ) -> Result<ResponseValue<types::SessionLifecycleTimers>, Error<types::Problem>> {
+        let url = format!("{}/v1/session-lifecycle", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .get(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "session_lifecycle_get",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
+    ///Sets the tenant's session lifecycle timers. Owner only; a Member is refused OwnerRequired. A step already announced keeps its time.
+    ///
+    ///Sends a `PUT` request to `/v1/session-lifecycle`
+    ///
+    pub async fn session_lifecycle_set<'a>(
+        &'a self,
+        body: &'a types::SessionLifecycleTimersUpdate,
+    ) -> Result<ResponseValue<types::SessionLifecycleTimers>, Error<types::Problem>> {
+        let url = format!("{}/v1/session-lifecycle", self.baseurl,);
+        let mut header_map = ::reqwest::header::HeaderMap::with_capacity(1usize);
+        header_map.append(
+            ::reqwest::header::HeaderName::from_static("api-version"),
+            ::reqwest::header::HeaderValue::from_static(Self::api_version()),
+        );
+        #[allow(unused_mut)]
+        let mut request = self
+            .client
+            .put(url)
+            .header(
+                ::reqwest::header::ACCEPT,
+                ::reqwest::header::HeaderValue::from_static("application/json"),
+            )
+            .json(&body)
+            .headers(header_map)
+            .build()?;
+        let info = OperationInfo {
+            operation_id: "session_lifecycle_set",
+        };
+        self.pre(&mut request, &info).await?;
+        let result = self.exec(request, &info).await;
+        self.post(&result, &info).await?;
+        let response = result?;
+        match response.status().as_u16() {
+            200u16 => ResponseValue::from_response(response).await,
+            400u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            401u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            403u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            404u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            409u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            410u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            413u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            422u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            429u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            500u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            502u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            503u16 => Err(Error::ErrorResponse(ResponseValue::from_response(response).await?)),
+            _ => Err(Error::UnexpectedResponse(response)),
+        }
+    }
     ///Lists the tenant's session summaries with a summary of each latest turn without its prompt or goal, newest first by updatedAt, then by session ID, or in the `order` asked for. `search` matches the session name, repository and tags. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named, started by one trigger, of one persona or running one harness. Read one session to get the full latest turn.
     ///
     ///Pass the previous page's `nextCursor` as `after`. A null cursor marks the last page. If the list cannot read the cursor, it returns 400 and names `after` in the error.
@@ -83309,7 +83900,7 @@ impl types::PersonaSecretLimit {
 }
 impl types::TenantApiProtocol {
     pub const OLDEST: u16 = 1;
-    pub const VERSION: u16 = 90;
+    pub const VERSION: u16 = 91;
 }
 impl types::ToolLimit {
     pub const VERSION_BYTES: i64 = 262144;

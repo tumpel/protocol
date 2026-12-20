@@ -1689,6 +1689,17 @@ namespace V1 {
     set(@body body: TenantLimitsSet): TenantLimits | ProblemResponse;
   }
 
+  @route("/session-lifecycle")
+  interface SessionLifecycle {
+    @doc("Reads the tenant's session lifecycle timers.")
+    @get
+    get(): SessionLifecycleTimers | ProblemResponse;
+
+    @doc("Sets the tenant's session lifecycle timers. Owner only; a Member is refused OwnerRequired. A step already announced keeps its time.")
+    @put
+    set(@body body: SessionLifecycleTimersUpdate): SessionLifecycleTimers | ProblemResponse;
+  }
+
   @route("/harnesses")
   interface HarnessCatalog {
     @doc("Lists the harness catalog: every harness and version a tenant can pin, by harness from A to Z. `search` matches the harness and version.")

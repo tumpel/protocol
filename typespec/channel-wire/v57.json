@@ -8,7 +8,7 @@
         "Warm",
         "Auto"
       ],
-      "description": "What happens to a session's box after each of its turns, whatever the turn's outcome. A snapshot follows every turn in each mode."
+      "description": "The box mode a turn offer names to the host. The control plane offers every box Warm with no\nmaxIdleSeconds, so a host never idles a box out on its own: the tenant's session lifecycle\ntimers decide when each session is suspended, stopped and archived. A persona or a start that\nnames another mode keeps it stored, and the mode takes no effect. A snapshot follows every turn."
     },
     "Channel.Ack": {
       "type": "object",
@@ -1923,7 +1923,7 @@
           "minimum": 0
         }
       },
-      "description": "The host reports the disk it deleted under pressure from channel 52. The control plane archives\nonly a Suspended session whose retained disk matches the sending host and `boxId`. It acknowledges\nother reports without changing state or snapshots."
+      "description": "The host reports the retained disk it deleted under its own disk pressure, from channel 52. The\ndisk is the host's local copy, and the session keeps its snapshots. The control plane moves only a\nSuspended session whose retained disk matches the sending host and `boxId` to Stopped, with no\ngrace time, and announces its Archive step. It acknowledges other reports without changing state\nor snapshots."
     },
     "Channel.ToolDownload": {
       "type": "object",

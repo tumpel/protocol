@@ -32,8 +32,11 @@ enum TenantEventType {
   @doc("A session entered Failed.")
   SessionFailed: "SessionFailed",
 
-  @doc("A session entered Archived.")
+  @doc("A session entered Archived, by a person's archive or by its Stopped timer.")
   SessionArchived: "SessionArchived",
+
+  @doc("The control plane announced the step a session takes next on its own, and when.")
+  SessionStepScheduled: "SessionStepScheduled",
 
   @doc("A host's channel opened.")
   HostOnline: "HostOnline",
@@ -140,10 +143,32 @@ model SessionFailedEvent {
   sessionId: EntityId;
 }
 
+@doc("""
+  A session entered Archived, by a person's archive or by its Stopped timer. Either keeps the
+  session's subscriptions. A person's archive retires the triggers that target the session, and a
+  timed archive keeps them. A turn a kept subscription or trigger sends wakes the session on a fresh
+  box with its transcript.
+  """)
 model SessionArchivedEvent {
   event: "SessionArchived";
   ...TenantEventEnvelope;
   sessionId: EntityId;
+}
+
+@doc("""
+  The step a session takes next on its own, and when. The control plane emits it when a session
+  with no turn in flight enters Idle, Suspended or Stopped, so the time until dueAt is the grace a
+  foreman has to send a turn. An early eviction and a lost disk give no grace: their notice carries
+  the current time. A later notice or a TurnStarted of the same session supersedes it. It reaches
+  every subscription whose crew holds the session, also when the session has an active subscription
+  of its own, and never the session's own subscription.
+  """)
+model SessionStepScheduledEvent {
+  event: "SessionStepScheduled";
+  ...TenantEventEnvelope;
+  sessionId: EntityId;
+  step: SessionLifecycleStep;
+  dueAt: offsetDateTime;
 }
 
 model HostOnlineEvent {
@@ -337,6 +362,7 @@ union TenantEvent {
   SessionStopped: SessionStoppedEvent,
   SessionFailed: SessionFailedEvent,
   SessionArchived: SessionArchivedEvent,
+  SessionStepScheduled: SessionStepScheduledEvent,
   HostOnline: HostOnlineEvent,
   HostOffline: HostOfflineEvent,
   PrebuildDone: PrebuildDoneEvent,
@@ -419,6 +445,7 @@ union EventFrame {
   SessionStopped: SessionStoppedEvent,
   SessionFailed: SessionFailedEvent,
   SessionArchived: SessionArchivedEvent,
+  SessionStepScheduled: SessionStepScheduledEvent,
   HostOnline: HostOnlineEvent,
   HostOffline: HostOfflineEvent,
   PrebuildDone: PrebuildDoneEvent,
