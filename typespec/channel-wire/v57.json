@@ -8,7 +8,7 @@
         "Warm",
         "Auto"
       ],
-      "description": "What happens to a session's box after each of its turns, whatever the turn's outcome. A snapshot follows every turn in each mode."
+      "description": "The box mode a turn offer names to the host. The control plane offers every box Warm with no\nmaxIdleSeconds, so a host never idles a box out on its own: the tenant's session lifecycle\ntimers decide when each session is suspended, stopped and archived. A persona or a start that\nnames another mode keeps it stored, and the mode takes no effect. A snapshot follows every turn."
     },
     "Channel.Ack": {
       "type": "object",
@@ -124,7 +124,7 @@
           "$ref": "#/components/schemas/EntityId"
         }
       },
-      "description": "The host runs no box of the session any more and returned its TAP device to the pool. It answers\nBoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for\nthe offer's idleSeconds below channel 52, the legacy path of BoxRetention.Auto,\nafter the host lost the retained disk of a session it suspended, for example after a restart,\nand from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose\nbox it does not run or a box it could not adopt. An unsolicited BoxGone is valid. It acts only\non the session's current assignment in the control plane: when that assignment names the sending\nhost and `boxId`, the control plane releases the box and fails its Running turn with a reason,\nwhether the host stopped the box or found it missing. Otherwise, such as a report resent after\nthe session moved to a replacement box, the control plane acks it and changes nothing, so the\nreplacement box and its turn carry on."
+      "description": "The host runs no box of the session any more and returned its TAP device to the pool. It answers\nBoxTeardown or BoxDiscard, or comes unsolicited: after the host lost the retained disk of a\nsession it suspended, for example after a restart, which moves the session to Stopped with its\nsnapshots and announces its Archive step, and from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose\nbox it does not run or a box it could not adopt. An unsolicited BoxGone is valid. It acts only\non the session's current assignment in the control plane: when that assignment names the sending\nhost and `boxId`, the control plane releases the box and fails its Running turn with a reason,\nwhether the host stopped the box or found it missing. Otherwise, such as a report resent after\nthe session moved to a replacement box, the control plane acks it and changes nothing, so the\nreplacement box and its turn carry on."
     },
     "Channel.BoxHold": {
       "type": "object",
@@ -215,7 +215,7 @@
           "$ref": "#/components/schemas/EntityId"
         }
       },
-      "description": "Asks the host to stop the box of a session and keep its overlay disk; the host answers\nBoxSuspended. From channel 52; below it the stop and the placement eviction of an Auto box ask\nBoxTeardown instead, as BoxRetention defines."
+      "description": "Asks the host to stop the box of an Idle session and keep its overlay disk, at the Suspend step\nof the session lifecycle and when placement evicts the Idle box early to make room. The host\nanswers BoxSuspended."
     },
     "Channel.BoxSuspended": {
       "type": "object",
@@ -267,7 +267,7 @@
           "$ref": "#/components/schemas/EntityId"
         }
       },
-      "description": "Asks the host to tear down the box of a session once a snapshot holds its last completed turn:\nwhen a person stops or archives the session, after each turn of an Off session, and when\nplacement evicts an Auto box, unless BoxRetention.Auto routes the stop or the eviction to\nBoxSuspend from channel 52. The ask deletes the retained disk of a suspended session\ntoo, so an archive never leaves an overlay behind. The host answers BoxGone, also when it runs\nno box of the session with that boxId, or BoxTeardownFailed."
+      "description": "Asks the host to tear down the box of a session once a snapshot holds its last completed turn:\nwhen a person stops or archives the session, and at the Stop step of the session lifecycle. The\nask deletes the retained disk of a suspended session too, so Stop and an archive never leave an\noverlay behind. The host answers BoxGone, also when it runs\nno box of the session with that boxId, or BoxTeardownFailed."
     },
     "Channel.BoxTeardownFailed": {
       "type": "object",
@@ -1923,7 +1923,7 @@
           "minimum": 0
         }
       },
-      "description": "The host reports the disk it deleted under pressure from channel 52. The control plane archives\nonly a Suspended session whose retained disk matches the sending host and `boxId`. It acknowledges\nother reports without changing state or snapshots."
+      "description": "The host reports the retained disk it deleted under its own disk pressure, from channel 52. The\ndisk is the host's local copy, and the session keeps its snapshots. The control plane moves only a\nSuspended session whose retained disk matches the sending host and `boxId` to Stopped, with no\ngrace time, and announces its Archive step. It acknowledges other reports without changing state\nor snapshots."
     },
     "Channel.ToolDownload": {
       "type": "object",
@@ -2312,14 +2312,14 @@
           "type": "integer",
           "format": "int32",
           "minimum": 1,
-          "description": "The idle time after which an Auto box is suspended or torn down, as BoxRetention defines; the control plane's idle policy."
+          "description": "The idle time after which the host suspends an Auto box, as BoxRetention defines. The control plane offers every box Warm, so the host never applies it."
         },
         "maxIdleSeconds": {
           "type": "integer",
           "format": "int32",
           "minimum": 1,
           "maximum": 2147483647,
-          "description": "The persona's maxIdleSeconds when it is above zero. The host suspends a Warm box idle this long, and\nan Auto box at the shorter of this and idleSeconds, through the same path as the Auto idle timer.\nLeft out, the box idles as BoxRetention defines."
+          "description": "An idle limit for the host: it suspends a Warm box idle this long, and an Auto box at the shorter\nof this and idleSeconds. The control plane never sends it, so the session lifecycle alone decides\nwhen a box is suspended."
         },
         "boxMemoryMib": {
           "type": "integer",

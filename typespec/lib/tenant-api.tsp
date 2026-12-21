@@ -21,7 +21,7 @@ namespace Tumpel;
   as plain UTF-8 instead of base64.
   At version 83, the host patch operation takes every supervisor runtime field as an optional
   input, and host reads return the runtime fields set on the host.
-  At version 91, startSession and startSessionFromIssue carry the session's cache input, and
+  At version 92, startSession and startSessionFromIssue carry the session's cache input, and
   startPrebuild and baseImageReleased are gone.
   """)
 @minValue(TenantApiOldest)
@@ -30,7 +30,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 91;
+const TenantApiVersion = 92;
 
 namespace TenantApi {
 
@@ -396,6 +396,11 @@ model DeleteTriggerWrite {
   triggerId: EntityId;
 }
 
+model SetSessionLifecycleWrite {
+  kind: "SetSessionLifecycle";
+  timers: SessionLifecycleTimersUpdate;
+}
+
 @doc("One write of a config apply, which the tenant Durable Object commits with the others in one transaction.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
 union ConfigWrite {
@@ -410,6 +415,7 @@ union ConfigWrite {
   CreateTrigger: CreateTriggerWrite,
   UpdateTrigger: UpdateTriggerWrite,
   DeleteTrigger: DeleteTriggerWrite,
+  SetSessionLifecycle: SetSessionLifecycleWrite,
 }
 
 model ApplyConfigInput {
@@ -1398,6 +1404,16 @@ model SetLimitsInput {
   now: int64;
 }
 
+model ReadSessionLifecycleInput {
+  tenantId: EntityId;
+}
+
+model SetSessionLifecycleInput {
+  tenantId: EntityId;
+  timers: SessionLifecycleTimersUpdate;
+  now: int64;
+}
+
 model DeferredOffersInput {
   tenantId: EntityId;
   hostId: EntityId;
@@ -2247,6 +2263,18 @@ model SetLimitsRequest {
   input: SetLimitsInput;
 }
 
+model ReadSessionLifecycleRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "readSessionLifecycle";
+  input: ReadSessionLifecycleInput;
+}
+
+model SetSessionLifecycleRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "setSessionLifecycle";
+  input: SetSessionLifecycleInput;
+}
+
 model DeferredOffersRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "deferredOffers";
@@ -2412,6 +2440,8 @@ union TenantRequest {
   readUsage: ReadUsageRequest,
   readLimits: ReadLimitsRequest,
   setLimits: SetLimitsRequest,
+  readSessionLifecycle: ReadSessionLifecycleRequest,
+  setSessionLifecycle: SetSessionLifecycleRequest,
   deferredOffers: DeferredOffersRequest,
   turnMetricDimensions: TurnMetricDimensionsRequest,
   prepareOffer: PrepareOfferRequest,
@@ -4092,6 +4122,14 @@ model ReadLimitsResult {
 
 model SetLimitsResult {
   limits: TenantLimits;
+}
+
+model ReadSessionLifecycleResult {
+  timers: SessionLifecycleTimers;
+}
+
+model SetSessionLifecycleResult {
+  timers: SessionLifecycleTimers;
 }
 
 @doc("""

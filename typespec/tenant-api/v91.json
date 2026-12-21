@@ -490,7 +490,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -691,7 +691,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -813,7 +813,7 @@
         "Warm",
         "Auto"
       ],
-      "description": "What happens to a session's box after each of its turns, whatever the turn's outcome. A snapshot follows every turn in each mode."
+      "description": "The box mode a turn offer names to the host. The control plane offers every box Warm with no\nmaxIdleSeconds, so a host never idles a box out on its own: the tenant's session lifecycle\ntimers decide when each session is suspended, stopped and archived. A persona or a start that\nnames another mode keeps it stored, and the mode takes no effect. A snapshot follows every turn."
     },
     "CapacityAvailableEvent": {
       "type": "object",
@@ -1012,7 +1012,7 @@
           "$ref": "#/components/schemas/EntityId"
         }
       },
-      "description": "The host runs no box of the session any more and returned its TAP device to the pool. It answers\nBoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for\nthe offer's idleSeconds below channel 52, the legacy path of BoxRetention.Auto,\nafter the host lost the retained disk of a session it suspended, for example after a restart,\nand from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose\nbox it does not run or a box it could not adopt. An unsolicited BoxGone is valid. It acts only\non the session's current assignment in the control plane: when that assignment names the sending\nhost and `boxId`, the control plane releases the box and fails its Running turn with a reason,\nwhether the host stopped the box or found it missing. Otherwise, such as a report resent after\nthe session moved to a replacement box, the control plane acks it and changes nothing, so the\nreplacement box and its turn carry on."
+      "description": "The host runs no box of the session any more and returned its TAP device to the pool. It answers\nBoxTeardown or BoxDiscard, or comes unsolicited: after the host lost the retained disk of a\nsession it suspended, for example after a restart, which moves the session to Stopped with its\nsnapshots and announces its Archive step, and from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose\nbox it does not run or a box it could not adopt. An unsolicited BoxGone is valid. It acts only\non the session's current assignment in the control plane: when that assignment names the sending\nhost and `boxId`, the control plane releases the box and fails its Running turn with a reason,\nwhether the host stopped the box or found it missing. Otherwise, such as a report resent after\nthe session moved to a replacement box, the control plane acks it and changes nothing, so the\nreplacement box and its turn carry on."
     },
     "Channel.BoxSuspended": {
       "type": "object",
@@ -1956,7 +1956,7 @@
           "minimum": 0
         }
       },
-      "description": "The host reports the disk it deleted under pressure from channel 52. The control plane archives\nonly a Suspended session whose retained disk matches the sending host and `boxId`. It acknowledges\nother reports without changing state or snapshots."
+      "description": "The host reports the retained disk it deleted under its own disk pressure, from channel 52. The\ndisk is the host's local copy, and the session keeps its snapshots. The control plane moves only a\nSuspended session whose retained disk matches the sending host and `boxId` to Stopped, with no\ngrace time, and announces its Archive step. It acknowledges other reports without changing state\nor snapshots."
     },
     "Channel.ToolDownload": {
       "type": "object",
@@ -3882,7 +3882,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -4083,7 +4083,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -4932,7 +4932,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -4966,6 +4966,15 @@
           "enum": [
             "Idle"
           ],
+          "readOnly": true
+        },
+        "next": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionLifecycleNext"
+            }
+          ],
+          "description": "The step the session takes next on its own. Absent when no step is due: a turn waits for the session, or the session has not changed state since the control plane began timing sessions.",
           "readOnly": true
         }
       }
@@ -5133,7 +5142,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -5177,6 +5186,15 @@
             "Idle"
           ],
           "readOnly": true
+        },
+        "next": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionLifecycleNext"
+            }
+          ],
+          "description": "The step the session takes next on its own. Absent when no step is due: a turn waits for the session, or the session has not changed state since the control plane began timing sessions.",
+          "readOnly": true
         }
       }
     },
@@ -5218,6 +5236,13 @@
           "format": "date-time"
         }
       }
+    },
+    "LifecycleSeconds": {
+      "type": "integer",
+      "format": "int32",
+      "minimum": 1,
+      "maximum": 2147483647,
+      "description": "How long a session stays in one state before its next step, in seconds."
     },
     "ListCursor": {
       "type": "string",
@@ -6305,7 +6330,7 @@
               "$ref": "#/components/schemas/EntityId"
             }
           ],
-          "description": "The persona whose harness version and box size the setup turn ran on."
+          "description": "The persona whose secret set's GITHUB_TOKEN read the inputs when the tenant has no GitHub App installation for the repository, and whose harness version picks the guest image."
         },
         "repository": {
           "allOf": [
@@ -6315,21 +6340,13 @@
           ],
           "description": "The repository as https://github.com/<owner>/<name> in lower case, whatever form the start named it in."
         },
-        "headSha": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/ShortText"
-            }
-          ],
-          "description": "The commit the key was read at and the setup turn ran on. A service that does not record it yet leaves it out, so a reader treats it as unknown."
-        },
         "inputDigest": {
           "allOf": [
             {
               "$ref": "#/components/schemas/Sha256Digest"
             }
           ],
-          "description": "The sha256 over the key files at headSha: the chosen devcontainer config file plus the tracked\nblobs that customizations.tumpel.prebuild.cacheKey.files matches. For each key file, in byte\norder of its path, one line `<path>` NUL `<git blob sha of the file>` LF; the digest is the\nsha256 of those lines."
+          "description": "The sha256 over the repository's devcontainer files and lockfiles on its default branch: every\nfile under .devcontainer/, the file .devcontainer.json, and these lockfiles at the repository\nroot: package-lock.json, npm-shrinkwrap.json, yarn.lock, pnpm-lock.yaml, bun.lock, bun.lockb,\nCargo.lock, go.sum, uv.lock, poetry.lock, Pipfile.lock, Gemfile.lock, composer.lock, mix.lock,\npubspec.lock and flake.lock, and the manifest the default config reads: package.json. For each\nfile present, in byte order of its path, one line\n`<path>` NUL `<git blob sha of the file>` LF; the digest is the sha256 of those lines."
         },
         "guestImageDigest": {
           "allOf": [
@@ -6337,7 +6354,7 @@
               "$ref": "#/components/schemas/Sha256Digest"
             }
           ],
-          "description": "The digest of the Amd64 base image the layer is built on, from the release that was current when\nthe key was read. A layer is a diff against its base image, so a release with a new base image\ngives a new key. Prebuilds build on Amd64 until the release carries Arm64 images."
+          "description": "The digest of the guest image the layer is built on: the current release's image of the\npersona's harness version for Amd64. A layer is a diff against its image, so a new image needs\na new prebuild. Prebuilds build on Amd64 until the release carries Arm64 images."
         },
         "configSource": {
           "$ref": "#/components/schemas/PrebuildConfigSource"
@@ -6369,7 +6386,35 @@
           "format": "int64"
         }
       },
-      "description": "A repository's dependencies installed once by a setup turn on one of the tenant's online Amd64\nhosts and stored as one layer: the host's capture of the box. The repository, the input digest\nand the base image digest are its key: every commit with the same key files, built on the same\nbase image, shares one prebuild. A prebuild exists only once its setup turn is offered to a host."
+      "description": "A repository's dependencies installed once by a turn on one of the tenant's online Amd64 hosts,\nas a turn of a session the session list leaves out, and stored as one layer: the host's snapshot\nof the box. The repository, the input digest and the guest image digest are its key: every commit\nwith the same devcontainer files and lockfiles, built on the same guest image, shares one\nprebuild. A prebuild exists only once its turn is offered to a host."
+    },
+    "PrebuildBaseImageRelease": {
+      "type": "object",
+      "required": [
+        "kind",
+        "releaseVersion",
+        "supersededPrebuildId"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "BaseImageRelease"
+          ]
+        },
+        "releaseVersion": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "minLength": 1
+        },
+        "supersededPrebuildId": {
+          "$ref": "#/components/schemas/EntityId"
+        }
+      },
+      "description": "A release changed the base image, and a session had started from the repository's newest Done prebuild."
     },
     "PrebuildBuilding": {
       "type": "object",
@@ -6633,157 +6678,15 @@
         "NoAmd64Image",
         "NoPrebuild",
         "OtherGuestImage",
-        "NotRecorded",
-        "NotOnboarded",
-        "NoCacheKey",
-        "ConfigInvalid",
-        "PrebuildRunning",
-        "FullImageBoot"
+        "NotRecorded"
       ],
       "description": "Why a session's files start without a prebuild's layer."
-    },
-    "PrebuildPush": {
-      "type": "object",
-      "required": [
-        "kind",
-        "deliveryId"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "Push"
-          ]
-        },
-        "deliveryId": {
-          "$ref": "#/components/schemas/TriggerDeliveryId"
-        }
-      },
-      "description": "A push to the default branch of a repository with primeOnPush found its key missing."
-    },
-    "PrebuildRepository": {
-      "type": "object",
-      "required": [
-        "prebuildRepositoryId",
-        "repository",
-        "personaId",
-        "primeOnPush",
-        "principalId",
-        "onboardedAt",
-        "createdAt",
-        "updatedAt"
-      ],
-      "properties": {
-        "prebuildRepositoryId": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/EntityId"
-            }
-          ],
-          "readOnly": true
-        },
-        "repository": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/RepositoryUrl"
-            }
-          ],
-          "description": "The repository as https://github.com/<owner>/<name> in lower case, whatever form the create named it in."
-        },
-        "personaId": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/EntityId"
-            }
-          ],
-          "description": "The persona whose harness version and box size a push build runs on."
-        },
-        "primeOnPush": {
-          "type": "boolean",
-          "description": "A push to the default branch builds the prebuild for its commit when its key misses."
-        },
-        "principalId": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/EntityId"
-            }
-          ],
-          "description": "The Owner who onboarded the repository.",
-          "readOnly": true
-        },
-        "onboardedAt": {
-          "type": "string",
-          "format": "date-time",
-          "readOnly": true
-        },
-        "createdAt": {
-          "type": "integer",
-          "format": "int64",
-          "readOnly": true
-        },
-        "updatedAt": {
-          "type": "integer",
-          "format": "int64",
-          "readOnly": true
-        }
-      },
-      "description": "A repository the tenant onboarded as a prebuild repository. A session start, a push to its\ndefault branch with primeOnPush, and a manual start build its prebuild when the key misses. Its\nid is a UUID v5 of the canonical repository URL."
-    },
-    "PrebuildRepositoryCreate": {
-      "type": "object",
-      "required": [
-        "repository",
-        "personaId",
-        "primeOnPush"
-      ],
-      "properties": {
-        "repository": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/RepositoryUrl"
-            }
-          ],
-          "description": "The repository as https://github.com/<owner>/<name> in lower case, whatever form the create named it in."
-        },
-        "personaId": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/EntityId"
-            }
-          ],
-          "description": "The persona whose harness version and box size a push build runs on."
-        },
-        "primeOnPush": {
-          "type": "boolean",
-          "description": "A push to the default branch builds the prebuild for its commit when its key misses."
-        }
-      },
-      "description": "A repository the tenant onboarded as a prebuild repository. A session start, a push to its\ndefault branch with primeOnPush, and a manual start build its prebuild when the key misses. Its\nid is a UUID v5 of the canonical repository URL."
-    },
-    "PrebuildRepositoryPatch": {
-      "type": "object",
-      "properties": {
-        "personaId": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/EntityId"
-            }
-          ],
-          "description": "The persona whose harness version and box size a push build runs on."
-        },
-        "primeOnPush": {
-          "type": "boolean",
-          "description": "A push to the default branch builds the prebuild for its commit when its key misses."
-        }
-      },
-      "description": "The template for adding optional properties."
     },
     "PrebuildSessionMiss": {
       "type": "object",
       "required": [
         "kind",
-        "sessionId",
-        "turnId"
+        "sessionId"
       ],
       "properties": {
         "kind": {
@@ -6794,12 +6697,9 @@
         },
         "sessionId": {
           "$ref": "#/components/schemas/EntityId"
-        },
-        "turnId": {
-          "$ref": "#/components/schemas/EntityId"
         }
       },
-      "description": "A session's key missed at first placement, and its setup turn built this prebuild."
+      "description": "A session's first box found no Done prebuild of its repository on the current base image."
     },
     "PrebuildSessionOrigin": {
       "type": "object",
@@ -6830,7 +6730,7 @@
           "$ref": "#/components/schemas/PrebuildSessionMiss"
         },
         {
-          "$ref": "#/components/schemas/PrebuildPush"
+          "$ref": "#/components/schemas/PrebuildBaseImageRelease"
         }
       ],
       "discriminator": {
@@ -6838,10 +6738,10 @@
         "mapping": {
           "Person": "#/components/schemas/PersonOrigin",
           "SessionMiss": "#/components/schemas/PrebuildSessionMiss",
-          "Push": "#/components/schemas/PrebuildPush"
+          "BaseImageRelease": "#/components/schemas/PrebuildBaseImageRelease"
         }
       },
-      "description": "Who or what started a prebuild. A prebuild stored before the start was recorded reads as Person."
+      "description": "Who or what started a prebuild."
     },
     "PrebuildStartRefusal": {
       "type": "object",
@@ -6891,7 +6791,7 @@
           "$ref": "#/components/schemas/RepositoryUrl"
         },
         "startedBy": {
-          "$ref": "#/components/schemas/PrebuildPush"
+          "$ref": "#/components/schemas/PrebuildBaseImageRelease"
         },
         "refusal": {
           "$ref": "#/components/schemas/PrebuildStartRefusal"
@@ -6945,6 +6845,30 @@
         "Owner",
         "Member"
       ]
+    },
+    "Problem": {
+      "type": "object",
+      "required": [
+        "code",
+        "title",
+        "detail",
+        "fix"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "#/components/schemas/ProblemCode"
+        },
+        "title": {
+          "$ref": "#/components/schemas/Summary"
+        },
+        "detail": {
+          "$ref": "#/components/schemas/Detail"
+        },
+        "fix": {
+          "$ref": "#/components/schemas/Detail"
+        }
+      },
+      "description": "Every refusal: what failed and what fixes it."
     },
     "ProblemCode": {
       "type": "string",
@@ -7006,11 +6930,6 @@
         "PrebuildTemplateNotFound",
         "DevcontainerMissing",
         "DevcontainerExists",
-        "RepositoryNotOnboarded",
-        "CacheKeyMissing",
-        "PrebuildConfigInvalid",
-        "RepositoryTreeTruncated",
-        "PrebuildRepositoryExists",
         "GitHubRefused",
         "ConnectorInUse",
         "ConnectorChanged",
@@ -7400,7 +7319,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -7584,7 +7503,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -8057,7 +7976,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -8258,7 +8177,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -8949,7 +8868,8 @@
         "sessionId": {
           "$ref": "#/components/schemas/EntityId"
         }
-      }
+      },
+      "description": "A session entered Archived, by a person's archive or by its Stopped timer. Either keeps the\nsession's subscriptions. A person's archive retires the triggers that target the session, and a\ntimed archive keeps them. A turn a kept subscription or trigger sends wakes the session on a fresh\nbox with its transcript."
     },
     "SessionFailedEvent": {
       "type": "object",
@@ -9080,6 +9000,108 @@
         }
       },
       "description": "The session started from a GitHub issue with Sessions_startFromIssue, with the branch its first prompt asks for."
+    },
+    "SessionLifecycleNext": {
+      "type": "object",
+      "required": [
+        "step",
+        "dueAt"
+      ],
+      "properties": {
+        "step": {
+          "$ref": "#/components/schemas/SessionLifecycleStep"
+        },
+        "dueAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "description": "The step a session takes next on its own, and the earliest time the control plane claims it. The claim comes at or after dueAt, and may come late. A send that commits before the claim cancels the step, also after dueAt; a send that commits after the claim waits until the step settles, then wakes the session from its new state."
+    },
+    "SessionLifecycleStep": {
+      "type": "string",
+      "enum": [
+        "Suspend",
+        "Stop",
+        "Archive"
+      ],
+      "description": "A step the control plane takes on its own for a session with no turn in flight."
+    },
+    "SessionLifecycleTimers": {
+      "type": "object",
+      "required": [
+        "idleSeconds",
+        "suspendedSeconds",
+        "stoppedSeconds",
+        "updatedAt"
+      ],
+      "properties": {
+        "idleSeconds": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/LifecycleSeconds"
+            }
+          ],
+          "description": "Idle to Suspended: the box stops and its disk stays on the host."
+        },
+        "suspendedSeconds": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/LifecycleSeconds"
+            }
+          ],
+          "description": "Suspended to Stopped: the host deletes the retained disk and the session keeps its snapshots."
+        },
+        "stoppedSeconds": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/LifecycleSeconds"
+            }
+          ],
+          "description": "Stopped to Archived: the snapshots are deleted and the transcript stays readable."
+        },
+        "updatedAt": {
+          "type": "integer",
+          "format": "int64",
+          "readOnly": true
+        }
+      },
+      "description": "The tenant's session lifecycle timers. Each one is how long a session with no turn in flight\nstays in a state before the control plane takes its next step. A tenant that never set them reads\n300 for each. A change applies to the next step the control plane announces; a step already\nannounced keeps its time."
+    },
+    "SessionLifecycleTimersUpdate": {
+      "type": "object",
+      "required": [
+        "idleSeconds",
+        "suspendedSeconds",
+        "stoppedSeconds"
+      ],
+      "properties": {
+        "idleSeconds": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/LifecycleSeconds"
+            }
+          ],
+          "description": "Idle to Suspended: the box stops and its disk stays on the host."
+        },
+        "suspendedSeconds": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/LifecycleSeconds"
+            }
+          ],
+          "description": "Suspended to Stopped: the host deletes the retained disk and the session keeps its snapshots."
+        },
+        "stoppedSeconds": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/LifecycleSeconds"
+            }
+          ],
+          "description": "Stopped to Archived: the snapshots are deleted and the transcript stays readable."
+        }
+      },
+      "description": "The tenant's session lifecycle timers. Each one is how long a session with no turn in flight\nstays in a state before the control plane takes its next step. A tenant that never set them reads\n300 for each. A change applies to the next step the control plane announces; a step already\nannounced keeps its time."
     },
     "SessionListOrder": {
       "type": "string",
@@ -9299,6 +9321,47 @@
         "Failed",
         "Unknown"
       ]
+    },
+    "SessionStepScheduledEvent": {
+      "type": "object",
+      "required": [
+        "event",
+        "eventId",
+        "tenantId",
+        "createdAt",
+        "sessionId",
+        "step",
+        "dueAt"
+      ],
+      "properties": {
+        "event": {
+          "type": "string",
+          "enum": [
+            "SessionStepScheduled"
+          ]
+        },
+        "eventId": {
+          "$ref": "#/components/schemas/Sequence"
+        },
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "createdAt": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "sessionId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "step": {
+          "$ref": "#/components/schemas/SessionLifecycleStep"
+        },
+        "dueAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "description": "The step a session takes next on its own, and the earliest time the control plane claims it. The\ncontrol plane emits it when a session with no turn in flight enters Idle, Suspended or Stopped.\nThe claim comes at or after dueAt, and may come late; a send that commits before the claim\ncancels the step, also after dueAt, so the time until dueAt is the least grace a foreman has. A placement eviction gives no\ngrace: its Suspend notice carries the current time. A lost disk moves the session to Stopped and\nannounces Archive with the full Stopped timer. A later notice or a TurnStarted of the same session\nsupersedes it. It reaches every subscription that lists SessionStepScheduled and whose crew holds\nthe session, also when the session has an active subscription of its own, and never the session's\nown subscription."
     },
     "SessionStoppedEvent": {
       "type": "object",
@@ -9782,7 +9845,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -9983,7 +10046,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -10487,7 +10550,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -10521,6 +10584,15 @@
           "enum": [
             "Stopped"
           ],
+          "readOnly": true
+        },
+        "next": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionLifecycleNext"
+            }
+          ],
+          "description": "The step the session takes next on its own. Absent when no step is due: a turn waits for the session, or the session has not changed state since the control plane began timing sessions.",
           "readOnly": true
         }
       }
@@ -10688,7 +10760,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -10731,6 +10803,15 @@
           "enum": [
             "Stopped"
           ],
+          "readOnly": true
+        },
+        "next": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionLifecycleNext"
+            }
+          ],
+          "description": "The step the session takes next on its own. Absent when no step is due: a turn waits for the session, or the session has not changed state since the control plane began timing sessions.",
           "readOnly": true
         }
       }
@@ -10907,7 +10988,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -11108,7 +11189,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -11307,6 +11388,7 @@
         "SessionStopped",
         "SessionFailed",
         "SessionArchived",
+        "SessionStepScheduled",
         "SubscriptionPaused",
         "SubscriptionEnded",
         "StartRefused",
@@ -12068,7 +12150,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -12102,6 +12184,15 @@
           "enum": [
             "Suspended"
           ],
+          "readOnly": true
+        },
+        "next": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionLifecycleNext"
+            }
+          ],
+          "description": "The step the session takes next on its own. Absent when no step is due: a turn waits for the session, or the session has not changed state since the control plane began timing sessions.",
           "readOnly": true
         }
       }
@@ -12269,7 +12360,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -12312,6 +12403,15 @@
           "enum": [
             "Suspended"
           ],
+          "readOnly": true
+        },
+        "next": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/SessionLifecycleNext"
+            }
+          ],
+          "description": "The step the session takes next on its own. Absent when no step is due: a turn waits for the session, or the session has not changed state since the control plane began timing sessions.",
           "readOnly": true
         }
       }
@@ -12513,6 +12613,60 @@
         }
       }
     },
+    "TenantApi.BaseImageReleasedInput": {
+      "type": "object",
+      "required": [
+        "tenantId",
+        "releaseVersion",
+        "imageDigest",
+        "now"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "releaseVersion": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/ShortText"
+            }
+          ],
+          "minLength": 1
+        },
+        "imageDigest": {
+          "$ref": "#/components/schemas/ShortText"
+        },
+        "now": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "TenantApi.BaseImageReleasedRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "baseImageReleased"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.BaseImageReleasedInput"
+        }
+      }
+    },
+    "TenantApi.BaseImageReleasedResult": {
+      "type": "object"
+    },
     "TenantApi.ByteRange": {
       "type": "object",
       "required": [
@@ -12529,93 +12683,6 @@
           "format": "int64"
         }
       }
-    },
-    "TenantApi.CacheConfigInvalid": {
-      "type": "object",
-      "required": [
-        "kind",
-        "detail"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "ConfigInvalid"
-          ]
-        },
-        "detail": {
-          "$ref": "#/components/schemas/ShortText"
-        }
-      },
-      "description": "A build would refuse the config, or GitHub truncated the tree. `detail` names each blocker."
-    },
-    "TenantApi.CacheKeyed": {
-      "type": "object",
-      "required": [
-        "kind",
-        "headSha",
-        "committedAt",
-        "inputDigest"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "Keyed"
-          ]
-        },
-        "headSha": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/ShortText"
-            }
-          ],
-          "description": "The commit the key was read at; a setup turn runs on it."
-        },
-        "committedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "The committer date of headSha, which orders the repository's layers."
-        },
-        "inputDigest": {
-          "$ref": "#/components/schemas/Sha256Digest"
-        }
-      },
-      "description": "The key the Worker read at the default branch's head, without the base image digest, which the tenant adds at first placement."
-    },
-    "TenantApi.CacheNoKey": {
-      "type": "object",
-      "required": [
-        "kind",
-        "detail"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "NoCacheKey"
-          ]
-        },
-        "detail": {
-          "$ref": "#/components/schemas/ShortText"
-        }
-      },
-      "description": "The default branch holds no devcontainer config, or the config sets no cacheKey. `detail` says which."
-    },
-    "TenantApi.CacheNotOnboarded": {
-      "type": "object",
-      "required": [
-        "kind"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "NotOnboarded"
-          ]
-        }
-      },
-      "description": "The tenant has not onboarded the session's repository, so the Worker read nothing for the cache."
     },
     "TenantApi.CancelTurnInput": {
       "type": "object",
@@ -13197,6 +13264,9 @@
         },
         {
           "$ref": "#/components/schemas/TenantApi.DeleteTriggerWrite"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.SetSessionLifecycleWrite"
         }
       ],
       "discriminator": {
@@ -13212,7 +13282,8 @@
           "Unpin": "#/components/schemas/TenantApi.UnpinWrite",
           "CreateTrigger": "#/components/schemas/TenantApi.CreateTriggerWrite",
           "UpdateTrigger": "#/components/schemas/TenantApi.UpdateTriggerWrite",
-          "DeleteTrigger": "#/components/schemas/TenantApi.DeleteTriggerWrite"
+          "DeleteTrigger": "#/components/schemas/TenantApi.DeleteTriggerWrite",
+          "SetSessionLifecycle": "#/components/schemas/TenantApi.SetSessionLifecycleWrite"
         }
       },
       "description": "One write of a config apply, which the tenant Durable Object commits with the others in one transaction."
@@ -13947,78 +14018,6 @@
         },
         "persona": {
           "$ref": "#/components/schemas/TenantApi.PersonaWrite"
-        }
-      }
-    },
-    "TenantApi.CreatePrebuildRepositoryInput": {
-      "type": "object",
-      "required": [
-        "tenantId",
-        "prebuildRepository",
-        "principalId",
-        "now"
-      ],
-      "properties": {
-        "tenantId": {
-          "$ref": "#/components/schemas/EntityId"
-        },
-        "prebuildRepository": {
-          "$ref": "#/components/schemas/PrebuildRepositoryCreate"
-        },
-        "principalId": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/EntityId"
-            }
-          ],
-          "description": "The Owner who onboards the repository."
-        },
-        "now": {
-          "type": "integer",
-          "format": "int64"
-        }
-      }
-    },
-    "TenantApi.CreatePrebuildRepositoryRequest": {
-      "type": "object",
-      "required": [
-        "tenantApiVersion",
-        "operation",
-        "input"
-      ],
-      "properties": {
-        "tenantApiVersion": {
-          "$ref": "#/components/schemas/TenantApiProtocol"
-        },
-        "operation": {
-          "type": "string",
-          "enum": [
-            "createPrebuildRepository"
-          ]
-        },
-        "input": {
-          "$ref": "#/components/schemas/TenantApi.CreatePrebuildRepositoryInput"
-        }
-      }
-    },
-    "TenantApi.CreatePrebuildRepositoryResult": {
-      "type": "object",
-      "required": [
-        "created"
-      ],
-      "properties": {
-        "created": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/TenantApi.PrebuildRepositoryCreatedOk"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.PrebuildRepositoryExistsRefused"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.PrebuildRepositoryPersonaNotFound"
-            }
-          ]
         }
       }
     },
@@ -14777,9 +14776,6 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.PersonaInUse"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.PersonaOnboarded"
             }
           ]
         }
@@ -14800,61 +14796,6 @@
         },
         "personaId": {
           "$ref": "#/components/schemas/EntityId"
-        }
-      }
-    },
-    "TenantApi.DeletePrebuildRepositoryInput": {
-      "type": "object",
-      "required": [
-        "tenantId",
-        "prebuildRepositoryId",
-        "now"
-      ],
-      "properties": {
-        "tenantId": {
-          "$ref": "#/components/schemas/EntityId"
-        },
-        "prebuildRepositoryId": {
-          "$ref": "#/components/schemas/EntityId"
-        },
-        "now": {
-          "type": "integer",
-          "format": "int64"
-        }
-      },
-      "description": "Offboards the repository and retires every layer of it in one transaction."
-    },
-    "TenantApi.DeletePrebuildRepositoryRequest": {
-      "type": "object",
-      "required": [
-        "tenantApiVersion",
-        "operation",
-        "input"
-      ],
-      "properties": {
-        "tenantApiVersion": {
-          "$ref": "#/components/schemas/TenantApiProtocol"
-        },
-        "operation": {
-          "type": "string",
-          "enum": [
-            "deletePrebuildRepository"
-          ]
-        },
-        "input": {
-          "$ref": "#/components/schemas/TenantApi.DeletePrebuildRepositoryInput"
-        }
-      }
-    },
-    "TenantApi.DeletePrebuildRepositoryResult": {
-      "type": "object",
-      "required": [
-        "deleted"
-      ],
-      "properties": {
-        "deleted": {
-          "type": "boolean",
-          "description": "False when the tenant has no onboarding with the id."
         }
       }
     },
@@ -15957,61 +15898,6 @@
         },
         "prebuildId": {
           "$ref": "#/components/schemas/EntityId"
-        }
-      }
-    },
-    "TenantApi.GetPrebuildRepositoryInput": {
-      "type": "object",
-      "required": [
-        "tenantId",
-        "prebuildRepositoryId"
-      ],
-      "properties": {
-        "tenantId": {
-          "$ref": "#/components/schemas/EntityId"
-        },
-        "prebuildRepositoryId": {
-          "$ref": "#/components/schemas/EntityId"
-        }
-      }
-    },
-    "TenantApi.GetPrebuildRepositoryRequest": {
-      "type": "object",
-      "required": [
-        "tenantApiVersion",
-        "operation",
-        "input"
-      ],
-      "properties": {
-        "tenantApiVersion": {
-          "$ref": "#/components/schemas/TenantApiProtocol"
-        },
-        "operation": {
-          "type": "string",
-          "enum": [
-            "getPrebuildRepository"
-          ]
-        },
-        "input": {
-          "$ref": "#/components/schemas/TenantApi.GetPrebuildRepositoryInput"
-        }
-      }
-    },
-    "TenantApi.GetPrebuildRepositoryResult": {
-      "type": "object",
-      "required": [
-        "prebuildRepository"
-      ],
-      "properties": {
-        "prebuildRepository": {
-          "type": "object",
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/PrebuildRepository"
-            }
-          ],
-          "nullable": true,
-          "description": "Null when the tenant has no onboarding with the id."
         }
       }
     },
@@ -17917,80 +17803,6 @@
           "type": "array",
           "items": {
             "$ref": "#/components/schemas/HarnessPin"
-          },
-          "maxItems": 10000
-        },
-        "nextCursor": {
-          "type": "string",
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/ListCursor"
-            }
-          ],
-          "nullable": true,
-          "description": "The cursor for the next page; null on the last page."
-        }
-      }
-    },
-    "TenantApi.ListPrebuildRepositoriesInput": {
-      "type": "object",
-      "required": [
-        "tenantId"
-      ],
-      "properties": {
-        "tenantId": {
-          "$ref": "#/components/schemas/EntityId"
-        },
-        "search": {
-          "$ref": "#/components/schemas/SearchText"
-        },
-        "order": {
-          "$ref": "#/components/schemas/TimestampListOrder"
-        },
-        "limit": {
-          "$ref": "#/components/schemas/PageLimit"
-        },
-        "after": {
-          "$ref": "#/components/schemas/ListCursor"
-        },
-        "personaId": {
-          "$ref": "#/components/schemas/EntityId"
-        }
-      }
-    },
-    "TenantApi.ListPrebuildRepositoriesRequest": {
-      "type": "object",
-      "required": [
-        "tenantApiVersion",
-        "operation",
-        "input"
-      ],
-      "properties": {
-        "tenantApiVersion": {
-          "$ref": "#/components/schemas/TenantApiProtocol"
-        },
-        "operation": {
-          "type": "string",
-          "enum": [
-            "listPrebuildRepositories"
-          ]
-        },
-        "input": {
-          "$ref": "#/components/schemas/TenantApi.ListPrebuildRepositoriesInput"
-        }
-      }
-    },
-    "TenantApi.ListPrebuildRepositoriesResult": {
-      "type": "object",
-      "required": [
-        "prebuildRepositories",
-        "nextCursor"
-      ],
-      "properties": {
-        "prebuildRepositories": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/PrebuildRepository"
           },
           "maxItems": 10000
         },
@@ -20376,29 +20188,6 @@
         }
       }
     },
-    "TenantApi.PersonaOnboarded": {
-      "type": "object",
-      "required": [
-        "kind",
-        "prebuildRepositoryIds"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "Onboarded"
-          ]
-        },
-        "prebuildRepositoryIds": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/EntityId"
-          },
-          "maxItems": 1000
-        }
-      },
-      "description": "An onboarded repository's push builds run on the persona; change or offboard those onboardings first."
-    },
     "TenantApi.PersonaPatchChange": {
       "type": "object",
       "properties": {
@@ -20766,7 +20555,6 @@
         "configSource",
         "defaultBranch",
         "headSha",
-        "committedAt",
         "rootfsKey"
       ],
       "properties": {
@@ -20787,11 +20575,6 @@
         },
         "headSha": {
           "$ref": "#/components/schemas/ShortText"
-        },
-        "committedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "The committer date of headSha, which orders the repository's layers for supersession, with the claim's creation breaking a tie."
         },
         "rootfsKey": {
           "$ref": "#/components/schemas/PathText"
@@ -20922,175 +20705,6 @@
         }
       }
     },
-    "TenantApi.PrebuildKeyAccessInput": {
-      "type": "object",
-      "required": [
-        "tenantId",
-        "repository",
-        "now"
-      ],
-      "properties": {
-        "tenantId": {
-          "$ref": "#/components/schemas/EntityId"
-        },
-        "repository": {
-          "$ref": "#/components/schemas/TenantApi.RepositoryRef"
-        },
-        "now": {
-          "type": "integer",
-          "format": "int64"
-        }
-      }
-    },
-    "TenantApi.PrebuildKeyAccessRequest": {
-      "type": "object",
-      "required": [
-        "tenantApiVersion",
-        "operation",
-        "input"
-      ],
-      "properties": {
-        "tenantApiVersion": {
-          "$ref": "#/components/schemas/TenantApiProtocol"
-        },
-        "operation": {
-          "type": "string",
-          "enum": [
-            "prebuildKeyAccess"
-          ]
-        },
-        "input": {
-          "$ref": "#/components/schemas/TenantApi.PrebuildKeyAccessInput"
-        }
-      }
-    },
-    "TenantApi.PrebuildKeyAccessResult": {
-      "type": "object",
-      "required": [
-        "access"
-      ],
-      "properties": {
-        "access": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/TenantApi.PrebuildKeyNotOnboarded"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.PrebuildKeyGranted"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.PrebuildRefused"
-            }
-          ]
-        }
-      }
-    },
-    "TenantApi.PrebuildKeyGranted": {
-      "type": "object",
-      "required": [
-        "kind",
-        "prebuildRepository",
-        "token"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "Granted"
-          ]
-        },
-        "prebuildRepository": {
-          "$ref": "#/components/schemas/PrebuildRepository"
-        },
-        "token": {
-          "$ref": "#/components/schemas/Token"
-        }
-      },
-      "description": "The repository is onboarded. `token` reads its contents, minted as repositoryReadToken mints one for the onboarding's persona."
-    },
-    "TenantApi.PrebuildKeyNotOnboarded": {
-      "type": "object",
-      "required": [
-        "kind"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "NotOnboarded"
-          ]
-        }
-      },
-      "description": "The tenant has not onboarded the repository, so the Worker reads nothing for the cache."
-    },
-    "TenantApi.PrebuildPrimeNotOnboarded": {
-      "type": "object",
-      "required": [
-        "kind"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "NotOnboarded"
-          ]
-        }
-      },
-      "description": "The repository is not onboarded, or its primeOnPush is off, so the push starts nothing."
-    },
-    "TenantApi.PrebuildPrimeOlder": {
-      "type": "object",
-      "required": [
-        "kind"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "Older"
-          ]
-        }
-      },
-      "description": "The push's commit is older than the commit of the repository's newest live claim, so it starts nothing."
-    },
-    "TenantApi.PrebuildPrimePersonaChanged": {
-      "type": "object",
-      "required": [
-        "kind",
-        "personaId"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "PersonaChanged"
-          ]
-        },
-        "personaId": {
-          "$ref": "#/components/schemas/EntityId"
-        }
-      },
-      "description": "An Owner changed the onboarding's persona during the GitHub read, so the session the Worker\nprepared runs on the wrong persona and the push starts nothing. `personaId` names the persona the\nonboarding names now."
-    },
-    "TenantApi.PrebuildPrimeRepeated": {
-      "type": "object",
-      "required": [
-        "kind",
-        "prebuildId"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "Repeated"
-          ]
-        },
-        "prebuildId": {
-          "$ref": "#/components/schemas/EntityId"
-        }
-      },
-      "description": "An earlier delivery with the same id already started a prebuild, so this one starts nothing."
-    },
     "TenantApi.PrebuildRefused": {
       "type": "object",
       "required": [
@@ -21109,86 +20723,34 @@
         }
       }
     },
-    "TenantApi.PrebuildRepositoryCreatedOk": {
+    "TenantApi.PrebuildReuse": {
+      "type": "string",
+      "enum": [
+        "Stored",
+        "Attempted",
+        "None"
+      ]
+    },
+    "TenantApi.PrebuildStartRefused": {
       "type": "object",
       "required": [
         "kind",
-        "prebuildRepository"
+        "status",
+        "problem"
       ],
       "properties": {
         "kind": {
           "type": "string",
           "enum": [
-            "Created"
+            "Refused"
           ]
         },
-        "prebuildRepository": {
-          "$ref": "#/components/schemas/PrebuildRepository"
-        }
-      }
-    },
-    "TenantApi.PrebuildRepositoryExistsRefused": {
-      "type": "object",
-      "required": [
-        "kind",
-        "prebuildRepository"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "Exists"
-          ]
+        "status": {
+          "type": "integer",
+          "format": "int32"
         },
-        "prebuildRepository": {
-          "$ref": "#/components/schemas/PrebuildRepository"
-        }
-      },
-      "description": "The tenant already onboarded the repository; `prebuildRepository` is the stored onboarding."
-    },
-    "TenantApi.PrebuildRepositoryNotFound": {
-      "type": "object",
-      "required": [
-        "kind"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "NotFound"
-          ]
-        }
-      }
-    },
-    "TenantApi.PrebuildRepositoryPersonaNotFound": {
-      "type": "object",
-      "required": [
-        "kind"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "PersonaNotFound"
-          ]
-        }
-      }
-    },
-    "TenantApi.PrebuildRepositoryUpdatedOk": {
-      "type": "object",
-      "required": [
-        "kind",
-        "prebuildRepository"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "Updated"
-          ]
-        },
-        "prebuildRepository": {
-          "$ref": "#/components/schemas/PrebuildRepository"
+        "problem": {
+          "$ref": "#/components/schemas/Problem"
         }
       }
     },
@@ -21326,107 +20888,6 @@
           ]
         }
       }
-    },
-    "TenantApi.PrimePrebuildInput": {
-      "type": "object",
-      "required": [
-        "tenantId",
-        "deliveryId",
-        "commit",
-        "input",
-        "apiOrigin",
-        "now"
-      ],
-      "properties": {
-        "tenantId": {
-          "$ref": "#/components/schemas/EntityId"
-        },
-        "deliveryId": {
-          "$ref": "#/components/schemas/TriggerDeliveryId"
-        },
-        "commit": {
-          "$ref": "#/components/schemas/TenantApi.PrebuildCommitStart"
-        },
-        "input": {
-          "$ref": "#/components/schemas/TenantApi.NewSession"
-        },
-        "apiOrigin": {
-          "$ref": "#/components/schemas/UrlText"
-        },
-        "now": {
-          "type": "integer",
-          "format": "int64"
-        }
-      },
-      "description": "A push to the default branch of an onboarded repository with primeOnPush, with the key the Worker\nread at the push's after commit and the session it prepared for the onboarding's persona. The\ntenant Durable Object reads the onboarding again, then claims the delivery and the key and starts\nthe hidden setup session through the path of startHostPrebuild, all in one transaction. When the\nonboarding was offboarded or its primeOnPush turned off during the GitHub read, it answers\nNotOnboarded. When the onboarding's persona is no longer commit.personaId, it answers\nPersonaChanged. Either way it stores nothing, and the next push or session miss claims the key."
-    },
-    "TenantApi.PrimePrebuildRequest": {
-      "type": "object",
-      "required": [
-        "tenantApiVersion",
-        "operation",
-        "input"
-      ],
-      "properties": {
-        "tenantApiVersion": {
-          "$ref": "#/components/schemas/TenantApiProtocol"
-        },
-        "operation": {
-          "type": "string",
-          "enum": [
-            "primePrebuild"
-          ]
-        },
-        "input": {
-          "$ref": "#/components/schemas/TenantApi.PrimePrebuildInput"
-        }
-      }
-    },
-    "TenantApi.PrimePrebuildResult": {
-      "type": "object",
-      "required": [
-        "primed"
-      ],
-      "properties": {
-        "primed": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/TenantApi.HostPrebuildStarted"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.PrebuildHeld"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.PrebuildPrimeOlder"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.PrebuildPrimeRepeated"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.PrebuildPrimeNotOnboarded"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.PrebuildPrimePersonaChanged"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.StartDraining"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.StartUnplaced"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.StartNeverPlaceable"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.StartConnectorDisconnected"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.ClaudeSetupReleaseUnreadable"
-            }
-          ]
-        }
-      },
-      "description": "Started when the key missed and the push claimed it, Held when a live or building prebuild holds\nthe key, and Older, Repeated, NotOnboarded or PersonaChanged when the push starts nothing. A placement refusal stores no claim and\nappends PrebuildStartRefused with the refusal."
     },
     "TenantApi.PushDeliveryTarget": {
       "type": "object",
@@ -21675,6 +21136,50 @@
               "$ref": "#/components/schemas/TenantApi.SecretSetUnionRefused"
             }
           ]
+        }
+      }
+    },
+    "TenantApi.ReadSessionLifecycleInput": {
+      "type": "object",
+      "required": [
+        "tenantId"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        }
+      }
+    },
+    "TenantApi.ReadSessionLifecycleRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "readSessionLifecycle"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.ReadSessionLifecycleInput"
+        }
+      }
+    },
+    "TenantApi.ReadSessionLifecycleResult": {
+      "type": "object",
+      "required": [
+        "timers"
+      ],
+      "properties": {
+        "timers": {
+          "$ref": "#/components/schemas/SessionLifecycleTimers"
         }
       }
     },
@@ -22945,33 +22450,6 @@
         }
       }
     },
-    "TenantApi.SessionCacheInput": {
-      "type": "object",
-      "oneOf": [
-        {
-          "$ref": "#/components/schemas/TenantApi.CacheNotOnboarded"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.CacheNoKey"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.CacheConfigInvalid"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.CacheKeyed"
-        }
-      ],
-      "discriminator": {
-        "propertyName": "kind",
-        "mapping": {
-          "NotOnboarded": "#/components/schemas/TenantApi.CacheNotOnboarded",
-          "NoCacheKey": "#/components/schemas/TenantApi.CacheNoKey",
-          "ConfigInvalid": "#/components/schemas/TenantApi.CacheConfigInvalid",
-          "Keyed": "#/components/schemas/TenantApi.CacheKeyed"
-        }
-      },
-      "description": "What the Worker read for the session's prebuild cache. The tenant Durable Object stores it with the session and decides hit or miss at first placement."
-    },
     "TenantApi.SessionDeadlineName": {
       "type": "string",
       "enum": [
@@ -23388,6 +22866,77 @@
               "$ref": "#/components/schemas/TenantApi.SecretSetForbidden"
             }
           ]
+        }
+      }
+    },
+    "TenantApi.SetSessionLifecycleInput": {
+      "type": "object",
+      "required": [
+        "tenantId",
+        "timers",
+        "now"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "timers": {
+          "$ref": "#/components/schemas/SessionLifecycleTimersUpdate"
+        },
+        "now": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "TenantApi.SetSessionLifecycleRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "setSessionLifecycle"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.SetSessionLifecycleInput"
+        }
+      }
+    },
+    "TenantApi.SetSessionLifecycleResult": {
+      "type": "object",
+      "required": [
+        "timers"
+      ],
+      "properties": {
+        "timers": {
+          "$ref": "#/components/schemas/SessionLifecycleTimers"
+        }
+      }
+    },
+    "TenantApi.SetSessionLifecycleWrite": {
+      "type": "object",
+      "required": [
+        "kind",
+        "timers"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "SetSessionLifecycle"
+          ]
+        },
+        "timers": {
+          "$ref": "#/components/schemas/SessionLifecycleTimersUpdate"
         }
       }
     },
@@ -24004,6 +23553,104 @@
         }
       }
     },
+    "TenantApi.StartPrebuildInput": {
+      "type": "object",
+      "required": [
+        "tenantId",
+        "principalId",
+        "personaId",
+        "repository",
+        "startedBy",
+        "reuse",
+        "apiOrigin",
+        "now"
+      ],
+      "properties": {
+        "tenantId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "principalId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "personaId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "repository": {
+          "$ref": "#/components/schemas/TenantApi.RepositoryRef"
+        },
+        "startedBy": {
+          "$ref": "#/components/schemas/PrebuildStartedBy"
+        },
+        "reuse": {
+          "$ref": "#/components/schemas/TenantApi.PrebuildReuse"
+        },
+        "apiOrigin": {
+          "$ref": "#/components/schemas/UrlText"
+        },
+        "now": {
+          "type": "integer",
+          "format": "int64"
+        }
+      }
+    },
+    "TenantApi.StartPrebuildRequest": {
+      "type": "object",
+      "required": [
+        "tenantApiVersion",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "tenantApiVersion": {
+          "$ref": "#/components/schemas/TenantApiProtocol"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "startPrebuild"
+          ]
+        },
+        "input": {
+          "$ref": "#/components/schemas/TenantApi.StartPrebuildInput"
+        }
+      }
+    },
+    "TenantApi.StartPrebuildResult": {
+      "type": "object",
+      "required": [
+        "started"
+      ],
+      "properties": {
+        "started": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TenantApi.HostPrebuildStarted"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.PrebuildHeld"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.StartDraining"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.StartUnplaced"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.StartNeverPlaceable"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.StartConnectorDisconnected"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.ClaudeSetupReleaseUnreadable"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.PrebuildStartRefused"
+            }
+          ]
+        }
+      }
+    },
     "TenantApi.StartRefusalRecorded": {
       "type": "object",
       "required": [
@@ -24024,7 +23671,6 @@
         "tenantId",
         "input",
         "issue",
-        "cache",
         "now"
       ],
       "properties": {
@@ -24036,9 +23682,6 @@
         },
         "issue": {
           "$ref": "#/components/schemas/TenantApi.IssueOfSession"
-        },
-        "cache": {
-          "$ref": "#/components/schemas/TenantApi.SessionCacheInput"
         },
         "now": {
           "type": "integer",
@@ -24112,7 +23755,6 @@
       "required": [
         "tenantId",
         "input",
-        "cache",
         "now"
       ],
       "properties": {
@@ -24121,9 +23763,6 @@
         },
         "input": {
           "$ref": "#/components/schemas/TenantApi.NewSession"
-        },
-        "cache": {
-          "$ref": "#/components/schemas/TenantApi.SessionCacheInput"
         },
         "now": {
           "type": "integer",
@@ -24967,14 +24606,14 @@
           "type": "integer",
           "format": "int32",
           "minimum": 1,
-          "description": "The idle time after which an Auto box is suspended or torn down, as BoxRetention defines; the control plane's idle policy."
+          "description": "The idle time after which the host suspends an Auto box, as BoxRetention defines. The control plane offers every box Warm, so the host never applies it."
         },
         "maxIdleSeconds": {
           "type": "integer",
           "format": "int32",
           "minimum": 1,
           "maximum": 2147483647,
-          "description": "The persona's maxIdleSeconds when it is above zero. The host suspends a Warm box idle this long, and\nan Auto box at the shorter of this and idleSeconds, through the same path as the Auto idle timer.\nLeft out, the box idles as BoxRetention defines."
+          "description": "An idle limit for the host: it suspends a Warm box idle this long, and an Auto box at the shorter\nof this and idleSeconds. The control plane never sends it, so the session lifecycle alone decides\nwhen a box is suspended."
         },
         "boxMemoryMib": {
           "type": "integer",
@@ -25806,25 +25445,10 @@
           "$ref": "#/components/schemas/TenantApi.StartHostPrebuildRequest"
         },
         {
-          "$ref": "#/components/schemas/TenantApi.PrimePrebuildRequest"
+          "$ref": "#/components/schemas/TenantApi.StartPrebuildRequest"
         },
         {
-          "$ref": "#/components/schemas/TenantApi.PrebuildKeyAccessRequest"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.CreatePrebuildRepositoryRequest"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.ListPrebuildRepositoriesRequest"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.GetPrebuildRepositoryRequest"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.UpdatePrebuildRepositoryRequest"
-        },
-        {
-          "$ref": "#/components/schemas/TenantApi.DeletePrebuildRepositoryRequest"
+          "$ref": "#/components/schemas/TenantApi.BaseImageReleasedRequest"
         },
         {
           "$ref": "#/components/schemas/TenantApi.GetPrebuildFailureRequest"
@@ -26013,6 +25637,12 @@
           "$ref": "#/components/schemas/TenantApi.SetLimitsRequest"
         },
         {
+          "$ref": "#/components/schemas/TenantApi.ReadSessionLifecycleRequest"
+        },
+        {
+          "$ref": "#/components/schemas/TenantApi.SetSessionLifecycleRequest"
+        },
+        {
           "$ref": "#/components/schemas/TenantApi.DeferredOffersRequest"
         },
         {
@@ -26094,13 +25724,8 @@
           "recordPrebuildBuilding": "#/components/schemas/TenantApi.RecordPrebuildBuildingRequest",
           "prebuildDeadlineReached": "#/components/schemas/TenantApi.PrebuildDeadlineReachedRequest",
           "startHostPrebuild": "#/components/schemas/TenantApi.StartHostPrebuildRequest",
-          "primePrebuild": "#/components/schemas/TenantApi.PrimePrebuildRequest",
-          "prebuildKeyAccess": "#/components/schemas/TenantApi.PrebuildKeyAccessRequest",
-          "createPrebuildRepository": "#/components/schemas/TenantApi.CreatePrebuildRepositoryRequest",
-          "listPrebuildRepositories": "#/components/schemas/TenantApi.ListPrebuildRepositoriesRequest",
-          "getPrebuildRepository": "#/components/schemas/TenantApi.GetPrebuildRepositoryRequest",
-          "updatePrebuildRepository": "#/components/schemas/TenantApi.UpdatePrebuildRepositoryRequest",
-          "deletePrebuildRepository": "#/components/schemas/TenantApi.DeletePrebuildRepositoryRequest",
+          "startPrebuild": "#/components/schemas/TenantApi.StartPrebuildRequest",
+          "baseImageReleased": "#/components/schemas/TenantApi.BaseImageReleasedRequest",
           "getPrebuildFailure": "#/components/schemas/TenantApi.GetPrebuildFailureRequest",
           "repositoryReadToken": "#/components/schemas/TenantApi.RepositoryReadTokenRequest",
           "startSession": "#/components/schemas/TenantApi.StartSessionRequest",
@@ -26163,6 +25788,8 @@
           "readUsage": "#/components/schemas/TenantApi.ReadUsageRequest",
           "readLimits": "#/components/schemas/TenantApi.ReadLimitsRequest",
           "setLimits": "#/components/schemas/TenantApi.SetLimitsRequest",
+          "readSessionLifecycle": "#/components/schemas/TenantApi.ReadSessionLifecycleRequest",
+          "setSessionLifecycle": "#/components/schemas/TenantApi.SetSessionLifecycleRequest",
           "deferredOffers": "#/components/schemas/TenantApi.DeferredOffersRequest",
           "turnMetricDimensions": "#/components/schemas/TenantApi.TurnMetricDimensionsRequest",
           "prepareOffer": "#/components/schemas/TenantApi.PrepareOfferRequest",
@@ -27892,74 +27519,6 @@
         }
       }
     },
-    "TenantApi.UpdatePrebuildRepositoryInput": {
-      "type": "object",
-      "required": [
-        "tenantId",
-        "prebuildRepositoryId",
-        "patch",
-        "now"
-      ],
-      "properties": {
-        "tenantId": {
-          "$ref": "#/components/schemas/EntityId"
-        },
-        "prebuildRepositoryId": {
-          "$ref": "#/components/schemas/EntityId"
-        },
-        "patch": {
-          "$ref": "#/components/schemas/PrebuildRepositoryPatch"
-        },
-        "now": {
-          "type": "integer",
-          "format": "int64"
-        }
-      },
-      "description": "An onboarding patch, which the tenant Durable Object reads, merges and writes in one transaction."
-    },
-    "TenantApi.UpdatePrebuildRepositoryRequest": {
-      "type": "object",
-      "required": [
-        "tenantApiVersion",
-        "operation",
-        "input"
-      ],
-      "properties": {
-        "tenantApiVersion": {
-          "$ref": "#/components/schemas/TenantApiProtocol"
-        },
-        "operation": {
-          "type": "string",
-          "enum": [
-            "updatePrebuildRepository"
-          ]
-        },
-        "input": {
-          "$ref": "#/components/schemas/TenantApi.UpdatePrebuildRepositoryInput"
-        }
-      }
-    },
-    "TenantApi.UpdatePrebuildRepositoryResult": {
-      "type": "object",
-      "required": [
-        "updated"
-      ],
-      "properties": {
-        "updated": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/TenantApi.PrebuildRepositoryUpdatedOk"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.PrebuildRepositoryNotFound"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.PrebuildRepositoryPersonaNotFound"
-            }
-          ]
-        }
-      }
-    },
     "TenantApi.UpdateSecretSetInput": {
       "type": "object",
       "required": [
@@ -28256,7 +27815,7 @@
       "format": "int32",
       "minimum": 1,
       "maximum": 91,
-      "description": "The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always\nsends Version. Within a version only a new operation lands; every other change to an operation's\ninput or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.\nAt version 53, createPersona, updatePersona, patchPersona, createSecretSet,\nsetSecretMember and removeSecretMember return TenantApiVersionUnsupported.\nAt version 82, every persona file carries a mediaType, and a file of a text media type travels\nas plain UTF-8 instead of base64.\nAt version 83, the host patch operation takes every supervisor runtime field as an optional\ninput, and host reads return the runtime fields set on the host.\nAt version 91, startSession and startSessionFromIssue carry the session's cache input, and\nstartPrebuild and baseImageReleased are gone.",
+      "description": "The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always\nsends Version. Within a version only a new operation lands; every other change to an operation's\ninput or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.\nAt version 53, createPersona, updatePersona, patchPersona, createSecretSet,\nsetSecretMember and removeSecretMember return TenantApiVersionUnsupported.\nAt version 82, every persona file carries a mediaType, and a file of a text media type travels\nas plain UTF-8 instead of base64.\nAt version 83, the host patch operation takes every supervisor runtime field as an optional\ninput, and host reads return the runtime fields set on the host.",
       "x-bound-names": [
         "Oldest",
         "Version"
@@ -28288,6 +27847,9 @@
         },
         {
           "$ref": "#/components/schemas/SessionArchivedEvent"
+        },
+        {
+          "$ref": "#/components/schemas/SessionStepScheduledEvent"
         },
         {
           "$ref": "#/components/schemas/HostOnlineEvent"
@@ -28343,6 +27905,7 @@
           "SessionStopped": "#/components/schemas/SessionStoppedEvent",
           "SessionFailed": "#/components/schemas/SessionFailedEvent",
           "SessionArchived": "#/components/schemas/SessionArchivedEvent",
+          "SessionStepScheduled": "#/components/schemas/SessionStepScheduledEvent",
           "HostOnline": "#/components/schemas/HostOnlineEvent",
           "HostOffline": "#/components/schemas/HostOfflineEvent",
           "PrebuildDone": "#/components/schemas/PrebuildDoneEvent",
@@ -28372,6 +27935,7 @@
         "SessionStopped",
         "SessionFailed",
         "SessionArchived",
+        "SessionStepScheduled",
         "HostOnline",
         "HostOffline",
         "PrebuildDone",
@@ -29754,7 +29318,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {
@@ -29963,7 +29527,7 @@
               "$ref": "#/components/schemas/BoxRetention"
             }
           ],
-          "description": "What happens to the session's box after each turn, fixed when the session starts.",
+          "description": "The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.",
           "readOnly": true
         },
         "createdAt": {

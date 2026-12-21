@@ -1495,7 +1495,7 @@ namespace V1 {
   @route("/sessions")
   interface Sessions {
     @doc("""
-      Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Auto box that waits idle frees its slot for placement. When no host has a free slot, the start evicts the least recently used Auto box on one host until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable.
+      Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Idle box frees its slot for placement. When no host has a free slot, the start evicts the least recently used Idle box on one host, suspending it, until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable.
 
       The session runs its persona's harness at the pinned version with the persona's files and the
       union of its secret sets. A turn may start any persona in its tenant. The start returns
@@ -1702,6 +1702,17 @@ namespace V1 {
       """)
     @put
     set(@body body: TenantLimitsSet): TenantLimits | ProblemResponse;
+  }
+
+  @route("/session-lifecycle")
+  interface SessionLifecycle {
+    @doc("Reads the tenant's session lifecycle timers.")
+    @get
+    get(): SessionLifecycleTimers | ProblemResponse;
+
+    @doc("Sets the tenant's session lifecycle timers. Owner only; a Member is refused OwnerRequired. A step already announced keeps its time.")
+    @put
+    set(@body body: SessionLifecycleTimersUpdate): SessionLifecycleTimers | ProblemResponse;
   }
 
   @route("/harnesses")
