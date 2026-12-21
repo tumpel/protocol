@@ -1023,7 +1023,6 @@ model HostBase {
     """)
   @visibility(Lifecycle.Read, Lifecycle.Update)
   @minValue(0)
-  @maxValue(100)
   memoryOversubscriptionPercent: int32;
 
   @doc("""
@@ -1035,7 +1034,6 @@ model HostBase {
     """)
   @visibility(Lifecycle.Read, Lifecycle.Update)
   @minValue(0)
-  @maxValue(300)
   diskOversubscriptionPercent: int32;
 
   @doc("Whether placement may put new boxes on the host, Open by default.")
