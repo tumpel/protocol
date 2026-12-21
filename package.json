@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.7",
+    "released-schemas": "https://github.com/tumpel/protocol/releases/download/v2.0.0-rc.37/tumpel-schemas-2.0.0-rc.37.tgz",
     "typescript": "^5.9.3",
     "zod": "^4.6.7"
   }

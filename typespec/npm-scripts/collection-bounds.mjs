@@ -101,10 +101,24 @@ const valueSchema = (schema) => {
   throw new Error(`collection-bounds: no zod value schema for ${JSON.stringify(schema)}`);
 };
 
+const stringSchema = (schema) => {
+  const shape = resolved(schema);
+  if (
+    shape.type !== "string" ||
+    shape.maxLength === undefined ||
+    shape.pattern !== undefined ||
+    shape.format !== undefined
+  )
+    throw new Error(`collection-bounds: no zod item schema for ${JSON.stringify(schema)}`);
+  return `z.string()${shape.minLength === undefined ? "" : `.min(${shape.minLength})`}.max(${shape.maxLength})`;
+};
+
 const file = join(build, "schemas", "schemas.ts");
 const blocks = readFileSync(file, "utf8").split(/(?=^const )/m);
 
 const fieldExpression = /^(\t)(\w+): /gm;
+
+const generated = new Set(blocks.map((block) => /^const (\w+)Schema = /.exec(block)?.[1]));
 
 const marked = blocks.map((block) => {
   const name = /^const (\w+)Schema = /.exec(block)?.[1];
@@ -114,7 +128,8 @@ const marked = blocks.map((block) => {
   if (schema.type === "array" && schema.items?.$ref !== undefined) {
     const item = schema.items.$ref.slice(schema.items.$ref.lastIndexOf("/") + 1);
     const itemName = item.slice(item.lastIndexOf(".") + 1);
-    return `const ${name}Schema = ${bound(`z.array(z.lazy(() => ${itemName}Schema))`, schema)};${rest}`;
+    const items = generated.has(itemName) ? `z.lazy(() => ${itemName}Schema)` : stringSchema(schema.items);
+    return `const ${name}Schema = ${bound(`z.array(${items})`, schema)};${rest}`;
   }
   if (schema.type === "object" && schema.properties === undefined && schema.maxProperties !== undefined) {
     return `const ${name}Schema = z.record(${KEY}, ${valueSchema(schema.additionalProperties ?? {})})${entriesCheck(schema.maxProperties)};${rest}`;

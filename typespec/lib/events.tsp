@@ -50,7 +50,7 @@ enum TenantEventType {
   @doc("A prebuild entered Failed.")
   PrebuildFailed: "PrebuildFailed",
 
-  @doc("A base-image release started no prebuild of a repository a session had started from.")
+  @doc("A push to the default branch of a repository with primeOnPush started no prebuild: its config blocks a build, or no host could take the setup turn.")
   PrebuildStartRefused: "PrebuildStartRefused",
 
   @doc("A subscription entered Paused.")
@@ -208,7 +208,7 @@ model PrebuildStartRefusedEvent {
   event: "PrebuildStartRefused";
   ...TenantEventEnvelope;
   repository: RepositoryUrl;
-  startedBy: PrebuildBaseImageRelease;
+  startedBy: PrebuildPush;
   refusal: PrebuildStartRefusal;
 }
 

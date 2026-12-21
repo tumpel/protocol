@@ -1,0 +1,41 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "PrebuildCustomization.v1.json",
+    "type": "object",
+    "properties": {
+        "cacheKey": {
+            "$ref": "#/$defs/PrebuildCacheKey"
+        }
+    },
+    "required": [
+        "cacheKey"
+    ],
+    "description": "customizations.tumpel.prebuild of a repository's devcontainer.json. Without it, the repository builds no prebuild.",
+    "additionalProperties": false,
+    "$defs": {
+        "PrebuildCacheKey": {
+            "type": "object",
+            "properties": {
+                "files": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/CacheKeyPattern"
+                    },
+                    "minItems": 1,
+                    "maxItems": 50
+                }
+            },
+            "required": [
+                "files"
+            ],
+            "description": "The files whose contents form a prebuild's key, besides the devcontainer config file, which always counts.",
+            "additionalProperties": false
+        },
+        "CacheKeyPattern": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^!?[^\\s]+$",
+            "description": "A glob over tracked file paths from the repository root, case-sensitive. * and ? match within one\npath segment, ** across segments, and a leading ! removes files earlier patterns matched."
+        }
+    }
+}
