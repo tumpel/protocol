@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decode, PrebuildCustomizationSchema, PrebuildPreviewSchema, PrebuildSchema } from "../build/schemas/schemas.ts";
+import {
+  decode,
+  PrebuildCustomizationSchema,
+  PrebuildPreviewSchema,
+  PrebuildSchema,
+} from "../build/schemas/schemas.ts";
 
 test("a keyed prebuild customization parses and keeps its patterns in order", () => {
   const customization = { cacheKey: { files: ["package-lock.json", "!docs/**", "packages/*/package.json"] } };
