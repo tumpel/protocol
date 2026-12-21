@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 const REVIEWER = "tumpel-dev[bot]";
 const VERDICT = "Verdict: approved";
 
-export const verdict = (review) => (review.body ?? "").trim().split("\n")[0].trim();
+export const verdict = (review) => (review.body ?? "").trim().split(/\r?\n/)[0];
 
 export const approves = (review) => review.user.login === REVIEWER && verdict(review) === VERDICT;
 
