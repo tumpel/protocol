@@ -1,7 +1,7 @@
 generate: generate-ts
 
 generate-ts:
-    rm -rf build/schemas build/openapi build/api build/json-schema
+    rm -rf build/schemas build/openapi build/json-schema
     typespec/node_modules/.bin/tsp compile typespec
     node typespec/npm-scripts/whole-numbers.mjs
     node typespec/npm-scripts/enum-names.mjs
@@ -47,7 +47,6 @@ wire-check: generate-ts
 pack: generate-ts
     rm -rf dist
     mkdir -p dist
-    cp packages/api/*.ts build/api/
     node_modules/.bin/tsc -p tsconfig.json
-    npm pack ./build/schemas ./build/openapi ./build/api --pack-destination dist
+    npm pack ./build/schemas ./build/openapi --pack-destination dist
     cd dist && for tarball in *.tgz; do sha256sum "$tarball" > "$tarball.sha256"; done

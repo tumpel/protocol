@@ -52,7 +52,7 @@ jobs:
       - name: Build the npm tarballs at the stable version
         run: |
           just pack
-          ls dist/tumpel-schemas-"$VERSION".tgz dist/tumpel-openapi-"$VERSION".tgz dist/tumpel-api-"$VERSION".tgz
+          ls dist/tumpel-schemas-"$VERSION".tgz dist/tumpel-openapi-"$VERSION".tgz
 
       - name: Tag the release candidate's commit with the stable version before anything is published
         run: |

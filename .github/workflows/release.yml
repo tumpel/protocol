@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  SHIPPED: typespec packages/api justfile
+  SHIPPED: typespec justfile
 
 jobs:
   plan:

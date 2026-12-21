@@ -23,15 +23,6 @@ const packages = {
       "./paths": { types: "./paths.d.ts", default: "./paths.js" },
     },
   },
-  api: {
-    name: "@tumpel/api",
-    files: ["constants.js", "constants.d.ts", "credentials.js", "credentials.d.ts"],
-    exports: {
-      "./constants": { types: "./constants.d.ts", default: "./constants.js" },
-      "./credentials": { types: "./credentials.d.ts", default: "./credentials.js" },
-    },
-    peerDependencies: { "@tumpel/schemas": version, zod: "^4.6.7" },
-  },
 };
 
 for (const [dir, { name, ...rest }] of Object.entries(packages)) {
