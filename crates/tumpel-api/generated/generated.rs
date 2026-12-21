@@ -1445,10 +1445,9 @@ pub mod types {
         }
     }
     ///The host runs no box of the session any more and returned its TAP device to the pool. It answers
-    ///BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for
-    ///the offer's idleSeconds below channel 52, the legacy path of BoxRetention.Auto,
-    ///after the host lost the retained disk of a session it suspended, for example after a restart,
-    ///and from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose
+    ///BoxTeardown or BoxDiscard, or comes unsolicited: after the host lost the retained disk of a
+    ///session it suspended, for example after a restart, which moves the session to Stopped with its
+    ///snapshots and announces its Archive step, and from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose
     ///box it does not run or a box it could not adopt. An unsolicited BoxGone is valid. It acts only
     ///on the session's current assignment in the control plane: when that assignment names the sending
     ///host and `boxId`, the control plane releases the box and fails its Running turn with a reason,
@@ -1533,9 +1532,9 @@ pub mod types {
         #[serde(rename = "turnId")]
         pub turn_id: EntityId,
     }
-    ///Asks the host to stop the box of a session and keep its overlay disk; the host answers
-    ///BoxSuspended. From channel 52; below it the stop and the placement eviction of an Auto box ask
-    ///BoxTeardown instead, as BoxRetention defines.
+    ///Asks the host to stop the box of an Idle session and keep its overlay disk, at the Suspend step
+    ///of the session lifecycle and when placement evicts the Idle box early to make room. The host
+    ///answers BoxSuspended.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBoxSuspend {
         #[serde(rename = "boxId")]
@@ -1633,10 +1632,9 @@ pub mod types {
         }
     }
     ///Asks the host to tear down the box of a session once a snapshot holds its last completed turn:
-    ///when a person stops or archives the session, after each turn of an Off session, and when
-    ///placement evicts an Auto box, unless BoxRetention.Auto routes the stop or the eviction to
-    ///BoxSuspend from channel 52. The ask deletes the retained disk of a suspended session
-    ///too, so an archive never leaves an overlay behind. The host answers BoxGone, also when it runs
+    ///when a person stops or archives the session, and at the Stop step of the session lifecycle. The
+    ///ask deletes the retained disk of a suspended session too, so Stop and an archive never leave an
+    ///overlay behind. The host answers BoxGone, also when it runs
     ///no box of the session with that boxId, or BoxTeardownFailed.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct ChannelBoxTeardown {
@@ -5498,15 +5496,15 @@ pub mod types {
         pub harness: Harness,
         #[serde(rename = "harnessVersion")]
         pub harness_version: ChannelTurnOfferHarnessVersion,
-        ///The idle time after which an Auto box is suspended or torn down, as BoxRetention defines; the control plane's idle policy.
+        ///The idle time after which the host suspends an Auto box, as BoxRetention defines. The control plane offers every box Warm, so the host never applies it.
         #[serde(rename = "idleSeconds")]
         pub idle_seconds: ::std::num::NonZeroU32,
         pub image: ChannelBootImage,
         #[serde(rename = "lastLineSeq")]
         pub last_line_seq: Sequence,
-        ///The persona's maxIdleSeconds when it is above zero. The host suspends a Warm box idle this long, and
-        ///an Auto box at the shorter of this and idleSeconds, through the same path as the Auto idle timer.
-        ///Left out, the box idles as BoxRetention defines.
+        ///An idle limit for the host: it suspends a Warm box idle this long, and an Auto box at the shorter
+        ///of this and idleSeconds. The control plane never sends it, so the session lifecycle alone decides
+        ///when a box is suspended.
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<::std::num::NonZeroU32>,
         pub model: ModelName,
@@ -18417,9 +18415,48 @@ pub mod types {
         }
     }
     ///How long a session stays in one state before its next step, in seconds.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct LifecycleSeconds(pub ::std::num::NonZeroU32);
+    impl ::std::convert::TryFrom<::std::num::NonZeroU32> for LifecycleSeconds {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::num::NonZeroU32) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if !(i128::from(1i64)..=i128::from(2147483647i64)).contains(&i128::from(value.get())) {
+                return Err(format!("LifecycleSeconds: {} is outside 1 to 2147483647", value).into());
+            }
+            Ok(Self(value))
+        }
+    }
+    impl ::std::str::FromStr for LifecycleSeconds {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            let parsed: ::std::num::NonZeroU32 = value
+                .parse()
+                .map_err(|e: <::std::num::NonZeroU32 as ::std::str::FromStr>::Err| e.to_string())?;
+            Self::try_from(parsed)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for LifecycleSeconds {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<String> for LifecycleSeconds {
+        type Error = self::error::ConversionError;
+        fn try_from(value: String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for LifecycleSeconds {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::std::num::NonZeroU32 as ::serde::Deserialize>::deserialize(deserializer)?;
+            Self::try_from(value).map_err(::serde::de::Error::custom)
+        }
+    }
     impl ::std::ops::Deref for LifecycleSeconds {
         type Target = ::std::num::NonZeroU32;
         fn deref(&self) -> &::std::num::NonZeroU32 {
@@ -18431,32 +18468,9 @@ pub mod types {
             value.0
         }
     }
-    impl ::std::convert::From<::std::num::NonZeroU32> for LifecycleSeconds {
-        fn from(value: ::std::num::NonZeroU32) -> Self {
-            Self(value)
-        }
-    }
     impl ::std::fmt::Display for LifecycleSeconds {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             self.0.fmt(f)
-        }
-    }
-    impl ::std::str::FromStr for LifecycleSeconds {
-        type Err = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
-        fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
-            Ok(Self(value.parse()?))
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for LifecycleSeconds {
-        type Error = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
-        fn try_from(value: &str) -> ::std::result::Result<Self, Self::Error> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<String> for LifecycleSeconds {
-        type Error = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
-        fn try_from(value: String) -> ::std::result::Result<Self, Self::Error> {
-            value.parse()
         }
     }
     ///The kind of lines a change.lines point counts, as its lineKind dimension.
@@ -21775,9 +21789,48 @@ pub mod types {
         }
     }
     ///The most entries a list page holds; left out, 100.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct PageLimit(pub ::std::num::NonZeroU32);
+    impl ::std::convert::TryFrom<::std::num::NonZeroU32> for PageLimit {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::num::NonZeroU32) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if !(i128::from(1i64)..=i128::from(100i64)).contains(&i128::from(value.get())) {
+                return Err(format!("PageLimit: {} is outside 1 to 100", value).into());
+            }
+            Ok(Self(value))
+        }
+    }
+    impl ::std::str::FromStr for PageLimit {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            let parsed: ::std::num::NonZeroU32 = value
+                .parse()
+                .map_err(|e: <::std::num::NonZeroU32 as ::std::str::FromStr>::Err| e.to_string())?;
+            Self::try_from(parsed)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for PageLimit {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<String> for PageLimit {
+        type Error = self::error::ConversionError;
+        fn try_from(value: String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for PageLimit {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::std::num::NonZeroU32 as ::serde::Deserialize>::deserialize(deserializer)?;
+            Self::try_from(value).map_err(::serde::de::Error::custom)
+        }
+    }
     impl ::std::ops::Deref for PageLimit {
         type Target = ::std::num::NonZeroU32;
         fn deref(&self) -> &::std::num::NonZeroU32 {
@@ -21789,32 +21842,9 @@ pub mod types {
             value.0
         }
     }
-    impl ::std::convert::From<::std::num::NonZeroU32> for PageLimit {
-        fn from(value: ::std::num::NonZeroU32) -> Self {
-            Self(value)
-        }
-    }
     impl ::std::fmt::Display for PageLimit {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             self.0.fmt(f)
-        }
-    }
-    impl ::std::str::FromStr for PageLimit {
-        type Err = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
-        fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
-            Ok(Self(value.parse()?))
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for PageLimit {
-        type Error = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
-        fn try_from(value: &str) -> ::std::result::Result<Self, Self::Error> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<String> for PageLimit {
-        type Error = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
-        fn try_from(value: String) -> ::std::result::Result<Self, Self::Error> {
-            value.parse()
         }
     }
     ///A file system path, a socket or an object storage key; 4096 is the Linux PATH_MAX.
@@ -22581,9 +22611,48 @@ pub mod types {
         }
     }
     ///The size of a persona file in bytes, at most PersonaFileLimit.PersonaBytes.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct PersonaFileSize(pub i64);
+    impl ::std::convert::TryFrom<i64> for PersonaFileSize {
+        type Error = self::error::ConversionError;
+        fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if !(i128::from(0i64)..=i128::from(262144i64)).contains(&i128::from(value)) {
+                return Err(format!("PersonaFileSize: {} is outside 0 to 262144", value).into());
+            }
+            Ok(Self(value))
+        }
+    }
+    impl ::std::str::FromStr for PersonaFileSize {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            let parsed: i64 = value
+                .parse()
+                .map_err(|e: <i64 as ::std::str::FromStr>::Err| e.to_string())?;
+            Self::try_from(parsed)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for PersonaFileSize {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<String> for PersonaFileSize {
+        type Error = self::error::ConversionError;
+        fn try_from(value: String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for PersonaFileSize {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <i64 as ::serde::Deserialize>::deserialize(deserializer)?;
+            Self::try_from(value).map_err(::serde::de::Error::custom)
+        }
+    }
     impl ::std::ops::Deref for PersonaFileSize {
         type Target = i64;
         fn deref(&self) -> &i64 {
@@ -22595,32 +22664,9 @@ pub mod types {
             value.0
         }
     }
-    impl ::std::convert::From<i64> for PersonaFileSize {
-        fn from(value: i64) -> Self {
-            Self(value)
-        }
-    }
     impl ::std::fmt::Display for PersonaFileSize {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             self.0.fmt(f)
-        }
-    }
-    impl ::std::str::FromStr for PersonaFileSize {
-        type Err = <i64 as ::std::str::FromStr>::Err;
-        fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
-            Ok(Self(value.parse()?))
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for PersonaFileSize {
-        type Error = <i64 as ::std::str::FromStr>::Err;
-        fn try_from(value: &str) -> ::std::result::Result<Self, Self::Error> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<String> for PersonaFileSize {
-        type Error = <i64 as ::std::str::FromStr>::Err;
-        fn try_from(value: String) -> ::std::result::Result<Self, Self::Error> {
-            value.parse()
         }
     }
     ///`PersonaFileSource`
@@ -28890,7 +28936,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///The step a session takes next on its own, and when. A turn sent before dueAt cancels it.
+    ///The step a session takes next on its own, and when. At dueAt the control plane claims the step. A turn sent before the claim cancels the step; a turn sent after the claim waits until the step settles, then wakes the session from its new state.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SessionLifecycleNext {
         #[serde(rename = "dueAt")]
@@ -29555,10 +29601,12 @@ pub mod types {
     }
     ///The step a session takes next on its own, and when. The control plane emits it when a session
     ///with no turn in flight enters Idle, Suspended or Stopped, so the time until dueAt is the grace a
-    ///foreman has to send a turn. An early eviction and a lost disk give no grace: their notice carries
-    ///the current time. A later notice or a TurnStarted of the same session supersedes it. It reaches
-    ///every subscription whose crew holds the session, also when the session has an active subscription
-    ///of its own, and never the session's own subscription.
+    ///foreman has to send a turn before the control plane claims the step. A placement eviction gives no
+    ///grace: its Suspend notice carries the current time. A lost disk moves the session to Stopped and
+    ///announces Archive with the full Stopped timer. A later notice or a TurnStarted of the same session
+    ///supersedes it. It reaches every subscription that lists SessionStepScheduled and whose crew holds
+    ///the session, also when the session has an active subscription of its own, and never the session's
+    ///own subscription.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SessionStepScheduledEvent {
         #[serde(rename = "createdAt")]
@@ -52232,12 +52280,12 @@ pub mod types {
         pub harness: Harness,
         #[serde(rename = "harnessVersion")]
         pub harness_version: TenantApiStoredTurnOfferHarnessVersion,
-        ///The idle time after which an Auto box is suspended or torn down, as BoxRetention defines; the control plane's idle policy.
+        ///The idle time after which the host suspends an Auto box, as BoxRetention defines. The control plane offers every box Warm, so the host never applies it.
         #[serde(rename = "idleSeconds")]
         pub idle_seconds: ::std::num::NonZeroU32,
-        ///The persona's maxIdleSeconds when it is above zero. The host suspends a Warm box idle this long, and
-        ///an Auto box at the shorter of this and idleSeconds, through the same path as the Auto idle timer.
-        ///Left out, the box idles as BoxRetention defines.
+        ///An idle limit for the host: it suspends a Warm box idle this long, and an Auto box at the shorter
+        ///of this and idleSeconds. The control plane never sends it, so the session lifecycle alone decides
+        ///when a box is suspended.
         #[serde(rename = "maxIdleSeconds", skip_serializing_if = "::std::option::Option::is_none")]
         pub max_idle_seconds: ::std::option::Option<::std::num::NonZeroU32>,
         pub model: ModelName,
@@ -59347,9 +59395,48 @@ pub mod types {
         }
     }
     ///The zip size in bytes, at most ToolLimit.VersionBytes.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ToolVersionSize(pub ::std::num::NonZeroU64);
+    impl ::std::convert::TryFrom<::std::num::NonZeroU64> for ToolVersionSize {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::num::NonZeroU64) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if !(i128::from(1i64)..=i128::from(262144i64)).contains(&i128::from(value.get())) {
+                return Err(format!("ToolVersionSize: {} is outside 1 to 262144", value).into());
+            }
+            Ok(Self(value))
+        }
+    }
+    impl ::std::str::FromStr for ToolVersionSize {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            let parsed: ::std::num::NonZeroU64 = value
+                .parse()
+                .map_err(|e: <::std::num::NonZeroU64 as ::std::str::FromStr>::Err| e.to_string())?;
+            Self::try_from(parsed)
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ToolVersionSize {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<String> for ToolVersionSize {
+        type Error = self::error::ConversionError;
+        fn try_from(value: String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for ToolVersionSize {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            let value = <::std::num::NonZeroU64 as ::serde::Deserialize>::deserialize(deserializer)?;
+            Self::try_from(value).map_err(::serde::de::Error::custom)
+        }
+    }
     impl ::std::ops::Deref for ToolVersionSize {
         type Target = ::std::num::NonZeroU64;
         fn deref(&self) -> &::std::num::NonZeroU64 {
@@ -59361,32 +59448,9 @@ pub mod types {
             value.0
         }
     }
-    impl ::std::convert::From<::std::num::NonZeroU64> for ToolVersionSize {
-        fn from(value: ::std::num::NonZeroU64) -> Self {
-            Self(value)
-        }
-    }
     impl ::std::fmt::Display for ToolVersionSize {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             self.0.fmt(f)
-        }
-    }
-    impl ::std::str::FromStr for ToolVersionSize {
-        type Err = <::std::num::NonZeroU64 as ::std::str::FromStr>::Err;
-        fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
-            Ok(Self(value.parse()?))
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ToolVersionSize {
-        type Error = <::std::num::NonZeroU64 as ::std::str::FromStr>::Err;
-        fn try_from(value: &str) -> ::std::result::Result<Self, Self::Error> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<String> for ToolVersionSize {
-        type Error = <::std::num::NonZeroU64 as ::std::str::FromStr>::Err;
-        fn try_from(value: String) -> ::std::result::Result<Self, Self::Error> {
-            value.parse()
         }
     }
     ///The pending version and its presigned PUT, valid for 900 seconds. Send the declared content-length and the base64 SHA-256 digest as x-amz-checksum-sha256.
@@ -80669,7 +80733,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Auto box that waits idle frees its slot for placement. When no host has a free slot, the start evicts the least recently used Auto box on one host until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable.
+    ///Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Idle box frees its slot for placement. When no host has a free slot, the start evicts the least recently used Idle box on one host, suspending it, until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable.
     ///
     ///The session runs its persona's harness at the pinned version with the persona's files and the
     ///union of its secret sets. A turn may start any persona in its tenant. The start returns

@@ -158,10 +158,12 @@ model SessionArchivedEvent {
 @doc("""
   The step a session takes next on its own, and when. The control plane emits it when a session
   with no turn in flight enters Idle, Suspended or Stopped, so the time until dueAt is the grace a
-  foreman has to send a turn. An early eviction and a lost disk give no grace: their notice carries
-  the current time. A later notice or a TurnStarted of the same session supersedes it. It reaches
-  every subscription whose crew holds the session, also when the session has an active subscription
-  of its own, and never the session's own subscription.
+  foreman has to send a turn before the control plane claims the step. A placement eviction gives no
+  grace: its Suspend notice carries the current time. A lost disk moves the session to Stopped and
+  announces Archive with the full Stopped timer. A later notice or a TurnStarted of the same session
+  supersedes it. It reaches every subscription that lists SessionStepScheduled and whose crew holds
+  the session, also when the session has an active subscription of its own, and never the session's
+  own subscription.
   """)
 model SessionStepScheduledEvent {
   event: "SessionStepScheduled";

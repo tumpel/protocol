@@ -173,7 +173,7 @@ enum BoxRetention {
   @doc("The host tears the box down as soon as the turn ends, and reports BoxGone. The control plane never offers it.")
   Off: "Off",
 
-  @doc("The host keeps the box paused until the control plane suspends it with BoxSuspend or tears it down with BoxTeardown. An offer that sets maxIdleSeconds also lets the host suspend the box once it has been idle that long. Every offer the control plane sends names Warm and sets no maxIdleSeconds. A deteriorated host stops a running box without a snapshot.")
+  @doc("The host keeps the box paused until the control plane suspends it with BoxSuspend, at the Suspend step or when placement evicts the Idle box early, or tears it down with BoxTeardown. An offer that sets maxIdleSeconds also lets the host suspend the box once it has been idle that long. Every offer the control plane sends names Warm and sets no maxIdleSeconds. A deteriorated host stops a running box without a snapshot.")
   Warm: "Warm",
 
   @doc("The host suspends the box on its own once it has been idle for the offer's idleSeconds, or the offer's maxIdleSeconds when that is shorter: it stops the box, keeps its overlay disk and reports BoxSuspended. The control plane never offers it. A BoxSuspended from a box an earlier Auto offer warmed moves the session to Suspended like any other report, and the session continues on the lifecycle path. A deteriorated host stops a running box without a snapshot, and stops an idle box early, losing a completed turn not yet in a snapshot.")
@@ -1217,7 +1217,7 @@ enum SessionLifecycleStep {
   Archive: "Archive",
 }
 
-@doc("The step a session takes next on its own, and when. A turn sent before dueAt cancels it.")
+@doc("The step a session takes next on its own, and when. At dueAt the control plane claims the step. A turn sent before the claim cancels the step; a turn sent after the claim waits until the step settles, then wakes the session from its new state.")
 model SessionLifecycleNext {
   step: SessionLifecycleStep;
   dueAt: offsetDateTime;

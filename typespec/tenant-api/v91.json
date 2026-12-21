@@ -1012,7 +1012,7 @@
           "$ref": "#/components/schemas/EntityId"
         }
       },
-      "description": "The host runs no box of the session any more and returned its TAP device to the pool. It answers\nBoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for\nthe offer's idleSeconds below channel 52, the legacy path of BoxRetention.Auto,\nafter the host lost the retained disk of a session it suspended, for example after a restart,\nand from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose\nbox it does not run or a box it could not adopt. An unsolicited BoxGone is valid. It acts only\non the session's current assignment in the control plane: when that assignment names the sending\nhost and `boxId`, the control plane releases the box and fails its Running turn with a reason,\nwhether the host stopped the box or found it missing. Otherwise, such as a report resent after\nthe session moved to a replacement box, the control plane acks it and changes nothing, so the\nreplacement box and its turn carry on."
+      "description": "The host runs no box of the session any more and returned its TAP device to the pool. It answers\nBoxTeardown or BoxDiscard, or comes unsolicited: after the host lost the retained disk of a\nsession it suspended, for example after a restart, which moves the session to Stopped with its\nsnapshots and announces its Archive step, and from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose\nbox it does not run or a box it could not adopt. An unsolicited BoxGone is valid. It acts only\non the session's current assignment in the control plane: when that assignment names the sending\nhost and `boxId`, the control plane releases the box and fails its Running turn with a reason,\nwhether the host stopped the box or found it missing. Otherwise, such as a report resent after\nthe session moved to a replacement box, the control plane acks it and changes nothing, so the\nreplacement box and its turn carry on."
     },
     "Channel.BoxSuspended": {
       "type": "object",
@@ -9016,7 +9016,7 @@
           "format": "date-time"
         }
       },
-      "description": "The step a session takes next on its own, and when. A turn sent before dueAt cancels it."
+      "description": "The step a session takes next on its own, and when. At dueAt the control plane claims the step. A turn sent before the claim cancels the step; a turn sent after the claim waits until the step settles, then wakes the session from its new state."
     },
     "SessionLifecycleStep": {
       "type": "string",
@@ -9361,7 +9361,7 @@
           "format": "date-time"
         }
       },
-      "description": "The step a session takes next on its own, and when. The control plane emits it when a session\nwith no turn in flight enters Idle, Suspended or Stopped, so the time until dueAt is the grace a\nforeman has to send a turn. An early eviction and a lost disk give no grace: their notice carries\nthe current time. A later notice or a TurnStarted of the same session supersedes it. It reaches\nevery subscription whose crew holds the session, also when the session has an active subscription\nof its own, and never the session's own subscription."
+      "description": "The step a session takes next on its own, and when. The control plane emits it when a session\nwith no turn in flight enters Idle, Suspended or Stopped, so the time until dueAt is the grace a\nforeman has to send a turn before the control plane claims the step. A placement eviction gives no\ngrace: its Suspend notice carries the current time. A lost disk moves the session to Stopped and\nannounces Archive with the full Stopped timer. A later notice or a TurnStarted of the same session\nsupersedes it. It reaches every subscription that lists SessionStepScheduled and whose crew holds\nthe session, also when the session has an active subscription of its own, and never the session's\nown subscription."
     },
     "SessionStoppedEvent": {
       "type": "object",
@@ -24606,14 +24606,14 @@
           "type": "integer",
           "format": "int32",
           "minimum": 1,
-          "description": "The idle time after which an Auto box is suspended or torn down, as BoxRetention defines; the control plane's idle policy."
+          "description": "The idle time after which the host suspends an Auto box, as BoxRetention defines. The control plane offers every box Warm, so the host never applies it."
         },
         "maxIdleSeconds": {
           "type": "integer",
           "format": "int32",
           "minimum": 1,
           "maximum": 2147483647,
-          "description": "The persona's maxIdleSeconds when it is above zero. The host suspends a Warm box idle this long, and\nan Auto box at the shorter of this and idleSeconds, through the same path as the Auto idle timer.\nLeft out, the box idles as BoxRetention defines."
+          "description": "An idle limit for the host: it suspends a Warm box idle this long, and an Auto box at the shorter\nof this and idleSeconds. The control plane never sends it, so the session lifecycle alone decides\nwhen a box is suspended."
         },
         "boxMemoryMib": {
           "type": "integer",

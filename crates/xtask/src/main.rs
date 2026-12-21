@@ -579,6 +579,127 @@ fn string_newtypes(types: &mut Vec<syn::Item>) -> Result<(), String> {
     Ok(())
 }
 
+fn integer_bounds(schema: &openapiv3::Schema) -> Option<(i64, i64)> {
+    if schema.schema_data.extensions.contains_key("x-bound-names") {
+        return None;
+    }
+    let openapiv3::SchemaKind::Type(openapiv3::Type::Integer(integer)) = &schema.schema_kind else {
+        return None;
+    };
+    Some((integer.minimum?, integer.maximum?))
+}
+
+fn newtype_inner(item: &syn::Item, name: &str) -> Option<syn::Type> {
+    let syn::Item::Struct(declared) = item else {
+        return None;
+    };
+    if declared.ident != name {
+        return None;
+    }
+    let syn::Fields::Unnamed(fields) = &declared.fields else {
+        return None;
+    };
+    fields.unnamed.first().map(|field| field.ty.clone())
+}
+
+fn bounded_access(name: &syn::Ident, inner: &syn::Type, minimum: i64, maximum: i64) -> Vec<syn::Item> {
+    let widened = if quote!(#inner).to_string().contains("NonZero") {
+        quote!(i128::from(value.get()))
+    } else {
+        quote!(i128::from(value))
+    };
+    let refusal = format!("{name}: {{}} is outside {minimum} to {maximum}");
+    vec![
+        syn::parse_quote! {
+            impl ::std::convert::TryFrom<#inner> for #name {
+                type Error = self::error::ConversionError;
+                fn try_from(value: #inner) -> ::std::result::Result<Self, self::error::ConversionError> {
+                    if !(i128::from(#minimum)..=i128::from(#maximum)).contains(&#widened) {
+                        return Err(format!(#refusal, value).into());
+                    }
+                    Ok(Self(value))
+                }
+            }
+        },
+        syn::parse_quote! {
+            impl ::std::str::FromStr for #name {
+                type Err = self::error::ConversionError;
+                fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+                    let parsed: #inner = value.parse().map_err(|e: <#inner as ::std::str::FromStr>::Err| e.to_string())?;
+                    Self::try_from(parsed)
+                }
+            }
+        },
+        syn::parse_quote! {
+            impl ::std::convert::TryFrom<&str> for #name {
+                type Error = self::error::ConversionError;
+                fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+                    value.parse()
+                }
+            }
+        },
+        syn::parse_quote! {
+            impl ::std::convert::TryFrom<String> for #name {
+                type Error = self::error::ConversionError;
+                fn try_from(value: String) -> ::std::result::Result<Self, self::error::ConversionError> {
+                    value.parse()
+                }
+            }
+        },
+        syn::parse_quote! {
+            impl<'de> ::serde::Deserialize<'de> for #name {
+                fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+                where D: ::serde::Deserializer<'de> {
+                    let value = <#inner as ::serde::Deserialize>::deserialize(deserializer)?;
+                    Self::try_from(value).map_err(::serde::de::Error::custom)
+                }
+            }
+        },
+    ]
+}
+
+fn unchecked_conversion(implemented: &syn::ItemImpl, name: &str) -> bool {
+    ["From", "FromStr", "TryFrom"]
+        .iter()
+        .any(|trait_name| implements(implemented, name, trait_name))
+}
+
+fn bounded_integers(file: &mut syn::File, spec: &openapiv3::OpenAPI) -> Result<(), String> {
+    let Some(components) = &spec.components else {
+        return Ok(());
+    };
+    let types = types_module(file)?;
+    for (component, schema) in &components.schemas {
+        let openapiv3::ReferenceOr::Item(schema) = schema else {
+            continue;
+        };
+        let Some((minimum, maximum)) = integer_bounds(schema) else {
+            continue;
+        };
+        let name = rust_name(component);
+        let Some((at, inner)) = types
+            .iter()
+            .enumerate()
+            .find_map(|(at, item)| newtype_inner(item, &name).map(|inner| (at, inner)))
+        else {
+            continue;
+        };
+        if let syn::Item::Struct(declared) = &mut types[at] {
+            for attribute in &mut declared.attrs {
+                without_derive(attribute, "Deserialize")?;
+            }
+        }
+        types.retain(|item| !matches!(item, syn::Item::Impl(implemented) if unchecked_conversion(implemented, &name)));
+        let at = types
+            .iter()
+            .position(|item| newtype_inner(item, &name).is_some())
+            .ok_or_else(|| format!("the {name} newtype went missing while bounding it."))?;
+        let ident = format_ident!("{name}");
+        types.splice((at + 1)..=at, bounded_access(&ident, &inner, minimum, maximum));
+    }
+    Ok(())
+}
+
 fn read_spec(root: &Path) -> Result<openapiv3::OpenAPI, String> {
     let input = root.join(OPENAPI);
     let text = fs::read_to_string(&input)
@@ -600,6 +721,7 @@ fn generate_file(spec: &openapiv3::OpenAPI) -> Result<syn::File, String> {
     let mut file = syn::parse2(tokens).map_err(|e| format!("progenitor emitted invalid Rust: {e}."))?;
     open_enums(&mut file)?;
     discriminate_enums(&mut file, spec)?;
+    bounded_integers(&mut file, spec)?;
     Ok(file)
 }
 
