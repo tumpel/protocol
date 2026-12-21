@@ -2142,7 +2142,8 @@ model Persona {
 
 alias PersonaLifecycleFields = "sessionLifecycle" | "resolvedSessionLifecycle";
 
-@doc("A persona as a control plane on tenant API 93 returns it, without the lifecycle timeouts. A client decodes it while the control plane rolls out tenant API 94.")
+@doc("A persona as a control plane on tenant API 93 returns it, without the lifecycle timeouts. A client decodes it while the control plane rolls out tenant API 94. It allows no other field, so a read matches exactly one PersonaRead branch.")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model PersonaApi93 is OmitProperties<Persona, PersonaLifecycleFields>;
 
 @doc("""
@@ -2213,7 +2214,8 @@ model PersonaMetadata {
   @maxItems(100) files: PersonaFileMetadata[];
 }
 
-@doc("Persona metadata as a control plane on tenant API 93 returns it, without the lifecycle timeouts.")
+@doc("Persona metadata as a control plane on tenant API 93 returns it, without the lifecycle timeouts. It allows no other field, so a read matches exactly one PersonaMetadataRead branch.")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model PersonaMetadataApi93 is OmitProperties<PersonaMetadata, PersonaLifecycleFields>;
 
 @doc("""
@@ -2236,7 +2238,8 @@ model PersonaSummary {
   @maxItems(100) files: PersonaFileSummary[];
 }
 
-@doc("A persona summary as a control plane on tenant API 93 returns it, without the lifecycle timeouts.")
+@doc("A persona summary as a control plane on tenant API 93 returns it, without the lifecycle timeouts. It allows no other field, so a read matches exactly one PersonaSummaryRead branch.")
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model PersonaSummaryApi93 is OmitProperties<PersonaSummary, PersonaLifecycleFields>;
 
 @doc("""
