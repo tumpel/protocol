@@ -4,8 +4,9 @@ import { fileURLToPath } from "node:url";
 const REVIEWER = "tumpel-dev[bot]";
 const VERDICT = "Verdict: approved";
 
-export const approves = (review) =>
-  review.user.login === REVIEWER && (review.body ?? "").trim().split("\n")[0].trim() === VERDICT;
+export const verdict = (review) => (review.body ?? "").trim().split("\n")[0].trim();
+
+export const approves = (review) => review.user.login === REVIEWER && verdict(review) === VERDICT;
 
 export const latestReview = (reviews, sha) =>
   reviews.filter((review) => review.commit_id === sha && review.user.login === REVIEWER).at(-1);
@@ -33,6 +34,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else if (approves(review)) {
     mark(sha, "success", `Approved by ${REVIEWER}`, "-f", `target_url=${review.html_url}`);
   } else {
-    mark(sha, "failure", `Not approved by ${REVIEWER}`, "-f", `target_url=${review.html_url}`);
+    mark(
+      sha,
+      "failure",
+      verdict(review).slice(0, 140) || `Not approved by ${REVIEWER}`,
+      "-f",
+      `target_url=${review.html_url}`,
+    );
   }
 }
