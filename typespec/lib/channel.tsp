@@ -549,14 +549,14 @@ model TurnOffer {
   @minValue(1)
   turnSeconds: int32;
 
-  @doc("The idle time after which an Auto box is suspended or torn down, as BoxRetention defines; the control plane's idle policy.")
+  @doc("The idle time after which the host suspends an Auto box, as BoxRetention defines. The control plane offers every box Warm, so the host never applies it.")
   @minValue(1)
   idleSeconds: int32;
 
   @doc("""
-    The persona's maxIdleSeconds when it is above zero. The host suspends a Warm box idle this long, and
-    an Auto box at the shorter of this and idleSeconds, through the same path as the Auto idle timer.
-    Left out, the box idles as BoxRetention defines.
+    An idle limit for the host: it suspends a Warm box idle this long, and an Auto box at the shorter
+    of this and idleSeconds. The control plane never sends it, so the session lifecycle alone decides
+    when a box is suspended.
     """)
   @minValue(1)
   @maxValue(MaxIdleSecondsCeiling)
@@ -849,10 +849,9 @@ model SnapshotFailed {
 
 @doc("""
   Asks the host to tear down the box of a session once a snapshot holds its last completed turn:
-  when a person stops or archives the session, after each turn of an Off session, and when
-  placement evicts an Auto box, unless BoxRetention.Auto routes the stop or the eviction to
-  BoxSuspend from channel 52. The ask deletes the retained disk of a suspended session
-  too, so an archive never leaves an overlay behind. The host answers BoxGone, also when it runs
+  when a person stops or archives the session, and at the Stop step of the session lifecycle. The
+  ask deletes the retained disk of a suspended session too, so Stop and an archive never leave an
+  overlay behind. The host answers BoxGone, also when it runs
   no box of the session with that boxId, or BoxTeardownFailed.
   """)
 model BoxTeardown {
@@ -872,9 +871,9 @@ model BoxDiscard {
 }
 
 @doc("""
-  Asks the host to stop the box of a session and keep its overlay disk; the host answers
-  BoxSuspended. From channel 52; below it the stop and the placement eviction of an Auto box ask
-  BoxTeardown instead, as BoxRetention defines.
+  Asks the host to stop the box of an Idle session and keep its overlay disk, at the Suspend step
+  of the session lifecycle and when placement evicts the Idle box early to make room. The host
+  answers BoxSuspended.
   """)
 model BoxSuspend {
   type: "BoxSuspend";
@@ -884,10 +883,9 @@ model BoxSuspend {
 
 @doc("""
   The host runs no box of the session any more and returned its TAP device to the pool. It answers
-  BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for
-  the offer's idleSeconds below channel 52, the legacy path of BoxRetention.Auto,
-  after the host lost the retained disk of a session it suspended, for example after a restart,
-  and from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose
+  BoxTeardown or BoxDiscard, or comes unsolicited: after the host lost the retained disk of a
+  session it suspended, for example after a restart, which moves the session to Stopped with its
+  snapshots and announces its Archive step, and from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose
   box it does not run or a box it could not adopt. An unsolicited BoxGone is valid. It acts only
   on the session's current assignment in the control plane: when that assignment names the sending
   host and `boxId`, the control plane releases the box and fails its Running turn with a reason,
@@ -915,9 +913,11 @@ model BoxSuspended {
 }
 
 @doc("""
-  The host reports the disk it deleted under pressure from channel 52. The control plane archives
-  only a Suspended session whose retained disk matches the sending host and `boxId`. It acknowledges
-  other reports without changing state or snapshots.
+  The host reports the retained disk it deleted under its own disk pressure, from channel 52. The
+  disk is the host's local copy, and the session keeps its snapshots. The control plane moves only a
+  Suspended session whose retained disk matches the sending host and `boxId` to Stopped, with no
+  grace time, and announces its Archive step. It acknowledges other reports without changing state
+  or snapshots.
   """)
 model SuspendedDiskEvicted {
   type: "SuspendedDiskEvicted";
