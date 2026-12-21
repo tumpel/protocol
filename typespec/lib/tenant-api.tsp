@@ -28,6 +28,9 @@ namespace Tumpel;
   next lifecycle step are gone.
   At version 94, personas carry their lifecycle timeouts and the resolved values, a config apply
   sets the tenant's timeouts, and readSessionLifecycle and setSessionLifecycle read and set them.
+  At version 95, the old prebuild contract is gone: the prebuild repository operations,
+  listLatestPrebuilds, startHostPrebuild, primePrebuild, prebuildKeyAccess, the session cache
+  input and the prebuild problem codes, and prebuilds carry no personaId, headSha or configSource.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -35,7 +38,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 94;
+const TenantApiVersion = 95;
 
 namespace TenantApi {
 
