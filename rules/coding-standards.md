@@ -8,5 +8,5 @@
 6. Fix a bug in the shared function every caller uses. Never patch only the call site where it surfaced.
 7. Fix the root cause. Never layer a workaround on an earlier workaround.
 8. Run tools through `npm run <script>`. Add a script to `package.json` when one is missing.
-9. Repo utilities are Node `.mjs` scripts in `typespec/npm-scripts/`, one job each. Never write Python.
+9. Build steps are recipes in the `justfile`. Never write Python.
 10. Never commit a token, key or secret.

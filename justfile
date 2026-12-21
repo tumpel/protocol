@@ -8,7 +8,8 @@ generate-ts:
     node typespec/npm-scripts/collection-bounds.mjs
     node typespec/npm-scripts/closed-objects.mjs
     typespec/node_modules/.bin/openapi-typescript build/openapi/openapi.json -o build/openapi/paths.ts
-    node typespec/npm-scripts/packages.mjs
+    jq --slurpfile root package.json '{name, version: $root[0].version} + .' typespec/packages/schemas/package.json > build/schemas/package.json
+    jq --slurpfile root package.json '{name, version: $root[0].version} + .' typespec/packages/openapi/package.json > build/openapi/package.json
 
 wire-check: generate-ts
     #!/usr/bin/env bash

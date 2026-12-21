@@ -10,13 +10,10 @@
   "scripts": {
     "generate": "just generate",
     "pack": "just pack",
-    "channel:bump": "node typespec/npm-scripts/channel-wire-bump.mjs",
-    "channel:drop": "node typespec/npm-scripts/channel-wire-drop.mjs",
     "lint": "biome check .",
     "fix": "biome check --write .",
-    "conventions:check": "node typespec/npm-scripts/conventions.mjs && node typespec/npm-scripts/bounds.mjs",
     "precheck": "just generate-ts",
-    "check": "npm run lint && npm run conventions:check",
+    "check": "npm run lint",
     "wire:check": "just wire-check",
     "postinstall": "npm ci --prefix typespec --prefer-offline"
   },

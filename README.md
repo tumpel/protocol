@@ -30,7 +30,7 @@ A failed run is rerun as it is and releases the same version: the stable tag is 
 
 ## Development
 
-Install [just](https://github.com/casey/just). Run the TypeScript and repository checks locally.
+Install [just](https://github.com/casey/just). Compile the TypeSpec, run Biome and check the wire locally.
 
 ```sh
 npm install

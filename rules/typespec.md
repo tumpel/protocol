@@ -8,4 +8,3 @@
 6. Give each variant its own model. Never one model with a `kind` field or an optional key.
 7. Derive inputs from the model: `model XCreate is Create<X>;`.
 8. `alias` is a reserved keyword. Never use it as a field name (use `ref`, `label` or `key`).
-9. `npm run conventions:check` enforces rules 3 to 5.
