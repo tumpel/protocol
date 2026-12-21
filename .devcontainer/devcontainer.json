@@ -11,12 +11,7 @@
     "tumpel": {
       "prebuild": {
         "cacheKey": {
-          "files": [
-            "package-lock.json",
-            "Cargo.lock",
-            "rust-toolchain.toml",
-            "justfile"
-          ]
+          "files": ["package-lock.json", "Cargo.lock", "rust-toolchain.toml", "justfile"]
         }
       }
     }
