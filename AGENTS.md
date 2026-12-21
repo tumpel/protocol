@@ -11,7 +11,7 @@ Always follow `rules/errors.md` and `rules/coding-standards.md`.
 
 ## Commands
 
-- `npm install` installs dependencies. Install `just` too.
+- `npm install` installs dependencies. Install `just` and `jq` too.
 - Run `just generate` (or `npm run generate`) to regenerate the TypeSpec output under `build/`.
 - `npm run check` compiles the TypeSpec and runs Biome. `npm run fix` formats.
 - `npm run wire:check` runs oasdiff against the newest release and refuses a breaking host channel or Tenant API change without a raised protocol version.
