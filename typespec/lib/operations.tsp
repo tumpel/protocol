@@ -1077,7 +1077,7 @@ model StartReady {
   kind: "Ready";
 
   @doc("When the SubscriptionToken the session would use stops working; null when the credential it would use has no expiry.")
-  expiresAt: offsetDateTime | null;
+  expiresAt: utcDateTime | null;
 }
 
 @doc("A session of the persona would be refused now.")
