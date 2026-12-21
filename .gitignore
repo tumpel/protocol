@@ -1,5 +1,1 @@
-.tmp/
-build/
-dist/
-node_modules/
-target/
+crates
