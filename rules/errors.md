@@ -10,4 +10,4 @@
 8. An auth failure (401 or 403) never becomes empty data. Only a real not-found becomes empty.
 9. Every phase has a time limit and a named failure.
 
-TypeScript specifics are in `rules/typescript.md`. Rust specifics are in `rules/rust.md`.
+TypeScript specifics are in `rules/typescript.md`.

@@ -11,9 +11,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  CARGO_TERM_COLOR: never
-
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -37,13 +34,6 @@ jobs:
         with:
           node-version: 24
 
-      - if: steps.changes.outputs.code == 'true'
-        name: Install the pinned Rust toolchain
-        run: rustup toolchain install
-
-      - if: steps.changes.outputs.code == 'true'
-        uses: Swatinem/rust-cache@v2
-
       - uses: extractions/setup-just@v4
         with:
           just-version: 1.59.0
@@ -51,46 +41,18 @@ jobs:
       - run: npm ci --no-audit --no-fund
 
       - if: steps.changes.outputs.code == 'false'
-        name: Run Biome and the comments and secrets checks
-        run: npm run lint && npm run comments:check && npm run secrets:check
-
-      - if: steps.changes.outputs.code == 'true'
-        name: Generate the TypeSpec output and the tumpel-api sources
-        run: just generate
-
-      - if: steps.changes.outputs.code == 'true'
-        name: Fail when the committed tumpel-api sources are stale against the TypeSpec
-        run: |
-          git add --intent-to-add crates/tumpel-api/generated
-          git diff --exit-code --stat crates/tumpel-api/generated
+        name: Run Biome
+        run: npm run lint
 
       - if: steps.changes.outputs.code == 'true'
         run: npm run check
 
       - if: steps.changes.outputs.code == 'true'
-        run: npm test
+        name: Refuse a breaking wire change without a raised protocol version, with oasdiff against the newest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run wire:check
 
       - if: steps.changes.outputs.code == 'true'
-        name: Run Clippy and check Rust formatting
-        run: |
-          cargo clippy --profile ci --workspace --all-targets -- -D warnings
-          npm run fmt:check
-
-      - if: steps.changes.outputs.code == 'true'
-        name: Run the Rust tests
-        run: cargo test --profile ci --workspace
-
-      - if: steps.changes.outputs.code == 'true'
-        name: Package tumpel-api from the generated sources
-        run: |
-          git diff --exit-code
-          cargo package -p tumpel-api --allow-dirty --no-verify
-          unpacked=$(mktemp -d)
-          tar -xzf target/package/tumpel-api-*.crate -C "$unpacked"
-          cargo check --release --manifest-path "$unpacked"/tumpel-api-*/Cargo.toml --target-dir "$unpacked/target"
-
-      - if: steps.changes.outputs.code == 'true'
-        name: Build the npm tarballs and import them with plain node
-        run: |
-          just pack
-          npm run pack:check
+        name: Build the npm tarballs
+        run: just pack

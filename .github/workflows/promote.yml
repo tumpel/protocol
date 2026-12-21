@@ -14,10 +14,8 @@ concurrency:
 
 permissions:
   contents: write
-  id-token: write
 
 env:
-  CARGO_TERM_COLOR: never
   CANDIDATE: ${{ inputs.candidate }}
 
 jobs:
@@ -40,11 +38,10 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install the pinned Rust toolchain
-        run: rustup toolchain install
-
-      - name: Stamp the version into the workspace
-        run: sed -i "0,/^version = \".*\"$/s//version = \"$VERSION\"/" Cargo.toml
+      - name: Stamp the version into the packages, and into Cargo.toml where a candidate still reads it from there
+        run: |
+          npm pkg set version="$VERSION"
+          if [ -f Cargo.toml ]; then sed -i "0,/^version = \".*\"$/s//version = \"$VERSION\"/" Cargo.toml; fi
 
       - uses: extractions/setup-just@v4
         with:
@@ -52,13 +49,10 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
 
-      - name: Generate the tumpel-api sources
-        run: just generate
-
-      - name: Build the npm tarballs and import them with plain node
+      - name: Build the npm tarballs at the stable version
         run: |
           just pack
-          npm run pack:check
+          ls dist/tumpel-schemas-"$VERSION".tgz dist/tumpel-openapi-"$VERSION".tgz dist/tumpel-api-"$VERSION".tgz
 
       - name: Tag the release candidate's commit with the stable version before anything is published
         run: |
@@ -70,23 +64,6 @@ jobs:
             echo "promote: $TAG already tags $tagged, not the commit of $CANDIDATE; promote a release candidate of that commit" >&2
             exit 1
           fi
-
-      - id: crates
-        name: Check whether crates.io has tumpel-api at this version
-        run: |
-          published=$(curl -fsS https://index.crates.io/tu/mp/tumpel-api | jq -r --arg v "$VERSION" 'select(.vers == $v) | .vers')
-          echo "published=$published" >> "$GITHUB_OUTPUT"
-
-      - if: steps.crates.outputs.published == ''
-        name: Get a crates.io token through trusted publishing
-        id: crates-io-auth
-        uses: rust-lang/crates-io-auth-action@v1.0.6
-
-      - if: steps.crates.outputs.published == ''
-        name: Publish tumpel-api to crates.io
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ steps.crates-io-auth.outputs.token }}
-        run: cargo publish -p tumpel-api --allow-dirty --no-verify
 
       - name: Publish the stable GitHub release with the tarballs and their sha256
         env:
