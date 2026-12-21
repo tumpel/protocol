@@ -163,20 +163,15 @@ enum BoxDiskLimit {
   MaxMib: 262144,
 }
 
-@doc("""
-  The box mode a turn offer names to the host. The control plane offers every box Warm with no
-  maxIdleSeconds, so a host never idles a box out on its own: the tenant's session lifecycle
-  timers decide when each session is suspended, stopped and archived. A persona or a start that
-  names another mode keeps it stored, and the mode takes no effect. A snapshot follows every turn.
-  """)
+@doc("What happens to a session's box after each of its turns, whatever the turn's outcome. A snapshot follows every turn in each mode.")
 enum BoxRetention {
-  @doc("The host tears the box down as soon as the turn ends, and reports BoxGone. The control plane never offers it.")
+  @doc("The control plane snapshots the box and tears it down as soon as the turn ends; the session reads Stopped, and its next turn boots a fresh box from the snapshot.")
   Off: "Off",
 
-  @doc("The host keeps the box paused until the control plane suspends it with BoxSuspend, at the Suspend step or when placement evicts the Idle box early, or tears it down with BoxTeardown. An offer that sets maxIdleSeconds also lets the host suspend the box once it has been idle that long. Every offer the control plane sends names Warm and sets no maxIdleSeconds. A deteriorated host stops a running box without a snapshot.")
+  @doc("The box stays paused until a person stops or archives the session, or, when the persona sets maxIdleSeconds above zero, until it has been idle that long, when the host suspends it as it suspends an Auto box. Placement and host admission never evict it. A deteriorated host stops a running box without a snapshot.")
   Warm: "Warm",
 
-  @doc("The host suspends the box on its own once it has been idle for the offer's idleSeconds, or the offer's maxIdleSeconds when that is shorter: it stops the box, keeps its overlay disk and reports BoxSuspended. The control plane never offers it. A BoxSuspended from a box an earlier Auto offer warmed moves the session to Suspended like any other report, and the session continues on the lifecycle path. A deteriorated host stops a running box without a snapshot, and stops an idle box early, losing a completed turn not yet in a snapshot.")
+  @doc("The box stays paused until it has been idle for the turn offer's idleSeconds, or the persona's maxIdleSeconds when it is above zero and shorter, when the host suspends it from channel 52: it stops the box and keeps its overlay disk on the host, and reports BoxSuspended, so the session reads Suspended and its next turn boots from the retained disk. Below channel 52 the host tears the box down instead and reports BoxGone, so the session reads Stopped. A person's stop and a placement eviction take the same path. The host evicts the retained disk least-recently-used first under its own disk pressure and reports SuspendedDiskEvicted, which archives the session, and a disk the host loses without pressure reports BoxGone and reads Stopped. A deteriorated host stops a running box without a snapshot, and stops an idle box early, losing a completed turn not yet in a snapshot.")
   Auto: "Auto",
 }
 
@@ -1166,7 +1161,7 @@ model SessionBase {
   @visibility(Lifecycle.Read)
   prebuildLayer?: SessionPrebuildLayer;
 
-  @doc("The box mode the session stored at its start, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide the box, as BoxRetention defines.")
+  @doc("What happens to the session's box after each turn, fixed when the session starts.")
   @visibility(Lifecycle.Read)
   boxRetention: BoxRetention;
 
@@ -1177,56 +1172,6 @@ model SessionBase {
 alias SessionPlacement = {
   @visibility(Lifecycle.Read) hostId: EntityId;
   @visibility(Lifecycle.Read) boxId: EntityId;
-};
-
-@doc("How long a session stays in one state before its next step, in seconds.")
-@minValue(1)
-@maxValue(2147483647)
-scalar LifecycleSeconds extends int32;
-
-@doc("""
-  The tenant's session lifecycle timers. Each one is how long a session with no turn in flight
-  stays in a state before the control plane takes its next step. A tenant that never set them reads
-  300 for each. A change applies to the next step the control plane announces; a step already
-  announced keeps its time.
-  """)
-model SessionLifecycleTimers {
-  @doc("Idle to Suspended: the box stops and its disk stays on the host.")
-  idleSeconds: LifecycleSeconds;
-
-  @doc("Suspended to Stopped: the host deletes the retained disk and the session keeps its snapshots.")
-  suspendedSeconds: LifecycleSeconds;
-
-  @doc("Stopped to Archived: the snapshots are deleted and the transcript stays readable.")
-  stoppedSeconds: LifecycleSeconds;
-
-  @visibility(Lifecycle.Read) updatedAt: int64;
-}
-
-model SessionLifecycleTimersUpdate is Update<SessionLifecycleTimers>;
-
-@doc("A step the control plane takes on its own for a session with no turn in flight.")
-enum SessionLifecycleStep {
-  @doc("Idle to Suspended.")
-  Suspend: "Suspend",
-
-  @doc("Suspended to Stopped.")
-  Stop: "Stop",
-
-  @doc("Stopped to Archived.")
-  Archive: "Archive",
-}
-
-@doc("The step a session takes next on its own, and the earliest time the control plane claims it. The claim comes at or after dueAt, and may come late. A send that commits before the claim cancels the step, also after dueAt; a send that commits after the claim waits until the step settles, then wakes the session from its new state.")
-model SessionLifecycleNext {
-  step: SessionLifecycleStep;
-  dueAt: offsetDateTime;
-}
-
-alias SessionLifecycleNextField = {
-  @doc("The step the session takes next on its own. Absent when no step is due: a turn waits for the session, or the session has not changed state since the control plane began timing sessions.")
-  @visibility(Lifecycle.Read)
-  next?: SessionLifecycleNext;
 };
 
 @doc("A started session that waits for room on a host. It has no host or box yet.")
@@ -1245,7 +1190,6 @@ model IdleSession {
   ...SessionBase;
   ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Idle;
-  ...SessionLifecycleNextField;
 }
 
 model RunningSession {
@@ -1264,14 +1208,12 @@ model StoppedSession {
   ...SessionBase;
   ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Stopped;
-  ...SessionLifecycleNextField;
 }
 
 model SuspendedSession {
   ...SessionBase;
   ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Suspended;
-  ...SessionLifecycleNextField;
 }
 
 model ArchivedSession {
@@ -1337,7 +1279,6 @@ model IdleSessionSummary {
   ...SessionSummaryBase;
   ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Idle;
-  ...SessionLifecycleNextField;
 }
 
 model RunningSessionSummary {
@@ -1356,14 +1297,12 @@ model StoppedSessionSummary {
   ...SessionSummaryBase;
   ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Stopped;
-  ...SessionLifecycleNextField;
 }
 
 model SuspendedSessionSummary {
   ...SessionSummaryBase;
   ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Suspended;
-  ...SessionLifecycleNextField;
 }
 
 model ArchivedSessionSummary {
@@ -2104,17 +2043,18 @@ model Persona {
   boxDiskMib?: int32;
 
   @doc("""
-    An idle limit in seconds that the persona stores and that takes no effect: the tenant's session
-    lifecycle timers decide when every box is suspended, and no offer carries it. Zero means no
-    limit. A create that leaves it out stores no limit; an update or patch that leaves it out keeps
-    the stored value, and a person clears it by setting zero.
+    The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
+    in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
+    ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A create
+    that leaves it out stores no maximum; an update or patch that leaves it out keeps the stored
+    value, and a person clears it by setting zero. A change applies from each session's next turn.
     """)
   @visibility(Lifecycle.Read, Lifecycle.Create, Lifecycle.Update)
   @minValue(0)
   @maxValue(MaxIdleSecondsCeiling)
   maxIdleSeconds?: int32;
 
-  @doc("The box mode the persona stores, which takes no effect: every offer names Warm and the tenant's session lifecycle timers decide each box, as BoxRetention defines.")
+  @doc("What happens to the box of each of the persona's sessions after each turn, unless the start names another mode.")
   @visibility(Lifecycle.Read)
   boxRetention: BoxRetention;
 

@@ -58,10 +58,6 @@
             },
             "maxItems": 1000,
             "description": "The tenant's crews, matched by name; a crew the list leaves out is deleted. Left out, apply keeps the tenant's crews as they are."
-        },
-        "sessionLifecycle": {
-            "$ref": "#/$defs/SessionLifecycleTimersUpdate",
-            "description": "The tenant's session lifecycle timers. Left out, apply keeps the tenant's timers. Only an Owner applies a config that changes them."
         }
     },
     "required": [
@@ -247,30 +243,6 @@
             "description": "A crew of the file. It names its foreman, its members' personas and its arbiter by their names in the same file.",
             "additionalProperties": false
         },
-        "SessionLifecycleTimersUpdate": {
-            "type": "object",
-            "properties": {
-                "idleSeconds": {
-                    "$ref": "#/$defs/LifecycleSeconds",
-                    "description": "Idle to Suspended: the box stops and its disk stays on the host."
-                },
-                "suspendedSeconds": {
-                    "$ref": "#/$defs/LifecycleSeconds",
-                    "description": "Suspended to Stopped: the host deletes the retained disk and the session keeps its snapshots."
-                },
-                "stoppedSeconds": {
-                    "$ref": "#/$defs/LifecycleSeconds",
-                    "description": "Stopped to Archived: the snapshots are deleted and the transcript stays readable."
-                }
-            },
-            "required": [
-                "idleSeconds",
-                "suspendedSeconds",
-                "stoppedSeconds"
-            ],
-            "description": "The tenant's session lifecycle timers. Each one is how long a session with no turn in flight\nstays in a state before the control plane takes its next step. A tenant that never set them reads\n300 for each. A change applies to the next step the control plane announces; a step already\nannounced keeps its time.",
-            "additionalProperties": false
-        },
         "ConfigPersonaWithSecretSetName": {
             "type": "object",
             "properties": {
@@ -305,7 +277,7 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 2147483647,
-                    "description": "The idle limit the persona stores, which takes no effect, as Persona defines. Left out, the persona stores no limit."
+                    "description": "The longest a box stays idle before the host suspends it, as Persona defines. Left out, the persona has no maximum."
                 },
                 "connectorNames": {
                     "type": "array",
@@ -369,7 +341,7 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 2147483647,
-                    "description": "The idle limit the persona stores, which takes no effect, as Persona defines. Left out, the persona stores no limit."
+                    "description": "The longest a box stays idle before the host suspends it, as Persona defines. Left out, the persona has no maximum."
                 },
                 "connectorNames": {
                     "type": "array",
@@ -513,12 +485,6 @@
                 }
             ]
         },
-        "LifecycleSeconds": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 2147483647,
-            "description": "How long a session stays in one state before its next step, in seconds."
-        },
         "BoxRetention": {
             "type": "string",
             "enum": [
@@ -526,7 +492,7 @@
                 "Warm",
                 "Auto"
             ],
-            "description": "The box mode a turn offer names to the host. The control plane offers every box Warm with no\nmaxIdleSeconds, so a host never idles a box out on its own: the tenant's session lifecycle\ntimers decide when each session is suspended, stopped and archived. A persona or a start that\nnames another mode keeps it stored, and the mode takes no effect. A snapshot follows every turn."
+            "description": "What happens to a session's box after each of its turns, whatever the turn's outcome. A snapshot follows every turn in each mode."
         },
         "ConfigPersonaFile": {
             "type": "object",
