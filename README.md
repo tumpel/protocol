@@ -4,11 +4,10 @@ The TypeSpec for the tumpel API, the host channel between a supervisor and the c
 
 ## Artifacts
 
-Each stable release `vX.Y.Z` publishes three artifacts at the same version:
+Each stable release `vX.Y.Z` publishes two artifacts at the same version:
 
 - `@tumpel/schemas`: zod schemas, as an npm tarball on the GitHub release.
 - `@tumpel/openapi`: `openapi.json` and the `paths` types, as an npm tarball on the GitHub release.
-- `@tumpel/api`: the credential checks and constants that clients share, over `@tumpel/schemas`, as an npm tarball on the GitHub release. It names `@tumpel/schemas` and `zod` as peer dependencies, so install the `@tumpel/schemas` tarball of the same version next to it.
 
 Pin each exactly.
 
@@ -18,9 +17,9 @@ Pin each exactly.
 
 ## Releases
 
-Only a change to the TypeSpec or the shared TypeScript in `packages/api` makes a new version. Docs, tests and CI never do. The conventional commits that changed those files since the latest stable tag pick the next version: a breaking change bumps major, `feat` bumps minor, and `fix` or `perf` bumps patch. Other types ride along with the next release.
+Only a change to the TypeSpec makes a new version. Docs, tests and CI never do. The conventional commits that changed those files since the latest stable tag pick the next version: a breaking change bumps major, `feat` bumps minor, and `fix` or `perf` bumps patch. Other types ride along with the next release.
 
-- Release candidate: a push to `main` with such a change publishes the GitHub pre-release `vX.Y.Z-rc.N` with the three npm tarballs, where `N` counts the commits since the latest stable tag. A consumer pins a release candidate's tarball to try it.
+- Release candidate: a push to `main` with such a change publishes the GitHub pre-release `vX.Y.Z-rc.N` with the two npm tarballs, where `N` counts the commits since the latest stable tag. A consumer pins a release candidate's tarball to try it.
 - Stable release: a person runs the `promote` workflow and names one release candidate. It tags that commit `vX.Y.Z` and publishes the GitHub release as Latest. To ship several changes together, merge them and promote the last release candidate.
 
 A failed run is rerun as it is and releases the same version: the stable tag is pushed first, a rerun finishes a draft release, and a published release is never overwritten.

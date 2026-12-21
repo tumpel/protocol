@@ -5,10 +5,7 @@
     "moduleResolution": "nodenext",
     "strict": true,
     "declaration": true,
-    "skipLibCheck": true,
-    "paths": {
-      "@tumpel/schemas": ["./build/schemas/schemas.ts"]
-    }
+    "skipLibCheck": true
   },
-  "include": ["build/schemas/schemas.ts", "build/openapi/paths.ts", "build/api/*.ts"]
+  "include": ["build/schemas/schemas.ts", "build/openapi/paths.ts"]
 }
