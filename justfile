@@ -16,26 +16,32 @@ wire-check: generate-ts
     tag=$(gh release list --repo tumpel/protocol --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName')
     rm -rf .tmp/wire && mkdir -p .tmp/wire
     gh release download "$tag" --repo tumpel/protocol --pattern "tumpel-openapi-${tag#v}.tgz" --output - | tar -xzO package/openapi.json > .tmp/wire/released.json
+    roots='.components.schemas as $all | [$all | keys[] | select(startswith($prefix))] as $names
+      | $names - [$all[$names[]] | .. | objects | .["$ref"] // empty | ltrimstr("#/components/schemas/")]'
     view='def body($name): {content: {"application/json": {schema: {"$ref": "#/components/schemas/\($name)"}}}};
+      def response($name): {responses: {"200": (body($name) + {description: ""})}};
+      def operation($name): if $request == "*" then {requestBody: body($name)} + response($name)
+        elif $name == $request then {requestBody: body($name), responses: {"204": {description: ""}}}
+        else response($name) end;
       .components.schemas as $all
-      | [$all | keys[] | select(startswith($prefix))] as $names
-      | [$all[$names[]] | .. | objects | .["$ref"] // empty | ltrimstr("#/components/schemas/")] as $used
-      | .paths = ([$names[] | select(IN($used[]) | not)] | map({key: "/\(.)", value: {post: (if . == $request
-          then {requestBody: body(.), responses: {"204": {description: ""}}}
-          else {responses: {"200": (body(.) + {description: ""})}} end)}}) | from_entries)'
-    for wire in Channel.ChannelProtocol.HostEnvelope TenantApi.TenantApiProtocol.TenantRequest; do
-      IFS=. read -r name scalar request <<<"$wire"
+      | .paths = ($roots | map(select($all[.] != null) | {key: "/\(.)", value: {post: operation(.)}}) | from_entries)'
+    base=$(git merge-base HEAD origin/main)
+    for wire in Channel.ChannelProtocol.ChannelProtocolVersion.* TenantApi.TenantApiProtocol.TenantApiVersion.TenantRequest; do
+      IFS=. read -r name scalar constant request <<<"$wire"
+      [ "$request" = "*" ] || request="$name.$request"
       released=$(jq ".components.schemas.$scalar.maximum" .tmp/wire/released.json)
       current=$(jq ".components.schemas.$scalar.maximum" build/openapi/openapi.json)
-      if [ "$current" -gt "$released" ]; then
+      onmain=$(git grep -h -o -P "^const $constant = \K\d+" "$base" -- typespec/lib)
+      if [ "$current" -gt "$released" ] && [ "$current" -gt "$onmain" ]; then
         echo "wire-check: $scalar went from $released to $current since $tag, so its breaking changes pass"
         continue
       fi
+      wireroots=$(jq -n -c --arg prefix "$name." "[inputs | $roots] | add | unique" .tmp/wire/released.json build/openapi/openapi.json)
       for side in released:.tmp/wire/released.json revision:build/openapi/openapi.json; do
-        jq --arg prefix "$name." --arg request "$name.$request" "$view" "${side#*:}" > ".tmp/wire/${side%%:*}-$name.json"
+        jq --arg request "$request" --argjson roots "$wireroots" "$view" "${side#*:}" > ".tmp/wire/${side%%:*}-$name.json"
       done
-      node_modules/.bin/oasdiff breaking --fail-on ERR ".tmp/wire/released-$name.json" ".tmp/wire/revision-$name.json" ||
-        { echo "wire-check: a breaking $name change against $tag needs a raised $scalar maximum" >&2; exit 1; }
+      node_modules/.bin/oasdiff breaking --fail-on WARN ".tmp/wire/released-$name.json" ".tmp/wire/revision-$name.json" ||
+        { echo "wire-check: a breaking $name change against $tag needs $constant raised above $onmain; when main already raised it, run again once its release is published" >&2; exit 1; }
     done
 
 pack: generate-ts

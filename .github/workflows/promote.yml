@@ -38,8 +38,10 @@ jobs:
         with:
           node-version: 24
 
-      - name: Stamp the version into the packages
-        run: npm pkg set version="$VERSION"
+      - name: Stamp the version into the packages, and into Cargo.toml where a candidate still reads it from there
+        run: |
+          npm pkg set version="$VERSION"
+          if [ -f Cargo.toml ]; then sed -i "0,/^version = \".*\"$/s//version = \"$VERSION\"/" Cargo.toml; fi
 
       - uses: extractions/setup-just@v4
         with:
@@ -47,8 +49,10 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
 
-      - name: Build the npm tarballs
-        run: just pack
+      - name: Build the npm tarballs at the stable version
+        run: |
+          just pack
+          ls dist/tumpel-schemas-"$VERSION".tgz dist/tumpel-openapi-"$VERSION".tgz dist/tumpel-api-"$VERSION".tgz
 
       - name: Tag the release candidate's commit with the stable version before anything is published
         run: |
