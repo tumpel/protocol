@@ -37,6 +37,7 @@ export const releaseTags = (root, ref, fail) => {
 export const releasedSchemas = async (tag) => {
   const url = `${RELEASES}/${tag}/tumpel-openapi-${tag.slice(1)}.tgz`;
   const response = await fetch(url);
+  if (response.status === 404) return undefined;
   if (!response.ok) throw new Error(`wire: downloading ${url} answered ${response.status}`);
   const { status, stdout, stderr } = spawnSync("tar", ["-xzO", "package/openapi.json"], {
     input: Buffer.from(await response.arrayBuffer()),

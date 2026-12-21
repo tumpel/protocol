@@ -759,12 +759,10 @@ fn lock_spec(root: &Path, version: u32) -> Result<openapiv3::OpenAPI, String> {
     let text = fs::read_to_string(&lock).map_err(|e| format!("reading {}: {e}.", lock.display()))?;
     let parsed: serde_json::Value =
         serde_json::from_str(&text).map_err(|e| format!("parsing {}: {e}.", lock.display()))?;
-    let schemas = parsed.get("schemas").cloned().ok_or_else(|| {
-        format!(
-            "{} has no schemas object. Fix: run 'npm run generate'.",
-            lock.display()
-        )
-    })?;
+    let schemas = parsed
+        .get("schemas")
+        .cloned()
+        .ok_or_else(|| format!("{} has no schemas object. Fix: run 'npm run generate'.", lock.display()))?;
     serde_json::from_value(serde_json::json!({
         "openapi": "3.0.0",
         "info": { "title": format!("Tumpel channel protocol {version}"), "version": version.to_string() },

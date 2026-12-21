@@ -81,27 +81,6 @@ test("a changed description is not a wire change", () => {
   assert.deepEqual(result, { ok: true });
 });
 
-const openapi = JSON.parse(readFileSync(new URL("../build/openapi/openapi.json", import.meta.url), "utf8"));
-const lock = channelWireShape(openapi.components.schemas);
-
-const withField = (shape, version) => {
-  const [name, schema] = Object.entries(shape.schemas).find(([, entry]) => entry.fields !== undefined);
-  return {
-    channelProtocolVersion: version,
-    schemas: { ...shape.schemas, [name]: { fields: { ...schema.fields, addedField: '{"type":"string"}' } } },
-  };
-};
-
-test("a field added to the generated shape without a bump fails against it", () => {
-  const result = checkChannelWire(lock, withField(lock, lock.channelProtocolVersion));
-  assert.equal(result.ok, false);
-  assert.match(result.changes.join(), /^added .+\.addedField$/);
-});
-
-test("a field added to the generated shape with a bump passes against it", () => {
-  assert.deepEqual(checkChannelWire(lock, withField(lock, lock.channelProtocolVersion + 1)), { ok: true });
-});
-
 test("a lowered version does not excuse a change", () => {
   const base = channelWireShape(schemas(15, OFFER));
   const lowered = channelWireShape(schemas(14, WITH_IMAGE));

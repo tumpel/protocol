@@ -1,14 +1,13 @@
 generate: generate-ts generate-rust
 
 generate-ts:
-    rm -rf build/schemas build/openapi build/api build/json-schema
+    rm -rf build/schemas build/openapi build/api build/json-schema build/channel-wire
     typespec/node_modules/.bin/tsp compile typespec
     node typespec/npm-scripts/whole-numbers.mjs
     node typespec/npm-scripts/enum-names.mjs
     node typespec/npm-scripts/collection-bounds.mjs
     node typespec/npm-scripts/closed-objects.mjs
     node typespec/npm-scripts/channel-wire.mjs
-    node typespec/npm-scripts/tenant-api-wire.mjs
     typespec/node_modules/.bin/openapi-typescript build/openapi/openapi.json -o build/openapi/paths.ts
     node typespec/npm-scripts/packages.mjs
 
