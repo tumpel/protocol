@@ -23124,9 +23124,9 @@ pub mod types {
         ///The transcript of the prebuild's turn: the output of the repository's setup step.
         #[serde(rename = "logUrl")]
         pub log_url: HttpUrl,
-        ///The persona whose harness version and box size the setup turn ran on.
-        #[serde(rename = "personaId")]
-        pub persona_id: EntityId,
+        ///Deprecated. The persona of a prebuild stored before setup turns ran on the current release's base image; a newer prebuild leaves it out.
+        #[serde(rename = "personaId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub persona_id: ::std::option::Option<EntityId>,
         #[serde(rename = "prebuildId")]
         pub prebuild_id: EntityId,
         ///The repository as https://github.com/<owner>/<name> in lower case, whatever form the start named it in.
@@ -23764,7 +23764,7 @@ pub mod types {
         ///The input digest a start would record now, over the default branch's files; a supplied config counts as .devcontainer/devcontainer.json.
         #[serde(rename = "inputDigest")]
         pub input_digest: Sha256Digest,
-        ///The paths the key covers at the commit, in byte order, never empty because the config file is always one. A service that does not list them yet leaves it out, so a reader treats a missing or empty list as unknown.
+        ///The paths the key covers at the commit, in byte order. A present list is never empty, because the config file is always one. A service that does not list them yet leaves it out, and a reader treats an omitted list as unknown.
         #[serde(rename = "keyFiles", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub key_files: ::std::vec::Vec<RepositoryPath>,
         ///The repository as https://github.com/<owner>/<name> in lower case.
@@ -23782,9 +23782,9 @@ pub mod types {
     ///Previews the repository's own devcontainer.json.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct PrebuildPreviewOfRepository {
-        ///The persona whose secret set's GITHUB_TOKEN reads the repository when the tenant's GitHub App installation does not cover it, and whose harness version picks the guest image.
-        #[serde(rename = "personaId")]
-        pub persona_id: EntityId,
+        ///Deprecated and ignored: a preview compares with the current release's base image. A service that predates this still requires it.
+        #[serde(rename = "personaId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub persona_id: ::std::option::Option<EntityId>,
         ///A GitHub repository, such as https://github.com/acme/app.git or acme/app.
         pub repository: RepositoryUrl,
         pub source: PrebuildPreviewOfRepositorySource,
@@ -23830,9 +23830,9 @@ pub mod types {
     pub struct PrebuildPreviewOfSupplied {
         ///The devcontainer.json text, JSON with comments.
         pub devcontainer: PrebuildPreviewOfSuppliedDevcontainer,
-        ///The persona whose secret set's GITHUB_TOKEN reads the repository when the tenant's GitHub App installation does not cover it, and whose harness version picks the guest image.
-        #[serde(rename = "personaId")]
-        pub persona_id: EntityId,
+        ///Deprecated and ignored: a preview compares with the current release's base image. A service that predates this still requires it.
+        #[serde(rename = "personaId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub persona_id: ::std::option::Option<EntityId>,
         ///A GitHub repository, such as https://github.com/acme/app.git or acme/app.
         pub repository: RepositoryUrl,
         pub source: PrebuildPreviewOfSuppliedSource,
@@ -24048,9 +24048,6 @@ pub mod types {
         pub created_at: i64,
         #[serde(rename = "onboardedAt")]
         pub onboarded_at: ::chrono::DateTime<::chrono::FixedOffset>,
-        ///The persona whose harness version and box size a push build runs on.
-        #[serde(rename = "personaId")]
-        pub persona_id: EntityId,
         #[serde(rename = "prebuildRepositoryId")]
         pub prebuild_repository_id: EntityId,
         ///A push to the default branch builds the prebuild for its commit when its key misses.
@@ -24061,6 +24058,9 @@ pub mod types {
         pub principal_id: EntityId,
         ///The repository as https://github.com/<owner>/<name> in lower case, whatever form the create named it in.
         pub repository: RepositoryUrl,
+        ///The secret sets every setup turn of the repository holds, in the order the turn reads them.
+        #[serde(rename = "secretSetIds")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
         #[serde(rename = "updatedAt")]
         pub updated_at: i64,
     }
@@ -24069,14 +24069,32 @@ pub mod types {
     ///id is a UUID v5 of the canonical repository URL.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct PrebuildRepositoryCreate {
-        ///The persona whose harness version and box size a push build runs on.
-        #[serde(rename = "personaId")]
-        pub persona_id: EntityId,
         ///A push to the default branch builds the prebuild for its commit when its key misses.
         #[serde(rename = "primeOnPush")]
         pub prime_on_push: bool,
         ///The repository as https://github.com/<owner>/<name> in lower case, whatever form the create named it in.
         pub repository: RepositoryUrl,
+        ///The secret sets every setup turn of the repository holds, in the order the turn reads them.
+        #[serde(rename = "secretSetIds")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
+    }
+    ///Search, order and cursor paging, as the query of an HTTP list. Each list names the fields `search`
+    ///matches and the default `order`. A page holds at most `limit` entries, and its `nextCursor` reads
+    ///the next page; null marks the last page. A cursor the list cannot read returns 400 and names
+    ///`after`.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
+    pub struct PrebuildRepositoryListQuery {
+        ///The `nextCursor` of the previous page; left out, the list starts at its first entry.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub after: ::std::option::Option<ListCursor>,
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub limit: ::std::option::Option<PageLimit>,
+        ///The order of the list; each list names its default.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub order: ::std::option::Option<TimestampListOrder>,
+        ///Keep only the entries whose searched fields contain this text, case-insensitive.
+        #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+        pub search: ::std::option::Option<SearchText>,
     }
     ///One page of a list in the order it was asked for.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -24089,12 +24107,12 @@ pub mod types {
     ///The template for adding optional properties.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
     pub struct PrebuildRepositoryPatch {
-        ///The persona whose harness version and box size a push build runs on.
-        #[serde(rename = "personaId", skip_serializing_if = "::std::option::Option::is_none")]
-        pub persona_id: ::std::option::Option<EntityId>,
         ///A push to the default branch builds the prebuild for its commit when its key misses.
         #[serde(rename = "primeOnPush", skip_serializing_if = "::std::option::Option::is_none")]
         pub prime_on_push: ::std::option::Option<bool>,
+        ///The secret sets every setup turn of the repository holds, in the order the turn reads them.
+        #[serde(rename = "secretSetIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
     }
     ///A session's key missed at first placement, and its setup turn built this prebuild.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -24187,9 +24205,9 @@ pub mod types {
     ///Starts a prebuild of a repository's default branch.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct PrebuildStart {
-        ///The persona whose secret set's GITHUB_TOKEN reads the repository when the tenant's GitHub App installation does not cover it, and whose harness version picks the guest image.
-        #[serde(rename = "personaId")]
-        pub persona_id: EntityId,
+        ///Deprecated and ignored: a build runs on the current release's base image with the onboarding's secret sets. A service that predates this still requires it.
+        #[serde(rename = "personaId", skip_serializing_if = "::std::option::Option::is_none")]
+        pub persona_id: ::std::option::Option<EntityId>,
         ///Deprecated. A held key returns its live or building prebuild whatever this says; a missing or failed key builds without it.
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub rebuild: ::std::option::Option<bool>,
@@ -38965,7 +38983,7 @@ pub mod types {
     pub enum TenantApiCreatePrebuildRepositoryResultCreated {
         CreatedOk(TenantApiPrebuildRepositoryCreatedOk),
         ExistsRefused(TenantApiPrebuildRepositoryExistsRefused),
-        PersonaNotFound(TenantApiPrebuildRepositoryPersonaNotFound),
+        SecretSetNotFound(TenantApiPrebuildRepositorySecretSetNotFound),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiPrebuildRepositoryCreatedOk> for TenantApiCreatePrebuildRepositoryResultCreated {
@@ -38978,11 +38996,11 @@ pub mod types {
             Self::ExistsRefused(value)
         }
     }
-    impl ::std::convert::From<TenantApiPrebuildRepositoryPersonaNotFound>
+    impl ::std::convert::From<TenantApiPrebuildRepositorySecretSetNotFound>
         for TenantApiCreatePrebuildRepositoryResultCreated
     {
-        fn from(value: TenantApiPrebuildRepositoryPersonaNotFound) -> Self {
-            Self::PersonaNotFound(value)
+        fn from(value: TenantApiPrebuildRepositorySecretSetNotFound) -> Self {
+            Self::SecretSetNotFound(value)
         }
     }
     ///`TenantApiCreatePushSubscriptionInput`
@@ -39949,7 +39967,6 @@ pub mod types {
         Deleted(TenantApiPersonaDeleted),
         NotFound(TenantApiPersonaNotFound),
         InUse(TenantApiPersonaInUse),
-        Onboarded(TenantApiPersonaOnboarded),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiPersonaDeleted> for TenantApiDeletePersonaResultDeleted {
@@ -39965,11 +39982,6 @@ pub mod types {
     impl ::std::convert::From<TenantApiPersonaInUse> for TenantApiDeletePersonaResultDeleted {
         fn from(value: TenantApiPersonaInUse) -> Self {
             Self::InUse(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiPersonaOnboarded> for TenantApiDeletePersonaResultDeleted {
-        fn from(value: TenantApiPersonaOnboarded) -> Self {
-            Self::Onboarded(value)
         }
     }
     ///`TenantApiDeletePersonaWrite`
@@ -40199,6 +40211,7 @@ pub mod types {
         Deleted(TenantApiSecretSetDeleted),
         NotFound(TenantApiSecretSetNotFound),
         InUse(TenantApiSecretSetInUse),
+        Onboarded(TenantApiSecretSetOnboarded),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiSecretSetDeleted> for TenantApiDeleteSecretSetResultDeleted {
@@ -40214,6 +40227,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiSecretSetInUse> for TenantApiDeleteSecretSetResultDeleted {
         fn from(value: TenantApiSecretSetInUse) -> Self {
             Self::InUse(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiSecretSetOnboarded> for TenantApiDeleteSecretSetResultDeleted {
+        fn from(value: TenantApiSecretSetOnboarded) -> Self {
+            Self::Onboarded(value)
         }
     }
     ///`TenantApiDeleteSecretSetWrite`
@@ -43616,8 +43634,6 @@ pub mod types {
         pub limit: ::std::option::Option<PageLimit>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub order: ::std::option::Option<TimestampListOrder>,
-        #[serde(rename = "personaId", skip_serializing_if = "::std::option::Option::is_none")]
-        pub persona_id: ::std::option::Option<EntityId>,
         #[serde(skip_serializing_if = "::std::option::Option::is_none")]
         pub search: ::std::option::Option<SearchText>,
         #[serde(rename = "tenantId")]
@@ -46541,49 +46557,6 @@ pub mod types {
             value.parse()
         }
     }
-    ///An onboarded repository's push builds run on the persona; change or offboard those onboardings first.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiPersonaOnboarded {
-        pub kind: TenantApiPersonaOnboardedKind,
-        #[serde(rename = "prebuildRepositoryIds")]
-        pub prebuild_repository_ids: ::std::vec::Vec<EntityId>,
-    }
-    ///`TenantApiPersonaOnboardedKind`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum TenantApiPersonaOnboardedKind {
-        Onboarded,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for TenantApiPersonaOnboardedKind {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::Onboarded => f.write_str("Onboarded"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for TenantApiPersonaOnboardedKind {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "Onboarded" => Ok(Self::Onboarded),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for TenantApiPersonaOnboardedKind {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPersonaOnboardedKind {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
     ///What a persona patch writes: each field it names replaces the stored one, files as the persona's whole file set, and every field it leaves out stays as it is.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Default, PartialEq)]
     pub struct TenantApiPersonaPatchChange {
@@ -46945,8 +46918,6 @@ pub mod types {
         #[serde(rename = "headSha")]
         pub head_sha: ShortText,
         pub key: TenantApiPrebuildKey,
-        #[serde(rename = "personaId")]
-        pub persona_id: EntityId,
         #[serde(rename = "prebuildId")]
         pub prebuild_id: EntityId,
         #[serde(rename = "rootfsKey")]
@@ -47231,7 +47202,7 @@ pub mod types {
             Self::Refused(value)
         }
     }
-    ///The repository is onboarded. `token` reads its contents, minted as repositoryReadToken mints one for the onboarding's persona.
+    ///The repository is onboarded. `token` is an installation token of the tenant's GitHub App that reads its contents.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiPrebuildKeyGranted {
         pub kind: TenantApiPrebuildKeyGrantedKind,
@@ -47393,51 +47364,6 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildPrimeOlderKind {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    ///An Owner changed the onboarding's persona during the GitHub read, so the session the Worker
-    ///prepared runs on the wrong persona and the push starts nothing. `personaId` names the persona the
-    ///onboarding names now.
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiPrebuildPrimePersonaChanged {
-        pub kind: TenantApiPrebuildPrimePersonaChangedKind,
-        #[serde(rename = "personaId")]
-        pub persona_id: EntityId,
-    }
-    ///`TenantApiPrebuildPrimePersonaChangedKind`
-    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum TenantApiPrebuildPrimePersonaChangedKind {
-        PersonaChanged,
-        #[serde(untagged)]
-        Unrecognised(::std::string::String),
-    }
-    impl ::std::fmt::Display for TenantApiPrebuildPrimePersonaChangedKind {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-            match *self {
-                Self::PersonaChanged => f.write_str("PersonaChanged"),
-                Self::Unrecognised(ref code) => f.write_str(code),
-            }
-        }
-    }
-    impl ::std::str::FromStr for TenantApiPrebuildPrimePersonaChangedKind {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            match value {
-                "PersonaChanged" => Ok(Self::PersonaChanged),
-                _ => Err("invalid value".into()),
-            }
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildPrimePersonaChangedKind {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildPrimePersonaChangedKind {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -47655,42 +47581,44 @@ pub mod types {
             value.parse()
         }
     }
-    ///`TenantApiPrebuildRepositoryPersonaNotFound`
+    ///The tenant has none of `secretSetIds`, which the create or patch named.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
-    pub struct TenantApiPrebuildRepositoryPersonaNotFound {
-        pub kind: TenantApiPrebuildRepositoryPersonaNotFoundKind,
+    pub struct TenantApiPrebuildRepositorySecretSetNotFound {
+        pub kind: TenantApiPrebuildRepositorySecretSetNotFoundKind,
+        #[serde(rename = "secretSetIds")]
+        pub secret_set_ids: ::std::vec::Vec<EntityId>,
     }
-    ///`TenantApiPrebuildRepositoryPersonaNotFoundKind`
+    ///`TenantApiPrebuildRepositorySecretSetNotFoundKind`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-    pub enum TenantApiPrebuildRepositoryPersonaNotFoundKind {
-        PersonaNotFound,
+    pub enum TenantApiPrebuildRepositorySecretSetNotFoundKind {
+        SecretSetNotFound,
         #[serde(untagged)]
         Unrecognised(::std::string::String),
     }
-    impl ::std::fmt::Display for TenantApiPrebuildRepositoryPersonaNotFoundKind {
+    impl ::std::fmt::Display for TenantApiPrebuildRepositorySecretSetNotFoundKind {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             match *self {
-                Self::PersonaNotFound => f.write_str("PersonaNotFound"),
+                Self::SecretSetNotFound => f.write_str("SecretSetNotFound"),
                 Self::Unrecognised(ref code) => f.write_str(code),
             }
         }
     }
-    impl ::std::str::FromStr for TenantApiPrebuildRepositoryPersonaNotFoundKind {
+    impl ::std::str::FromStr for TenantApiPrebuildRepositorySecretSetNotFoundKind {
         type Err = self::error::ConversionError;
         fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             match value {
-                "PersonaNotFound" => Ok(Self::PersonaNotFound),
+                "SecretSetNotFound" => Ok(Self::SecretSetNotFound),
                 _ => Err("invalid value".into()),
             }
         }
     }
-    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildRepositoryPersonaNotFoundKind {
+    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildRepositorySecretSetNotFoundKind {
         type Error = self::error::ConversionError;
         fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
         }
     }
-    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildRepositoryPersonaNotFoundKind {
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildRepositorySecretSetNotFoundKind {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -47915,12 +47843,12 @@ pub mod types {
         }
     }
     ///A push to the default branch of an onboarded repository with primeOnPush, with the key the Worker
-    ///read at the push's after commit and the session it prepared for the onboarding's persona. The
-    ///tenant Durable Object reads the onboarding again, then claims the delivery and the key and starts
-    ///the hidden setup session through the path of startHostPrebuild, all in one transaction. When the
-    ///onboarding was offboarded or its primeOnPush turned off during the GitHub read, it answers
-    ///NotOnboarded. When the onboarding's persona is no longer commit.personaId, it answers
-    ///PersonaChanged. Either way it stores nothing, and the next push or session miss claims the key.
+    ///read at the push's after commit and the setup session it prepared on the current release's
+    ///harness. The tenant Durable Object reads the onboarding again, then claims the delivery and the
+    ///key and starts the hidden setup session with the onboarding's secret sets as it reads them then,
+    ///through the path of startHostPrebuild, all in one transaction. When the onboarding was offboarded
+    ///or its primeOnPush turned off during the GitHub read, it answers NotOnboarded, stores nothing,
+    ///and the next push or session miss claims the key.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiPrimePrebuildInput {
         #[serde(rename = "apiOrigin")]
@@ -47979,7 +47907,7 @@ pub mod types {
         }
     }
     ///Started when the key missed and the push claimed it, Held when a live or building prebuild holds
-    ///the key, and Older, Repeated, NotOnboarded or PersonaChanged when the push starts nothing. A placement refusal stores no claim and
+    ///the key, and Older, Repeated or NotOnboarded when the push starts nothing. A placement refusal stores no claim and
     ///appends PrebuildStartRefused with the refusal.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiPrimePrebuildResult {
@@ -47994,7 +47922,6 @@ pub mod types {
         PrebuildPrimeOlder(TenantApiPrebuildPrimeOlder),
         PrebuildPrimeRepeated(TenantApiPrebuildPrimeRepeated),
         PrebuildPrimeNotOnboarded(TenantApiPrebuildPrimeNotOnboarded),
-        PrebuildPrimePersonaChanged(TenantApiPrebuildPrimePersonaChanged),
         StartDraining(TenantApiStartDraining),
         StartUnplaced(TenantApiStartUnplaced),
         StartNeverPlaceable(TenantApiStartNeverPlaceable),
@@ -48025,11 +47952,6 @@ pub mod types {
     impl ::std::convert::From<TenantApiPrebuildPrimeNotOnboarded> for TenantApiPrimePrebuildResultPrimed {
         fn from(value: TenantApiPrebuildPrimeNotOnboarded) -> Self {
             Self::PrebuildPrimeNotOnboarded(value)
-        }
-    }
-    impl ::std::convert::From<TenantApiPrebuildPrimePersonaChanged> for TenantApiPrimePrebuildResultPrimed {
-        fn from(value: TenantApiPrebuildPrimePersonaChanged) -> Self {
-            Self::PrebuildPrimePersonaChanged(value)
         }
     }
     impl ::std::convert::From<TenantApiStartDraining> for TenantApiPrimePrebuildResultPrimed {
@@ -48066,8 +47988,8 @@ pub mod types {
     ///as plain UTF-8 instead of base64.
     ///At version 83, the host patch operation takes every supervisor runtime field as an optional
     ///input, and host reads return the runtime fields set on the host.
-    ///At version 92, startSession and startSessionFromIssue carry the session's cache input, and
-    ///startPrebuild and baseImageReleased are gone.
+    ///At version 92, startSession and startSessionFromIssue carry the session's cache input, a
+    ///prebuild commit start names no persona, and startPrebuild and baseImageReleased are gone.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct TenantApiProtocol(pub ::std::num::NonZeroU32);
@@ -49877,6 +49799,49 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TenantApiSecretSetNotFoundKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///Onboarded repositories list the set; change or offboard those onboardings first.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiSecretSetOnboarded {
+        pub kind: TenantApiSecretSetOnboardedKind,
+        #[serde(rename = "prebuildRepositoryIds")]
+        pub prebuild_repository_ids: ::std::vec::Vec<EntityId>,
+    }
+    ///`TenantApiSecretSetOnboardedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiSecretSetOnboardedKind {
+        Onboarded,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiSecretSetOnboardedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::Onboarded => f.write_str("Onboarded"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiSecretSetOnboardedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "Onboarded" => Ok(Self::Onboarded),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiSecretSetOnboardedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiSecretSetOnboardedKind {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -58660,7 +58625,7 @@ pub mod types {
     pub enum TenantApiUpdatePrebuildRepositoryResultUpdated {
         UpdatedOk(TenantApiPrebuildRepositoryUpdatedOk),
         NotFound(TenantApiPrebuildRepositoryNotFound),
-        PersonaNotFound(TenantApiPrebuildRepositoryPersonaNotFound),
+        SecretSetNotFound(TenantApiPrebuildRepositorySecretSetNotFound),
         Unrecognised(::serde_json::Value),
     }
     impl ::std::convert::From<TenantApiPrebuildRepositoryUpdatedOk> for TenantApiUpdatePrebuildRepositoryResultUpdated {
@@ -58673,11 +58638,11 @@ pub mod types {
             Self::NotFound(value)
         }
     }
-    impl ::std::convert::From<TenantApiPrebuildRepositoryPersonaNotFound>
+    impl ::std::convert::From<TenantApiPrebuildRepositorySecretSetNotFound>
         for TenantApiUpdatePrebuildRepositoryResultUpdated
     {
-        fn from(value: TenantApiPrebuildRepositoryPersonaNotFound) -> Self {
-            Self::PersonaNotFound(value)
+        fn from(value: TenantApiPrebuildRepositorySecretSetNotFound) -> Self {
+            Self::SecretSetNotFound(value)
         }
     }
     ///`TenantApiUpdateSecretSetInput`
@@ -65520,8 +65485,8 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiPrebuildRepositoryExistsRefused>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
-                Some("PersonaNotFound") => Self::PersonaNotFound(
-                    ::serde_json::from_value::<TenantApiPrebuildRepositoryPersonaNotFound>(value.clone())
+                Some("SecretSetNotFound") => Self::SecretSetNotFound(
+                    ::serde_json::from_value::<TenantApiPrebuildRepositorySecretSetNotFound>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -65694,10 +65659,6 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiPersonaInUse>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
-                Some("Onboarded") => Self::Onboarded(
-                    ::serde_json::from_value::<TenantApiPersonaOnboarded>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
                 _ => Self::Unrecognised(value),
             })
         }
@@ -65719,6 +65680,10 @@ pub mod types {
                 ),
                 Some("InUse") => Self::InUse(
                     ::serde_json::from_value::<TenantApiSecretSetInUse>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
+                Some("Onboarded") => Self::Onboarded(
+                    ::serde_json::from_value::<TenantApiSecretSetOnboarded>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -66222,10 +66187,6 @@ pub mod types {
                 ),
                 Some("NotOnboarded") => Self::PrebuildPrimeNotOnboarded(
                     ::serde_json::from_value::<TenantApiPrebuildPrimeNotOnboarded>(value.clone())
-                        .map_err(::serde::de::Error::custom)?,
-                ),
-                Some("PersonaChanged") => Self::PrebuildPrimePersonaChanged(
-                    ::serde_json::from_value::<TenantApiPrebuildPrimePersonaChanged>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 Some("Draining") => Self::StartDraining(
@@ -67786,8 +67747,8 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiPrebuildRepositoryNotFound>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
-                Some("PersonaNotFound") => Self::PersonaNotFound(
-                    ::serde_json::from_value::<TenantApiPrebuildRepositoryPersonaNotFound>(value.clone())
+                Some("SecretSetNotFound") => Self::SecretSetNotFound(
+                    ::serde_json::from_value::<TenantApiPrebuildRepositorySecretSetNotFound>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
                 _ => Self::Unrecognised(value),
@@ -70663,16 +70624,17 @@ pub mod types {
         PrebuildRepository,
         created_at,
         onboarded_at,
-        persona_id,
         prebuild_repository_id,
         prime_on_push,
         principal_id,
         repository,
+        secret_set_ids,
         updated_at
     );
-    fields_contain_unrecognised!(PrebuildRepositoryCreate, persona_id, prime_on_push, repository);
+    fields_contain_unrecognised!(PrebuildRepositoryCreate, prime_on_push, repository, secret_set_ids);
+    fields_contain_unrecognised!(PrebuildRepositoryListQuery, after, limit, order, search);
     fields_contain_unrecognised!(PrebuildRepositoryPage, items, next_cursor);
-    fields_contain_unrecognised!(PrebuildRepositoryPatch, persona_id, prime_on_push);
+    fields_contain_unrecognised!(PrebuildRepositoryPatch, prime_on_push, secret_set_ids);
     fields_contain_unrecognised!(PrebuildSessionMiss, kind, session_id, turn_id);
     unrecognised_union!(PrebuildSessionMissKind, [], [SessionMiss]);
     fields_contain_unrecognised!(PrebuildSessionOrigin, kind, prebuild_id);
@@ -72471,7 +72433,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiCreatePrebuildRepositoryResult, created);
     unrecognised_union!(
         TenantApiCreatePrebuildRepositoryResultCreated,
-        [CreatedOk, ExistsRefused, PersonaNotFound],
+        [CreatedOk, ExistsRefused, SecretSetNotFound],
         []
     );
     fields_contain_unrecognised!(
@@ -72608,11 +72570,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiDeletePersonaRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiDeletePersonaRequestOperation, [], [DeletePersona]);
     fields_contain_unrecognised!(TenantApiDeletePersonaResult, deleted);
-    unrecognised_union!(
-        TenantApiDeletePersonaResultDeleted,
-        [Deleted, NotFound, InUse, Onboarded],
-        []
-    );
+    unrecognised_union!(TenantApiDeletePersonaResultDeleted, [Deleted, NotFound, InUse], []);
     fields_contain_unrecognised!(TenantApiDeletePersonaWrite, kind, persona_id);
     unrecognised_union!(TenantApiDeletePersonaWriteKind, [], [DeletePersona]);
     fields_contain_unrecognised!(
@@ -72655,7 +72613,11 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiDeleteSecretSetRequest, input, operation, tenant_api_version);
     unrecognised_union!(TenantApiDeleteSecretSetRequestOperation, [], [DeleteSecretSet]);
     fields_contain_unrecognised!(TenantApiDeleteSecretSetResult, deleted);
-    unrecognised_union!(TenantApiDeleteSecretSetResultDeleted, [Deleted, NotFound, InUse], []);
+    unrecognised_union!(
+        TenantApiDeleteSecretSetResultDeleted,
+        [Deleted, NotFound, InUse, Onboarded],
+        []
+    );
     fields_contain_unrecognised!(TenantApiDeleteSecretSetWrite, kind, secret_set_id);
     unrecognised_union!(TenantApiDeleteSecretSetWriteKind, [], [DeleteSecretSet]);
     fields_contain_unrecognised!(TenantApiDeleteSessionInput, session_id, tenant_id);
@@ -73062,7 +73024,6 @@ pub mod types {
         after,
         limit,
         order,
-        persona_id,
         search,
         tenant_id
     );
@@ -73505,8 +73466,6 @@ pub mod types {
     unrecognised_union!(TenantApiPersonaInUseKind, [], [InUse]);
     fields_contain_unrecognised!(TenantApiPersonaNotFound, kind);
     unrecognised_union!(TenantApiPersonaNotFoundKind, [], [NotFound]);
-    fields_contain_unrecognised!(TenantApiPersonaOnboarded, kind, prebuild_repository_ids);
-    unrecognised_union!(TenantApiPersonaOnboardedKind, [], [Onboarded]);
     fields_contain_unrecognised!(
         TenantApiPersonaPatchChange,
         box_disk_mib,
@@ -73562,7 +73521,6 @@ pub mod types {
         default_branch,
         head_sha,
         key,
-        persona_id,
         prebuild_id,
         rootfs_key
     );
@@ -73603,8 +73561,6 @@ pub mod types {
     unrecognised_union!(TenantApiPrebuildPrimeNotOnboardedKind, [], [NotOnboarded]);
     fields_contain_unrecognised!(TenantApiPrebuildPrimeOlder, kind);
     unrecognised_union!(TenantApiPrebuildPrimeOlderKind, [], [Older]);
-    fields_contain_unrecognised!(TenantApiPrebuildPrimePersonaChanged, kind, persona_id);
-    unrecognised_union!(TenantApiPrebuildPrimePersonaChangedKind, [], [PersonaChanged]);
     fields_contain_unrecognised!(TenantApiPrebuildPrimeRepeated, kind, prebuild_id);
     unrecognised_union!(TenantApiPrebuildPrimeRepeatedKind, [], [Repeated]);
     fields_contain_unrecognised!(TenantApiPrebuildRefused, detail, kind);
@@ -73615,8 +73571,12 @@ pub mod types {
     unrecognised_union!(TenantApiPrebuildRepositoryExistsRefusedKind, [], [Exists]);
     fields_contain_unrecognised!(TenantApiPrebuildRepositoryNotFound, kind);
     unrecognised_union!(TenantApiPrebuildRepositoryNotFoundKind, [], [NotFound]);
-    fields_contain_unrecognised!(TenantApiPrebuildRepositoryPersonaNotFound, kind);
-    unrecognised_union!(TenantApiPrebuildRepositoryPersonaNotFoundKind, [], [PersonaNotFound]);
+    fields_contain_unrecognised!(TenantApiPrebuildRepositorySecretSetNotFound, kind, secret_set_ids);
+    unrecognised_union!(
+        TenantApiPrebuildRepositorySecretSetNotFoundKind,
+        [],
+        [SecretSetNotFound]
+    );
     fields_contain_unrecognised!(TenantApiPrebuildRepositoryUpdatedOk, kind, prebuild_repository);
     unrecognised_union!(TenantApiPrebuildRepositoryUpdatedOkKind, [], [Updated]);
     fields_contain_unrecognised!(TenantApiPrepareClaudeSetupInput, host_id, now, stored, tenant_id);
@@ -73650,7 +73610,6 @@ pub mod types {
             PrebuildPrimeOlder,
             PrebuildPrimeRepeated,
             PrebuildPrimeNotOnboarded,
-            PrebuildPrimePersonaChanged,
             StartDraining,
             StartUnplaced,
             StartNeverPlaceable,
@@ -73868,6 +73827,8 @@ pub mod types {
     unrecognised_union!(TenantApiSecretSetNoStoredValueKind, [], [NoStoredValue]);
     fields_contain_unrecognised!(TenantApiSecretSetNotFound, kind);
     unrecognised_union!(TenantApiSecretSetNotFoundKind, [], [NotFound]);
+    fields_contain_unrecognised!(TenantApiSecretSetOnboarded, kind, prebuild_repository_ids);
+    unrecognised_union!(TenantApiSecretSetOnboardedKind, [], [Onboarded]);
     fields_contain_unrecognised!(TenantApiSecretSetUncheckedToken, kind, source);
     unrecognised_union!(TenantApiSecretSetUncheckedTokenKind, [], [UncheckedToken]);
     unrecognised_union!(
@@ -74913,7 +74874,7 @@ pub mod types {
     fields_contain_unrecognised!(TenantApiUpdatePrebuildRepositoryResult, updated);
     unrecognised_union!(
         TenantApiUpdatePrebuildRepositoryResultUpdated,
-        [UpdatedOk, NotFound, PersonaNotFound],
+        [UpdatedOk, NotFound, SecretSetNotFound],
         []
     );
     fields_contain_unrecognised!(
@@ -80382,14 +80343,12 @@ impl Client {
     ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
     ///- `limit`
     ///- `order`: The order of the list; each list names its default.
-    ///- `persona_id`: Keep only the onboardings whose push builds run on this persona.
     ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     pub async fn prebuild_repositories_list<'a>(
         &'a self,
         after: Option<&'a types::ListCursor>,
         limit: Option<&'a types::PageLimit>,
         order: Option<types::TimestampListOrder>,
-        persona_id: Option<&'a types::EntityId>,
         search: Option<&'a types::SearchText>,
     ) -> Result<ResponseValue<types::PrebuildRepositoryPage>, Error<types::Problem>> {
         let url = format!("{}/v1/prebuild-repositories", self.baseurl,);
@@ -80409,7 +80368,6 @@ impl Client {
             .query(&progenitor_client::QueryParam::new("after", &after))
             .query(&progenitor_client::QueryParam::new("limit", &limit))
             .query(&progenitor_client::QueryParam::new("order", &order))
-            .query(&progenitor_client::QueryParam::new("personaId", &persona_id))
             .query(&progenitor_client::QueryParam::new("search", &search))
             .headers(header_map)
             .build()?;
@@ -80438,9 +80396,9 @@ impl Client {
         }
     }
     ///Onboards a repository as a prebuild repository, for an Owner. It takes effect as soon as it
-    ///is stored. Refused PrebuildRepositoryExists naming the stored onboarding, NotFound for the
-    ///persona, RepositoryUnreadable when the tenant's GitHub App installation does not cover the
-    ///repository, and OwnerRequired for a caller who is not an Owner.
+    ///is stored. Refused PrebuildRepositoryExists naming the stored onboarding, NotFound naming each
+    ///secret set the tenant does not have, RepositoryUnreadable when the tenant's GitHub App
+    ///installation does not cover the repository, and OwnerRequired for a caller who is not an Owner.
     ///
     ///Sends a `POST` request to `/v1/prebuild-repositories`
     ///
@@ -80593,7 +80551,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Changes an onboarded repository's persona or primeOnPush, for an Owner. Refused NotFound for the onboarding or the persona, and OwnerRequired for a caller who is not an Owner.
+    ///Changes an onboarded repository's secret sets or primeOnPush, for an Owner. Refused NotFound for the onboarding or naming each secret set the tenant does not have, and OwnerRequired for a caller who is not an Owner.
     ///
     ///Sends a `PATCH` request to `/v1/prebuild-repositories/{prebuildRepositoryId}`
     ///
@@ -80882,7 +80840,7 @@ impl Client {
     ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
     ///- `limit`
     ///- `order`: The order of the list; each list names its default.
-    ///- `persona_id`: Keep only the prebuilds of this persona.
+    ///- `persona_id`: Deprecated. Keep only the prebuilds stored with this persona.
     ///- `repository`: A GitHub repository, in any form a start accepts. Leave it out to list every prebuild of the tenant.
     ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     ///- `state`: Keep only the prebuilds in this state.
@@ -80947,9 +80905,8 @@ impl Client {
     ///live or building prebuild holds that key, which it returns whatever rebuild says. Refused
     ///before anything is stored, each 409 with a fix: RepositoryNotOnboarded, DevcontainerMissing,
     ///CacheKeyMissing, PrebuildConfigInvalid naming each blocker, RepositoryTreeTruncated and
-    ///RepositoryUnreadable. Also refused HarnessNotInCatalog when the persona's harness has no
-    ///version the tenant can run, NoRelease or ImageNotReleased when the current release carries no
-    ///Amd64 image of that version, and NoHostAvailable.
+    ///RepositoryUnreadable. Also refused NoRelease or ImageNotReleased when the current release
+    ///carries no Amd64 base image, and NoHostAvailable.
     ///
     ///Sends a `POST` request to `/v1/prebuilds`
     ///
@@ -81006,7 +80963,7 @@ impl Client {
     ///- `after`: The `nextCursor` of the previous page; left out, the list starts at its first entry.
     ///- `limit`
     ///- `order`: The order of the list; each list names its default.
-    ///- `persona_id`: Keep only the prebuilds of this persona.
+    ///- `persona_id`: Deprecated. Keep only the prebuilds stored with this persona.
     ///- `search`: Keep only the entries whose searched fields contain this text, case-insensitive.
     ///- `state`: Keep only the prebuilds in this state.
     pub async fn prebuilds_list_latest<'a>(
@@ -81068,12 +81025,11 @@ impl Client {
     ///storing anything: the config source, the commands in run order, containerEnv, the input digest,
     ///the key files and the findings a build would refuse or fail on, each worded as the build words it. With
     ///source Supplied it reads the supplied text as the repository's .devcontainer/devcontainer.json.
-    ///It compares rust-toolchain.toml, .nvmrc and .python-version with the guest image of the
-    ///persona's harness version. Each GitHub call answers within 10 s. Refused DevcontainerMissing
+    ///It compares rust-toolchain.toml, .nvmrc and .python-version with the current release's Amd64
+    ///base image. Each GitHub call answers within 10 s. Refused DevcontainerMissing
     ///when the repository holds no devcontainer.json and none is supplied, RepositoryUnreadable when
     ///GitHub refuses to show the repository or no token reads it, RepositoryTreeTruncated when
-    ///GitHub truncates the repository tree, and HarnessNotInCatalog, NoRelease and ImageNotReleased
-    ///as a start is.
+    ///GitHub truncates the repository tree, and NoRelease and ImageNotReleased as a start is.
     ///
     ///Sends a `POST` request to `/v1/prebuilds/preview`
     ///
@@ -82037,7 +81993,7 @@ impl Client {
             _ => Err(Error::UnexpectedResponse(response)),
         }
     }
-    ///Deletes a secret set and its stored values; refused while any persona lists it. This operation is person-only.
+    ///Deletes a secret set and its stored values; refused while any persona or onboarded repository lists it. A prebuild that used the set does not hold it. This operation is person-only.
     ///
     ///Sends a `DELETE` request to `/v1/secret-sets/{secretSetId}`
     ///
@@ -83951,7 +83907,8 @@ impl Client {
     ///Plans the changes that make the tenant match a tenant config, as tumpel config plan prints
     ///them, and changes nothing. A persona, secret set or pin the config leaves out is deleted, and
     ///an enrolled host it leaves out loses its labels. Refused InvalidRequest when the plan stops: a
-    ///name repeats, a persona with a session that is not Failed is left out, a persona's harness differs, a host
+    ///name repeats, a persona with a session that is not Failed is left out, a secret set an onboarded
+    ///repository lists is left out, a persona's harness differs, a host
     ///is not enrolled, a file digest or expiry value the config names is missing, a trigger names a
     ///persona the config lacks, or secretValues is not empty and leaves out a variable the config
     ///names. A config with secretSetName for a persona listing several sets fails the plan.

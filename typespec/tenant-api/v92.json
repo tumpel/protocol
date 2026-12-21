@@ -6305,7 +6305,6 @@
       "required": [
         "prebuildId",
         "tenantId",
-        "personaId",
         "repository",
         "inputDigest",
         "guestImageDigest",
@@ -6330,7 +6329,7 @@
               "$ref": "#/components/schemas/EntityId"
             }
           ],
-          "description": "The persona whose harness version and box size the setup turn ran on."
+          "description": "Deprecated. The persona of a prebuild stored before setup turns ran on the current release's base image; a newer prebuild leaves it out."
         },
         "repository": {
           "allOf": [
@@ -6691,7 +6690,7 @@
       "required": [
         "prebuildRepositoryId",
         "repository",
-        "personaId",
+        "secretSetIds",
         "primeOnPush",
         "principalId",
         "onboardedAt",
@@ -6715,13 +6714,13 @@
           ],
           "description": "The repository as https://github.com/<owner>/<name> in lower case, whatever form the create named it in."
         },
-        "personaId": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/EntityId"
-            }
-          ],
-          "description": "The persona whose harness version and box size a push build runs on."
+        "secretSetIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "maxItems": 100,
+          "description": "The secret sets every setup turn of the repository holds, in the order the turn reads them."
         },
         "primeOnPush": {
           "type": "boolean",
@@ -6758,7 +6757,7 @@
       "type": "object",
       "required": [
         "repository",
-        "personaId",
+        "secretSetIds",
         "primeOnPush"
       ],
       "properties": {
@@ -6770,13 +6769,13 @@
           ],
           "description": "The repository as https://github.com/<owner>/<name> in lower case, whatever form the create named it in."
         },
-        "personaId": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/EntityId"
-            }
-          ],
-          "description": "The persona whose harness version and box size a push build runs on."
+        "secretSetIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "maxItems": 100,
+          "description": "The secret sets every setup turn of the repository holds, in the order the turn reads them."
         },
         "primeOnPush": {
           "type": "boolean",
@@ -6788,13 +6787,13 @@
     "PrebuildRepositoryPatch": {
       "type": "object",
       "properties": {
-        "personaId": {
-          "allOf": [
-            {
-              "$ref": "#/components/schemas/EntityId"
-            }
-          ],
-          "description": "The persona whose harness version and box size a push build runs on."
+        "secretSetIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "maxItems": 100,
+          "description": "The secret sets every setup turn of the repository holds, in the order the turn reads them."
         },
         "primeOnPush": {
           "type": "boolean",
@@ -14226,7 +14225,7 @@
               "$ref": "#/components/schemas/TenantApi.PrebuildRepositoryExistsRefused"
             },
             {
-              "$ref": "#/components/schemas/TenantApi.PrebuildRepositoryPersonaNotFound"
+              "$ref": "#/components/schemas/TenantApi.PrebuildRepositorySecretSetNotFound"
             }
           ]
         }
@@ -14987,9 +14986,6 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.PersonaInUse"
-            },
-            {
-              "$ref": "#/components/schemas/TenantApi.PersonaOnboarded"
             }
           ]
         }
@@ -15170,6 +15166,9 @@
             },
             {
               "$ref": "#/components/schemas/TenantApi.SecretSetInUse"
+            },
+            {
+              "$ref": "#/components/schemas/TenantApi.SecretSetOnboarded"
             }
           ]
         }
@@ -18162,9 +18161,6 @@
         },
         "after": {
           "$ref": "#/components/schemas/ListCursor"
-        },
-        "personaId": {
-          "$ref": "#/components/schemas/EntityId"
         }
       }
     },
@@ -20586,29 +20582,6 @@
         }
       }
     },
-    "TenantApi.PersonaOnboarded": {
-      "type": "object",
-      "required": [
-        "kind",
-        "prebuildRepositoryIds"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "Onboarded"
-          ]
-        },
-        "prebuildRepositoryIds": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/EntityId"
-          },
-          "maxItems": 1000
-        }
-      },
-      "description": "An onboarded repository's push builds run on the persona; change or offboard those onboardings first."
-    },
     "TenantApi.PersonaPatchChange": {
       "type": "object",
       "properties": {
@@ -20971,7 +20944,6 @@
       "type": "object",
       "required": [
         "prebuildId",
-        "personaId",
         "key",
         "configSource",
         "defaultBranch",
@@ -20981,9 +20953,6 @@
       ],
       "properties": {
         "prebuildId": {
-          "$ref": "#/components/schemas/EntityId"
-        },
-        "personaId": {
           "$ref": "#/components/schemas/EntityId"
         },
         "key": {
@@ -21216,7 +21185,7 @@
           "$ref": "#/components/schemas/Token"
         }
       },
-      "description": "The repository is onboarded. `token` reads its contents, minted as repositoryReadToken mints one for the onboarding's persona."
+      "description": "The repository is onboarded. `token` is an installation token of the tenant's GitHub App that reads its contents."
     },
     "TenantApi.PrebuildKeyNotOnboarded": {
       "type": "object",
@@ -21262,25 +21231,6 @@
         }
       },
       "description": "The push's commit is older than the commit of the repository's newest live claim, so it starts nothing."
-    },
-    "TenantApi.PrebuildPrimePersonaChanged": {
-      "type": "object",
-      "required": [
-        "kind",
-        "personaId"
-      ],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "enum": [
-            "PersonaChanged"
-          ]
-        },
-        "personaId": {
-          "$ref": "#/components/schemas/EntityId"
-        }
-      },
-      "description": "An Owner changed the onboarding's persona during the GitHub read, so the session the Worker\nprepared runs on the wrong persona and the push starts nothing. `personaId` names the persona the\nonboarding names now."
     },
     "TenantApi.PrebuildPrimeRepeated": {
       "type": "object",
@@ -21370,19 +21320,29 @@
         }
       }
     },
-    "TenantApi.PrebuildRepositoryPersonaNotFound": {
+    "TenantApi.PrebuildRepositorySecretSetNotFound": {
       "type": "object",
       "required": [
-        "kind"
+        "kind",
+        "secretSetIds"
       ],
       "properties": {
         "kind": {
           "type": "string",
           "enum": [
-            "PersonaNotFound"
+            "SecretSetNotFound"
           ]
+        },
+        "secretSetIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "minItems": 1,
+          "maxItems": 100
         }
-      }
+      },
+      "description": "The tenant has none of `secretSetIds`, which the create or patch named."
     },
     "TenantApi.PrebuildRepositoryUpdatedOk": {
       "type": "object",
@@ -21568,7 +21528,7 @@
           "format": "int64"
         }
       },
-      "description": "A push to the default branch of an onboarded repository with primeOnPush, with the key the Worker\nread at the push's after commit and the session it prepared for the onboarding's persona. The\ntenant Durable Object reads the onboarding again, then claims the delivery and the key and starts\nthe hidden setup session through the path of startHostPrebuild, all in one transaction. When the\nonboarding was offboarded or its primeOnPush turned off during the GitHub read, it answers\nNotOnboarded. When the onboarding's persona is no longer commit.personaId, it answers\nPersonaChanged. Either way it stores nothing, and the next push or session miss claims the key."
+      "description": "A push to the default branch of an onboarded repository with primeOnPush, with the key the Worker\nread at the push's after commit and the setup session it prepared on the current release's\nharness. The tenant Durable Object reads the onboarding again, then claims the delivery and the\nkey and starts the hidden setup session with the onboarding's secret sets as it reads them then,\nthrough the path of startHostPrebuild, all in one transaction. When the onboarding was offboarded\nor its primeOnPush turned off during the GitHub read, it answers NotOnboarded, stores nothing,\nand the next push or session miss claims the key."
     },
     "TenantApi.PrimePrebuildRequest": {
       "type": "object",
@@ -21616,9 +21576,6 @@
               "$ref": "#/components/schemas/TenantApi.PrebuildPrimeNotOnboarded"
             },
             {
-              "$ref": "#/components/schemas/TenantApi.PrebuildPrimePersonaChanged"
-            },
-            {
               "$ref": "#/components/schemas/TenantApi.StartDraining"
             },
             {
@@ -21636,7 +21593,7 @@
           ]
         }
       },
-      "description": "Started when the key missed and the push claimed it, Held when a live or building prebuild holds\nthe key, and Older, Repeated, NotOnboarded or PersonaChanged when the push starts nothing. A placement refusal stores no claim and\nappends PrebuildStartRefused with the refusal."
+      "description": "Started when the key missed and the push claimed it, Held when a live or building prebuild holds\nthe key, and Older, Repeated or NotOnboarded when the push starts nothing. A placement refusal stores no claim and\nappends PrebuildStartRefused with the refusal."
     },
     "TenantApi.PushDeliveryTarget": {
       "type": "object",
@@ -22838,6 +22795,29 @@
           ]
         }
       }
+    },
+    "TenantApi.SecretSetOnboarded": {
+      "type": "object",
+      "required": [
+        "kind",
+        "prebuildRepositoryIds"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Onboarded"
+          ]
+        },
+        "prebuildRepositoryIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "maxItems": 1000
+        }
+      },
+      "description": "Onboarded repositories list the set; change or offboard those onboardings first."
     },
     "TenantApi.SecretSetsRead": {
       "type": "object",
@@ -28287,7 +28267,7 @@
               "$ref": "#/components/schemas/TenantApi.PrebuildRepositoryNotFound"
             },
             {
-              "$ref": "#/components/schemas/TenantApi.PrebuildRepositoryPersonaNotFound"
+              "$ref": "#/components/schemas/TenantApi.PrebuildRepositorySecretSetNotFound"
             }
           ]
         }
@@ -28589,7 +28569,7 @@
       "format": "int32",
       "minimum": 1,
       "maximum": 92,
-      "description": "The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always\nsends Version. Within a version only a new operation lands; every other change to an operation's\ninput or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.\nAt version 53, createPersona, updatePersona, patchPersona, createSecretSet,\nsetSecretMember and removeSecretMember return TenantApiVersionUnsupported.\nAt version 82, every persona file carries a mediaType, and a file of a text media type travels\nas plain UTF-8 instead of base64.\nAt version 83, the host patch operation takes every supervisor runtime field as an optional\ninput, and host reads return the runtime fields set on the host.\nAt version 92, startSession and startSessionFromIssue carry the session's cache input, and\nstartPrebuild and baseImageReleased are gone.",
+      "description": "The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always\nsends Version. Within a version only a new operation lands; every other change to an operation's\ninput or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.\nAt version 53, createPersona, updatePersona, patchPersona, createSecretSet,\nsetSecretMember and removeSecretMember return TenantApiVersionUnsupported.\nAt version 82, every persona file carries a mediaType, and a file of a text media type travels\nas plain UTF-8 instead of base64.\nAt version 83, the host patch operation takes every supervisor runtime field as an optional\ninput, and host reads return the runtime fields set on the host.\nAt version 92, startSession and startSessionFromIssue carry the session's cache input, a\nprebuild commit start names no persona, and startPrebuild and baseImageReleased are gone.",
       "x-bound-names": [
         "Oldest",
         "Version"

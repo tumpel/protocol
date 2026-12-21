@@ -22,7 +22,7 @@ test("a prebuild customization without cacheKey or with an invalid pattern is re
   assert.deepEqual(refusedAt({ cacheKey: { files: ["Cargo.lock"], restoreKeys: [] } }), [["cacheKey"]]);
 });
 
-test("a legacy prebuild started by a person reads back, and a retired startedBy kind asks for an update", () => {
+test("a prebuild reads back with or without its legacy persona, and a retired startedBy kind asks for an update", () => {
   const prebuild = {
     prebuildId: "prebuild-1",
     tenantId: "tenant-1",
@@ -46,6 +46,8 @@ test("a legacy prebuild started by a person reads back, and a retired startedBy 
     data: fromCurrentService,
     unrecognised: [],
   });
+  const { personaId, ...withoutPersona } = prebuild;
+  assert.deepEqual(PrebuildSchema.parse(withoutPersona), withoutPersona);
 
   const retired = {
     ...prebuild,
