@@ -154,7 +154,7 @@ model PrebuildRepository {
   repository: RepositoryUrl;
 
   @doc("The secret sets every setup turn of the repository holds, in the order the turn reads them.")
-  @maxItems(100) secretSetIds: EntityId[];
+  secretSetIds: PrebuildSecretSetIds;
 
   @doc("A push to the default branch builds the prebuild for its commit when its key misses.")
   primeOnPush: boolean;
@@ -167,6 +167,10 @@ model PrebuildRepository {
   @visibility(Lifecycle.Read) createdAt: int64;
   @visibility(Lifecycle.Read) updatedAt: int64;
 }
+
+@doc("An onboarding's secret sets, named so a patch tells an empty list, which clears them, from a left-out one.")
+@maxItems(100)
+model PrebuildSecretSetIds is EntityId[];
 
 model PrebuildRepositoryCreate is Create<PrebuildRepository>;
 
@@ -190,8 +194,8 @@ model Prebuild {
   @key prebuildId: EntityId;
   tenantId: EntityId;
 
-  @doc("Deprecated. The persona of a prebuild stored before setup turns ran on the current release's base image; a newer prebuild leaves it out.")
-  personaId?: EntityId;
+  @doc("Deprecated, and sent only so released clients, which require it, still read the prebuild. A prebuild stored before setup turns ran on the current release's base image carries its persona, and a newer prebuild carries `none`. A reader ignores it.")
+  personaId: EntityId;
 
   @doc("The repository as https://github.com/<owner>/<name> in lower case, whatever form the start named it in.")
   repository: RepositoryUrl;

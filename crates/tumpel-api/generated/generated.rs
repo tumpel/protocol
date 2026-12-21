@@ -23124,9 +23124,9 @@ pub mod types {
         ///The transcript of the prebuild's turn: the output of the repository's setup step.
         #[serde(rename = "logUrl")]
         pub log_url: HttpUrl,
-        ///Deprecated. The persona of a prebuild stored before setup turns ran on the current release's base image; a newer prebuild leaves it out.
-        #[serde(rename = "personaId", skip_serializing_if = "::std::option::Option::is_none")]
-        pub persona_id: ::std::option::Option<EntityId>,
+        ///Deprecated, and sent only so released clients, which require it, still read the prebuild. A prebuild stored before setup turns ran on the current release's base image carries its persona, and a newer prebuild carries `none`. A reader ignores it.
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
         #[serde(rename = "prebuildId")]
         pub prebuild_id: EntityId,
         ///The repository as https://github.com/<owner>/<name> in lower case, whatever form the start named it in.
@@ -24058,9 +24058,8 @@ pub mod types {
         pub principal_id: EntityId,
         ///The repository as https://github.com/<owner>/<name> in lower case, whatever form the create named it in.
         pub repository: RepositoryUrl,
-        ///The secret sets every setup turn of the repository holds, in the order the turn reads them.
         #[serde(rename = "secretSetIds")]
-        pub secret_set_ids: ::std::vec::Vec<EntityId>,
+        pub secret_set_ids: PrebuildSecretSetIds,
         #[serde(rename = "updatedAt")]
         pub updated_at: i64,
     }
@@ -24074,9 +24073,8 @@ pub mod types {
         pub prime_on_push: bool,
         ///The repository as https://github.com/<owner>/<name> in lower case, whatever form the create named it in.
         pub repository: RepositoryUrl,
-        ///The secret sets every setup turn of the repository holds, in the order the turn reads them.
         #[serde(rename = "secretSetIds")]
-        pub secret_set_ids: ::std::vec::Vec<EntityId>,
+        pub secret_set_ids: PrebuildSecretSetIds,
     }
     ///Search, order and cursor paging, as the query of an HTTP list. Each list names the fields `search`
     ///matches and the default `order`. A page holds at most `limit` entries, and its `nextCursor` reads
@@ -24110,9 +24108,28 @@ pub mod types {
         ///A push to the default branch builds the prebuild for its commit when its key misses.
         #[serde(rename = "primeOnPush", skip_serializing_if = "::std::option::Option::is_none")]
         pub prime_on_push: ::std::option::Option<bool>,
-        ///The secret sets every setup turn of the repository holds, in the order the turn reads them.
-        #[serde(rename = "secretSetIds", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
-        pub secret_set_ids: ::std::vec::Vec<EntityId>,
+        #[serde(rename = "secretSetIds", skip_serializing_if = "::std::option::Option::is_none")]
+        pub secret_set_ids: ::std::option::Option<PrebuildSecretSetIds>,
+    }
+    ///An onboarding's secret sets, named so a patch tells an empty list, which clears them, from a left-out one.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    #[serde(transparent)]
+    pub struct PrebuildSecretSetIds(pub ::std::vec::Vec<EntityId>);
+    impl ::std::ops::Deref for PrebuildSecretSetIds {
+        type Target = ::std::vec::Vec<EntityId>;
+        fn deref(&self) -> &::std::vec::Vec<EntityId> {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<PrebuildSecretSetIds> for ::std::vec::Vec<EntityId> {
+        fn from(value: PrebuildSecretSetIds) -> Self {
+            value.0
+        }
+    }
+    impl ::std::convert::From<::std::vec::Vec<EntityId>> for PrebuildSecretSetIds {
+        fn from(value: ::std::vec::Vec<EntityId>) -> Self {
+            Self(value)
+        }
     }
     ///A session's key missed at first placement, and its setup turn built this prebuild.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
@@ -47667,6 +47684,112 @@ pub mod types {
             value.parse()
         }
     }
+    ///`TenantApiPrebuildSetupSession`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrebuildSetupSession {
+        pub endpoint: UrlText,
+        pub harness: Harness,
+        #[serde(rename = "harnessVersion")]
+        pub harness_version: ShortText,
+        pub hosts: ::std::vec::Vec<TenantApiHostRecord>,
+        #[serde(rename = "principalId")]
+        pub principal_id: EntityId,
+        pub start: TenantApiPrebuildSetupStart,
+        #[serde(rename = "startedBy")]
+        pub started_by: SessionStartedBy,
+    }
+    ///The start of a prebuild's hidden setup session. It names no persona: the turn runs on the current release's base image and holds the onboarding's secret sets.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrebuildSetupStart {
+        ///What happens to the box after each turn; left out, the session takes its persona's boxRetention.
+        #[serde(rename = "boxRetention", skip_serializing_if = "::std::option::Option::is_none")]
+        pub box_retention: ::std::option::Option<BoxRetention>,
+        pub model: ModelName,
+        pub prompt: Prompt,
+        ///A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name.
+        pub repository: RepositoryUrl,
+        ///The HTTPS URI of the tracker item this session works on. For each turn, the guest sets RECALL_SPINE_ITEM to this value and RECALL_PROVIDER_SESSION_ID to the Tumpel session ID in the harness environment.
+        #[serde(rename = "spineItem", skip_serializing_if = "::std::option::Option::is_none")]
+        pub spine_item: ::std::option::Option<TenantApiPrebuildSetupStartSpineItem>,
+        ///The session's tags, each once; none when left out.
+        #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+        pub tags: ::std::vec::Vec<SessionTag>,
+    }
+    ///The HTTPS URI of the tracker item this session works on. For each turn, the guest sets RECALL_SPINE_ITEM to this value and RECALL_PROVIDER_SESSION_ID to the Tumpel session ID in the harness environment.
+    #[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    #[serde(transparent)]
+    pub struct TenantApiPrebuildSetupStartSpineItem(::std::string::String);
+    impl TenantApiPrebuildSetupStartSpineItem {
+        pub fn as_str(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::convert::AsRef<str> for TenantApiPrebuildSetupStartSpineItem {
+        fn as_ref(&self) -> &str {
+            &self.0
+        }
+    }
+    impl ::std::fmt::Display for TenantApiPrebuildSetupStartSpineItem {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            f.write_str(&self.0)
+        }
+    }
+    impl ::std::convert::AsRef<::std::ffi::OsStr> for TenantApiPrebuildSetupStartSpineItem {
+        fn as_ref(&self) -> &::std::ffi::OsStr {
+            self.0.as_ref()
+        }
+    }
+    impl ::std::ops::Deref for TenantApiPrebuildSetupStartSpineItem {
+        type Target = ::std::string::String;
+        fn deref(&self) -> &::std::string::String {
+            &self.0
+        }
+    }
+    impl ::std::convert::From<TenantApiPrebuildSetupStartSpineItem> for ::std::string::String {
+        fn from(value: TenantApiPrebuildSetupStartSpineItem) -> Self {
+            value.0
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPrebuildSetupStartSpineItem {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            if value.chars().count() > 2048usize {
+                return Err("TenantApiPrebuildSetupStartSpineItem: longer than 2048 characters".into());
+            }
+            static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(|| {
+                ::regress::Regex::new("^https://[A-Za-z0-9.:\\[\\]-]+([/?#][!-~]*)?$").unwrap()
+            });
+            if PATTERN.find(value).is_none() {
+                return Err(
+                    "TenantApiPrebuildSetupStartSpineItem: doesn't match pattern \"^https://[A-Za-z0-9.:\\[\\]-]+([/?#][!-~]*)?$\""
+                        .into(),
+                );
+            }
+            Ok(Self(value.to_string()))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildSetupStartSpineItem {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildSetupStartSpineItem {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl<'de> ::serde::Deserialize<'de> for TenantApiPrebuildSetupStartSpineItem {
+        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+        where
+            D: ::serde::Deserializer<'de>,
+        {
+            ::std::string::String::deserialize(deserializer)?
+                .parse()
+                .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+        }
+    }
     ///`TenantApiPrepareClaudeSetupInput`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiPrepareClaudeSetupInput {
@@ -47856,7 +47979,7 @@ pub mod types {
         pub commit: TenantApiPrebuildCommitStart,
         #[serde(rename = "deliveryId")]
         pub delivery_id: TriggerDeliveryId,
-        pub input: TenantApiNewSession,
+        pub input: TenantApiPrebuildSetupSession,
         pub now: i64,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
@@ -47989,7 +48112,8 @@ pub mod types {
     ///At version 83, the host patch operation takes every supervisor runtime field as an optional
     ///input, and host reads return the runtime fields set on the host.
     ///At version 92, startSession and startSessionFromIssue carry the session's cache input, a
-    ///prebuild commit start names no persona, and startPrebuild and baseImageReleased are gone.
+    ///prebuild commit start and its setup session name no persona, and startPrebuild and
+    ///baseImageReleased are gone.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct TenantApiProtocol(pub ::std::num::NonZeroU32);
@@ -51775,7 +51899,7 @@ pub mod types {
         #[serde(rename = "apiOrigin")]
         pub api_origin: UrlText,
         pub commit: TenantApiPrebuildCommitStart,
-        pub input: TenantApiNewSession,
+        pub input: TenantApiPrebuildSetupSession,
         pub now: i64,
         #[serde(rename = "tenantId")]
         pub tenant_id: EntityId,
@@ -70635,6 +70759,7 @@ pub mod types {
     fields_contain_unrecognised!(PrebuildRepositoryListQuery, after, limit, order, search);
     fields_contain_unrecognised!(PrebuildRepositoryPage, items, next_cursor);
     fields_contain_unrecognised!(PrebuildRepositoryPatch, prime_on_push, secret_set_ids);
+    fields_contain_unrecognised!(PrebuildSecretSetIds, 0);
     fields_contain_unrecognised!(PrebuildSessionMiss, kind, session_id, turn_id);
     unrecognised_union!(PrebuildSessionMissKind, [], [SessionMiss]);
     fields_contain_unrecognised!(PrebuildSessionOrigin, kind, prebuild_id);
@@ -73579,6 +73704,26 @@ pub mod types {
     );
     fields_contain_unrecognised!(TenantApiPrebuildRepositoryUpdatedOk, kind, prebuild_repository);
     unrecognised_union!(TenantApiPrebuildRepositoryUpdatedOkKind, [], [Updated]);
+    fields_contain_unrecognised!(
+        TenantApiPrebuildSetupSession,
+        endpoint,
+        harness,
+        harness_version,
+        hosts,
+        principal_id,
+        start,
+        started_by
+    );
+    fields_contain_unrecognised!(
+        TenantApiPrebuildSetupStart,
+        box_retention,
+        model,
+        prompt,
+        repository,
+        spine_item,
+        tags
+    );
+    fields_contain_unrecognised!(TenantApiPrebuildSetupStartSpineItem, 0);
     fields_contain_unrecognised!(TenantApiPrepareClaudeSetupInput, host_id, now, stored, tenant_id);
     unrecognised_union!(TenantApiPrepareClaudeSetupInputStored, [Offer, Code], []);
     fields_contain_unrecognised!(TenantApiPrepareClaudeSetupRequest, input, operation, tenant_api_version);

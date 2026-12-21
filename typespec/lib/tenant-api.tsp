@@ -22,7 +22,8 @@ namespace Tumpel;
   At version 83, the host patch operation takes every supervisor runtime field as an optional
   input, and host reads return the runtime fields set on the host.
   At version 92, startSession and startSessionFromIssue carry the session's cache input, a
-  prebuild commit start names no persona, and startPrebuild and baseImageReleased are gone.
+  prebuild commit start and its setup session name no persona, and startPrebuild and
+  baseImageReleased are gone.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -757,10 +758,18 @@ model NewSession {
   start: SessionStart;
 }
 
+@doc("The start of a prebuild's hidden setup session. It names no persona: the turn runs on the current release's base image and holds the onboarding's secret sets.")
+model PrebuildSetupStart is OmitProperties<SessionStart, "personaId">;
+
+model PrebuildSetupSession {
+  ...OmitProperties<NewSession, "start">;
+  start: PrebuildSetupStart;
+}
+
 model StartHostPrebuildInput {
   tenantId: EntityId;
   commit: PrebuildCommitStart;
-  input: NewSession;
+  input: PrebuildSetupSession;
   apiOrigin: UrlText;
   now: int64;
 }
@@ -778,7 +787,7 @@ model PrimePrebuildInput {
   tenantId: EntityId;
   deliveryId: TriggerDeliveryId;
   commit: PrebuildCommitStart;
-  input: NewSession;
+  input: PrebuildSetupSession;
   apiOrigin: UrlText;
   now: int64;
 }

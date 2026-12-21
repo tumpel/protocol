@@ -6305,6 +6305,7 @@
       "required": [
         "prebuildId",
         "tenantId",
+        "personaId",
         "repository",
         "inputDigest",
         "guestImageDigest",
@@ -6329,7 +6330,7 @@
               "$ref": "#/components/schemas/EntityId"
             }
           ],
-          "description": "Deprecated. The persona of a prebuild stored before setup turns ran on the current release's base image; a newer prebuild leaves it out."
+          "description": "Deprecated, and sent only so released clients, which require it, still read the prebuild. A prebuild stored before setup turns ran on the current release's base image carries its persona, and a newer prebuild carries `none`. A reader ignores it."
         },
         "repository": {
           "allOf": [
@@ -6715,11 +6716,7 @@
           "description": "The repository as https://github.com/<owner>/<name> in lower case, whatever form the create named it in."
         },
         "secretSetIds": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/EntityId"
-          },
-          "maxItems": 100,
+          "$ref": "#/components/schemas/PrebuildSecretSetIds",
           "description": "The secret sets every setup turn of the repository holds, in the order the turn reads them."
         },
         "primeOnPush": {
@@ -6770,11 +6767,7 @@
           "description": "The repository as https://github.com/<owner>/<name> in lower case, whatever form the create named it in."
         },
         "secretSetIds": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/EntityId"
-          },
-          "maxItems": 100,
+          "$ref": "#/components/schemas/PrebuildSecretSetIds",
           "description": "The secret sets every setup turn of the repository holds, in the order the turn reads them."
         },
         "primeOnPush": {
@@ -6788,11 +6781,7 @@
       "type": "object",
       "properties": {
         "secretSetIds": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/EntityId"
-          },
-          "maxItems": 100,
+          "$ref": "#/components/schemas/PrebuildSecretSetIds",
           "description": "The secret sets every setup turn of the repository holds, in the order the turn reads them."
         },
         "primeOnPush": {
@@ -6801,6 +6790,14 @@
         }
       },
       "description": "The template for adding optional properties."
+    },
+    "PrebuildSecretSetIds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/components/schemas/EntityId"
+      },
+      "maxItems": 100,
+      "description": "An onboarding's secret sets, named so a patch tells an empty list, which clears them, from a left-out one."
     },
     "PrebuildSessionMiss": {
       "type": "object",
@@ -21362,6 +21359,92 @@
         }
       }
     },
+    "TenantApi.PrebuildSetupSession": {
+      "type": "object",
+      "required": [
+        "principalId",
+        "startedBy",
+        "hosts",
+        "harness",
+        "harnessVersion",
+        "endpoint",
+        "start"
+      ],
+      "properties": {
+        "principalId": {
+          "$ref": "#/components/schemas/EntityId"
+        },
+        "startedBy": {
+          "$ref": "#/components/schemas/SessionStartedBy"
+        },
+        "hosts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/TenantApi.HostRecord"
+          },
+          "maxItems": 1000
+        },
+        "harness": {
+          "$ref": "#/components/schemas/Harness"
+        },
+        "harnessVersion": {
+          "$ref": "#/components/schemas/ShortText"
+        },
+        "endpoint": {
+          "$ref": "#/components/schemas/UrlText"
+        },
+        "start": {
+          "$ref": "#/components/schemas/TenantApi.PrebuildSetupStart"
+        }
+      }
+    },
+    "TenantApi.PrebuildSetupStart": {
+      "type": "object",
+      "required": [
+        "repository",
+        "model",
+        "prompt"
+      ],
+      "properties": {
+        "repository": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/RepositoryUrl"
+            }
+          ],
+          "description": "A GitHub repository as owner/name, github.com/owner/name or https://github.com/owner/name, with or without .git. A start refuses any other form and stores it as https://github.com/owner/name."
+        },
+        "model": {
+          "$ref": "#/components/schemas/ModelName"
+        },
+        "prompt": {
+          "$ref": "#/components/schemas/Prompt"
+        },
+        "boxRetention": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/BoxRetention"
+            }
+          ],
+          "description": "What happens to the box after each turn; left out, the session takes its persona's boxRetention."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionTag"
+          },
+          "maxItems": 16,
+          "description": "The session's tags, each once; none when left out."
+        },
+        "spineItem": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^https://[A-Za-z0-9.:\\[\\]-]+([/?#][!-~]*)?$",
+          "description": "The HTTPS URI of the tracker item this session works on. For each turn, the guest sets RECALL_SPINE_ITEM to this value and RECALL_PROVIDER_SESSION_ID to the Tumpel session ID in the harness environment."
+        }
+      },
+      "description": "The start of a prebuild's hidden setup session. It names no persona: the turn runs on the current release's base image and holds the onboarding's secret sets."
+    },
     "TenantApi.PrepareClaudeSetupInput": {
       "type": "object",
       "required": [
@@ -21518,7 +21601,7 @@
           "$ref": "#/components/schemas/TenantApi.PrebuildCommitStart"
         },
         "input": {
-          "$ref": "#/components/schemas/TenantApi.NewSession"
+          "$ref": "#/components/schemas/TenantApi.PrebuildSetupSession"
         },
         "apiOrigin": {
           "$ref": "#/components/schemas/UrlText"
@@ -24090,7 +24173,7 @@
           "$ref": "#/components/schemas/TenantApi.PrebuildCommitStart"
         },
         "input": {
-          "$ref": "#/components/schemas/TenantApi.NewSession"
+          "$ref": "#/components/schemas/TenantApi.PrebuildSetupSession"
         },
         "apiOrigin": {
           "$ref": "#/components/schemas/UrlText"
@@ -28569,7 +28652,7 @@
       "format": "int32",
       "minimum": 1,
       "maximum": 92,
-      "description": "The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always\nsends Version. Within a version only a new operation lands; every other change to an operation's\ninput or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.\nAt version 53, createPersona, updatePersona, patchPersona, createSecretSet,\nsetSecretMember and removeSecretMember return TenantApiVersionUnsupported.\nAt version 82, every persona file carries a mediaType, and a file of a text media type travels\nas plain UTF-8 instead of base64.\nAt version 83, the host patch operation takes every supervisor runtime field as an optional\ninput, and host reads return the runtime fields set on the host.\nAt version 92, startSession and startSessionFromIssue carry the session's cache input, a\nprebuild commit start names no persona, and startPrebuild and baseImageReleased are gone.",
+      "description": "The Tenant API versions the tenant Durable Object serves, from Oldest to Version. A caller always\nsends Version. Within a version only a new operation lands; every other change to an operation's\ninput or result raises Version, and the Durable Object keeps serving Version - 1 for one deploy.\nAt version 53, createPersona, updatePersona, patchPersona, createSecretSet,\nsetSecretMember and removeSecretMember return TenantApiVersionUnsupported.\nAt version 82, every persona file carries a mediaType, and a file of a text media type travels\nas plain UTF-8 instead of base64.\nAt version 83, the host patch operation takes every supervisor runtime field as an optional\ninput, and host reads return the runtime fields set on the host.\nAt version 92, startSession and startSessionFromIssue carry the session's cache input, a\nprebuild commit start and its setup session name no persona, and startPrebuild and\nbaseImageReleased are gone.",
       "x-bound-names": [
         "Oldest",
         "Version"
