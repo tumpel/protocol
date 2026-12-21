@@ -11,6 +11,8 @@ options:
     output-file: schemas.ts
     emit-middleware: false
     open-decode: true
+    emit-constants: true
+    record-key-max-length: 256
     emitter-output-dir: "{cwd}/build/schemas"
   "@typespec/json-schema":
     file-type: json

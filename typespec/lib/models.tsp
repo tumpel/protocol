@@ -97,6 +97,8 @@ const ChannelProtocolVersion = 57;
 const MaxIdleSecondsCeiling = 2147483647;
 
 @doc("DigestsPerPart bounds the placements in a legacy RestoreChunks part and the packs in its answer.")
+@TypeSpec.OpenAPI.extension("type", "integer")
+@TypeSpec.OpenAPI.extension("x-enum-varnames", #["DigestsPerPart"])
 enum ChunkExchange {
   DigestsPerPart: 500,
 }
@@ -124,6 +126,8 @@ const GuestProtocolVersion = 21;
   /etc/tumpel/base-layout and the guest drive holds it as base-layout. The guest drive's init fails
   base-layout when they differ.
   """)
+@TypeSpec.OpenAPI.extension("type", "integer")
+@TypeSpec.OpenAPI.extension("x-enum-varnames", #["Version"])
 enum BaseLayout {
   Version: 1,
 }
@@ -133,12 +137,16 @@ enum BaseLayout {
   a larger one is uploaded through a presigned URL and then named by digest. A persona's files
   together hold at most PersonaBytes.
   """)
+@TypeSpec.OpenAPI.extension("type", "integer")
+@TypeSpec.OpenAPI.extension("x-enum-varnames", #["InlineFileBytes", "PersonaBytes"])
 enum PersonaFileLimit {
   InlineFileBytes: 65536,
   PersonaBytes: 262144,
 }
 
 @doc("The maximum number of members across a persona's secret sets, leaving room in the dispatch grant for fixed variables.")
+@TypeSpec.OpenAPI.extension("type", "integer")
+@TypeSpec.OpenAPI.extension("x-enum-varnames", #["UnionMembers"])
 enum PersonaSecretLimit {
   UnionMembers: 900,
 }
@@ -147,6 +155,8 @@ enum PersonaSecretLimit {
   The memory of a box in MiB. A persona that names no boxMemoryMib runs its boxes with DefaultMib;
   one that names it may ask for MinMib up to MaxMib.
   """)
+@TypeSpec.OpenAPI.extension("type", "integer")
+@TypeSpec.OpenAPI.extension("x-enum-varnames", #["MinMib", "DefaultMib", "MaxMib"])
 enum BoxMemoryLimit {
   MinMib: 512,
   DefaultMib: 2048,
@@ -157,6 +167,8 @@ enum BoxMemoryLimit {
   The disk of a box in MiB, a sparse drive that costs the host only what the box writes. A persona
   that names no boxDiskMib runs its boxes with DefaultMib; one that names it may ask for MinMib up to MaxMib.
   """)
+@TypeSpec.OpenAPI.extension("type", "integer")
+@TypeSpec.OpenAPI.extension("x-enum-varnames", #["MinMib", "DefaultMib", "MaxMib"])
 enum BoxDiskLimit {
   MinMib: 1024,
   DefaultMib: 131072,
