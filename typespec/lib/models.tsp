@@ -2145,7 +2145,12 @@ alias PersonaLifecycleFields = "sessionLifecycle" | "resolvedSessionLifecycle";
 @doc("A persona as a control plane on tenant API 93 returns it, without the lifecycle timeouts. A client decodes it while the control plane rolls out tenant API 94.")
 model PersonaApi93 is OmitProperties<Persona, PersonaLifecycleFields>;
 
-@doc("A persona read: Persona from a control plane on tenant API 94, else PersonaApi93.")
+@doc("""
+  A persona read: Persona from a control plane on tenant API 94, else PersonaApi93. OpenAPI lists them as
+  oneOf in this order, so a generated client decodes the whole read as Persona first and, when the
+  lifecycle fields are missing, decodes it again as PersonaApi93.
+  """)
+@TypeSpec.OpenAPI.oneOf
 union PersonaRead {
   Current: Persona,
   Api93: PersonaApi93,
@@ -2211,7 +2216,12 @@ model PersonaMetadata {
 @doc("Persona metadata as a control plane on tenant API 93 returns it, without the lifecycle timeouts.")
 model PersonaMetadataApi93 is OmitProperties<PersonaMetadata, PersonaLifecycleFields>;
 
-@doc("Persona metadata: PersonaMetadata from a control plane on tenant API 94, else PersonaMetadataApi93.")
+@doc("""
+  Persona metadata: PersonaMetadata from a control plane on tenant API 94, else PersonaMetadataApi93. OpenAPI lists them as
+  oneOf in this order, so a generated client decodes the whole read as PersonaMetadata first and, when the
+  lifecycle fields are missing, decodes it again as PersonaMetadataApi93.
+  """)
+@TypeSpec.OpenAPI.oneOf
 union PersonaMetadataRead {
   Current: PersonaMetadata,
   Api93: PersonaMetadataApi93,
@@ -2229,7 +2239,12 @@ model PersonaSummary {
 @doc("A persona summary as a control plane on tenant API 93 returns it, without the lifecycle timeouts.")
 model PersonaSummaryApi93 is OmitProperties<PersonaSummary, PersonaLifecycleFields>;
 
-@doc("A persona summary: PersonaSummary from a control plane on tenant API 94, else PersonaSummaryApi93.")
+@doc("""
+  A persona summary: PersonaSummary from a control plane on tenant API 94, else PersonaSummaryApi93. OpenAPI lists them as
+  oneOf in this order, so a generated client decodes the whole read as PersonaSummary first and, when the
+  lifecycle fields are missing, decodes it again as PersonaSummaryApi93.
+  """)
+@TypeSpec.OpenAPI.oneOf
 union PersonaSummaryRead {
   Current: PersonaSummary,
   Api93: PersonaSummaryApi93,
