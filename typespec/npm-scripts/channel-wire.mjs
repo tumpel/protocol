@@ -62,8 +62,9 @@ const release = await published(tags);
 if (release === undefined)
   fail(`no release reachable from ${base} publishes its schema, so there is no baseline for the wire shape`);
 const released = channelWireShape(release.schemas);
+const onMain = base === git(root, ["rev-parse", "HEAD"]).stdout.trim();
 const mainVersion = versionAt(base);
-if (mainVersion > released.channelProtocolVersion && wireChanges(released, current).length > 0)
+if (!onMain && mainVersion > released.channelProtocolVersion && wireChanges(released, current).length > 0)
   fail(
     `main already speaks ChannelProtocol ${mainVersion} but the newest published release ${release.tag} speaks ${released.channelProtocolVersion}, so this change has no released baseline; run the check again once the release of main is published`,
   );
