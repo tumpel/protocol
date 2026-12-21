@@ -735,6 +735,10 @@ model PrebuildCommitStart {
   configSource: PrebuildConfigSource;
   defaultBranch: ShortText;
   headSha: ShortText;
+
+  @doc("The committer date of headSha, which orders the repository's layers for supersession, with the claim's creation breaking a tie.")
+  committedAt: offsetDateTime;
+
   rootfsKey: PathText;
 }
 
@@ -758,18 +762,17 @@ model StartHostPrebuildInput {
 
 @doc("""
   A push to the default branch of an onboarded repository with primeOnPush, with the key the Worker
-  read at the push's after commit. The tenant Durable Object reads the onboarding again, then claims
-  the delivery and the key and starts the hidden setup session through the path of
-  startHostPrebuild, all in one transaction.
+  read at the push's after commit and the session it prepared for the onboarding's persona. The
+  tenant Durable Object reads the onboarding again, then claims the delivery and the key and starts
+  the hidden setup session through the path of startHostPrebuild, all in one transaction. When the
+  onboarding was offboarded or its primeOnPush turned off during the GitHub read, it answers
+  NotOnboarded. When the onboarding's persona is no longer commit.personaId, it answers
+  PersonaChanged. Either way it stores nothing, and the next push or session miss claims the key.
   """)
 model PrimePrebuildInput {
   tenantId: EntityId;
   deliveryId: TriggerDeliveryId;
   commit: PrebuildCommitStart;
-
-  @doc("The committer date of commit.headSha, which orders the repository's layers.")
-  committedAt: offsetDateTime;
-
   input: NewSession;
   apiOrigin: UrlText;
   now: int64;
@@ -3362,12 +3365,22 @@ model PrebuildPrimeNotOnboarded {
 }
 
 @doc("""
+  An Owner changed the onboarding's persona during the GitHub read, so the session the Worker
+  prepared runs on the wrong persona and the push starts nothing. `personaId` names the persona the
+  onboarding names now.
+  """)
+model PrebuildPrimePersonaChanged {
+  kind: "PersonaChanged";
+  personaId: EntityId;
+}
+
+@doc("""
   Started when the key missed and the push claimed it, Held when a live or building prebuild holds
-  the key, and Older or Repeated when the push starts nothing. A placement refusal stores no claim and
+  the key, and Older, Repeated, NotOnboarded or PersonaChanged when the push starts nothing. A placement refusal stores no claim and
   appends PrebuildStartRefused with the refusal.
   """)
 model PrimePrebuildResult {
-  primed: HostPrebuildStarted | PrebuildHeld | PrebuildPrimeOlder | PrebuildPrimeRepeated | PrebuildPrimeNotOnboarded | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable;
+  primed: HostPrebuildStarted | PrebuildHeld | PrebuildPrimeOlder | PrebuildPrimeRepeated | PrebuildPrimeNotOnboarded | PrebuildPrimePersonaChanged | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable;
 }
 
 @doc("The tenant has not onboarded the repository, so the Worker reads nothing for the cache.")

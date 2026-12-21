@@ -6282,7 +6282,6 @@
         "tenantId",
         "personaId",
         "repository",
-        "headSha",
         "inputDigest",
         "guestImageDigest",
         "configSource",
@@ -6322,7 +6321,7 @@
               "$ref": "#/components/schemas/ShortText"
             }
           ],
-          "description": "The commit the key was read at and the setup turn ran on."
+          "description": "The commit the key was read at and the setup turn ran on. A service that does not record it yet leaves it out, so a reader treats it as unknown."
         },
         "inputDigest": {
           "allOf": [
@@ -20767,6 +20766,7 @@
         "configSource",
         "defaultBranch",
         "headSha",
+        "committedAt",
         "rootfsKey"
       ],
       "properties": {
@@ -20787,6 +20787,11 @@
         },
         "headSha": {
           "$ref": "#/components/schemas/ShortText"
+        },
+        "committedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The committer date of headSha, which orders the repository's layers for supersession, with the claim's creation breaking a tie."
         },
         "rootfsKey": {
           "$ref": "#/components/schemas/PathText"
@@ -21047,6 +21052,25 @@
         }
       },
       "description": "The push's commit is older than the commit of the repository's newest live claim, so it starts nothing."
+    },
+    "TenantApi.PrebuildPrimePersonaChanged": {
+      "type": "object",
+      "required": [
+        "kind",
+        "personaId"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "PersonaChanged"
+          ]
+        },
+        "personaId": {
+          "$ref": "#/components/schemas/EntityId"
+        }
+      },
+      "description": "An Owner changed the onboarding's persona during the GitHub read, so the session the Worker\nprepared runs on the wrong persona and the push starts nothing. `personaId` names the persona the\nonboarding names now."
     },
     "TenantApi.PrebuildPrimeRepeated": {
       "type": "object",
@@ -21309,7 +21333,6 @@
         "tenantId",
         "deliveryId",
         "commit",
-        "committedAt",
         "input",
         "apiOrigin",
         "now"
@@ -21324,11 +21347,6 @@
         "commit": {
           "$ref": "#/components/schemas/TenantApi.PrebuildCommitStart"
         },
-        "committedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "The committer date of commit.headSha, which orders the repository's layers."
-        },
         "input": {
           "$ref": "#/components/schemas/TenantApi.NewSession"
         },
@@ -21340,7 +21358,7 @@
           "format": "int64"
         }
       },
-      "description": "A push to the default branch of an onboarded repository with primeOnPush, with the key the Worker\nread at the push's after commit. The tenant Durable Object reads the onboarding again, then claims\nthe delivery and the key and starts the hidden setup session through the path of\nstartHostPrebuild, all in one transaction."
+      "description": "A push to the default branch of an onboarded repository with primeOnPush, with the key the Worker\nread at the push's after commit and the session it prepared for the onboarding's persona. The\ntenant Durable Object reads the onboarding again, then claims the delivery and the key and starts\nthe hidden setup session through the path of startHostPrebuild, all in one transaction. When the\nonboarding was offboarded or its primeOnPush turned off during the GitHub read, it answers\nNotOnboarded. When the onboarding's persona is no longer commit.personaId, it answers\nPersonaChanged. Either way it stores nothing, and the next push or session miss claims the key."
     },
     "TenantApi.PrimePrebuildRequest": {
       "type": "object",
@@ -21388,6 +21406,9 @@
               "$ref": "#/components/schemas/TenantApi.PrebuildPrimeNotOnboarded"
             },
             {
+              "$ref": "#/components/schemas/TenantApi.PrebuildPrimePersonaChanged"
+            },
+            {
               "$ref": "#/components/schemas/TenantApi.StartDraining"
             },
             {
@@ -21405,7 +21426,7 @@
           ]
         }
       },
-      "description": "Started when the key missed and the push claimed it, Held when a live or building prebuild holds\nthe key, and Older or Repeated when the push starts nothing. A placement refusal stores no claim and\nappends PrebuildStartRefused with the refusal."
+      "description": "Started when the key missed and the push claimed it, Held when a live or building prebuild holds\nthe key, and Older, Repeated, NotOnboarded or PersonaChanged when the push starts nothing. A placement refusal stores no claim and\nappends PrebuildStartRefused with the refusal."
     },
     "TenantApi.PushDeliveryTarget": {
       "type": "object",

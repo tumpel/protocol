@@ -200,8 +200,8 @@ model Prebuild {
   @doc("The repository as https://github.com/<owner>/<name> in lower case, whatever form the start named it in.")
   repository: RepositoryUrl;
 
-  @doc("The commit the key was read at and the setup turn ran on.")
-  headSha: ShortText;
+  @doc("The commit the key was read at and the setup turn ran on. A service that does not record it yet leaves it out, so a reader treats it as unknown.")
+  headSha?: ShortText;
 
   @doc("""
     The sha256 over the key files at headSha: the chosen devcontainer config file plus the tracked
@@ -401,6 +401,6 @@ model PrebuildPreview {
   @doc("What a build would refuse or fail on; empty when the config is ready to build.")
   @maxItems(100) findings: PrebuildFinding[];
 
-  @doc("The paths the key covers at the commit, in byte order.")
-  @maxItems(10000) keyFiles: RepositoryPath[];
+  @doc("The paths the key covers at the commit, in byte order. A service that does not list them yet leaves it out, so a reader treats it as unknown, not as empty.")
+  @maxItems(10000) keyFiles?: RepositoryPath[];
 }

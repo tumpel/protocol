@@ -35,6 +35,12 @@ test("a legacy prebuild started by a person reads back, and a retired startedBy 
     updatedAt: 2,
   };
   assert.deepEqual(PrebuildSchema.parse(prebuild), prebuild);
+  const { headSha, ...fromCurrentService } = prebuild;
+  assert.deepEqual(decode("PrebuildSchema", fromCurrentService), {
+    success: true,
+    data: fromCurrentService,
+    unrecognised: [],
+  });
 
   const retired = {
     ...prebuild,

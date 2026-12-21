@@ -23041,9 +23041,9 @@ pub mod types {
         ///gives a new key. Prebuilds build on Amd64 until the release carries Arm64 images.
         #[serde(rename = "guestImageDigest")]
         pub guest_image_digest: Sha256Digest,
-        ///The commit the key was read at and the setup turn ran on.
-        #[serde(rename = "headSha")]
-        pub head_sha: ShortText,
+        ///The commit the key was read at and the setup turn ran on. A service that does not record it yet leaves it out, so a reader treats it as unknown.
+        #[serde(rename = "headSha", skip_serializing_if = "::std::option::Option::is_none")]
+        pub head_sha: ::std::option::Option<ShortText>,
         ///The sha256 over the key files at headSha: the chosen devcontainer config file plus the tracked
         ///blobs that customizations.tumpel.prebuild.cacheKey.files matches. For each key file, in byte
         ///order of its path, one line `<path>` NUL `<git blob sha of the file>` LF; the digest is the
@@ -23693,8 +23693,8 @@ pub mod types {
         ///The input digest a start would record now, over the default branch's files; a supplied config counts as .devcontainer/devcontainer.json.
         #[serde(rename = "inputDigest")]
         pub input_digest: Sha256Digest,
-        ///The paths the key covers at the commit, in byte order.
-        #[serde(rename = "keyFiles")]
+        ///The paths the key covers at the commit, in byte order. A service that does not list them yet leaves it out, so a reader treats it as unknown, not as empty.
+        #[serde(rename = "keyFiles", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub key_files: ::std::vec::Vec<RepositoryPath>,
         ///The repository as https://github.com/<owner>/<name> in lower case.
         pub repository: RepositoryUrl,
@@ -46697,6 +46697,9 @@ pub mod types {
     ///`TenantApiPrebuildCommitStart`
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiPrebuildCommitStart {
+        ///The committer date of headSha, which orders the repository's layers for supersession, with the claim's creation breaking a tie.
+        #[serde(rename = "committedAt")]
+        pub committed_at: ::chrono::DateTime<::chrono::FixedOffset>,
         #[serde(rename = "configSource")]
         pub config_source: PrebuildConfigSource,
         #[serde(rename = "defaultBranch")]
@@ -47152,6 +47155,51 @@ pub mod types {
         }
     }
     impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildPrimeOlderKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    ///An Owner changed the onboarding's persona during the GitHub read, so the session the Worker
+    ///prepared runs on the wrong persona and the push starts nothing. `personaId` names the persona the
+    ///onboarding names now.
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
+    pub struct TenantApiPrebuildPrimePersonaChanged {
+        pub kind: TenantApiPrebuildPrimePersonaChangedKind,
+        #[serde(rename = "personaId")]
+        pub persona_id: EntityId,
+    }
+    ///`TenantApiPrebuildPrimePersonaChangedKind`
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+    pub enum TenantApiPrebuildPrimePersonaChangedKind {
+        PersonaChanged,
+        #[serde(untagged)]
+        Unrecognised(::std::string::String),
+    }
+    impl ::std::fmt::Display for TenantApiPrebuildPrimePersonaChangedKind {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+            match *self {
+                Self::PersonaChanged => f.write_str("PersonaChanged"),
+                Self::Unrecognised(ref code) => f.write_str(code),
+            }
+        }
+    }
+    impl ::std::str::FromStr for TenantApiPrebuildPrimePersonaChangedKind {
+        type Err = self::error::ConversionError;
+        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            match value {
+                "PersonaChanged" => Ok(Self::PersonaChanged),
+                _ => Err("invalid value".into()),
+            }
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for TenantApiPrebuildPrimePersonaChangedKind {
+        type Error = self::error::ConversionError;
+        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<::std::string::String> for TenantApiPrebuildPrimePersonaChangedKind {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
             value.parse()
@@ -47629,17 +47677,17 @@ pub mod types {
         }
     }
     ///A push to the default branch of an onboarded repository with primeOnPush, with the key the Worker
-    ///read at the push's after commit. The tenant Durable Object reads the onboarding again, then claims
-    ///the delivery and the key and starts the hidden setup session through the path of
-    ///startHostPrebuild, all in one transaction.
+    ///read at the push's after commit and the session it prepared for the onboarding's persona. The
+    ///tenant Durable Object reads the onboarding again, then claims the delivery and the key and starts
+    ///the hidden setup session through the path of startHostPrebuild, all in one transaction. When the
+    ///onboarding was offboarded or its primeOnPush turned off during the GitHub read, it answers
+    ///NotOnboarded. When the onboarding's persona is no longer commit.personaId, it answers
+    ///PersonaChanged. Either way it stores nothing, and the next push or session miss claims the key.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiPrimePrebuildInput {
         #[serde(rename = "apiOrigin")]
         pub api_origin: UrlText,
         pub commit: TenantApiPrebuildCommitStart,
-        ///The committer date of commit.headSha, which orders the repository's layers.
-        #[serde(rename = "committedAt")]
-        pub committed_at: ::chrono::DateTime<::chrono::FixedOffset>,
         #[serde(rename = "deliveryId")]
         pub delivery_id: TriggerDeliveryId,
         pub input: TenantApiNewSession,
@@ -47693,7 +47741,7 @@ pub mod types {
         }
     }
     ///Started when the key missed and the push claimed it, Held when a live or building prebuild holds
-    ///the key, and Older or Repeated when the push starts nothing. A placement refusal stores no claim and
+    ///the key, and Older, Repeated, NotOnboarded or PersonaChanged when the push starts nothing. A placement refusal stores no claim and
     ///appends PrebuildStartRefused with the refusal.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct TenantApiPrimePrebuildResult {
@@ -47708,6 +47756,7 @@ pub mod types {
         PrebuildPrimeOlder(TenantApiPrebuildPrimeOlder),
         PrebuildPrimeRepeated(TenantApiPrebuildPrimeRepeated),
         PrebuildPrimeNotOnboarded(TenantApiPrebuildPrimeNotOnboarded),
+        PrebuildPrimePersonaChanged(TenantApiPrebuildPrimePersonaChanged),
         StartDraining(TenantApiStartDraining),
         StartUnplaced(TenantApiStartUnplaced),
         StartNeverPlaceable(TenantApiStartNeverPlaceable),
@@ -47738,6 +47787,11 @@ pub mod types {
     impl ::std::convert::From<TenantApiPrebuildPrimeNotOnboarded> for TenantApiPrimePrebuildResultPrimed {
         fn from(value: TenantApiPrebuildPrimeNotOnboarded) -> Self {
             Self::PrebuildPrimeNotOnboarded(value)
+        }
+    }
+    impl ::std::convert::From<TenantApiPrebuildPrimePersonaChanged> for TenantApiPrimePrebuildResultPrimed {
+        fn from(value: TenantApiPrebuildPrimePersonaChanged) -> Self {
+            Self::PrebuildPrimePersonaChanged(value)
         }
     }
     impl ::std::convert::From<TenantApiStartDraining> for TenantApiPrimePrebuildResultPrimed {
@@ -65744,6 +65798,10 @@ pub mod types {
                     ::serde_json::from_value::<TenantApiPrebuildPrimeNotOnboarded>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
                 ),
+                Some("PersonaChanged") => Self::PrebuildPrimePersonaChanged(
+                    ::serde_json::from_value::<TenantApiPrebuildPrimePersonaChanged>(value.clone())
+                        .map_err(::serde::de::Error::custom)?,
+                ),
                 Some("Draining") => Self::StartDraining(
                     ::serde_json::from_value::<TenantApiStartDraining>(value.clone())
                         .map_err(::serde::de::Error::custom)?,
@@ -73016,6 +73074,7 @@ pub mod types {
     unrecognised_union!(TenantApiPrebuildBuildDueName, [], [PrebuildBuild]);
     fields_contain_unrecognised!(
         TenantApiPrebuildCommitStart,
+        committed_at,
         config_source,
         default_branch,
         head_sha,
@@ -73061,6 +73120,8 @@ pub mod types {
     unrecognised_union!(TenantApiPrebuildPrimeNotOnboardedKind, [], [NotOnboarded]);
     fields_contain_unrecognised!(TenantApiPrebuildPrimeOlder, kind);
     unrecognised_union!(TenantApiPrebuildPrimeOlderKind, [], [Older]);
+    fields_contain_unrecognised!(TenantApiPrebuildPrimePersonaChanged, kind, persona_id);
+    unrecognised_union!(TenantApiPrebuildPrimePersonaChangedKind, [], [PersonaChanged]);
     fields_contain_unrecognised!(TenantApiPrebuildPrimeRepeated, kind, prebuild_id);
     unrecognised_union!(TenantApiPrebuildPrimeRepeatedKind, [], [Repeated]);
     fields_contain_unrecognised!(TenantApiPrebuildRefused, detail, kind);
@@ -73090,7 +73151,6 @@ pub mod types {
         TenantApiPrimePrebuildInput,
         api_origin,
         commit,
-        committed_at,
         delivery_id,
         input,
         now,
@@ -73107,6 +73167,7 @@ pub mod types {
             PrebuildPrimeOlder,
             PrebuildPrimeRepeated,
             PrebuildPrimeNotOnboarded,
+            PrebuildPrimePersonaChanged,
             StartDraining,
             StartUnplaced,
             StartNeverPlaceable,
