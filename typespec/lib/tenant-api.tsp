@@ -684,14 +684,6 @@ model ListPrebuildsInput {
   tenantId: EntityId;
   repository: ShortText | null;
   ...ListWindow<TimestampListOrder>;
-  personaId?: EntityId;
-  state?: PrebuildState;
-}
-
-model ListLatestPrebuildsInput {
-  tenantId: EntityId;
-  ...ListWindow<TimestampListOrder>;
-  personaId?: EntityId;
   state?: PrebuildState;
 }
 
@@ -743,19 +735,6 @@ model RepositoryRef {
   name: ShortText;
 }
 
-model PrebuildCommitStart {
-  prebuildId: EntityId;
-  key: PrebuildKey;
-  configSource: PrebuildConfigSource;
-  defaultBranch: ShortText;
-  headSha: ShortText;
-
-  @doc("The committer date of headSha, which orders the repository's layers for supersession, with the claim's creation breaking a tie.")
-  committedAt: offsetDateTime;
-
-  rootfsKey: PathText;
-}
-
 model NewSession {
   principalId: EntityId;
   startedBy: SessionStartedBy;
@@ -764,81 +743,6 @@ model NewSession {
   harnessVersion: ShortText;
   endpoint: UrlText;
   start: SessionStart;
-}
-
-@doc("The start of a prebuild's hidden setup session. It names no persona: the turn runs on the current release's base image and holds the onboarding's secret sets.")
-model PrebuildSetupStart is OmitProperties<SessionStart, "personaId">;
-
-model PrebuildSetupSession {
-  ...OmitProperties<NewSession, "start">;
-  start: PrebuildSetupStart;
-}
-
-model StartHostPrebuildInput {
-  tenantId: EntityId;
-  commit: PrebuildCommitStart;
-  input: PrebuildSetupSession;
-  apiOrigin: UrlText;
-  now: int64;
-}
-
-@doc("""
-  A push to the default branch of an onboarded repository with primeOnPush, with the key the Worker
-  read at the push's after commit and the setup session it prepared on the current release's
-  harness. The tenant Durable Object reads the onboarding again, then claims the delivery and the
-  key and starts the hidden setup session with the onboarding's secret sets as it reads them then,
-  through the path of startHostPrebuild, all in one transaction. When the onboarding was offboarded
-  or its primeOnPush turned off during the GitHub read, it answers NotOnboarded, stores nothing,
-  and the next push or session miss claims the key.
-  """)
-model PrimePrebuildInput {
-  tenantId: EntityId;
-  deliveryId: TriggerDeliveryId;
-  commit: PrebuildCommitStart;
-  input: PrebuildSetupSession;
-  apiOrigin: UrlText;
-  now: int64;
-}
-
-model PrebuildKeyAccessInput {
-  tenantId: EntityId;
-  repository: RepositoryRef;
-  now: int64;
-}
-
-model CreatePrebuildRepositoryInput {
-  tenantId: EntityId;
-  prebuildRepository: PrebuildRepositoryCreate;
-
-  @doc("The Owner who onboards the repository.")
-  principalId: EntityId;
-
-  now: int64;
-}
-
-model ListPrebuildRepositoriesInput {
-  tenantId: EntityId;
-  ...ListWindow<TimestampListOrder>;
-}
-
-model GetPrebuildRepositoryInput {
-  tenantId: EntityId;
-  prebuildRepositoryId: EntityId;
-}
-
-@doc("An onboarding patch, which the tenant Durable Object reads, merges and writes in one transaction.")
-model UpdatePrebuildRepositoryInput {
-  tenantId: EntityId;
-  prebuildRepositoryId: EntityId;
-  patch: PrebuildRepositoryPatch;
-  now: int64;
-}
-
-@doc("Offboards the repository and retires every layer of it in one transaction.")
-model DeletePrebuildRepositoryInput {
-  tenantId: EntityId;
-  prebuildRepositoryId: EntityId;
-  now: int64;
 }
 
 model GetPrebuildFailureInput {
@@ -854,49 +758,9 @@ model RepositoryReadTokenInput {
   @TypeSpec.JsonSchema.maxProperties(64) permissions: Record<"read" | "write">;
 }
 
-@doc("The tenant has not onboarded the session's repository, so the Worker read nothing for the cache.")
-model CacheNotOnboarded {
-  kind: "NotOnboarded";
-}
-
-@doc("The default branch holds no devcontainer config, or the config sets no cacheKey. `detail` says which.")
-model CacheNoKey {
-  kind: "NoCacheKey";
-  detail: ShortText;
-}
-
-@doc("A build would refuse the config, or GitHub truncated the tree. `detail` names each blocker.")
-model CacheConfigInvalid {
-  kind: "ConfigInvalid";
-  detail: ShortText;
-}
-
-@doc("The key the Worker read at the default branch's head, without the base image digest, which the tenant adds at first placement.")
-model CacheKeyed {
-  kind: "Keyed";
-
-  @doc("The commit the key was read at; a setup turn runs on it.")
-  headSha: ShortText;
-
-  @doc("The committer date of headSha, which orders the repository's layers.")
-  committedAt: offsetDateTime;
-
-  inputDigest: Sha256Digest;
-}
-
-@doc("What the Worker read for the session's prebuild cache. The tenant Durable Object stores it with the session and decides hit or miss at first placement.")
-@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
-union SessionCacheInput {
-  NotOnboarded: CacheNotOnboarded,
-  NoCacheKey: CacheNoKey,
-  ConfigInvalid: CacheConfigInvalid,
-  Keyed: CacheKeyed,
-}
-
 model StartSessionInput {
   tenantId: EntityId;
   input: NewSession;
-  cache: SessionCacheInput;
   now: int64;
 }
 
@@ -908,7 +772,6 @@ model StartSessionFromIssueInput {
   tenantId: EntityId;
   input: NewSession;
   issue: IssueOfSession;
-  cache: SessionCacheInput;
   now: int64;
 }
 
@@ -1840,12 +1703,6 @@ model ListPrebuildsRequest {
   input: ListPrebuildsInput;
 }
 
-model ListLatestPrebuildsRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "listLatestPrebuilds";
-  input: ListLatestPrebuildsInput;
-}
-
 model GetPrebuildRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "getPrebuild";
@@ -1868,54 +1725,6 @@ model PrebuildDeadlineReachedRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "prebuildDeadlineReached";
   input: PrebuildDeadlineReachedInput;
-}
-
-model StartHostPrebuildRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "startHostPrebuild";
-  input: StartHostPrebuildInput;
-}
-
-model PrimePrebuildRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "primePrebuild";
-  input: PrimePrebuildInput;
-}
-
-model PrebuildKeyAccessRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "prebuildKeyAccess";
-  input: PrebuildKeyAccessInput;
-}
-
-model CreatePrebuildRepositoryRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "createPrebuildRepository";
-  input: CreatePrebuildRepositoryInput;
-}
-
-model ListPrebuildRepositoriesRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "listPrebuildRepositories";
-  input: ListPrebuildRepositoriesInput;
-}
-
-model GetPrebuildRepositoryRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "getPrebuildRepository";
-  input: GetPrebuildRepositoryInput;
-}
-
-model UpdatePrebuildRepositoryRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "updatePrebuildRepository";
-  input: UpdatePrebuildRepositoryInput;
-}
-
-model DeletePrebuildRepositoryRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "deletePrebuildRepository";
-  input: DeletePrebuildRepositoryInput;
 }
 
 model GetPrebuildFailureRequest {
@@ -2380,19 +2189,10 @@ union TenantRequest {
   claudeSetupDeadlineReached: ClaudeSetupDeadlineReachedRequest,
   prepareClaudeSetup: PrepareClaudeSetupRequest,
   listPrebuilds: ListPrebuildsRequest,
-  listLatestPrebuilds: ListLatestPrebuildsRequest,
   getPrebuild: GetPrebuildRequest,
   heldPrebuild: HeldPrebuildRequest,
   recordPrebuildBuilding: RecordPrebuildBuildingRequest,
   prebuildDeadlineReached: PrebuildDeadlineReachedRequest,
-  startHostPrebuild: StartHostPrebuildRequest,
-  primePrebuild: PrimePrebuildRequest,
-  prebuildKeyAccess: PrebuildKeyAccessRequest,
-  createPrebuildRepository: CreatePrebuildRepositoryRequest,
-  listPrebuildRepositories: ListPrebuildRepositoriesRequest,
-  getPrebuildRepository: GetPrebuildRepositoryRequest,
-  updatePrebuildRepository: UpdatePrebuildRepositoryRequest,
-  deletePrebuildRepository: DeletePrebuildRepositoryRequest,
   getPrebuildFailure: GetPrebuildFailureRequest,
   repositoryReadToken: RepositoryReadTokenRequest,
   startSession: StartSessionRequest,
@@ -2848,14 +2648,8 @@ model LandToolVersionResult {
     @maxItems(1000) personas: ShortText[];
   }
 
-  @doc("Onboarded repositories list the set; change or offboard those onboardings first.")
-  model SecretSetOnboarded {
-    kind: "Onboarded";
-    @maxItems(1000) prebuildRepositoryIds: EntityId[];
-  }
-
   model DeleteSecretSetResult {
-    deleted: SecretSetDeleted | SecretSetNotFound | SecretSetInUse | SecretSetOnboarded;
+    deleted: SecretSetDeleted | SecretSetNotFound | SecretSetInUse;
   }
 
   @doc("A webhook route that a config apply removed, either by deleting the trigger or by changing it to a schedule at updatedAt.")
@@ -3300,13 +3094,6 @@ model ListPrebuildsResult {
   nextCursor: ListCursor | null;
 }
 
-model ListLatestPrebuildsResult {
-  @maxItems(10000) prebuilds: Prebuild[];
-
-  @doc("The cursor for the next page; null on the last page.")
-  nextCursor: ListCursor | null;
-}
-
 model GetPrebuildResult {
   prebuild: Prebuild | null;
 }
@@ -3322,11 +3109,6 @@ model PrebuildDeadlineReachedResult {}
 model PrebuildRefused {
   kind: "Refused";
   detail: Detail;
-}
-
-model HostPrebuildStarted {
-  kind: "Started";
-  started: Prebuild;
 }
 
 model StartDraining {
@@ -3382,107 +3164,6 @@ model NeverPlaceableOverBudget {
 model StartConnectorDisconnected {
   kind: "ConnectorDisconnected";
   @maxItems(1000) names: ShortText[];
-}
-
-model StartHostPrebuildResult {
-  started: HostPrebuildStarted | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable;
-}
-
-model PrebuildHeld {
-  kind: "Held";
-  prebuild: Prebuild;
-}
-
-@doc("The push's commit is older than the commit of the repository's newest live claim, so it starts nothing.")
-model PrebuildPrimeOlder {
-  kind: "Older";
-}
-
-@doc("An earlier delivery with the same id already started a prebuild, so this one starts nothing.")
-model PrebuildPrimeRepeated {
-  kind: "Repeated";
-  prebuildId: EntityId;
-}
-
-@doc("The repository is not onboarded, or its primeOnPush is off, so the push starts nothing.")
-model PrebuildPrimeNotOnboarded {
-  kind: "NotOnboarded";
-}
-
-@doc("""
-  Started when the key missed and the push claimed it, Held when a live or building prebuild holds
-  the key, and Older, Repeated or NotOnboarded when the push starts nothing. A placement refusal stores no claim and
-  appends PrebuildStartRefused with the refusal.
-  """)
-model PrimePrebuildResult {
-  primed: HostPrebuildStarted | PrebuildHeld | PrebuildPrimeOlder | PrebuildPrimeRepeated | PrebuildPrimeNotOnboarded | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable;
-}
-
-@doc("The tenant has not onboarded the repository, so the Worker reads nothing for the cache.")
-model PrebuildKeyNotOnboarded {
-  kind: "NotOnboarded";
-}
-
-@doc("The repository is onboarded. `token` is an installation token of the tenant's GitHub App that reads its contents.")
-model PrebuildKeyGranted {
-  kind: "Granted";
-  prebuildRepository: PrebuildRepository;
-  token: Token;
-}
-
-model PrebuildKeyAccessResult {
-  access: PrebuildKeyNotOnboarded | PrebuildKeyGranted | PrebuildRefused;
-}
-
-model PrebuildRepositoryCreatedOk {
-  kind: "Created";
-  prebuildRepository: PrebuildRepository;
-}
-
-@doc("The tenant already onboarded the repository; `prebuildRepository` is the stored onboarding.")
-model PrebuildRepositoryExistsRefused {
-  kind: "Exists";
-  prebuildRepository: PrebuildRepository;
-}
-
-@doc("The tenant has none of `secretSetIds`, which the create or patch named.")
-model PrebuildRepositorySecretSetNotFound {
-  kind: "SecretSetNotFound";
-  @minItems(1) @maxItems(100) secretSetIds: EntityId[];
-}
-
-model PrebuildRepositoryNotFound {
-  kind: "NotFound";
-}
-
-model PrebuildRepositoryUpdatedOk {
-  kind: "Updated";
-  prebuildRepository: PrebuildRepository;
-}
-
-model CreatePrebuildRepositoryResult {
-  created: PrebuildRepositoryCreatedOk | PrebuildRepositoryExistsRefused | PrebuildRepositorySecretSetNotFound;
-}
-
-model ListPrebuildRepositoriesResult {
-  @maxItems(10000) prebuildRepositories: PrebuildRepository[];
-
-  @doc("The cursor for the next page; null on the last page.")
-  nextCursor: ListCursor | null;
-}
-
-model GetPrebuildRepositoryResult {
-  @doc("Null when the tenant has no onboarding with the id.")
-  prebuildRepository: PrebuildRepository | null;
-}
-
-model UpdatePrebuildRepositoryResult {
-  updated: PrebuildRepositoryUpdatedOk | PrebuildRepositoryNotFound | PrebuildRepositorySecretSetNotFound;
-}
-
-model DeletePrebuildRepositoryResult {
-  @doc("False when the tenant has no onboarding with the id.")
-  deleted: boolean;
 }
 
 model GetPrebuildFailureResult {
