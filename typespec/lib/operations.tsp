@@ -567,7 +567,7 @@ model HostLabelsPatch {
 
 model SessionStart is Create<SessionBase> {
   prompt: Prompt;
-  @doc("What happens to the box after each turn; left out, the session takes its persona's boxRetention.")
+  @doc("The box mode the session stores, which takes no effect, as BoxRetention defines; left out, the session stores its persona's boxRetention.")
   boxRetention?: BoxRetention;
 
   @doc("The session's tags, each once; none when left out.")
@@ -587,7 +587,7 @@ model SessionStartFromIssue {
   name: GitHubRepositoryName;
   issueNumber: GitHubIssueNumber;
   `model`: ModelName;
-  @doc("What happens to the box after each turn; left out, the session takes its persona's boxRetention.")
+  @doc("The box mode the session stores, which takes no effect, as BoxRetention defines; left out, the session stores its persona's boxRetention.")
   boxRetention?: BoxRetention;
 
   @doc("The session's tags, each once; none when left out.")
@@ -896,7 +896,7 @@ model PersonaListQuery is ListQuery<PersonaListOrder> {
   secretSetId?: EntityId;
 }
 
-model PersonaPage is ListPage<PersonaSummary>;
+model PersonaPage is ListPage<PersonaSummaryRead>;
 
 model CrewListQuery is ListQuery<NamedListOrder> {
   @doc("Keep only the crews with this foreman persona.")
@@ -1070,7 +1070,7 @@ model CompactTranscriptLine {
 }
 
 @doc("A page of the tenant's personas with file metadata and no file content.")
-model PersonaMetadataList is ListPage<PersonaMetadata>;
+model PersonaMetadataList is ListPage<PersonaMetadataRead>;
 
 @doc("A new persona with its whole file set: at most PersonaFileLimit.PersonaBytes together, each at a path its harness accepts.")
 model PersonaCreate is Create<Persona> {
@@ -1083,14 +1083,17 @@ model PersonaCreate is Create<Persona> {
   @doc("The tools in PATH order. Left out, the persona has no tools.")
   @maxItems(4) toolIds?: EntityId[];
 
-  @doc("What happens to the box after each turn; left out, the persona's sessions get Auto.")
+  @doc("The box mode the persona stores, which takes no effect, as BoxRetention defines; left out, the persona stores Auto.")
   boxRetention?: BoxRetention;
 
   @doc("Whether the persona's sessions reach the Tumpel MCP server; left out, false.")
   tumpelMcp?: boolean;
+
+  @doc("The persona's lifecycle timeouts. Left out, the persona sets none.")
+  sessionLifecycle?: SessionLifecycleTimeouts;
 }
 
-@doc("Replaces the persona's name, connectors, box memory, box retention, Tumpel MCP and whole file set: a file the update leaves out is deleted, a box memory it leaves out goes back to BoxMemoryLimit.DefaultMib, a box retention it leaves out goes back to Auto, and a tumpelMcp it leaves out goes back to false. The harness is fixed at create.")
+@doc("Replaces the persona's name, connectors, box memory, box retention, Tumpel MCP and whole file set: a file the update leaves out is deleted, a box memory it leaves out goes back to BoxMemoryLimit.DefaultMib, a stored box retention it leaves out goes back to Auto, and a tumpelMcp it leaves out goes back to false. The harness is fixed at create.")
 model PersonaUpdate is Update<Persona> {
   @doc("The singleton secret set for a legacy write. When the write sends both fields, secretSetId must appear in secretSetIds. A write with only secretSetId for a persona listing several sets returns Conflict (409), lists the sets and asks for secretSetIds. Leave out both set fields to keep the list.")
   secretSetId?: EntityId;
@@ -1103,11 +1106,14 @@ model PersonaUpdate is Update<Persona> {
   @doc("Replaces the tools in PATH order. Left out, the list stays as it is.")
   @maxItems(4) toolIds?: EntityId[];
 
-  @doc("What happens to the box after each turn; left out, the persona's sessions get Auto.")
+  @doc("The box mode the persona stores, which takes no effect, as BoxRetention defines; left out, the persona stores Auto.")
   boxRetention?: BoxRetention;
 
   @doc("Whether the persona's sessions reach the Tumpel MCP server; left out, false.")
   tumpelMcp?: boolean;
+
+  @doc("The persona's lifecycle timeouts: a sent object replaces all three, and {} clears them. Left out, the persona keeps its timeouts.")
+  sessionLifecycle?: SessionLifecycleTimeouts;
 }
 
 @doc("Changes the persona fields it names and keeps every other field and file. A patch with secretSetIds replaces the list. A patch with only secretSetId for a persona listing several sets returns Conflict (409), lists the sets and asks for secretSetIds. The harness is fixed at create, and files change through a file patch.")
@@ -1121,11 +1127,14 @@ model PersonaPatch is OptionalProperties<Update<Persona>> {
   @doc("Replaces the tools in PATH order. Left out, the list stays as it is.")
   @maxItems(4) toolIds?: EntityId[];
 
-  @doc("What happens to the box after each turn; left out, it stays as it is.")
+  @doc("The box mode the persona stores, which takes no effect, as BoxRetention defines; left out, it stays as it is.")
   boxRetention?: BoxRetention;
 
   @doc("Whether the persona's sessions reach the Tumpel MCP server; left out, it stays as it is.")
   tumpelMcp?: boolean;
+
+  @doc("The persona's lifecycle timeouts: a sent object replaces all three, and {} clears them. Left out, they stay as they are.")
+  sessionLifecycle?: SessionLifecycleTimeouts;
 }
 
 enum PersonaFilePatchKind {
@@ -1495,7 +1504,7 @@ namespace V1 {
   @route("/sessions")
   interface Sessions {
     @doc("""
-      Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Auto box that waits idle frees its slot for placement. When no host has a free slot, the start evicts the least recently used Auto box on one host until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable.
+      Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Idle box frees its slot for placement. When the chosen host is short of memory for the new box, the start evicts its Idle sessions, the one whose last turn ended earliest first, and when it is short of disk, its Suspended sessions, the one suspended earliest first, until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable.
 
       The session runs its persona's harness at the pinned version with the persona's files and the
       union of its secret sets. A turn may start any persona in its tenant. The start returns
@@ -1549,9 +1558,10 @@ namespace V1 {
 
     @doc("""
       Archives an idle, stopped or failed session: discards an idle session's box without a snapshot,
-      deletes its snapshots, keeps its transcript readable and refuses every later send. An archive is
-      final, and archiving an archived session answers it as it is. Refused SessionNotStopped while a
-      turn runs or the session stops, and HostOffline when an idle session's host is offline.
+      deletes its snapshots and keeps its transcript readable. A later send wakes an archived session
+      on a fresh box from its transcript, and archiving an archived session answers it as it is.
+      Refused SessionNotStopped while a turn runs or the session stops, and HostOffline when an idle
+      session's host is offline.
       """)
     @route("/{sessionId}/archive")
     @post
@@ -1704,6 +1714,17 @@ namespace V1 {
     set(@body body: TenantLimitsSet): TenantLimits | ProblemResponse;
   }
 
+  @route("/session-lifecycle")
+  interface SessionLifecycle {
+    @doc("Reads the tenant's lifecycle timeouts and the values they resolve to.")
+    @get
+    get(): SessionLifecycleRead | ProblemResponse;
+
+    @doc("Replaces the tenant's lifecycle timeouts. Owner only; a Member is refused OwnerRequired. A field left out falls back to the built-in default. A session already in a state keeps the timeout it resolved when it entered it.")
+    @put
+    set(@body body: SessionLifecycleTimeouts): SessionLifecycleRead | ProblemResponse;
+  }
+
   @route("/harnesses")
   interface HarnessCatalog {
     @doc("Lists the harness catalog: every harness and version a tenant can pin, by harness from A to Z. `search` matches the harness and version.")
@@ -1741,7 +1762,7 @@ namespace V1 {
       (403).
       """)
     @post
-    create(@body body: PersonaCreate): Persona | ProblemResponse;
+    create(@body body: PersonaCreate): PersonaRead | ProblemResponse;
 
     @doc("Presigns the upload of one persona file larger than PersonaFileLimit.InlineFileBytes; name it by digest in a persona write afterwards.")
     @route("/file-uploads")
@@ -1755,7 +1776,7 @@ namespace V1 {
     @doc("Reads one persona.")
     @route("/{personaId}")
     @get
-    get(...PersonaPath): Persona | ProblemResponse;
+    get(...PersonaPath): PersonaRead | ProblemResponse;
 
     @doc("""
       Replaces a persona's name, connectors and whole file set. Leave out both set fields to keep
@@ -1769,7 +1790,7 @@ namespace V1 {
       """)
     @route("/{personaId}")
     @put
-    update(...PersonaPath, @body body: PersonaUpdate): Persona | ProblemResponse;
+    update(...PersonaPath, @body body: PersonaUpdate): PersonaRead | ProblemResponse;
 
     @doc("""
       Changes the persona fields the patch names and keeps every other field and file. A supplied list
@@ -1783,7 +1804,7 @@ namespace V1 {
       """)
     @route("/{personaId}")
     @patch(#{ implicitOptionality: false })
-    patch(...PersonaPath, @body body: PersonaPatch): Persona | ProblemResponse;
+    patch(...PersonaPath, @body body: PersonaPatch): PersonaRead | ProblemResponse;
 
     @doc("""
       Changes one file of a persona and leaves every other file, and its digest, as it is: Put adds
@@ -1794,7 +1815,7 @@ namespace V1 {
       """)
     @route("/{personaId}/file-patches")
     @post
-    patchFile(...PersonaPath, @body body: PersonaFilePatch): Persona | ProblemResponse;
+    patchFile(...PersonaPath, @body body: PersonaFilePatch): PersonaRead | ProblemResponse;
 
     @doc("Deletes a persona and its files; a file another persona holds stays. Refused with 409 naming the persona's sessions that are neither Failed nor Archived, and with 409 naming the crews that name the persona as foreman or member.")
     @route("/{personaId}")

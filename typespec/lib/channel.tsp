@@ -155,12 +155,12 @@ model BoxHold {
   sessionId: EntityId;
   boxId: EntityId;
 
-  @doc("What the box does after each turn, from the offer that booted it, as BoxRetention defines.")
-  boxRetention: BoxRetention;
+  @doc("What the box does after each turn, from the offer that booted it, as BoxRetention defines. Sent only below channel 58.")
+  boxRetention?: BoxRetention;
 
-  @doc("The offer's idleSeconds; an adopted Auto box restarts its idle time from it.")
+  @doc("The offer's idleSeconds; an adopted Auto box restarts its idle time from it. Sent only below channel 58.")
   @minValue(1)
-  idleSeconds: int32;
+  idleSeconds?: int32;
 
   @doc("""
     Whether a stored snapshot holds the session's latest turn, whatever that turn's end state, or the
@@ -552,21 +552,20 @@ model TurnOffer {
   @doc("The display name of the persona the session runs. Sent only on channel 55 or later.")
   personaName: DisplayName;
 
-  @doc("What the host does with the session's box after the turn ends; BoxRetention defines how long the box stays.")
-  boxRetention: BoxRetention;
+  @doc("What the host does with the session's box after the turn ends, as BoxRetention defines. Sent only below channel 58.")
+  boxRetention?: BoxRetention;
 
   @doc("How long the claimed turn may run before the host fails it TurnTimedOut; the control plane's turnTotalBudgetSeconds.")
   @minValue(1)
   turnSeconds: int32;
 
-  @doc("The idle time after which an Auto box is suspended or torn down, as BoxRetention defines; the control plane's idle policy.")
+  @doc("The idle time after which an Auto box is suspended, as BoxRetention defines. Sent only below channel 58.")
   @minValue(1)
-  idleSeconds: int32;
+  idleSeconds?: int32;
 
   @doc("""
-    The persona's maxIdleSeconds when it is above zero. The host suspends a Warm box idle this long, and
-    an Auto box at the shorter of this and idleSeconds, through the same path as the Auto idle timer.
-    Left out, the box idles as BoxRetention defines.
+    An idle limit for the host: it suspends a Warm box idle this long, and an Auto box at the shorter
+    of this and idleSeconds. Sent only below channel 58, and the control plane never sets it.
     """)
   @minValue(1)
   @maxValue(MaxIdleSecondsCeiling)
@@ -708,11 +707,12 @@ model TurnFailed {
 }
 
 @doc("""
-  Asks the host to end turn `turnId` at once, which the control plane already failed Cancelled. The
-  host ends the harness and answers TurnFailed Cancelled with the turn's credential file, and the
-  control plane keeps the reason and detail it recorded. The box is then a box after any turn, and the
-  SnapshotRequest and BoxTeardown that follow snapshot and free it. A host that runs no such turn
-  does nothing.
+  Asks the host to end turn `turnId` at once, which the control plane already failed Cancelled, or
+  Evicted when it evicts the box of a Running session under memory pressure. The host ends the
+  harness and answers TurnFailed Cancelled with the turn's credential file, and the control plane
+  keeps the reason and detail it recorded. The box is then a box after any turn: the
+  SnapshotRequest that follows snapshots it, and BoxSuspend after an eviction or BoxTeardown after
+  a stop frees it. A host that runs no such turn does nothing.
   """)
 model TurnCancel {
   type: "TurnCancel";
@@ -859,11 +859,11 @@ model SnapshotFailed {
 
 @doc("""
   Asks the host to tear down the box of a session once a snapshot holds its last completed turn:
-  when a person stops or archives the session, after each turn of an Off session, and when
-  placement evicts an Auto box, unless BoxRetention.Auto routes the stop or the eviction to
-  BoxSuspend from channel 52. The ask deletes the retained disk of a suspended session
-  too, so an archive never leaves an overlay behind. The host answers BoxGone, also when it runs
-  no box of the session with that boxId, or BoxTeardownFailed.
+  when a person stops or archives the session, at the Stop step of the session lifecycle, when the
+  control plane stops the earliest Suspended session of a host under disk pressure, and at the
+  Suspend step on a host below channel 52, which cannot keep a disk. The ask deletes the retained
+  disk of a suspended session too, so Stop and an archive never leave an overlay behind. The host
+  answers BoxGone, also when it runs no box of the session with that boxId, or BoxTeardownFailed.
   """)
 model BoxTeardown {
   type: "BoxTeardown";
@@ -883,8 +883,10 @@ model BoxDiscard {
 
 @doc("""
   Asks the host to stop the box of a session and keep its overlay disk; the host answers
-  BoxSuspended. From channel 52; below it the stop and the placement eviction of an Auto box ask
-  BoxTeardown instead, as BoxRetention defines.
+  BoxSuspended. The control plane sends it at the Suspend step of the session lifecycle, when it
+  evicts an Idle session of a host under memory pressure or to make room for a turn, and after the
+  snapshot of an evicted Running session. From channel 52; below it the control plane sends
+  BoxTeardown instead.
   """)
 model BoxSuspend {
   type: "BoxSuspend";
@@ -925,9 +927,11 @@ model BoxSuspended {
 }
 
 @doc("""
-  The host reports the disk it deleted under pressure from channel 52. The control plane archives
-  only a Suspended session whose retained disk matches the sending host and `boxId`. It acknowledges
-  other reports without changing state or snapshots.
+  The host reports the retained disk it deleted under its own disk pressure, from channel 52 and
+  below channel 58; from 58 the host never deletes a retained disk on its own. The control plane
+  moves only a Suspended session whose retained disk matches the sending host and `boxId` to
+  Stopped, keeps its snapshots and starts its Stopped timeout. It acknowledges other reports
+  without changing state or snapshots.
   """)
 model SuspendedDiskEvicted {
   type: "SuspendedDiskEvicted";

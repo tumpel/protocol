@@ -77,7 +77,7 @@ model ConfigPersonaFile {
 alias ConfigPersonaFields = {
   ...OmitProperties<PersonaCreate, "secretSetId" | "secretSetIds" | "connectorIds" | "toolIds" | "files" | "maxIdleSeconds">;
 
-  @doc("The longest a box stays idle before the host suspends it, as Persona defines. Left out, the persona has no maximum.")
+  @doc("The idle limit the persona stores, which takes no effect, as Persona defines. Left out, the persona stores no limit.")
   @minValue(1)
   @maxValue(MaxIdleSecondsCeiling)
   maxIdleSeconds?: int32;
@@ -177,6 +177,8 @@ model ConfigCrew {
 }
 
 @@extension(HarnessPinCreate, "additionalProperties", false);
+@@extension(SessionLifecycleTimeouts, "additionalProperties", false);
+@@TypeSpec.OpenAPI.extension(SessionLifecycleTimeouts, "additionalProperties", false);
 
 @doc("The labels of one enrolled host, named by the hostId `tumpel host list` prints.")
 @extension("additionalProperties", false)
@@ -217,6 +219,9 @@ model TenantConfig {
 
   @doc("The tenant's crews, matched by name; a crew the list leaves out is deleted. Left out, apply keeps the tenant's crews as they are.")
   @maxItems(1000) crews?: ConfigCrew[];
+
+  @doc("The tenant's lifecycle timeouts. Left out, apply keeps the tenant's timeouts. Only an Owner applies a config that changes them.")
+  sessionLifecycle?: SessionLifecycleTimeouts;
 }
 
 @doc("The value of one environment variable a secret of the config names in valueFrom, entered where the config is applied.")
@@ -307,14 +312,17 @@ enum ConfigResource {
   Trigger: "Trigger",
   Arbiter: "Arbiter",
   Crew: "Crew",
+
+  @doc("The tenant's lifecycle timeouts. A plan holds at most one SessionLifecycle Update.")
+  SessionLifecycle: "SessionLifecycle",
 }
 
-@doc("One change of a plan: what it does to which persona, secret set, pin, host, trigger, arbiter or crew, and the line tumpel config plan prints for it.")
+@doc("One change of a plan: what it does to which persona, secret set, pin, host, trigger, arbiter, crew or the tenant's lifecycle timeouts, and the line tumpel config plan prints for it.")
 model ConfigChange {
   action: ConfigChangeAction;
   resource: ConfigResource;
 
-  @doc("The persona, secret set, trigger, arbiter or crew name, the harness of a pin, or the hostId of a host.")
+  @doc("The persona, secret set, trigger, arbiter or crew name, the harness of a pin, the hostId of a host, or SessionLifecycle for the tenant's lifecycle timeouts.")
   name: ShortText;
 
   description: Detail;

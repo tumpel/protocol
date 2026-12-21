@@ -26,6 +26,8 @@ namespace Tumpel;
   baseImageReleased are gone.
   At version 93, the session lifecycle timers, their read and set operations and the session's
   next lifecycle step are gone.
+  At version 94, personas carry their lifecycle timeouts and the resolved values, a config apply
+  sets the tenant's timeouts, and readSessionLifecycle and setSessionLifecycle read and set them.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -33,7 +35,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 93;
+const TenantApiVersion = 94;
 
 namespace TenantApi {
 
@@ -68,6 +70,8 @@ model StoredPersona {
   @minValue(0) @maxValue(MaxIdleSecondsCeiling) maxIdleSeconds?: int32;
   boxRetention: BoxRetention;
   tumpelMcp: boolean;
+  sessionLifecycle: SessionLifecycleTimeouts;
+  resolvedSessionLifecycle: ResolvedSessionLifecycleTimeouts;
   @maxItems(100) files: StoredFileRead[];
   createdAt: int64;
   updatedAt: int64;
@@ -86,6 +90,8 @@ model PersonaChange {
   @minValue(0) @maxValue(MaxIdleSecondsCeiling) maxIdleSeconds?: int32;
   boxRetention: BoxRetention;
   tumpelMcp: boolean;
+  @doc("Left out, the stored timeouts stay as they are; a create that leaves it out stores none.")
+  sessionLifecycle?: SessionLifecycleTimeouts;
   @maxItems(100) files: StoredFile[];
 }
 
@@ -399,6 +405,11 @@ model DeleteTriggerWrite {
   triggerId: EntityId;
 }
 
+model SetSessionLifecycleWrite {
+  kind: "SetSessionLifecycle";
+  timeouts: SessionLifecycleTimeouts;
+}
+
 @doc("One write of a config apply, which the tenant Durable Object commits with the others in one transaction.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
 union ConfigWrite {
@@ -413,6 +424,7 @@ union ConfigWrite {
   CreateTrigger: CreateTriggerWrite,
   UpdateTrigger: UpdateTriggerWrite,
   DeleteTrigger: DeleteTriggerWrite,
+  SetSessionLifecycle: SetSessionLifecycleWrite,
 }
 
 model ApplyConfigInput {
@@ -1407,6 +1419,16 @@ model SetLimitsInput {
   now: int64;
 }
 
+model ReadSessionLifecycleInput {
+  tenantId: EntityId;
+}
+
+model SetSessionLifecycleInput {
+  tenantId: EntityId;
+  timeouts: SessionLifecycleTimeouts;
+  now: int64;
+}
+
 model DeferredOffersInput {
   tenantId: EntityId;
   hostId: EntityId;
@@ -2256,6 +2278,18 @@ model SetLimitsRequest {
   input: SetLimitsInput;
 }
 
+model ReadSessionLifecycleRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "readSessionLifecycle";
+  input: ReadSessionLifecycleInput;
+}
+
+model SetSessionLifecycleRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "setSessionLifecycle";
+  input: SetSessionLifecycleInput;
+}
+
 model DeferredOffersRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "deferredOffers";
@@ -2421,6 +2455,8 @@ union TenantRequest {
   readUsage: ReadUsageRequest,
   readLimits: ReadLimitsRequest,
   setLimits: SetLimitsRequest,
+  readSessionLifecycle: ReadSessionLifecycleRequest,
+  setSessionLifecycle: SetSessionLifecycleRequest,
   deferredOffers: DeferredOffersRequest,
   turnMetricDimensions: TurnMetricDimensionsRequest,
   prepareOffer: PrepareOfferRequest,
@@ -4093,6 +4129,14 @@ model ReadLimitsResult {
 
 model SetLimitsResult {
   limits: TenantLimits;
+}
+
+model ReadSessionLifecycleResult {
+  lifecycle: SessionLifecycleRead;
+}
+
+model SetSessionLifecycleResult {
+  lifecycle: SessionLifecycleRead;
 }
 
 @doc("""
