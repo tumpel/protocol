@@ -1072,34 +1072,6 @@ model CompactTranscriptLine {
 @doc("A page of the tenant's personas with file metadata and no file content.")
 model PersonaMetadataList is ListPage<PersonaMetadata>;
 
-@doc("A session of the persona would start now.")
-model StartReady {
-  kind: "Ready";
-
-  @doc("When the SubscriptionToken the session would use stops working; null when the credential it would use has no expiry.")
-  expiresAt: utcDateTime | null;
-}
-
-@doc("A session of the persona would be refused now.")
-model StartRefused {
-  kind: "Refused";
-
-  @doc("The Problem a session start would return now.")
-  problem: Problem;
-}
-
-@doc("Whether a session of the persona would start now.")
-@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
-union StartCheckResult {
-  Ready: StartReady,
-  Refused: StartRefused,
-}
-
-@doc("The answer of a start check for one persona.")
-model PersonaStartCheck {
-  result: StartCheckResult;
-}
-
 @doc("A new persona with its whole file set: at most PersonaFileLimit.PersonaBytes together, each at a path its harness accepts.")
 model PersonaCreate is Create<Persona> {
   @doc("The persona's whole list of secret sets. Left out, secretSetId names its only set.")
@@ -1784,17 +1756,6 @@ namespace V1 {
     @route("/{personaId}")
     @get
     get(...PersonaPath): Persona | ProblemResponse;
-
-    @doc("""
-      Tells whether a session of the persona would start now, with the same check a session start
-      runs, and reads no secret value. A persona that would be refused is a 200 Refused answer that
-      carries the Problem the start would return. Left out, `model` lets any credential the harness
-      accepts count; model rules apply when the session starts. Refused NotFound (404) when the
-      tenant has no such persona.
-      """)
-    @route("/{personaId}/start-check")
-    @get
-    startCheck(...PersonaPath, @query `model`?: ModelName): PersonaStartCheck | ProblemResponse;
 
     @doc("""
       Replaces a persona's name, connectors and whole file set. Leave out both set fields to keep
