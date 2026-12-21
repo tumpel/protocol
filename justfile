@@ -44,5 +44,7 @@ pack: generate-ts
     rm -rf dist
     mkdir -p dist
     node_modules/.bin/tsc -p tsconfig.json
+    cp LICENSE NOTICE build/schemas/
+    cp LICENSE NOTICE build/openapi/
     npm pack ./build/schemas ./build/openapi --pack-destination dist
     cd dist && for tarball in *.tgz; do sha256sum "$tarball" > "$tarball.sha256"; done

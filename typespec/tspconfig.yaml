@@ -10,6 +10,20 @@ options:
   "@kattebak/typespec-zod-emitter":
     output-file: schemas.ts
     package-name: "@tumpel/schemas"
+    package-json:
+      license: Apache-2.0
+      repository:
+        type: git
+        url: git+https://github.com/tumpel/protocol.git
+      files:
+        - schemas.js
+        - schemas.d.ts
+        - NOTICE
+      scripts:
+        prepare: tsc --sourceMap false --declarationMap false
+      peerDependencies:
+        zod: ^4.6.7
+    emit-readme: false
     emit-middleware: false
     open-decode: true
     emit-constants: true

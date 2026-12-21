@@ -9,7 +9,8 @@
   "files": [
     "openapi.json",
     "paths.js",
-    "paths.d.ts"
+    "paths.d.ts",
+    "NOTICE"
   ],
   "exports": {
     "./openapi.json": "./openapi.json",
