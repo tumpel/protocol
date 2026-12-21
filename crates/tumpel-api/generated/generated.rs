@@ -3976,8 +3976,8 @@ pub mod types {
         #[serde(rename = "storageKey")]
         pub storage_key: StorageKey,
     }
-    ///A host channel protocol version, from Oldest, the oldest version whose wire lock and data types
-    ///the repository still keeps, to Version, the one in Hello and Welcome; the control plane closes a
+    ///A host channel protocol version, from Oldest, the oldest version whose data types
+    ///the releases still ship, to Version, the one in Hello and Welcome; the control plane closes a
     ///connection that speaks another with UnsupportedVersion. Version 39 lacks SnapshotChunkCheck,
     ///SnapshotChunkCheckHeld, SnapshotIndexAsk and SnapshotIndexUpload, versions 39 and 40 lack the
     ///harness Gemini, versions 39 to 41 lack SnapshotNotStored, versions 39 to 42 lack the turn

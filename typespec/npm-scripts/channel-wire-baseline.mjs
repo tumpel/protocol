@@ -1,8 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { basename } from "node:path";
-import { lockVersion } from "./channel-window.mjs";
 
-export const LOCK_DIR_PATH = "typespec/channel-wire";
+const RELEASES = "https://github.com/tumpel/protocol/releases/download";
 
 export const git = (cwd, args) => {
   const { status, stdout, stderr } = spawnSync("git", args, { cwd, encoding: "utf8" });
@@ -21,27 +19,31 @@ export const baselineRef = (root, fail) => {
   }
   const base = git(root, ["merge-base", "HEAD", "origin/main"]);
   if (base.ok) return base.stdout.trim();
-  if (git(root, ["rev-parse", "--is-shallow-repository"]).stdout.trim() === "true") return "origin/main";
   return fail(
-    `HEAD and origin/main share no commit (${base.stderr}), so there is no baseline for the wire shape; rebase onto origin/main and run the check again`,
+    `HEAD and origin/main share no commit (${base.stderr}), so there is no baseline for the wire shape; fetch the full history with its tags, rebase onto origin/main and run the check again`,
   );
 };
 
-export const baselineLockTexts = (cwd, ref, dir = LOCK_DIR_PATH) => {
-  const list = (dir) => git(cwd, ["ls-tree", "--full-tree", "--name-only", ref, `${dir}/`]);
-  const listed = list(dir);
-  if (!listed.ok) return { ok: false, error: listed.stderr };
-  const paths = listed.stdout.split("\n").filter((path) => lockVersion(basename(path)) !== undefined);
-  const shown = paths.map((path) => [lockVersion(basename(path)), git(cwd, ["show", `${ref}:${path}`])]);
-  const failed = shown.find(([, result]) => !result.ok);
-  if (failed !== undefined) return { ok: false, error: failed[1].stderr };
-  return { ok: true, locks: new Map(shown.map(([version, result]) => [version, result.stdout])) };
+export const releaseTags = (root, ref, fail) => {
+  const tags = git(root, ["tag", "--merged", ref, "--sort=-creatordate", "--list", "v[0-9]*"]);
+  const list = tags.stdout.split("\n").filter((tag) => tag !== "");
+  if (!tags.ok || list.length === 0)
+    fail(
+      `no release tag is reachable from ${ref} (${tags.stderr}); the wire shape is checked against the released schema, so fetch the full history with its tags and run the check again`,
+    );
+  return list;
 };
 
-export const droppedLockText = (cwd, ref, version, dir = LOCK_DIR_PATH) => {
-  const path = `${dir}/v${version}.json`;
-  const dropped = git(cwd, ["rev-list", "-1", ref, "--", `:(top)${path}`]);
-  if (!dropped.ok || dropped.stdout.trim() === "") return undefined;
-  const shown = git(cwd, ["show", `${dropped.stdout.trim()}^:${path}`]);
-  return shown.ok ? shown.stdout : undefined;
+export const releasedSchemas = async (tag) => {
+  const url = `${RELEASES}/${tag}/tumpel-openapi-${tag.slice(1)}.tgz`;
+  const response = await fetch(url);
+  if (response.status === 404) return undefined;
+  if (!response.ok) throw new Error(`wire: downloading ${url} answered ${response.status}`);
+  const { status, stdout, stderr } = spawnSync("tar", ["-xzO", "package/openapi.json"], {
+    input: Buffer.from(await response.arrayBuffer()),
+    maxBuffer: Number.POSITIVE_INFINITY,
+    encoding: "utf8",
+  });
+  if (status !== 0) throw new Error(`wire: reading openapi.json from ${url} failed (${stderr.trim()})`);
+  return JSON.parse(stdout).components.schemas;
 };

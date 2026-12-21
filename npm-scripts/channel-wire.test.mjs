@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -11,12 +11,9 @@ import {
   HostFrameSchema,
 } from "../build/schemas/schemas.ts";
 import { channelWindowPaths, raiseOldest, raiseVersion } from "../typespec/npm-scripts/channel-window.mjs";
-import { baselineLockTexts, LOCK_DIR_PATH } from "../typespec/npm-scripts/channel-wire-baseline.mjs";
 import {
-  channelProtocolRange,
   channelWireLock,
   channelWireShape,
-  checkChannelLocks,
   checkChannelWire,
   lockShape,
 } from "../typespec/npm-scripts/channel-wire-shape.mjs";
@@ -84,34 +81,6 @@ test("a changed description is not a wire change", () => {
   assert.deepEqual(result, { ok: true });
 });
 
-const openapi = JSON.parse(readFileSync(new URL("../build/openapi/openapi.json", import.meta.url), "utf8"));
-const { version: committedVersion } = channelProtocolRange(openapi.components.schemas);
-const lock = lockShape(
-  JSON.parse(readFileSync(new URL(`../typespec/channel-wire/v${committedVersion}.json`, import.meta.url), "utf8")),
-);
-
-const withField = (shape, version) => {
-  const [name, schema] = Object.entries(shape.schemas).find(([, entry]) => entry.fields !== undefined);
-  return {
-    channelProtocolVersion: version,
-    schemas: { ...shape.schemas, [name]: { fields: { ...schema.fields, addedField: '{"type":"string"}' } } },
-  };
-};
-
-test("the committed lock matches the generated schemas", () => {
-  assert.deepEqual(checkChannelWire(lock, channelWireShape(openapi.components.schemas)), { ok: true });
-});
-
-test("a field added to the committed lock without a bump fails against it", () => {
-  const result = checkChannelWire(lock, withField(lock, lock.channelProtocolVersion));
-  assert.equal(result.ok, false);
-  assert.match(result.changes.join(), /^added .+\.addedField$/);
-});
-
-test("a field added to the committed lock with a bump passes against it", () => {
-  assert.deepEqual(checkChannelWire(lock, withField(lock, lock.channelProtocolVersion + 1)), { ok: true });
-});
-
 test("a lowered version does not excuse a change", () => {
   const base = channelWireShape(schemas(15, OFFER));
   const lowered = channelWireShape(schemas(14, WITH_IMAGE));
@@ -125,10 +94,6 @@ test("a lock holds the raw schemas, and its shape ignores descriptions", () => {
   assert.equal(raw.schemas.Session, undefined);
   assert.deepEqual(lockShape(raw), channelWireShape(schemas(14, OFFER)));
 });
-
-const lockText = (version, offer) => `${JSON.stringify(channelWireLock(schemas(version, offer)), null, 2)}\n`;
-
-const verdict = (found) => ({ ok: false, missing: [], unexpected: [], unbased: [], frozen: [], changes: [], ...found });
 
 test("an optional field added without a protocol bump passes, since both ends ignore fields they do not know", () => {
   const optional = { ...OFFER, properties: { ...OFFER.properties, note: { type: "string" } } };
@@ -185,109 +150,8 @@ test("an optional field turned required is a wire change", () => {
   assert.deepEqual(result, { ok: false, changes: ["changed Channel.TurnOffer.image"] });
 });
 
-test("an edit to a frozen lock fails", () => {
-  const baseline = new Map([
-    [14, lockText(14, OFFER)],
-    [15, lockText(15, WITH_IMAGE)],
-  ]);
-  const locks = new Map([
-    [14, lockText(14, WITH_IMAGE)],
-    [15, lockText(15, WITH_IMAGE)],
-  ]);
-  const current = channelWireShape(schemas(15, WITH_IMAGE));
-  assert.deepEqual(checkChannelLocks(baseline, locks, current, 14), verdict({ frozen: [14] }));
-});
-
-test("an edit to a frozen lock that keeps its shape still fails", () => {
-  const described = { ...OFFER, description: "A turn on offer." };
-  const baseline = new Map([
-    [14, lockText(14, OFFER)],
-    [15, lockText(15, WITH_IMAGE)],
-  ]);
-  const locks = new Map([
-    [14, lockText(14, described)],
-    [15, lockText(15, WITH_IMAGE)],
-  ]);
-  const current = channelWireShape(schemas(15, WITH_IMAGE));
-  assert.deepEqual(checkChannelLocks(baseline, locks, current, 14), verdict({ frozen: [14] }));
-});
-
-test("a data change with no new version fails against the newest lock", () => {
-  const baseline = new Map([
-    [14, lockText(14, OFFER)],
-    [15, lockText(15, OFFER)],
-  ]);
-  const current = channelWireShape(schemas(15, WITH_IMAGE));
-  assert.deepEqual(
-    checkChannelLocks(baseline, new Map([...baseline]), current, 14),
-    verdict({ changes: ["added Channel.TurnOffer.image"] }),
-  );
-});
-
-test("a bump that keeps the old lock and changes the data passes", () => {
-  const locks = new Map([
-    [14, lockText(14, OFFER)],
-    [15, lockText(15, WITH_IMAGE)],
-  ]);
-  const current = channelWireShape(schemas(15, WITH_IMAGE));
-  assert.deepEqual(checkChannelLocks(new Map([[14, lockText(14, OFFER)]]), locks, current, 14), { ok: true });
-});
-
-test("a lock below Version that main never had fails", () => {
-  const locks = new Map([
-    [14, lockText(14, OFFER)],
-    [15, lockText(15, OFFER)],
-    [16, lockText(16, WITH_IMAGE)],
-  ]);
-  const current = channelWireShape(schemas(16, WITH_IMAGE));
-  assert.deepEqual(
-    checkChannelLocks(new Map([[14, lockText(14, OFFER)]]), locks, current, 14),
-    verdict({ unbased: [15] }),
-  );
-});
-
-test("a deleted lock inside the range and an invented one outside it fail", () => {
-  const baseline = new Map([[15, lockText(15, OFFER)]]);
-  const locks = new Map([
-    [13, lockText(13, OFFER)],
-    [15, lockText(15, OFFER)],
-  ]);
-  const current = channelWireShape(schemas(15, OFFER));
-  assert.deepEqual(
-    checkChannelLocks(baseline, locks, current, 14),
-    verdict({ missing: [14], unexpected: [13], unbased: [13] }),
-  );
-});
-
-test("the baseline locks are found from typespec and from the repository root alike", () => {
-  const repo = join(DIR, "baseline-repo");
-  const lockDir = join(repo, LOCK_DIR_PATH);
-  mkdirSync(lockDir, { recursive: true });
-  writeFileSync(join(lockDir, "v17.json"), lockText(17, OFFER));
-  writeFileSync(join(lockDir, "v18.json"), lockText(18, WITH_IMAGE));
-  const git = (...args) => {
-    const { status, stderr } = spawnSync("git", args, { cwd: repo, encoding: "utf8" });
-    assert.equal(status, 0, stderr);
-  };
-  git("init", "--quiet");
-  git("add", ".");
-  git("-c", "user.name=test", "-c", "user.email=test@example.test", "commit", "--quiet", "-m", "locks");
-  const fromApi = baselineLockTexts(join(repo, "typespec"), "HEAD");
-  const fromRoot = baselineLockTexts(repo, "HEAD");
-  const expected = {
-    ok: true,
-    locks: new Map([
-      [17, lockText(17, OFFER)],
-      [18, lockText(18, WITH_IMAGE)],
-    ]),
-  };
-  assert.deepEqual(fromApi, expected);
-  assert.deepEqual(fromRoot, expected);
-});
-
 test("raising Version edits only the version constant", () => {
   const paths = channelWindowPaths(join(DIR, "bump"));
-  mkdirSync(paths.locks, { recursive: true });
   mkdirSync(dirname(paths.models), { recursive: true });
   writeFileSync(paths.models, "const ChannelProtocolOldest = 18;\nconst ChannelProtocolVersion = 18;\n");
   assert.deepEqual(raiseVersion(paths), { oldest: 18, version: 19 });
@@ -297,25 +161,19 @@ test("raising Version edits only the version constant", () => {
   );
 });
 
-test("raising Oldest removes the locks below it", () => {
+test("raising Oldest edits only the oldest constant", () => {
   const paths = channelWindowPaths(join(DIR, "drop"));
-  mkdirSync(paths.locks, { recursive: true });
   mkdirSync(dirname(paths.models), { recursive: true });
   writeFileSync(paths.models, "const ChannelProtocolOldest = 16;\nconst ChannelProtocolVersion = 18;\n");
-  for (const version of [16, 17, 18]) writeFileSync(join(paths.locks, `v${version}.json`), "{}\n");
-  const { oldest, version, removed } = raiseOldest(paths);
-  assert.deepEqual({ oldest, version, removed }, { oldest: 17, version: 18, removed: [join(paths.locks, "v16.json")] });
+  assert.deepEqual(raiseOldest(paths), { oldest: 17, version: 18 });
   assert.equal(
     readFileSync(paths.models, "utf8"),
     "const ChannelProtocolOldest = 17;\nconst ChannelProtocolVersion = 18;\n",
   );
-  assert.equal(existsSync(join(paths.locks, "v16.json")), false);
-  assert.equal(existsSync(join(paths.locks, "v17.json")), true);
 });
 
 test("raising Oldest past Version fails", () => {
   const paths = channelWindowPaths(join(DIR, "floor"));
-  mkdirSync(paths.locks, { recursive: true });
   mkdirSync(dirname(paths.models), { recursive: true });
   writeFileSync(paths.models, "const ChannelProtocolOldest = 18;\nconst ChannelProtocolVersion = 18;\n");
   assert.throws(() => raiseOldest(paths), /ChannelProtocolOldest already equals ChannelProtocolVersion \(18\)/);
@@ -329,10 +187,8 @@ const dropFixture = (name) => {
     copyFileSync(join(ROOT, "typespec", "npm-scripts", script), join(scripts, script));
   writeFileSync(join(repo, "package.json"), '{ "private": true, "scripts": { "generate": "node --version" } }\n');
   const paths = channelWindowPaths(join(repo, "typespec"));
-  mkdirSync(paths.locks, { recursive: true });
   mkdirSync(dirname(paths.models), { recursive: true });
   writeFileSync(paths.models, "const ChannelProtocolOldest = 17;\nconst ChannelProtocolVersion = 18;\n");
-  for (const version of [17, 18]) writeFileSync(join(paths.locks, `v${version}.json`), "{}\n");
   const drop = (...args) =>
     spawnSync(process.execPath, [join(scripts, "channel-wire-drop.mjs"), ...args], { cwd: repo, encoding: "utf8" });
   return { paths, drop };
@@ -347,10 +203,9 @@ test("channel:drop refuses without --confirm-fleet-drained and changes nothing",
     readFileSync(paths.models, "utf8"),
     "const ChannelProtocolOldest = 17;\nconst ChannelProtocolVersion = 18;\n",
   );
-  assert.equal(existsSync(join(paths.locks, "v17.json")), true);
 });
 
-test("channel:drop with --confirm-fleet-drained raises Oldest and removes the lock below it", () => {
+test("channel:drop with --confirm-fleet-drained raises Oldest", () => {
   const { paths, drop } = dropFixture("drop-confirmed");
   const run = drop("--confirm-fleet-drained");
   assert.equal(run.status, 0, run.stderr);
@@ -358,8 +213,6 @@ test("channel:drop with --confirm-fleet-drained raises Oldest and removes the lo
     readFileSync(paths.models, "utf8"),
     "const ChannelProtocolOldest = 18;\nconst ChannelProtocolVersion = 18;\n",
   );
-  assert.equal(existsSync(join(paths.locks, "v17.json")), false);
-  assert.equal(existsSync(join(paths.locks, "v18.json")), true);
 });
 
 test("a snapshot not stored frame names the snapshot and why", () => {

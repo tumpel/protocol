@@ -34,7 +34,7 @@ A failed run is rerun as it is and releases the same version: the stable tag is 
 
 ## The channel wire guard
 
-`typespec/channel-wire/v<N>.json` locks the host channel shape of every protocol version from `ChannelProtocol.Oldest` to `ChannelProtocol.Version`. `npm run generate` refuses a shape change that has no `npm run channel:bump`, comparing against the locks at the merge-base with `origin/main`. A new optional field on the current version passes without a bump.
+The repository commits no frozen copy of the API. `npm run generate` downloads `openapi.json` from the newest published release reachable from the merge-base with `origin/main` and refuses a host channel change that has no `npm run channel:bump`, or a Tenant API change other than a new operation that has no raised `TenantApiVersion`. A new optional field on the current version passes without a bump. The frozen types of each older channel version from `ChannelProtocol.Oldest` come from the newest published release that spoke it, so the check needs the full history with its tags.
 
 ## Development
 
