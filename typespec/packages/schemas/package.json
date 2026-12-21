@@ -1,0 +1,22 @@
+{
+  "name": "@tumpel/schemas",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tumpel/protocol.git"
+  },
+  "type": "module",
+  "files": [
+    "schemas.js",
+    "schemas.d.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./schemas.d.ts",
+      "default": "./schemas.js"
+    }
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
