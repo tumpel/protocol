@@ -23764,7 +23764,7 @@ pub mod types {
         ///The input digest a start would record now, over the default branch's files; a supplied config counts as .devcontainer/devcontainer.json.
         #[serde(rename = "inputDigest")]
         pub input_digest: Sha256Digest,
-        ///The paths the key covers at the commit, in byte order. A service that does not list them yet leaves it out, so a reader treats it as unknown, not as empty.
+        ///The paths the key covers at the commit, in byte order, never empty because the config file is always one. A service that does not list them yet leaves it out, so a reader treats a missing or empty list as unknown.
         #[serde(rename = "keyFiles", default, skip_serializing_if = "::std::vec::Vec::is_empty")]
         pub key_files: ::std::vec::Vec<RepositoryPath>,
         ///The repository as https://github.com/<owner>/<name> in lower case.

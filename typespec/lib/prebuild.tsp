@@ -401,6 +401,6 @@ model PrebuildPreview {
   @doc("What a build would refuse or fail on; empty when the config is ready to build.")
   @maxItems(100) findings: PrebuildFinding[];
 
-  @doc("The paths the key covers at the commit, in byte order. A service that does not list them yet leaves it out, so a reader treats it as unknown, not as empty.")
-  @maxItems(10000) keyFiles?: RepositoryPath[];
+  @doc("The paths the key covers at the commit, in byte order, never empty because the config file is always one. A service that does not list them yet leaves it out, so a reader treats a missing or empty list as unknown.")
+  @minItems(1) @maxItems(10000) keyFiles?: RepositoryPath[];
 }

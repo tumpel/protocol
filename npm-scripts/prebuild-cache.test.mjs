@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decode, PrebuildCustomizationSchema, PrebuildSchema } from "../build/schemas/schemas.ts";
+import { decode, PrebuildCustomizationSchema, PrebuildPreviewSchema, PrebuildSchema } from "../build/schemas/schemas.ts";
 
 test("a keyed prebuild customization parses and keeps its patterns in order", () => {
   const customization = { cacheKey: { files: ["package-lock.json", "!docs/**", "packages/*/package.json"] } };
@@ -50,4 +50,17 @@ test("a legacy prebuild started by a person reads back, and a retired startedBy 
   const decoded = decode("PrebuildSchema", retired);
   assert.equal(decoded.success, true);
   assert.deepEqual(decoded.unrecognised, ["BaseImageRelease"]);
+});
+
+test("a preview from a service that lists no key files reads back, and an empty list is refused", () => {
+  const preview = {
+    repository: "https://github.com/acme/app",
+    configSource: "RepositoryFile",
+    commands: [],
+    containerEnv: {},
+    inputDigest: "a".repeat(64),
+    findings: [],
+  };
+  assert.deepEqual(PrebuildPreviewSchema.parse(preview), preview);
+  assert.equal(PrebuildPreviewSchema.safeParse({ ...preview, keyFiles: [] }).success, false);
 });
