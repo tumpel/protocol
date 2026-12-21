@@ -7,5 +7,5 @@
     "declaration": true,
     "skipLibCheck": true
   },
-  "include": ["build/schemas/schemas.ts", "build/openapi/paths.ts"]
+  "include": ["build/openapi/paths.ts"]
 }
