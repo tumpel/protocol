@@ -194,7 +194,7 @@ enum BoxRetention {
   @doc("Below channel 58, the host keeps the box paused until the control plane sends BoxSuspend or BoxTeardown, or, when the offer sets maxIdleSeconds, until it has been idle that long. Every offer the control plane sends names Warm and sets no maxIdleSeconds.")
   Warm: "Warm",
 
-  @doc("Below channel 58, the host suspends the box once it has been idle for the offer's idleSeconds, or the offer's maxIdleSeconds when that is shorter, and reports BoxSuspended. The control plane never offers it.")
+  @doc("Below channel 58, the host takes the box down once it has been idle for the offer's idleSeconds, or the offer's maxIdleSeconds when that is shorter. From channel 52 it suspends the box and reports BoxSuspended; on channels 39 to 51 it tears the box down and reports BoxGone. The control plane never offers it.")
   Auto: "Auto",
 }
 
@@ -643,7 +643,7 @@ enum TurnFailureReason {
 
   BoxBootFailed: "BoxBootFailed",
 
-  @doc("The host has no box slot, memory or disk budget left for the box after placement evicted every Idle session on it for memory and every Suspended session for disk; the detail names what ran out, what the host holds and what the box asked for. From channel 58 the host evicts nothing to make room and refuses the turn.")
+  @doc("The host has no box slot, memory or disk budget left for the box; the detail names what ran out, what the host holds and what the box asked for. From channel 58 the host evicts nothing to make room and refuses an offer that exceeds its current budget.")
   PoolExhausted: "PoolExhausted",
 
   @doc("The tenant has hosts but none is healthy: every host missed its heartbeat plus the grace period and counts as Degraded until a heartbeat or reconnect shows otherwise, so the turn was refused. A host also sends it when it refuses an offer, or stops a running turn and its box, because it deteriorated. The control plane keeps a refused Offered turn and offers it again when the host is Healthy. A stopped turn's work is lost, along with any earlier turn of the session not yet in a snapshot; the session restores from its latest snapshot, so send the turn again.")
@@ -2022,6 +2022,7 @@ model EffectiveHarnessVersion {
 
 @doc("A lifecycle timeout in seconds.")
 @minValue(1)
+@maxValue(2147483647)
 scalar LifecycleSeconds extends int32;
 
 @doc("""
@@ -2036,7 +2037,7 @@ model SessionLifecycleTimeouts {
   @doc("Suspended to Stopped: the host deletes the disk and the session keeps its latest snapshot.")
   suspendedSeconds?: LifecycleSeconds;
 
-  @doc("Stopped to Archived: the snapshots are deleted, and the session record and its transcript stay.")
+  @doc("Stopped to Archived: the snapshots are deleted, and the session record and its transcript stay. A later turn wakes an Archived session on a fresh box from its transcript.")
   stoppedSeconds?: LifecycleSeconds;
 }
 
@@ -2139,6 +2140,17 @@ model Persona {
   @visibility(Lifecycle.Read) updatedAt: int64;
 }
 
+alias PersonaLifecycleFields = "sessionLifecycle" | "resolvedSessionLifecycle";
+
+@doc("A persona as a control plane on tenant API 93 returns it, without the lifecycle timeouts. A client decodes it while the control plane rolls out tenant API 94.")
+model PersonaApi93 is OmitProperties<Persona, PersonaLifecycleFields>;
+
+@doc("A persona read: Persona from a control plane on tenant API 94, else PersonaApi93.")
+union PersonaRead {
+  Current: Persona,
+  Api93: PersonaApi93,
+}
+
 @doc("One persona a crew draws on, on one model, with the line an arbiter reads to choose it.")
 model CrewMember {
   personaId: EntityId;
@@ -2196,6 +2208,15 @@ model PersonaMetadata {
   @maxItems(100) files: PersonaFileMetadata[];
 }
 
+@doc("Persona metadata as a control plane on tenant API 93 returns it, without the lifecycle timeouts.")
+model PersonaMetadataApi93 is OmitProperties<PersonaMetadata, PersonaLifecycleFields>;
+
+@doc("Persona metadata: PersonaMetadata from a control plane on tenant API 94, else PersonaMetadataApi93.")
+union PersonaMetadataRead {
+  Current: PersonaMetadata,
+  Api93: PersonaMetadataApi93,
+}
+
 @doc("A persona file's metadata, without its content or a download URL.")
 model PersonaFileMetadata is PickProperties<InlinePersonaFileRead, "path" | "mediaType" | "digest" | "sizeBytes" | "createdAt" | "updatedAt">;
 
@@ -2203,6 +2224,15 @@ model PersonaFileMetadata is PickProperties<InlinePersonaFileRead, "path" | "med
 model PersonaSummary {
   ...OmitProperties<Persona, "files">;
   @maxItems(100) files: PersonaFileSummary[];
+}
+
+@doc("A persona summary as a control plane on tenant API 93 returns it, without the lifecycle timeouts.")
+model PersonaSummaryApi93 is OmitProperties<PersonaSummary, PersonaLifecycleFields>;
+
+@doc("A persona summary: PersonaSummary from a control plane on tenant API 94, else PersonaSummaryApi93.")
+union PersonaSummaryRead {
+  Current: PersonaSummary,
+  Api93: PersonaSummaryApi93,
 }
 
 @doc("A persona file's summary as a persona list returns it, without content or a download URL.")

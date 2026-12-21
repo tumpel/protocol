@@ -178,6 +178,7 @@ model ConfigCrew {
 
 @@extension(HarnessPinCreate, "additionalProperties", false);
 @@extension(SessionLifecycleTimeouts, "additionalProperties", false);
+@@TypeSpec.OpenAPI.extension(SessionLifecycleTimeouts, "additionalProperties", false);
 
 @doc("The labels of one enrolled host, named by the hostId `tumpel host list` prints.")
 @extension("additionalProperties", false)
