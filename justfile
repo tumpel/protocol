@@ -2,9 +2,8 @@ generate: generate-ts
 
 generate-ts:
     rm -rf build/schemas build/openapi build/json-schema
-    typespec/node_modules/.bin/tsp compile typespec
+    typespec/node_modules/.bin/tsp compile typespec --option "@kattebak/typespec-zod-emitter.package-version=$(jq -r .version package.json)"
     typespec/node_modules/.bin/openapi-typescript build/openapi/openapi.json -o build/openapi/paths.ts
-    jq --slurpfile root package.json '{name, version: $root[0].version} + .' typespec/packages/schemas/package.json > build/schemas/package.json
     jq --slurpfile root package.json '{name, version: $root[0].version} + .' typespec/packages/openapi/package.json > build/openapi/package.json
 
 wire-check: generate-ts

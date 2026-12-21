@@ -9,6 +9,7 @@ options:
     emitter-output-dir: "{cwd}/build/openapi"
   "@kattebak/typespec-zod-emitter":
     output-file: schemas.ts
+    package-name: "@tumpel/schemas"
     emit-middleware: false
     open-decode: true
     emit-constants: true
