@@ -149,7 +149,7 @@ enum ProblemCode {
   @doc("GitHub truncated the repository's tree, so the key files cannot be listed; the detail names the repository. Status 409.")
   RepositoryTreeTruncated: "RepositoryTreeTruncated",
 
-  @doc("The tenant already onboarded the repository; the detail names the stored prebuildRepositoryId, its persona and primeOnPush. Status 409.")
+  @doc("The tenant already onboarded the repository; the detail names the stored prebuildRepositoryId, its secret sets and primeOnPush. Status 409.")
   PrebuildRepositoryExists: "PrebuildRepositoryExists",
 
   @doc("GitHub refused a call the operation makes, such as creating a branch or a pull request; the detail quotes GitHub's message.")
@@ -1886,9 +1886,9 @@ namespace V1 {
   interface PrebuildRepositories {
     @doc("""
       Onboards a repository as a prebuild repository, for an Owner. It takes effect as soon as it
-      is stored. Refused PrebuildRepositoryExists naming the stored onboarding, NotFound for the
-      persona, RepositoryUnreadable when the tenant's GitHub App installation does not cover the
-      repository, and OwnerRequired for a caller who is not an Owner.
+      is stored. Refused PrebuildRepositoryExists naming the stored onboarding, NotFound naming each
+      secret set the tenant does not have, RepositoryUnreadable when the tenant's GitHub App
+      installation does not cover the repository, and OwnerRequired for a caller who is not an Owner.
       """)
     @post
     create(@body body: PrebuildRepositoryCreate): PrebuildRepository | ProblemResponse;
@@ -1902,7 +1902,7 @@ namespace V1 {
     @get
     get(...PrebuildRepositoryPath): PrebuildRepository | ProblemResponse;
 
-    @doc("Changes an onboarded repository's persona or primeOnPush, for an Owner. Refused NotFound for the onboarding or the persona, and OwnerRequired for a caller who is not an Owner.")
+    @doc("Changes an onboarded repository's secret sets or primeOnPush, for an Owner. Refused NotFound for the onboarding or naming each secret set the tenant does not have, and OwnerRequired for a caller who is not an Owner.")
     @route("/{prebuildRepositoryId}")
     @patch(#{ implicitOptionality: false })
     update(...PrebuildRepositoryPath, @body body: PrebuildRepositoryPatch): PrebuildRepository | ProblemResponse;
@@ -1920,9 +1920,8 @@ namespace V1 {
       live or building prebuild holds that key, which it returns whatever rebuild says. Refused
       before anything is stored, each 409 with a fix: RepositoryNotOnboarded, DevcontainerMissing,
       CacheKeyMissing, PrebuildConfigInvalid naming each blocker, RepositoryTreeTruncated and
-      RepositoryUnreadable. Also refused HarnessNotInCatalog when the persona's harness has no
-      version the tenant can run, NoRelease or ImageNotReleased when the current release carries no
-      Amd64 image of that version, and NoHostAvailable.
+      RepositoryUnreadable. Also refused NoRelease or ImageNotReleased when the current release
+      carries no Amd64 base image, and NoHostAvailable.
       """)
     @post
     start(@body body: PrebuildStart): Prebuild | ProblemResponse;
@@ -1941,12 +1940,11 @@ namespace V1 {
       storing anything: the config source, the commands in run order, containerEnv, the input digest,
       the key files and the findings a build would refuse or fail on, each worded as the build words it. With
       source Supplied it reads the supplied text as the repository's .devcontainer/devcontainer.json.
-      It compares rust-toolchain.toml, .nvmrc and .python-version with the guest image of the
-      persona's harness version. Each GitHub call answers within 10 s. Refused DevcontainerMissing
+      It compares rust-toolchain.toml, .nvmrc and .python-version with the current release's Amd64
+      base image. Each GitHub call answers within 10 s. Refused DevcontainerMissing
       when the repository holds no devcontainer.json and none is supplied, RepositoryUnreadable when
       GitHub refuses to show the repository or no token reads it, RepositoryTreeTruncated when
-      GitHub truncates the repository tree, and HarnessNotInCatalog, NoRelease and ImageNotReleased
-      as a start is.
+      GitHub truncates the repository tree, and NoRelease and ImageNotReleased as a start is.
       """)
     @route("/preview")
     @post
@@ -2015,7 +2013,8 @@ namespace V1 {
       Plans the changes that make the tenant match a tenant config, as tumpel config plan prints
       them, and changes nothing. A persona, secret set or pin the config leaves out is deleted, and
       an enrolled host it leaves out loses its labels. Refused InvalidRequest when the plan stops: a
-      name repeats, a persona with a session that is not Failed is left out, a persona's harness differs, a host
+      name repeats, a persona with a session that is not Failed is left out, a secret set an onboarded
+      repository lists is left out, a persona's harness differs, a host
       is not enrolled, a file digest or expiry value the config names is missing, a trigger names a
       persona the config lacks, or secretValues is not empty and leaves out a variable the config
       names. A config with secretSetName for a persona listing several sets fails the plan.
@@ -2092,7 +2091,7 @@ namespace V1 {
     @delete
     removeMember(...SecretMemberPath): SecretSet | ProblemResponse;
 
-    @doc("Deletes a secret set and its stored values; refused while any persona lists it. This operation is person-only.")
+    @doc("Deletes a secret set and its stored values; refused while any persona or onboarded repository lists it. A prebuild that used the set does not hold it. This operation is person-only.")
     @route("/{secretSetId}")
     @delete
     delete(...SecretSetPath): NoContentResponse | ProblemResponse;

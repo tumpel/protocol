@@ -21,8 +21,8 @@ namespace Tumpel;
   as plain UTF-8 instead of base64.
   At version 83, the host patch operation takes every supervisor runtime field as an optional
   input, and host reads return the runtime fields set on the host.
-  At version 92, startSession and startSessionFromIssue carry the session's cache input, and
-  startPrebuild and baseImageReleased are gone.
+  At version 92, startSession and startSessionFromIssue carry the session's cache input, a
+  prebuild commit start names no persona, and startPrebuild and baseImageReleased are gone.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -736,7 +736,6 @@ model RepositoryRef {
 
 model PrebuildCommitStart {
   prebuildId: EntityId;
-  personaId: EntityId;
   key: PrebuildKey;
   configSource: PrebuildConfigSource;
   defaultBranch: ShortText;
@@ -768,12 +767,12 @@ model StartHostPrebuildInput {
 
 @doc("""
   A push to the default branch of an onboarded repository with primeOnPush, with the key the Worker
-  read at the push's after commit and the session it prepared for the onboarding's persona. The
-  tenant Durable Object reads the onboarding again, then claims the delivery and the key and starts
-  the hidden setup session through the path of startHostPrebuild, all in one transaction. When the
-  onboarding was offboarded or its primeOnPush turned off during the GitHub read, it answers
-  NotOnboarded. When the onboarding's persona is no longer commit.personaId, it answers
-  PersonaChanged. Either way it stores nothing, and the next push or session miss claims the key.
+  read at the push's after commit and the setup session it prepared on the current release's
+  harness. The tenant Durable Object reads the onboarding again, then claims the delivery and the
+  key and starts the hidden setup session with the onboarding's secret sets as it reads them then,
+  through the path of startHostPrebuild, all in one transaction. When the onboarding was offboarded
+  or its primeOnPush turned off during the GitHub read, it answers NotOnboarded, stores nothing,
+  and the next push or session miss claims the key.
   """)
 model PrimePrebuildInput {
   tenantId: EntityId;
@@ -803,7 +802,6 @@ model CreatePrebuildRepositoryInput {
 model ListPrebuildRepositoriesInput {
   tenantId: EntityId;
   ...ListWindow<TimestampListOrder>;
-  personaId?: EntityId;
 }
 
 model GetPrebuildRepositoryInput {
@@ -2582,14 +2580,8 @@ model PersonaInUse {
   @maxItems(1000) sessions: EntityId[];
 }
 
-@doc("An onboarded repository's push builds run on the persona; change or offboard those onboardings first.")
-model PersonaOnboarded {
-  kind: "Onboarded";
-  @maxItems(1000) prebuildRepositoryIds: EntityId[];
-}
-
 model DeletePersonaResult {
-  deleted: PersonaDeleted | PersonaNotFound | PersonaInUse | PersonaOnboarded;
+  deleted: PersonaDeleted | PersonaNotFound | PersonaInUse;
 }
 
 model ToolCreatedOk {
@@ -2839,8 +2831,14 @@ model LandToolVersionResult {
     @maxItems(1000) personas: ShortText[];
   }
 
+  @doc("Onboarded repositories list the set; change or offboard those onboardings first.")
+  model SecretSetOnboarded {
+    kind: "Onboarded";
+    @maxItems(1000) prebuildRepositoryIds: EntityId[];
+  }
+
   model DeleteSecretSetResult {
-    deleted: SecretSetDeleted | SecretSetNotFound | SecretSetInUse;
+    deleted: SecretSetDeleted | SecretSetNotFound | SecretSetInUse | SecretSetOnboarded;
   }
 
   @doc("A webhook route that a config apply removed, either by deleting the trigger or by changing it to a schedule at updatedAt.")
@@ -3395,22 +3393,12 @@ model PrebuildPrimeNotOnboarded {
 }
 
 @doc("""
-  An Owner changed the onboarding's persona during the GitHub read, so the session the Worker
-  prepared runs on the wrong persona and the push starts nothing. `personaId` names the persona the
-  onboarding names now.
-  """)
-model PrebuildPrimePersonaChanged {
-  kind: "PersonaChanged";
-  personaId: EntityId;
-}
-
-@doc("""
   Started when the key missed and the push claimed it, Held when a live or building prebuild holds
-  the key, and Older, Repeated, NotOnboarded or PersonaChanged when the push starts nothing. A placement refusal stores no claim and
+  the key, and Older, Repeated or NotOnboarded when the push starts nothing. A placement refusal stores no claim and
   appends PrebuildStartRefused with the refusal.
   """)
 model PrimePrebuildResult {
-  primed: HostPrebuildStarted | PrebuildHeld | PrebuildPrimeOlder | PrebuildPrimeRepeated | PrebuildPrimeNotOnboarded | PrebuildPrimePersonaChanged | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable;
+  primed: HostPrebuildStarted | PrebuildHeld | PrebuildPrimeOlder | PrebuildPrimeRepeated | PrebuildPrimeNotOnboarded | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable;
 }
 
 @doc("The tenant has not onboarded the repository, so the Worker reads nothing for the cache.")
@@ -3418,7 +3406,7 @@ model PrebuildKeyNotOnboarded {
   kind: "NotOnboarded";
 }
 
-@doc("The repository is onboarded. `token` reads its contents, minted as repositoryReadToken mints one for the onboarding's persona.")
+@doc("The repository is onboarded. `token` is an installation token of the tenant's GitHub App that reads its contents.")
 model PrebuildKeyGranted {
   kind: "Granted";
   prebuildRepository: PrebuildRepository;
@@ -3440,8 +3428,10 @@ model PrebuildRepositoryExistsRefused {
   prebuildRepository: PrebuildRepository;
 }
 
-model PrebuildRepositoryPersonaNotFound {
-  kind: "PersonaNotFound";
+@doc("The tenant has none of `secretSetIds`, which the create or patch named.")
+model PrebuildRepositorySecretSetNotFound {
+  kind: "SecretSetNotFound";
+  @minItems(1) @maxItems(100) secretSetIds: EntityId[];
 }
 
 model PrebuildRepositoryNotFound {
@@ -3454,7 +3444,7 @@ model PrebuildRepositoryUpdatedOk {
 }
 
 model CreatePrebuildRepositoryResult {
-  created: PrebuildRepositoryCreatedOk | PrebuildRepositoryExistsRefused | PrebuildRepositoryPersonaNotFound;
+  created: PrebuildRepositoryCreatedOk | PrebuildRepositoryExistsRefused | PrebuildRepositorySecretSetNotFound;
 }
 
 model ListPrebuildRepositoriesResult {
@@ -3470,7 +3460,7 @@ model GetPrebuildRepositoryResult {
 }
 
 model UpdatePrebuildRepositoryResult {
-  updated: PrebuildRepositoryUpdatedOk | PrebuildRepositoryNotFound | PrebuildRepositoryPersonaNotFound;
+  updated: PrebuildRepositoryUpdatedOk | PrebuildRepositoryNotFound | PrebuildRepositorySecretSetNotFound;
 }
 
 model DeletePrebuildRepositoryResult {

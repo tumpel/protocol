@@ -153,8 +153,8 @@ model PrebuildRepository {
   @visibility(Lifecycle.Read, Lifecycle.Create)
   repository: RepositoryUrl;
 
-  @doc("The persona whose harness version and box size a push build runs on.")
-  personaId: EntityId;
+  @doc("The secret sets every setup turn of the repository holds, in the order the turn reads them.")
+  @maxItems(100) secretSetIds: EntityId[];
 
   @doc("A push to the default branch builds the prebuild for its commit when its key misses.")
   primeOnPush: boolean;
@@ -176,11 +176,7 @@ model PrebuildRepositoryPath {
   @path prebuildRepositoryId: EntityId;
 }
 
-model PrebuildRepositoryListQuery is ListQuery<TimestampListOrder> {
-  @doc("Keep only the onboardings whose push builds run on this persona.")
-  @query
-  personaId?: EntityId;
-}
+model PrebuildRepositoryListQuery is ListQuery<TimestampListOrder>;
 
 model PrebuildRepositoryPage is ListPage<PrebuildRepository>;
 
@@ -194,8 +190,8 @@ model Prebuild {
   @key prebuildId: EntityId;
   tenantId: EntityId;
 
-  @doc("The persona whose harness version and box size the setup turn ran on.")
-  personaId: EntityId;
+  @doc("Deprecated. The persona of a prebuild stored before setup turns ran on the current release's base image; a newer prebuild leaves it out.")
+  personaId?: EntityId;
 
   @doc("The repository as https://github.com/<owner>/<name> in lower case, whatever form the start named it in.")
   repository: RepositoryUrl;
@@ -255,8 +251,8 @@ model PrebuildStart {
   @doc("A GitHub repository, such as https://github.com/acme/app.git or acme/app.")
   repository: RepositoryUrl;
 
-  @doc("The persona whose secret set's GITHUB_TOKEN reads the repository when the tenant's GitHub App installation does not cover it, and whose harness version picks the guest image.")
-  personaId: EntityId;
+  @doc("Deprecated and ignored: a build runs on the current release's base image with the onboarding's secret sets. A service that predates this still requires it.")
+  personaId?: EntityId;
 
   @doc("Deprecated. A held key returns its live or building prebuild whatever this says; a missing or failed key builds without it.")
   rebuild?: boolean;
@@ -267,7 +263,7 @@ model PrebuildListQuery is ListQuery<TimestampListOrder> {
   @query
   repository?: RepositoryUrl;
 
-  @doc("Keep only the prebuilds of this persona.")
+  @doc("Deprecated. Keep only the prebuilds stored with this persona.")
   @query
   personaId?: EntityId;
 
@@ -277,7 +273,7 @@ model PrebuildListQuery is ListQuery<TimestampListOrder> {
 }
 
 model PrebuildLatestListQuery is ListQuery<TimestampListOrder> {
-  @doc("Keep only the prebuilds of this persona.")
+  @doc("Deprecated. Keep only the prebuilds stored with this persona.")
   @query
   personaId?: EntityId;
 
@@ -304,8 +300,8 @@ model PrebuildPreviewOfRepository {
   @doc("A GitHub repository, such as https://github.com/acme/app.git or acme/app.")
   repository: RepositoryUrl;
 
-  @doc("The persona whose secret set's GITHUB_TOKEN reads the repository when the tenant's GitHub App installation does not cover it, and whose harness version picks the guest image.")
-  personaId: EntityId;
+  @doc("Deprecated and ignored: a preview compares with the current release's base image. A service that predates this still requires it.")
+  personaId?: EntityId;
 }
 
 @doc("Previews a supplied devcontainer.json as if the repository held it.")
@@ -315,8 +311,8 @@ model PrebuildPreviewOfSupplied {
   @doc("A GitHub repository, such as https://github.com/acme/app.git or acme/app.")
   repository: RepositoryUrl;
 
-  @doc("The persona whose secret set's GITHUB_TOKEN reads the repository when the tenant's GitHub App installation does not cover it, and whose harness version picks the guest image.")
-  personaId: EntityId;
+  @doc("Deprecated and ignored: a preview compares with the current release's base image. A service that predates this still requires it.")
+  personaId?: EntityId;
 
   @doc("The devcontainer.json text, JSON with comments.")
   @maxLength(65536)
@@ -401,6 +397,6 @@ model PrebuildPreview {
   @doc("What a build would refuse or fail on; empty when the config is ready to build.")
   @maxItems(100) findings: PrebuildFinding[];
 
-  @doc("The paths the key covers at the commit, in byte order, never empty because the config file is always one. A service that does not list them yet leaves it out, so a reader treats a missing or empty list as unknown.")
+  @doc("The paths the key covers at the commit, in byte order. A present list is never empty, because the config file is always one. A service that does not list them yet leaves it out, and a reader treats an omitted list as unknown.")
   @minItems(1) @maxItems(10000) keyFiles?: RepositoryPath[];
 }
