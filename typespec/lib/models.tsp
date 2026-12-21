@@ -85,6 +85,10 @@ scalar Sha256Digest extends string;
   TurnWithdrawn in place of the turn offer and ClaudeSetupBoxDiscard in place of the setup offer,
   at the offer's original seq. Versions 39 to 55 lack mediaType on PersonaFileDownload.
   Version 57 replaces pack uploads with a single snapshot object and keeps legacy pack restore.
+  Version 58 leaves boxRetention, idleSeconds and maxIdleSeconds out of TurnOffer and boxRetention
+  and idleSeconds out of BoxHold. From 58 the supervisor never idles a box out, never evicts a box
+  or a retained disk on its own and stops no box when it reports itself Deteriorated: the control
+  plane decides every lifecycle step and eviction.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -92,7 +96,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 57;
+const ChannelProtocolVersion = 58;
 
 const MaxIdleSecondsCeiling = 2147483647;
 
@@ -175,15 +179,22 @@ enum BoxDiskLimit {
   MaxMib: 262144,
 }
 
-@doc("What happens to a session's box after each of its turns, whatever the turn's outcome. A snapshot follows every turn in each mode.")
+@doc("""
+  The box mode a turn offer names to a host below channel 58. The session lifecycle decides every
+  box: each session moves from Idle to Suspended, Stopped and Archived as its timeouts run out, and
+  the control plane evicts boxes under host pressure, whatever the mode. A persona or a start that
+  names a mode keeps it stored, and the mode takes no effect. The control plane offers every box
+  Warm with no maxIdleSeconds to a host below channel 58, and sends no mode from 58. A snapshot
+  follows every turn.
+  """)
 enum BoxRetention {
-  @doc("The control plane snapshots the box and tears it down as soon as the turn ends; the session reads Stopped, and its next turn boots a fresh box from the snapshot.")
+  @doc("Below channel 58, the host tears the box down as soon as the turn ends and reports BoxGone. The control plane never offers it.")
   Off: "Off",
 
-  @doc("The box stays paused until a person stops or archives the session, or, when the persona sets maxIdleSeconds above zero, until it has been idle that long, when the host suspends it as it suspends an Auto box. Placement and host admission never evict it. A deteriorated host stops a running box without a snapshot.")
+  @doc("Below channel 58, the host keeps the box paused until the control plane sends BoxSuspend or BoxTeardown, or, when the offer sets maxIdleSeconds, until it has been idle that long. Every offer the control plane sends names Warm and sets no maxIdleSeconds.")
   Warm: "Warm",
 
-  @doc("The box stays paused until it has been idle for the turn offer's idleSeconds, or the persona's maxIdleSeconds when it is above zero and shorter, when the host suspends it from channel 52: it stops the box and keeps its overlay disk on the host, and reports BoxSuspended, so the session reads Suspended and its next turn boots from the retained disk. Below channel 52 the host tears the box down instead and reports BoxGone, so the session reads Stopped. A person's stop and a placement eviction take the same path. The host evicts the retained disk least-recently-used first under its own disk pressure and reports SuspendedDiskEvicted, which archives the session, and a disk the host loses without pressure reports BoxGone and reads Stopped. A deteriorated host stops a running box without a snapshot, and stops an idle box early, losing a completed turn not yet in a snapshot.")
+  @doc("Below channel 58, the host suspends the box once it has been idle for the offer's idleSeconds, or the offer's maxIdleSeconds when that is shorter, and reports BoxSuspended. The control plane never offers it.")
   Auto: "Auto",
 }
 
@@ -290,7 +301,7 @@ enum HostReportedHealth {
   @doc("The supervisor backs off after a rate refusal and refuses offers until a full window passes without one.")
   RateLimited: "RateLimited",
 
-  @doc("For 10 seconds at least one held: MemAvailable under 10% of MemTotal, swap-in above 1000 pages a second, memory PSI full avg10 above 5, or free disk under 10%. The host refuses offers and stops boxes until 60 seconds pass with none of them. A supervisor sends it only on channel 50 or later.")
+  @doc("For 10 seconds at least one held: MemAvailable under 10% of MemTotal, swap-in above 1000 pages a second, memory PSI full avg10 above 5, or free disk under 10%. The host refuses offers until 60 seconds pass with none of them. Below channel 58 it also stops boxes; from 58 it stops no box, and the control plane evicts boxes from the host's Heartbeat usage. A supervisor sends it only on channel 50 or later.")
   Deteriorated: "Deteriorated",
 }
 
@@ -632,7 +643,7 @@ enum TurnFailureReason {
 
   BoxBootFailed: "BoxBootFailed",
 
-  @doc("The host has no box slot, memory or disk budget left for the box, and no paused box with its last turn in a snapshot can be evicted to make room; the detail names what ran out, what the host holds and what the box asked for.")
+  @doc("The host has no box slot, memory or disk budget left for the box after placement evicted every Idle session on it for memory and every Suspended session for disk; the detail names what ran out, what the host holds and what the box asked for. From channel 58 the host evicts nothing to make room and refuses the turn.")
   PoolExhausted: "PoolExhausted",
 
   @doc("The tenant has hosts but none is healthy: every host missed its heartbeat plus the grace period and counts as Degraded until a heartbeat or reconnect shows otherwise, so the turn was refused. A host also sends it when it refuses an offer, or stops a running turn and its box, because it deteriorated. The control plane keeps a refused Offered turn and offers it again when the host is Healthy. A stopped turn's work is lost, along with any earlier turn of the session not yet in a snapshot; the session restores from its latest snapshot, so send the turn again.")
@@ -717,6 +728,9 @@ enum TurnFailureReason {
 
   @doc("The turn's host sent more channel frames in a minute than the tenant's limits allow, so the control plane failed every running turn on that host and dropped its further frames; the detail names the limit. The control plane records it, so no host sends it.")
   RateLimited: "RateLimited",
+
+  @doc("The host ran short of memory, and the control plane evicted the session's box while the turn ran. A snapshot follows as after every turn, so the next turn resumes from it. The detail names the host and its free memory. The control plane records it, so no host sends it.")
+  Evicted: "Evicted",
 }
 
 @doc("Why the box could not clone the session's repository.")
@@ -1173,7 +1187,7 @@ model SessionBase {
   @visibility(Lifecycle.Read)
   prebuildLayer?: SessionPrebuildLayer;
 
-  @doc("What happens to the session's box after each turn, fixed when the session starts.")
+  @doc("The box mode the session stored at its start, which takes no effect, as BoxRetention defines.")
   @visibility(Lifecycle.Read)
   boxRetention: BoxRetention;
 
@@ -2006,6 +2020,39 @@ model EffectiveHarnessVersion {
   pinned: boolean;
 }
 
+@doc("A lifecycle timeout in seconds.")
+@minValue(1)
+scalar LifecycleSeconds extends int32;
+
+@doc("""
+  How long a session waits in each state before its next step. A field left out takes the value of
+  the layer below: persona, then tenant, then the built-in default. A session resolves its timeout
+  when it enters a state, so a changed value applies from the next state a session enters.
+  """)
+model SessionLifecycleTimeouts {
+  @doc("Idle to Suspended: the box leaves memory and its disk stays on the host.")
+  idleSeconds?: LifecycleSeconds;
+
+  @doc("Suspended to Stopped: the host deletes the disk and the session keeps its latest snapshot.")
+  suspendedSeconds?: LifecycleSeconds;
+
+  @doc("Stopped to Archived: the snapshots are deleted, and the session record and its transcript stay.")
+  stoppedSeconds?: LifecycleSeconds;
+}
+
+@doc("The timeouts that apply after the defaults, the tenant and the persona resolve.")
+model ResolvedSessionLifecycleTimeouts {
+  idleSeconds: LifecycleSeconds;
+  suspendedSeconds: LifecycleSeconds;
+  stoppedSeconds: LifecycleSeconds;
+}
+
+@doc("The tenant's own timeouts and what a persona that sets none gets.")
+model SessionLifecycleRead {
+  timeouts: SessionLifecycleTimeouts;
+  resolved: ResolvedSessionLifecycleTimeouts;
+}
+
 @doc("A persona's harness, its config files and the secret sets its sessions run on.")
 model Persona {
   @key @visibility(Lifecycle.Read) personaId: EntityId;
@@ -2055,20 +2102,30 @@ model Persona {
   boxDiskMib?: int32;
 
   @doc("""
-    The longest a Warm or Auto box of the persona's sessions stays idle before the host suspends it,
-    in seconds. An Auto box is suspended at the shorter of this and the offer's idleSeconds; an Off box
-    ignores it. Zero means no maximum. Left out, the boxes idle as BoxRetention defines. A create
-    that leaves it out stores no maximum; an update or patch that leaves it out keeps the stored
-    value, and a person clears it by setting zero. A change applies from each session's next turn.
+    An idle limit in seconds that the persona stores and that takes no effect: sessionLifecycle
+    decides when a box is suspended, and no offer carries it. Zero means no limit. A create that
+    leaves it out stores no limit; an update or patch that leaves it out keeps the stored value, and
+    a person clears it by setting zero.
     """)
   @visibility(Lifecycle.Read, Lifecycle.Create, Lifecycle.Update)
   @minValue(0)
   @maxValue(MaxIdleSecondsCeiling)
   maxIdleSeconds?: int32;
 
-  @doc("What happens to the box of each of the persona's sessions after each turn, unless the start names another mode.")
+  @doc("The box mode the persona stores, which takes no effect, as BoxRetention defines.")
   @visibility(Lifecycle.Read)
   boxRetention: BoxRetention;
+
+  @doc("""
+    The persona's own lifecycle timeouts. A field it leaves out takes the tenant's value, else the
+    built-in default.
+    """)
+  @visibility(Lifecycle.Read)
+  sessionLifecycle: SessionLifecycleTimeouts;
+
+  @doc("The timeouts the persona's sessions get once the defaults, the tenant and the persona resolve.")
+  @visibility(Lifecycle.Read)
+  resolvedSessionLifecycle: ResolvedSessionLifecycleTimeouts;
 
   @doc("Whether every session of the persona reaches the Tumpel MCP server as the built-in connector `tumpel`, calling it with a token of its turn.")
   @visibility(Lifecycle.Read)
@@ -2383,10 +2440,8 @@ model ControlPlaneSettings {
   @minValue(1)
   snapshotDeadlineSeconds: int32;
 
-  @doc("How long after a session stops its archive queue message becomes due, 43200 in production.")
-  @minValue(0)
-  @maxValue(43200)
-  sessionArchiveDelaySeconds: int32;
+  @doc("The built-in lifecycle timeouts, which a tenant and a persona override; 300 seconds each in every stage.")
+  sessionLifecycleDefaults: ResolvedSessionLifecycleTimeouts;
 
   @doc("How long the control plane waits for an arbiter's provider to answer a ruling before the ruling fails ArbiterProviderFailed.")
   @minValue(1)

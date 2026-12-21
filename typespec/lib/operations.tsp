@@ -1088,6 +1088,9 @@ model PersonaCreate is Create<Persona> {
 
   @doc("Whether the persona's sessions reach the Tumpel MCP server; left out, false.")
   tumpelMcp?: boolean;
+
+  @doc("The persona's lifecycle timeouts. Left out, the persona sets none.")
+  sessionLifecycle?: SessionLifecycleTimeouts;
 }
 
 @doc("Replaces the persona's name, connectors, box memory, box retention, Tumpel MCP and whole file set: a file the update leaves out is deleted, a box memory it leaves out goes back to BoxMemoryLimit.DefaultMib, a box retention it leaves out goes back to Auto, and a tumpelMcp it leaves out goes back to false. The harness is fixed at create.")
@@ -1108,6 +1111,9 @@ model PersonaUpdate is Update<Persona> {
 
   @doc("Whether the persona's sessions reach the Tumpel MCP server; left out, false.")
   tumpelMcp?: boolean;
+
+  @doc("The persona's lifecycle timeouts: a sent object replaces all three, and {} clears them. Left out, the persona keeps its timeouts.")
+  sessionLifecycle?: SessionLifecycleTimeouts;
 }
 
 @doc("Changes the persona fields it names and keeps every other field and file. A patch with secretSetIds replaces the list. A patch with only secretSetId for a persona listing several sets returns Conflict (409), lists the sets and asks for secretSetIds. The harness is fixed at create, and files change through a file patch.")
@@ -1126,6 +1132,9 @@ model PersonaPatch is OptionalProperties<Update<Persona>> {
 
   @doc("Whether the persona's sessions reach the Tumpel MCP server; left out, it stays as it is.")
   tumpelMcp?: boolean;
+
+  @doc("The persona's lifecycle timeouts: a sent object replaces all three, and {} clears them. Left out, they stay as they are.")
+  sessionLifecycle?: SessionLifecycleTimeouts;
 }
 
 enum PersonaFilePatchKind {
@@ -1495,7 +1504,7 @@ namespace V1 {
   @route("/sessions")
   interface Sessions {
     @doc("""
-      Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Auto box that waits idle frees its slot for placement. When no host has a free slot, the start evicts the least recently used Auto box on one host until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable.
+      Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Idle box frees its slot for placement. When no host has a free slot, the start evicts Idle sessions on one host for memory, the one whose last turn ended earliest first, and Suspended sessions for disk, the one suspended earliest first, until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable.
 
       The session runs its persona's harness at the pinned version with the persona's files and the
       union of its secret sets. A turn may start any persona in its tenant. The start returns
@@ -1702,6 +1711,17 @@ namespace V1 {
       """)
     @put
     set(@body body: TenantLimitsSet): TenantLimits | ProblemResponse;
+  }
+
+  @route("/session-lifecycle")
+  interface SessionLifecycle {
+    @doc("Reads the tenant's lifecycle timeouts and the values they resolve to.")
+    @get
+    get(): SessionLifecycleRead | ProblemResponse;
+
+    @doc("Replaces the tenant's lifecycle timeouts. Owner only; a Member is refused OwnerRequired. A field left out falls back to the built-in default. A session already in a state keeps the timeout it resolved when it entered it.")
+    @put
+    set(@body body: SessionLifecycleTimeouts): SessionLifecycleRead | ProblemResponse;
   }
 
   @route("/harnesses")
