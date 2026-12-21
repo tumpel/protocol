@@ -18417,7 +18417,7 @@ pub mod types {
     ///How long a session stays in one state before its next step, in seconds.
     #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
-    pub struct LifecycleSeconds(pub ::std::num::NonZeroU32);
+    pub struct LifecycleSeconds(::std::num::NonZeroU32);
     impl ::std::convert::TryFrom<::std::num::NonZeroU32> for LifecycleSeconds {
         type Error = self::error::ConversionError;
         fn try_from(value: ::std::num::NonZeroU32) -> ::std::result::Result<Self, self::error::ConversionError> {
@@ -21789,48 +21789,9 @@ pub mod types {
         }
     }
     ///The most entries a list page holds; left out, 100.
-    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct PageLimit(pub ::std::num::NonZeroU32);
-    impl ::std::convert::TryFrom<::std::num::NonZeroU32> for PageLimit {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::num::NonZeroU32) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if !(i128::from(1i64)..=i128::from(100i64)).contains(&i128::from(value.get())) {
-                return Err(format!("PageLimit: {} is outside 1 to 100", value).into());
-            }
-            Ok(Self(value))
-        }
-    }
-    impl ::std::str::FromStr for PageLimit {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            let parsed: ::std::num::NonZeroU32 = value
-                .parse()
-                .map_err(|e: <::std::num::NonZeroU32 as ::std::str::FromStr>::Err| e.to_string())?;
-            Self::try_from(parsed)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for PageLimit {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<String> for PageLimit {
-        type Error = self::error::ConversionError;
-        fn try_from(value: String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for PageLimit {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            let value = <::std::num::NonZeroU32 as ::serde::Deserialize>::deserialize(deserializer)?;
-            Self::try_from(value).map_err(::serde::de::Error::custom)
-        }
-    }
     impl ::std::ops::Deref for PageLimit {
         type Target = ::std::num::NonZeroU32;
         fn deref(&self) -> &::std::num::NonZeroU32 {
@@ -21842,9 +21803,32 @@ pub mod types {
             value.0
         }
     }
+    impl ::std::convert::From<::std::num::NonZeroU32> for PageLimit {
+        fn from(value: ::std::num::NonZeroU32) -> Self {
+            Self(value)
+        }
+    }
     impl ::std::fmt::Display for PageLimit {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             self.0.fmt(f)
+        }
+    }
+    impl ::std::str::FromStr for PageLimit {
+        type Err = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
+        fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+            Ok(Self(value.parse()?))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for PageLimit {
+        type Error = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
+        fn try_from(value: &str) -> ::std::result::Result<Self, Self::Error> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<String> for PageLimit {
+        type Error = <::std::num::NonZeroU32 as ::std::str::FromStr>::Err;
+        fn try_from(value: String) -> ::std::result::Result<Self, Self::Error> {
+            value.parse()
         }
     }
     ///A file system path, a socket or an object storage key; 4096 is the Linux PATH_MAX.
@@ -22611,48 +22595,9 @@ pub mod types {
         }
     }
     ///The size of a persona file in bytes, at most PersonaFileLimit.PersonaBytes.
-    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct PersonaFileSize(pub i64);
-    impl ::std::convert::TryFrom<i64> for PersonaFileSize {
-        type Error = self::error::ConversionError;
-        fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if !(i128::from(0i64)..=i128::from(262144i64)).contains(&i128::from(value)) {
-                return Err(format!("PersonaFileSize: {} is outside 0 to 262144", value).into());
-            }
-            Ok(Self(value))
-        }
-    }
-    impl ::std::str::FromStr for PersonaFileSize {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            let parsed: i64 = value
-                .parse()
-                .map_err(|e: <i64 as ::std::str::FromStr>::Err| e.to_string())?;
-            Self::try_from(parsed)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for PersonaFileSize {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<String> for PersonaFileSize {
-        type Error = self::error::ConversionError;
-        fn try_from(value: String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for PersonaFileSize {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            let value = <i64 as ::serde::Deserialize>::deserialize(deserializer)?;
-            Self::try_from(value).map_err(::serde::de::Error::custom)
-        }
-    }
     impl ::std::ops::Deref for PersonaFileSize {
         type Target = i64;
         fn deref(&self) -> &i64 {
@@ -22664,9 +22609,32 @@ pub mod types {
             value.0
         }
     }
+    impl ::std::convert::From<i64> for PersonaFileSize {
+        fn from(value: i64) -> Self {
+            Self(value)
+        }
+    }
     impl ::std::fmt::Display for PersonaFileSize {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             self.0.fmt(f)
+        }
+    }
+    impl ::std::str::FromStr for PersonaFileSize {
+        type Err = <i64 as ::std::str::FromStr>::Err;
+        fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+            Ok(Self(value.parse()?))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for PersonaFileSize {
+        type Error = <i64 as ::std::str::FromStr>::Err;
+        fn try_from(value: &str) -> ::std::result::Result<Self, Self::Error> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<String> for PersonaFileSize {
+        type Error = <i64 as ::std::str::FromStr>::Err;
+        fn try_from(value: String) -> ::std::result::Result<Self, Self::Error> {
+            value.parse()
         }
     }
     ///`PersonaFileSource`
@@ -28936,7 +28904,7 @@ pub mod types {
             value.parse()
         }
     }
-    ///The step a session takes next on its own, and when. At dueAt the control plane claims the step. A turn sent before the claim cancels the step; a turn sent after the claim waits until the step settles, then wakes the session from its new state.
+    ///The step a session takes next on its own, and the earliest time the control plane claims it. The claim comes at or after dueAt, and may come late. A send that commits before the claim cancels the step, also after dueAt; a send that commits after the claim waits until the step settles, then wakes the session from its new state.
     #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     pub struct SessionLifecycleNext {
         #[serde(rename = "dueAt")]
@@ -29599,9 +29567,10 @@ pub mod types {
             value.parse()
         }
     }
-    ///The step a session takes next on its own, and when. The control plane emits it when a session
-    ///with no turn in flight enters Idle, Suspended or Stopped, so the time until dueAt is the grace a
-    ///foreman has to send a turn before the control plane claims the step. A placement eviction gives no
+    ///The step a session takes next on its own, and the earliest time the control plane claims it. The
+    ///control plane emits it when a session with no turn in flight enters Idle, Suspended or Stopped.
+    ///The claim comes at or after dueAt, and may come late; a send that commits before the claim
+    ///cancels the step, also after dueAt, so the time until dueAt is the least grace a foreman has. A placement eviction gives no
     ///grace: its Suspend notice carries the current time. A lost disk moves the session to Stopped and
     ///announces Archive with the full Stopped timer. A later notice or a TurnStarted of the same session
     ///supersedes it. It reaches every subscription that lists SessionStepScheduled and whose crew holds
@@ -59395,48 +59364,9 @@ pub mod types {
         }
     }
     ///The zip size in bytes, at most ToolLimit.VersionBytes.
-    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ToolVersionSize(pub ::std::num::NonZeroU64);
-    impl ::std::convert::TryFrom<::std::num::NonZeroU64> for ToolVersionSize {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::num::NonZeroU64) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if !(i128::from(1i64)..=i128::from(262144i64)).contains(&i128::from(value.get())) {
-                return Err(format!("ToolVersionSize: {} is outside 1 to 262144", value).into());
-            }
-            Ok(Self(value))
-        }
-    }
-    impl ::std::str::FromStr for ToolVersionSize {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            let parsed: ::std::num::NonZeroU64 = value
-                .parse()
-                .map_err(|e: <::std::num::NonZeroU64 as ::std::str::FromStr>::Err| e.to_string())?;
-            Self::try_from(parsed)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ToolVersionSize {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<String> for ToolVersionSize {
-        type Error = self::error::ConversionError;
-        fn try_from(value: String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for ToolVersionSize {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            let value = <::std::num::NonZeroU64 as ::serde::Deserialize>::deserialize(deserializer)?;
-            Self::try_from(value).map_err(::serde::de::Error::custom)
-        }
-    }
     impl ::std::ops::Deref for ToolVersionSize {
         type Target = ::std::num::NonZeroU64;
         fn deref(&self) -> &::std::num::NonZeroU64 {
@@ -59448,9 +59378,32 @@ pub mod types {
             value.0
         }
     }
+    impl ::std::convert::From<::std::num::NonZeroU64> for ToolVersionSize {
+        fn from(value: ::std::num::NonZeroU64) -> Self {
+            Self(value)
+        }
+    }
     impl ::std::fmt::Display for ToolVersionSize {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             self.0.fmt(f)
+        }
+    }
+    impl ::std::str::FromStr for ToolVersionSize {
+        type Err = <::std::num::NonZeroU64 as ::std::str::FromStr>::Err;
+        fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+            Ok(Self(value.parse()?))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ToolVersionSize {
+        type Error = <::std::num::NonZeroU64 as ::std::str::FromStr>::Err;
+        fn try_from(value: &str) -> ::std::result::Result<Self, Self::Error> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<String> for ToolVersionSize {
+        type Error = <::std::num::NonZeroU64 as ::std::str::FromStr>::Err;
+        fn try_from(value: String) -> ::std::result::Result<Self, Self::Error> {
+            value.parse()
         }
     }
     ///The pending version and its presigned PUT, valid for 900 seconds. Send the declared content-length and the base64 SHA-256 digest as x-amz-checksum-sha256.

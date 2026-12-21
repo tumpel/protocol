@@ -579,10 +579,9 @@ fn string_newtypes(types: &mut Vec<syn::Item>) -> Result<(), String> {
     Ok(())
 }
 
+const CHECKED_INTEGERS: [&str; 1] = ["LifecycleSeconds"];
+
 fn integer_bounds(schema: &openapiv3::Schema) -> Option<(i64, i64)> {
-    if schema.schema_data.extensions.contains_key("x-bound-names") {
-        return None;
-    }
     let openapiv3::SchemaKind::Type(openapiv3::Type::Integer(integer)) = &schema.schema_kind else {
         return None;
     };
@@ -673,20 +672,30 @@ fn bounded_integers(file: &mut syn::File, spec: &openapiv3::OpenAPI) -> Result<(
         let openapiv3::ReferenceOr::Item(schema) = schema else {
             continue;
         };
-        let Some((minimum, maximum)) = integer_bounds(schema) else {
-            continue;
-        };
         let name = rust_name(component);
+        if !CHECKED_INTEGERS.contains(&name.as_str()) {
+            continue;
+        }
+        let Some((minimum, maximum)) = integer_bounds(schema) else {
+            return Err(format!(
+                "{name} is no integer with both bounds. Fix: give it @minValue and @maxValue."
+            ));
+        };
         let Some((at, inner)) = types
             .iter()
             .enumerate()
             .find_map(|(at, item)| newtype_inner(item, &name).map(|inner| (at, inner)))
         else {
-            continue;
+            return Err(format!(
+                "progenitor emitted no {name} newtype to bound. Fix: update the bounded integer pass."
+            ));
         };
         if let syn::Item::Struct(declared) = &mut types[at] {
             for attribute in &mut declared.attrs {
                 without_derive(attribute, "Deserialize")?;
+            }
+            for field in &mut declared.fields {
+                field.vis = syn::Visibility::Inherited;
             }
         }
         types.retain(|item| !matches!(item, syn::Item::Impl(implemented) if unchecked_conversion(implemented, &name)));
@@ -721,7 +730,6 @@ fn generate_file(spec: &openapiv3::OpenAPI) -> Result<syn::File, String> {
     let mut file = syn::parse2(tokens).map_err(|e| format!("progenitor emitted invalid Rust: {e}."))?;
     open_enums(&mut file)?;
     discriminate_enums(&mut file, spec)?;
-    bounded_integers(&mut file, spec)?;
     Ok(file)
 }
 
@@ -823,6 +831,7 @@ fn unrecognised_predicates(types: &mut Vec<syn::Item>) {
 fn generate_api(root: &Path) -> Result<(), String> {
     let spec = read_spec(root)?;
     let mut file = generate_file(&spec)?;
+    bounded_integers(&mut file, &spec)?;
     let types = types_module(&mut file)?;
     string_newtypes(types)?;
     unrecognised_predicates(types);

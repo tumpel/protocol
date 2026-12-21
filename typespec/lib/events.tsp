@@ -156,9 +156,10 @@ model SessionArchivedEvent {
 }
 
 @doc("""
-  The step a session takes next on its own, and when. The control plane emits it when a session
-  with no turn in flight enters Idle, Suspended or Stopped, so the time until dueAt is the grace a
-  foreman has to send a turn before the control plane claims the step. A placement eviction gives no
+  The step a session takes next on its own, and the earliest time the control plane claims it. The
+  control plane emits it when a session with no turn in flight enters Idle, Suspended or Stopped.
+  The claim comes at or after dueAt, and may come late; a send that commits before the claim
+  cancels the step, also after dueAt, so the time until dueAt is the least grace a foreman has. A placement eviction gives no
   grace: its Suspend notice carries the current time. A lost disk moves the session to Stopped and
   announces Archive with the full Stopped timer. A later notice or a TurnStarted of the same session
   supersedes it. It reaches every subscription that lists SessionStepScheduled and whose crew holds

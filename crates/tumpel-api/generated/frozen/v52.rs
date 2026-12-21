@@ -6394,48 +6394,9 @@ pub mod types {
         }
     }
     ///The size of a persona file in bytes, at most PersonaFileLimit.PersonaBytes.
-    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct PersonaFileSize(pub i64);
-    impl ::std::convert::TryFrom<i64> for PersonaFileSize {
-        type Error = self::error::ConversionError;
-        fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if !(i128::from(0i64)..=i128::from(262144i64)).contains(&i128::from(value)) {
-                return Err(format!("PersonaFileSize: {} is outside 0 to 262144", value).into());
-            }
-            Ok(Self(value))
-        }
-    }
-    impl ::std::str::FromStr for PersonaFileSize {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            let parsed: i64 = value
-                .parse()
-                .map_err(|e: <i64 as ::std::str::FromStr>::Err| e.to_string())?;
-            Self::try_from(parsed)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for PersonaFileSize {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<String> for PersonaFileSize {
-        type Error = self::error::ConversionError;
-        fn try_from(value: String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for PersonaFileSize {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            let value = <i64 as ::serde::Deserialize>::deserialize(deserializer)?;
-            Self::try_from(value).map_err(::serde::de::Error::custom)
-        }
-    }
     impl ::std::ops::Deref for PersonaFileSize {
         type Target = i64;
         fn deref(&self) -> &i64 {
@@ -6447,9 +6408,32 @@ pub mod types {
             value.0
         }
     }
+    impl ::std::convert::From<i64> for PersonaFileSize {
+        fn from(value: i64) -> Self {
+            Self(value)
+        }
+    }
     impl ::std::fmt::Display for PersonaFileSize {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             self.0.fmt(f)
+        }
+    }
+    impl ::std::str::FromStr for PersonaFileSize {
+        type Err = <i64 as ::std::str::FromStr>::Err;
+        fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+            Ok(Self(value.parse()?))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for PersonaFileSize {
+        type Error = <i64 as ::std::str::FromStr>::Err;
+        fn try_from(value: &str) -> ::std::result::Result<Self, Self::Error> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<String> for PersonaFileSize {
+        type Error = <i64 as ::std::str::FromStr>::Err;
+        fn try_from(value: String) -> ::std::result::Result<Self, Self::Error> {
+            value.parse()
         }
     }
     ///`Prompt`
@@ -7268,48 +7252,9 @@ pub mod types {
         }
     }
     ///The zip size in bytes, at most ToolLimit.VersionBytes.
-    #[derive(::serde::Serialize, Clone, Debug, PartialEq)]
+    #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug, PartialEq)]
     #[serde(transparent)]
     pub struct ToolVersionSize(pub ::std::num::NonZeroU64);
-    impl ::std::convert::TryFrom<::std::num::NonZeroU64> for ToolVersionSize {
-        type Error = self::error::ConversionError;
-        fn try_from(value: ::std::num::NonZeroU64) -> ::std::result::Result<Self, self::error::ConversionError> {
-            if !(i128::from(1i64)..=i128::from(262144i64)).contains(&i128::from(value.get())) {
-                return Err(format!("ToolVersionSize: {} is outside 1 to 262144", value).into());
-            }
-            Ok(Self(value))
-        }
-    }
-    impl ::std::str::FromStr for ToolVersionSize {
-        type Err = self::error::ConversionError;
-        fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            let parsed: ::std::num::NonZeroU64 = value
-                .parse()
-                .map_err(|e: <::std::num::NonZeroU64 as ::std::str::FromStr>::Err| e.to_string())?;
-            Self::try_from(parsed)
-        }
-    }
-    impl ::std::convert::TryFrom<&str> for ToolVersionSize {
-        type Error = self::error::ConversionError;
-        fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl ::std::convert::TryFrom<String> for ToolVersionSize {
-        type Error = self::error::ConversionError;
-        fn try_from(value: String) -> ::std::result::Result<Self, self::error::ConversionError> {
-            value.parse()
-        }
-    }
-    impl<'de> ::serde::Deserialize<'de> for ToolVersionSize {
-        fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
-        where
-            D: ::serde::Deserializer<'de>,
-        {
-            let value = <::std::num::NonZeroU64 as ::serde::Deserialize>::deserialize(deserializer)?;
-            Self::try_from(value).map_err(::serde::de::Error::custom)
-        }
-    }
     impl ::std::ops::Deref for ToolVersionSize {
         type Target = ::std::num::NonZeroU64;
         fn deref(&self) -> &::std::num::NonZeroU64 {
@@ -7321,9 +7266,32 @@ pub mod types {
             value.0
         }
     }
+    impl ::std::convert::From<::std::num::NonZeroU64> for ToolVersionSize {
+        fn from(value: ::std::num::NonZeroU64) -> Self {
+            Self(value)
+        }
+    }
     impl ::std::fmt::Display for ToolVersionSize {
         fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
             self.0.fmt(f)
+        }
+    }
+    impl ::std::str::FromStr for ToolVersionSize {
+        type Err = <::std::num::NonZeroU64 as ::std::str::FromStr>::Err;
+        fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+            Ok(Self(value.parse()?))
+        }
+    }
+    impl ::std::convert::TryFrom<&str> for ToolVersionSize {
+        type Error = <::std::num::NonZeroU64 as ::std::str::FromStr>::Err;
+        fn try_from(value: &str) -> ::std::result::Result<Self, Self::Error> {
+            value.parse()
+        }
+    }
+    impl ::std::convert::TryFrom<String> for ToolVersionSize {
+        type Error = <::std::num::NonZeroU64 as ::std::str::FromStr>::Err;
+        fn try_from(value: String) -> ::std::result::Result<Self, Self::Error> {
+            value.parse()
         }
     }
     ///Why a turn ended Failed. Each reason names the phase the turn stopped in.

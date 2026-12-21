@@ -9016,7 +9016,7 @@
           "format": "date-time"
         }
       },
-      "description": "The step a session takes next on its own, and when. At dueAt the control plane claims the step. A turn sent before the claim cancels the step; a turn sent after the claim waits until the step settles, then wakes the session from its new state."
+      "description": "The step a session takes next on its own, and the earliest time the control plane claims it. The claim comes at or after dueAt, and may come late. A send that commits before the claim cancels the step, also after dueAt; a send that commits after the claim waits until the step settles, then wakes the session from its new state."
     },
     "SessionLifecycleStep": {
       "type": "string",
@@ -9361,7 +9361,7 @@
           "format": "date-time"
         }
       },
-      "description": "The step a session takes next on its own, and when. The control plane emits it when a session\nwith no turn in flight enters Idle, Suspended or Stopped, so the time until dueAt is the grace a\nforeman has to send a turn before the control plane claims the step. A placement eviction gives no\ngrace: its Suspend notice carries the current time. A lost disk moves the session to Stopped and\nannounces Archive with the full Stopped timer. A later notice or a TurnStarted of the same session\nsupersedes it. It reaches every subscription that lists SessionStepScheduled and whose crew holds\nthe session, also when the session has an active subscription of its own, and never the session's\nown subscription."
+      "description": "The step a session takes next on its own, and the earliest time the control plane claims it. The\ncontrol plane emits it when a session with no turn in flight enters Idle, Suspended or Stopped.\nThe claim comes at or after dueAt, and may come late; a send that commits before the claim\ncancels the step, also after dueAt, so the time until dueAt is the least grace a foreman has. A placement eviction gives no\ngrace: its Suspend notice carries the current time. A lost disk moves the session to Stopped and\nannounces Archive with the full Stopped timer. A later notice or a TurnStarted of the same session\nsupersedes it. It reaches every subscription that lists SessionStepScheduled and whose crew holds\nthe session, also when the session has an active subscription of its own, and never the session's\nown subscription."
     },
     "SessionStoppedEvent": {
       "type": "object",

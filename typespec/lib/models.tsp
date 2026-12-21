@@ -1217,7 +1217,7 @@ enum SessionLifecycleStep {
   Archive: "Archive",
 }
 
-@doc("The step a session takes next on its own, and when. At dueAt the control plane claims the step. A turn sent before the claim cancels the step; a turn sent after the claim waits until the step settles, then wakes the session from its new state.")
+@doc("The step a session takes next on its own, and the earliest time the control plane claims it. The claim comes at or after dueAt, and may come late. A send that commits before the claim cancels the step, also after dueAt; a send that commits after the claim waits until the step settles, then wakes the session from its new state.")
 model SessionLifecycleNext {
   step: SessionLifecycleStep;
   dueAt: offsetDateTime;
