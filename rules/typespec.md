@@ -1,7 +1,7 @@
 # TypeSpec
 
 1. TypeSpec (`typespec/main.tsp`, `typespec/lib`) is the single source of truth for the API, the host channel and every config file.
-2. `npm run generate` writes OpenAPI, JSON Schema and zod output under `build/` and the Rust output under `crates/tumpel-api/generated/`. Never commit either. Never hand-write or hand-edit generated output.
+2. `npm run generate` writes OpenAPI, JSON Schema and zod output under `build/`. Never commit it. Never hand-write or hand-edit generated output.
 3. Name keys `<entity>Id` and `<entity>Version`, never bare `id` or `version`. A foreign key takes the name of the key it references.
 4. A business date is an ISO 8601 string with an explicit offset. An epoch integer is only for a UTC metadata timestamp (`createdAt`, `updatedAt`).
 5. Enums are PascalCase with string-valued members.

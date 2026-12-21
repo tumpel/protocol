@@ -5,10 +5,8 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const build = join(root, "build");
-const cargo = readFileSync(join(root, "Cargo.toml"), "utf8");
-const version = cargo.match(/^version = "([^"]+)"$/m)?.[1];
-if (version === undefined)
-  throw new Error("Cargo.toml names no workspace package version; add version under [workspace.package]");
+const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+if (version === undefined) throw new Error("package.json names no version; add one");
 
 const packages = {
   schemas: {
@@ -19,11 +17,10 @@ const packages = {
   },
   openapi: {
     name: "@tumpel/openapi",
-    files: ["openapi.json", "paths.js", "paths.d.ts", "frozen/*.js", "frozen/*.d.ts"],
+    files: ["openapi.json", "paths.js", "paths.d.ts"],
     exports: {
       "./openapi.json": "./openapi.json",
       "./paths": { types: "./paths.d.ts", default: "./paths.js" },
-      "./frozen/*": { types: "./frozen/*.d.ts", default: "./frozen/*.js" },
     },
   },
   api: {
