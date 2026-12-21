@@ -15,6 +15,15 @@ namespace Tumpel;
   ToolLimit.ToolsPerTenant,
   ToolLimit.VersionsPerTool,
 ])
+@TypeSpec.OpenAPI.extension("type", "integer")
+@TypeSpec.OpenAPI.extension("x-enum-varnames", #[
+  "VersionBytes",
+  "ToolsPerPersona",
+  "UnpackedBytes",
+  "EntriesPerVersion",
+  "ToolsPerTenant",
+  "VersionsPerTool",
+])
 enum ToolLimit {
   VersionBytes: 262144,
   ToolsPerPersona: 4,

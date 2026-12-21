@@ -9,6 +9,16 @@ namespace Tumpel.Channel;
   revoked it: the host stops its boxes, deletes its key and does not reconnect. On every other
   code but BadSignature and UnsupportedVersion the host reconnects.
   """)
+@TypeSpec.OpenAPI.extension("type", "integer")
+@TypeSpec.OpenAPI.extension("x-enum-varnames", #[
+  "ProtocolError",
+  "BadSignature",
+  "Revoked",
+  "HeartbeatDeadline",
+  "Replaced",
+  "UnsupportedVersion",
+  "StoreFailed",
+])
 enum CloseCode {
   ProtocolError: 4400,
   BadSignature: 4401,

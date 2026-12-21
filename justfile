@@ -3,10 +3,6 @@ generate: generate-ts
 generate-ts:
     rm -rf build/schemas build/openapi build/json-schema
     typespec/node_modules/.bin/tsp compile typespec
-    node typespec/npm-scripts/whole-numbers.mjs
-    node typespec/npm-scripts/enum-names.mjs
-    node typespec/npm-scripts/collection-bounds.mjs
-    node typespec/npm-scripts/closed-objects.mjs
     typespec/node_modules/.bin/openapi-typescript build/openapi/openapi.json -o build/openapi/paths.ts
     jq --slurpfile root package.json '{name, version: $root[0].version} + .' typespec/packages/schemas/package.json > build/schemas/package.json
     jq --slurpfile root package.json '{name, version: $root[0].version} + .' typespec/packages/openapi/package.json > build/openapi/package.json
