@@ -1,17 +1,9 @@
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const RANGE = /const ChannelProtocolOldest = (\d+);\nconst ChannelProtocolVersion = (\d+);/;
 
-export const lockVersion = (name) => {
-  const matched = /^v(\d+)\.json$/.exec(name);
-  return matched === null ? undefined : Number(matched[1]);
-};
-
-export const channelWindowPaths = (apiRoot) => ({
-  models: join(apiRoot, "lib", "models.tsp"),
-  locks: join(apiRoot, "channel-wire"),
-});
+export const channelWindowPaths = (apiRoot) => ({ models: join(apiRoot, "lib", "models.tsp") });
 
 const readRange = (paths) => {
   const matched = RANGE.exec(readFileSync(paths.models, "utf8"));
@@ -45,13 +37,5 @@ export const raiseOldest = (paths) => {
     );
   const raised = { ...range, oldest: range.oldest + 1 };
   writeRange(paths, raised);
-  const removed = existsSync(paths.locks)
-    ? readdirSync(paths.locks)
-        .filter((name) => (lockVersion(name) ?? raised.oldest) < raised.oldest)
-        .map((name) => {
-          rmSync(join(paths.locks, name));
-          return join(paths.locks, name);
-        })
-    : [];
-  return { ...raised, removed };
+  return raised;
 };

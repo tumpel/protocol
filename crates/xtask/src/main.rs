@@ -8,7 +8,7 @@ use quote::{format_ident, quote};
 use schemars::schema::{InstanceType, SchemaObject};
 
 const OPENAPI: &str = "build/openapi/openapi.json";
-const LOCKS: &str = "typespec/channel-wire";
+const LOCKS: &str = "build/channel-wire";
 const OUTPUT: &str = "crates/tumpel-api/generated";
 
 fn repo_root() -> PathBuf {
@@ -761,7 +761,7 @@ fn lock_spec(root: &Path, version: u32) -> Result<openapiv3::OpenAPI, String> {
         serde_json::from_str(&text).map_err(|e| format!("parsing {}: {e}.", lock.display()))?;
     let schemas = parsed.get("schemas").cloned().ok_or_else(|| {
         format!(
-            "{} has no schemas object. Fix: restore it from origin/main.",
+            "{} has no schemas object. Fix: run 'npm run generate'.",
             lock.display()
         )
     })?;

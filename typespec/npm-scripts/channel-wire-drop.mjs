@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { channelWindowPaths, raiseOldest } from "./channel-window.mjs";
 
@@ -15,12 +15,10 @@ if (!process.argv.includes("--confirm-fleet-drained")) {
   process.exit(1);
 }
 
-const { oldest, version, removed } = raiseOldest(paths);
+const { oldest, version } = raiseOldest(paths);
 const { status } = spawnSync("npm", ["run", "generate"], { cwd: repoRoot, stdio: "inherit" });
 if (status !== 0) {
   console.error("channel:drop: npm run generate failed; fix the error above and run npm run generate again");
   process.exit(1);
 }
-console.log(
-  `channel:drop: ChannelProtocol speaks ${oldest} to ${version}; removed ${removed.map((path) => relative(repoRoot, path)).join(", ")}`,
-);
+console.log(`channel:drop: ChannelProtocol speaks ${oldest} to ${version}`);

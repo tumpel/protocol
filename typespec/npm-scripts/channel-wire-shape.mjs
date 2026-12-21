@@ -119,27 +119,3 @@ export const checkChannelWire = (previous, current) => {
   if (current.channelProtocolVersion > previous.channelProtocolVersion) return { ok: true };
   return { ok: false, changes };
 };
-
-const protocolWindow = (oldest, version) =>
-  Array.from({ length: Math.max(version - oldest + 1, 0) }, (_, at) => oldest + at);
-
-const ascending = (versions) => versions.sort((a, b) => a - b);
-
-export const checkChannelLocks = (baseline, locks, current, oldest, wire = CHANNEL_WIRE) => {
-  const held = new Set([...locks.keys(), current.channelProtocolVersion]);
-  const expected = protocolWindow(oldest, current.channelProtocolVersion);
-  const missing = expected.filter((version) => !held.has(version));
-  const unexpected = ascending([...held].filter((version) => !expected.includes(version)));
-  const older = [...locks].filter(([version]) => version < current.channelProtocolVersion);
-  const unbased = ascending(older.filter(([version]) => !baseline.has(version)).map(([version]) => version));
-  const frozen = ascending(
-    older
-      .filter(([version, text]) => baseline.has(version) && baseline.get(version) !== text)
-      .map(([version]) => version),
-  );
-  const newest = baseline.get(Math.max(...baseline.keys()));
-  const checked = checkChannelWire(lockShape(JSON.parse(newest), wire), current);
-  const changes = checked.ok ? [] : checked.changes;
-  if ([missing, unexpected, unbased, frozen, changes].every((found) => found.length === 0)) return { ok: true };
-  return { ok: false, missing, unexpected, unbased, frozen, changes };
-};
