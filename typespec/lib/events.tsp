@@ -32,11 +32,8 @@ enum TenantEventType {
   @doc("A session entered Failed.")
   SessionFailed: "SessionFailed",
 
-  @doc("A session entered Archived, by a person's archive or by its Stopped timer.")
+  @doc("A session entered Archived.")
   SessionArchived: "SessionArchived",
-
-  @doc("The control plane announced the step a session takes next on its own, and when.")
-  SessionStepScheduled: "SessionStepScheduled",
 
   @doc("A host's channel opened.")
   HostOnline: "HostOnline",
@@ -143,35 +140,10 @@ model SessionFailedEvent {
   sessionId: EntityId;
 }
 
-@doc("""
-  A session entered Archived, by a person's archive or by its Stopped timer. Either keeps the
-  session's subscriptions. A person's archive retires the triggers that target the session, and a
-  timed archive keeps them. A turn a kept subscription or trigger sends wakes the session on a fresh
-  box with its transcript.
-  """)
 model SessionArchivedEvent {
   event: "SessionArchived";
   ...TenantEventEnvelope;
   sessionId: EntityId;
-}
-
-@doc("""
-  The step a session takes next on its own, and the earliest time the control plane claims it. The
-  control plane emits it when a session with no turn in flight enters Idle, Suspended or Stopped.
-  The claim comes at or after dueAt, and may come late; a send that commits before the claim
-  cancels the step, also after dueAt, so the time until dueAt is the least grace a foreman has. A placement eviction gives no
-  grace: its Suspend notice carries the current time. A lost disk moves the session to Stopped and
-  announces Archive with the full Stopped timer. A later notice or a TurnStarted of the same session
-  supersedes it. It reaches every subscription that lists SessionStepScheduled and whose crew holds
-  the session, also when the session has an active subscription of its own, and never the session's
-  own subscription.
-  """)
-model SessionStepScheduledEvent {
-  event: "SessionStepScheduled";
-  ...TenantEventEnvelope;
-  sessionId: EntityId;
-  step: SessionLifecycleStep;
-  dueAt: offsetDateTime;
 }
 
 model HostOnlineEvent {
@@ -365,7 +337,6 @@ union TenantEvent {
   SessionStopped: SessionStoppedEvent,
   SessionFailed: SessionFailedEvent,
   SessionArchived: SessionArchivedEvent,
-  SessionStepScheduled: SessionStepScheduledEvent,
   HostOnline: HostOnlineEvent,
   HostOffline: HostOfflineEvent,
   PrebuildDone: PrebuildDoneEvent,
@@ -448,7 +419,6 @@ union EventFrame {
   SessionStopped: SessionStoppedEvent,
   SessionFailed: SessionFailedEvent,
   SessionArchived: SessionArchivedEvent,
-  SessionStepScheduled: SessionStepScheduledEvent,
   HostOnline: HostOnlineEvent,
   HostOffline: HostOfflineEvent,
   PrebuildDone: PrebuildDoneEvent,

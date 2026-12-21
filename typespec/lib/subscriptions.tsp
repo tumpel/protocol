@@ -20,7 +20,6 @@ enum SubscriptionEventType {
   SessionStopped: "SessionStopped",
   SessionFailed: "SessionFailed",
   SessionArchived: "SessionArchived",
-  SessionStepScheduled: "SessionStepScheduled",
   SubscriptionPaused: "SubscriptionPaused",
   SubscriptionEnded: "SubscriptionEnded",
   StartRefused: "StartRefused",
