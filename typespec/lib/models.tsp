@@ -1062,9 +1062,8 @@ model HostBase {
   placement?: HostPlacement;
 
   @doc("""
-    How strongly placement prefers the host, from -10 for last to 10 for first, 0 when never set.
-    Each point lowers the host's busyness by 0.4, so a host at 10 goes before a host at 0 while it
-    has room and its load per core is at most 1.
+    How strongly placement prefers the host, from -10 to 10, 0 when never set. Placement takes the
+    host with the lowest busyness, and each point of weight lowers a host's busyness by 0.4.
     """)
   @visibility(Lifecycle.Read, Lifecycle.Update)
   @minValue(-10)
