@@ -2118,6 +2118,26 @@ namespace V1 {
     delete(...PrebuildConfigurationPath): NoContentResponse | ProblemResponse;
   }
 
+  @route("/prebuild-configurations/{prebuildConfigurationId}/secret-sets/{secretSetId}")
+  interface PrebuildConfigurationSecretSets {
+    @doc("""
+      Attaches one secret set at the end of the configuration's list and keeps every other set, for an
+      Owner. Attaching an attached set succeeds and changes nothing. Refused NotFound for the
+      configuration or a secret set the tenant does not have, InvalidRequest naming the tenant's
+      maxSecretSets when one more set exceeds it, and OwnerRequired. A turn is refused Forbidden.
+      """)
+    @put
+    attach(...PrebuildConfigurationPath, ...SecretSetPath): PrebuildConfiguration | ProblemResponse;
+
+    @doc("""
+      Detaches one secret set from the configuration and keeps every other set in its order, for an
+      Owner. Detaching a set that is not attached succeeds and changes nothing. Refused NotFound for
+      the configuration, and OwnerRequired. A turn is refused Forbidden.
+      """)
+    @delete
+    detach(...PrebuildConfigurationPath, ...SecretSetPath): PrebuildConfiguration | ProblemResponse;
+  }
+
   @route("/prebuild-settings")
   interface PrebuildSettingsOperations {
     @doc("Reads the tenant's prebuild limits: the values an Owner set, else the built-in defaults.")
