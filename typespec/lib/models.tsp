@@ -89,6 +89,8 @@ scalar Sha256Digest extends string;
   and idleSeconds out of BoxHold. From 58 the supervisor never idles a box out, never evicts a box
   or a retained disk on its own and stops no box when it reports itself Deteriorated: the control
   plane decides every lifecycle step and eviction.
+  Version 59 adds prebuildInputDigest to TurnRepositoryReady. The control plane offers prebuild
+  layers only to a host on channel 59 or later whose guest protocol range includes 22.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -96,7 +98,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 58;
+const ChannelProtocolVersion = 59;
 
 const MaxIdleSecondsCeiling = 2147483647;
 
@@ -116,6 +118,7 @@ const DigestsPerPart = 500;
   Guest protocol 19 captures work and prebuild layers and restores work into the workspace.
   Guest protocol 20 is the first guest that answers SnapshotCapture.
   Guest protocol 21 reports every harness's plan window readings as quota.used and its model requests as turn.requests.
+  Guest protocol 22 sends prebuildInputDigest on TurnRepositoryReady when the box booted a prebuild layer.
   """)
 @minValue(GuestProtocolOldest)
 @maxValue(GuestProtocolVersion)
@@ -123,7 +126,7 @@ const DigestsPerPart = 500;
 scalar GuestProtocol extends int32;
 
 const GuestProtocolOldest = 9;
-const GuestProtocolVersion = 21;
+const GuestProtocolVersion = 22;
 
 @doc("""
   The contract between the base image's stub init and the guest drive's init: the base writes it to
@@ -731,6 +734,9 @@ enum TurnFailureReason {
 
   @doc("The host ran short of memory, and the control plane evicted the session's box while the turn ran. A snapshot follows as after every turn, so the next turn resumes from it. The detail names the host and its free memory. The control plane records it, so no host sends it.")
   Evicted: "Evicted",
+
+  @doc("The newest prebuild of the session's repository sits on a base image the tenant no longer keeps, so no host got the turn and the configuration moved to Failing. The detail names the image. Set the configuration Active, or start with noPrebuild. The control plane records it, so no host sends it.")
+  BaseImageGone: "BaseImageGone",
 }
 
 @doc("Why the box could not clone the session's repository.")
@@ -1179,10 +1185,10 @@ model SessionBase {
   lastTurnImage?: TurnImage;
 
   @doc("""
-    The prebuild layer the session's files start from, or why they start without one. The control
-    plane records it for each box it boots while the session holds no snapshot of its own; once a
-    snapshot exists, every box restores that snapshot and the layer stays. Present once the control
-    plane offered the session's first turn.
+    Whether the session's latest fresh box booted a prebuild, and whether the install was skipped
+    (Hit), ran on top (Miss) or why there was no prebuild (None). Each fresh box, for a new session
+    or a Stopped or Archived one, replaces it; a Suspended session wakes on its own disk and keeps
+    it. A box that booted a layer reads no layer until it reports its checkout digest.
     """)
   @visibility(Lifecycle.Read)
   prebuildLayer?: SessionPrebuildLayer;
@@ -1639,50 +1645,76 @@ model TurnFailure {
   createdAt: int64;
 }
 
-@doc("Why a session's files start without a prebuild's layer.")
+@doc("Why a session's latest fresh box booted without a prebuild's layer.")
 enum PrebuildLayerAbsence {
-  @doc("The session builds a prebuild, so its box starts from the guest image alone.")
+  @doc("The session builds a prebuild, so its box starts from the base image alone.")
   BuildsPrebuild: "BuildsPrebuild",
 
   @doc("The session's host is not Amd64, and prebuilds build on Amd64 alone.")
   HostNotAmd64: "HostNotAmd64",
 
-  @doc("The current release carries no Amd64 guest image for the session's harness version, the image prebuilds build on.")
-  NoAmd64Image: "NoAmd64Image",
+  @doc("The host's supervisor predates the checkout report; update the supervisor.")
+  HostOutdated: "HostOutdated",
 
-  @doc("The repository has no stored prebuild.")
-  NoPrebuild: "NoPrebuild",
+  @doc("The tenant has no prebuild configuration for the repository.")
+  NotOnboarded: "NotOnboarded",
 
-  @doc("The repository's stored prebuilds are built on another guest image, and a layer fits only the image it was built on.")
-  OtherGuestImage: "OtherGuestImage",
+  @doc("The repository's configuration is Pending: its first build has not succeeded yet.")
+  Pending: "Pending",
 
-  @doc("The session's first box booted before the control plane recorded the layer, so it does not know which layer that box restored.")
-  NotRecorded: "NotRecorded",
+  @doc("The repository's configuration is Inactive.")
+  Inactive: "Inactive",
+
+  @doc("An existing session's fresh box while its configuration is Failing.")
+  Failing: "Failing",
+
+  @doc("An existing session's fresh box while its configuration is Failed.")
+  Failed: "Failed",
+
+  @doc("The repository's configuration is Active but has no successful prebuild yet.")
+  NoPrebuildYet: "NoPrebuildYet",
+
+  @doc("The session started with noPrebuild, so every box it boots starts from the plain base image.")
+  NoPrebuildRequested: "NoPrebuildRequested",
 }
 
-@doc("The session's files start from a stored prebuild's layer.")
-model SessionPrebuildLayerStored {
-  layer: "Prebuild";
+@doc("The box booted the newest prebuild and the checkout's key matched, so the install was skipped.")
+model SessionPrebuildHit {
+  layer: "Hit";
   prebuildId: EntityId;
 
-  @doc("The digest the prebuild's read names for its layer.")
+  @doc("The digest of the layer the box booted.")
   layerDigest: Sha256Digest;
 }
 
-@doc("The session's files start without a prebuild's layer. `detail` states why and what fixes it.")
+@doc("The box booted the newest prebuild and the checkout's key missed, so the install ran on top with the session's own environment. Nothing from it reaches a prebuild.")
+model SessionPrebuildMiss {
+  layer: "Miss";
+  prebuildId: EntityId;
+
+  @doc("The digest of the layer the box booted.")
+  layerDigest: Sha256Digest;
+
+  @doc("The input digest of the checkout's key files, which differs from the prebuild's.")
+  inputDigest: Sha256Digest;
+}
+
+@doc("The box booted the plain base image. `detail` states why and what fixes it.")
 model SessionPrebuildLayerAbsent {
   layer: "None";
   reason: PrebuildLayerAbsence;
   detail: Detail;
 }
 
+@doc("Whether the session's latest fresh box booted a prebuild and whether the install was skipped (Hit), ran on top (Miss) or why there was no prebuild (None).")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "layer" })
 union SessionPrebuildLayer {
-  Prebuild: SessionPrebuildLayerStored,
+  Hit: SessionPrebuildHit,
+  Miss: SessionPrebuildMiss,
   None: SessionPrebuildLayerAbsent,
 }
 
-@doc("The turn's box boots a full guest image. `guestImageDigest` names the same image as a prebuild's guestImageDigest.")
+@doc("The turn's box boots a full guest image. `guestImageDigest` names the same image as a prebuild key's guestImageDigest.")
 model TurnFullImage {
   kind: "Full";
   guestImageDigest: Sha256Digest;
@@ -2475,6 +2507,9 @@ model ControlPlaneSettings {
 
   @doc("The built-in lifecycle timeouts, which a tenant and a persona override; 300 seconds each in every stage.")
   sessionLifecycleDefaults: ResolvedSessionLifecycleTimeouts;
+
+  @doc("The built-in prebuild limits, which a tenant's Owner overrides; 10, 3 and 100 in every stage.")
+  prebuildDefaults: PrebuildSettings;
 
   @doc("How long the control plane waits for an arbiter's provider to answer a ruling before the ruling fails ArbiterProviderFailed.")
   @minValue(1)

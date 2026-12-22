@@ -131,11 +131,32 @@ enum ProblemCode {
   @doc("No shipped template has that id, or the template has no such version; the detail lists the valid ones.")
   PrebuildTemplateNotFound: "PrebuildTemplateNotFound",
 
-  @doc("The repository's default branch holds neither .devcontainer/devcontainer.json nor .devcontainer.json; the fix names the templates.")
+  @doc("The branch holds neither .devcontainer/devcontainer.json nor .devcontainer.json; the fix names the templates.")
   DevcontainerMissing: "DevcontainerMissing",
 
-  @doc("The repository's default branch already holds a devcontainer.json and the request does not ask to replace it; the detail names the file.")
+  @doc("The branch already holds a devcontainer.json and the request does not ask to replace it; the detail names the file.")
   DevcontainerExists: "DevcontainerExists",
+
+  @doc("The devcontainer config on the branch sets no customizations.tumpel.prebuild.cacheKey; the fix names the field and the templates that set it. Status 409.")
+  CacheKeyMissing: "CacheKeyMissing",
+
+  @doc("A build would refuse the devcontainer config on the branch; the detail names each blocker and the fix says how to clear it. Status 409.")
+  PrebuildConfigInvalid: "PrebuildConfigInvalid",
+
+  @doc("GitHub truncated the repository's tree, so the key files cannot be listed; the detail names the repository. Status 409.")
+  RepositoryTreeTruncated: "RepositoryTreeTruncated",
+
+  @doc("The repository has no branch of that name; the detail names the branch and the repository. Status 409.")
+  BranchNotFound: "BranchNotFound",
+
+  @doc("The tenant already onboarded the repository; the detail names the stored prebuildConfigurationId. Status 409.")
+  PrebuildConfigurationExists: "PrebuildConfigurationExists",
+
+  @doc("The repository's prebuild configuration is Failing, so a new session is refused and nothing is stored; the detail names the reason and any failed key, and the fix names noPrebuild. Status 409.")
+  PrebuildFailing: "PrebuildFailing",
+
+  @doc("The repository's prebuild configuration is Failed, so a new session is refused and nothing is stored; the detail names the failed key, and the fix names noPrebuild. Status 409.")
+  PrebuildFailed: "PrebuildFailed",
 
   @doc("GitHub refused a call the operation makes, such as creating a branch or a pull request; the detail quotes GitHub's message.")
   GitHubRefused: "GitHubRefused",
@@ -563,6 +584,9 @@ model SessionStart is Create<SessionBase> {
   @pattern("^https://[A-Za-z0-9.:\\[\\]-]+([/?#][!-~]*)?$")
   @maxLength(2048)
   spineItem?: string;
+
+  @doc("Boot the plain base image and skip the prebuild on every box the session ever boots, in every status of its repository's configuration; false when left out.")
+  noPrebuild?: boolean;
 }
 
 @doc("A start from an open GitHub issue: the control plane reads the issue and writes the first prompt, which asks for the branch ticket/<issueNumber>-<slug of the title> and a draft pull request that closes the issue.")
@@ -578,6 +602,9 @@ model SessionStartFromIssue {
   @doc("The session's tags, each once; none when left out.")
   @maxItems(16)
   tags?: SessionTag[];
+
+  @doc("Boot the plain base image and skip the prebuild on every box the session ever boots, in every status of its repository's configuration; false when left out.")
+  noPrebuild?: boolean;
 }
 
 @doc("Replaces every tag of a session.")
@@ -1499,6 +1526,8 @@ namespace V1 {
       and the persona's sets. If either check fails at the offer, the turn fails CredentialRefused.
       Refused ToolVariableMissing (422) before creating a turn when the harness would lack a
       variable a tool requires.
+      Refused PrebuildFailing or PrebuildFailed (409), storing nothing, while the repository's prebuild
+      configuration is Failing or Failed and noPrebuild is not true.
       Answers before the harness writes anything. A covered refusal appends StartRefused.
       """)
     @post
@@ -1512,7 +1541,7 @@ namespace V1 {
       covers the repository; refused IssueNotFound when the issue is missing, IssueNotOpen when it is closed or
       a pull request, and RepositoryUnreadable when no token reads it. Returns Conflict (409) on
       secret set overlap or when the union exceeds PersonaSecretLimit.UnionMembers, with the same
-      details as a prompt start.
+      details as a prompt start, and PrebuildFailing or PrebuildFailed as start is.
       """)
     @route("/from-issue")
     @post
@@ -1877,6 +1906,57 @@ namespace V1 {
     listIssues(...GitHubRepositoryPath, ...GitHubIssueListQuery): GitHubIssuePage | ProblemResponse;
   }
 
+  @route("/prebuild-configurations")
+  interface PrebuildConfigurations {
+    @doc("""
+      Onboards a repository and writes its first build, for an Owner. It reads one tree and one
+      config file at the branch head before it stores anything, and refuses a branch that cannot
+      build: PrebuildConfigurationExists naming the stored configuration, BranchNotFound,
+      DevcontainerMissing, CacheKeyMissing, PrebuildConfigInvalid naming each blocker,
+      RepositoryTreeTruncated, RepositoryUnreadable when the tenant's GitHub App installation does
+      not cover the repository, InvalidRequest when secretSetIds exceeds the tenant's maxSecretSets,
+      NotFound naming each secret set the tenant does not have, and OwnerRequired for a caller who
+      is not an Owner. A turn is refused Forbidden.
+      """)
+    @post
+    create(@body body: PrebuildConfigurationCreate): PrebuildConfiguration | ProblemResponse;
+
+    @doc("Lists the tenant's configurations, newest first. `repository` answers discovery by URL with an empty page or one configuration.")
+    @get
+    list(...PrebuildConfigurationListQuery): PrebuildConfigurationPage | ProblemResponse;
+
+    @doc("Reads one configuration with its status.")
+    @route("/{prebuildConfigurationId}")
+    @get
+    get(...PrebuildConfigurationPath): PrebuildConfiguration | ProblemResponse;
+
+    @doc("Changes the branch, the secret sets or either build setting, for an Owner. Refused NotFound for the configuration or naming each secret set the tenant does not have, BranchNotFound, InvalidRequest when secretSetIds exceeds the tenant's maxSecretSets, and OwnerRequired. A turn is refused Forbidden.")
+    @route("/{prebuildConfigurationId}")
+    @patch(#{ implicitOptionality: false })
+    update(...PrebuildConfigurationPath, @body body: PrebuildConfigurationPatch): PrebuildConfiguration | ProblemResponse;
+
+    @doc("Sets Active, which resets the failure run and builds the branch head even when the key files have not changed, or Inactive, which stops the running build and starts no new ones, for an Owner. Refused NotFound and OwnerRequired. A turn is refused Forbidden.")
+    @route("/{prebuildConfigurationId}/status")
+    @put
+    setStatus(...PrebuildConfigurationPath, @body body: PrebuildConfigurationStatusSet): PrebuildConfiguration | ProblemResponse;
+
+    @doc("Offboards the repository, for an Owner: it stops any running build and deletes the configuration, every prebuild and layer it owns, its failure records and its waiting build. Refused NotFound and OwnerRequired. A turn is refused Forbidden.")
+    @route("/{prebuildConfigurationId}")
+    @delete
+    delete(...PrebuildConfigurationPath): NoContentResponse | ProblemResponse;
+  }
+
+  @route("/prebuild-settings")
+  interface PrebuildSettingsOperations {
+    @doc("Reads the tenant's prebuild limits: the values an Owner set, else the built-in defaults.")
+    @get
+    get(): PrebuildSettings | ProblemResponse;
+
+    @doc("Changes the tenant's prebuild limits, for an Owner; a Member is refused OwnerRequired and a turn Forbidden. Builds, base image cleanup and configuration writes read the new values from then on.")
+    @patch(#{ implicitOptionality: false })
+    update(@body body: PrebuildSettingsPatch): PrebuildSettings | ProblemResponse;
+  }
+
   @route("/prebuilds")
   interface Prebuilds {
     @doc("Lists the prebuilds of one repository, or of every repository of the tenant when repository is left out, newest first. `search` matches the repository.")
@@ -1884,15 +1964,16 @@ namespace V1 {
     list(...PrebuildListQuery): PrebuildPage | ProblemResponse;
 
     @doc("""
-      Reads what a prebuild of a repository's default branch would run, without starting one or
-      storing anything: the config source, the commands in run order, containerEnv, the input digest
-      and the findings a build would refuse or fail on, each worded as the build words it. With
-      source Supplied it reads the supplied text as the repository's .devcontainer/devcontainer.json.
-      It compares rust-toolchain.toml, .nvmrc and .python-version with the current release's Amd64
-      base image. Each GitHub call answers within 10 s. Refused DevcontainerMissing
-      when the repository holds no devcontainer.json and none is supplied, RepositoryUnreadable when
-      GitHub refuses to show the repository or no token reads it, and NoRelease or ImageNotReleased
-      when the current release carries no Amd64 base image.
+      Reads what a prebuild of a repository's branch would run, without starting one or storing
+      anything: the branch, the config source, the commands in run order, containerEnv, the input
+      digest, the key files and the findings a build would refuse or fail on, each worded as the
+      build words it. With source Supplied it reads the supplied text as the repository's
+      .devcontainer/devcontainer.json. It compares rust-toolchain.toml, .nvmrc and .python-version
+      with the current release's Amd64 base image. Each GitHub call answers within 10 s. Refused
+      BranchNotFound, DevcontainerMissing when the branch holds no devcontainer.json and none is
+      supplied, RepositoryUnreadable when GitHub refuses to show the repository or no token reads
+      it, RepositoryTreeTruncated when GitHub truncates the repository tree, and NoRelease or
+      ImageNotReleased when the current release carries no Amd64 base image.
       """)
     @route("/preview")
     @post
@@ -1922,15 +2003,15 @@ namespace V1 {
 
     @doc("""
       Commits a template version's devcontainer.json as .devcontainer/devcontainer.json on the
-      branch tumpel/prebuild-template, cut from the default branch's head, and opens a pull request
-      to the default branch with the installation of the tenant's GitHub App on the repository's
+      branch tumpel/prebuild-template, cut from the head of the requested branch or the default branch,
+      and opens a pull request to that branch with the installation of the tenant's GitHub App on the repository's
       owner. When that branch already has an open pull request, the branch moves to the new commit
       and the answer is that pull request. With replace true, an existing devcontainer.json is
       replaced and the pull request says so. Each GitHub call answers within 10 s. Refused
       PrebuildTemplateNotFound for an unknown template or version, GitHubAppMissing while the stage
       has no App, GitHubNotConnected when no installation of the tenant is on the owner,
-      DevcontainerExists naming the file when the default branch holds a devcontainer.json and
-      replace is false, and GitHubRefused quoting GitHub when it refuses a read, the branch, the file
+      BranchNotFound, DevcontainerExists naming the file when the branch holds a devcontainer.json
+      and replace is false, and GitHubRefused quoting GitHub when it refuses a read, the branch, the file
       or the pull request.
       """)
     @route("/pull-request")
@@ -1961,7 +2042,8 @@ namespace V1 {
       Plans the changes that make the tenant match a tenant config, as tumpel config plan prints
       them, and changes nothing. A persona, secret set or pin the config leaves out is deleted, and
       an enrolled host it leaves out loses its labels. Refused InvalidRequest when the plan stops: a
-      name repeats, a persona with a session that is not Failed is left out, a persona's harness differs, a host
+      name repeats, a persona with a session that is not Failed is left out, a secret set a prebuild configuration
+      lists is left out, a persona's harness differs, a host
       is not enrolled, a file digest or expiry value the config names is missing, a trigger names a
       persona the config lacks, or secretValues is not empty and leaves out a variable the config
       names. A config with secretSetName for a persona listing several sets fails the plan.
@@ -2038,7 +2120,7 @@ namespace V1 {
     @delete
     removeMember(...SecretMemberPath): SecretSet | ProblemResponse;
 
-    @doc("Deletes a secret set and its stored values; refused while any persona lists it. This operation is person-only.")
+    @doc("Deletes a secret set and its stored values; refused while any persona or prebuild configuration lists it. A prebuild that used the set does not hold it. This operation is person-only.")
     @route("/{secretSetId}")
     @delete
     delete(...SecretSetPath): NoContentResponse | ProblemResponse;
