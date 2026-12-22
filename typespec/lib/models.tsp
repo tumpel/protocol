@@ -1300,7 +1300,7 @@ model UnknownSession {
   heardAt: offsetDateTime;
 }
 
-@doc("A repository-scoped conversation with one harness and model. It outlives the boxes that run it. Its harness is its persona's, at the version the tenant pins.")
+@doc("A repository-scoped conversation with one harness and model. It outlives the boxes that run it. Its harness is its persona's, at the version the current release carries.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
 union Session {
   Queued: QueuedSession,
@@ -2052,20 +2052,6 @@ model FixedVariable {
   @minLength(1) value: CredentialText;
 }
 
-@doc("The harness version a tenant runs for one harness. It names an entry of the harness catalog.")
-model HarnessPin {
-  @key harness: Harness;
-  harnessVersion: HarnessVersion;
-  @visibility(Lifecycle.Read) updatedAt: int64;
-}
-
-@doc("The version new sessions of one harness of the catalog run: the tenant's pin, or the catalog's default version when the tenant has not pinned the harness.")
-model EffectiveHarnessVersion {
-  @key harness: Harness;
-  harnessVersion: HarnessVersion;
-  pinned: boolean;
-}
-
 @doc("A lifecycle timeout in seconds.")
 @minValue(1)
 @maxValue(2147483647)
@@ -2106,7 +2092,7 @@ model Persona {
   @visibility(Lifecycle.Read) tenantId: EntityId;
   name: DisplayName;
 
-  @doc("The harness every session of the persona runs, at the version the tenant pins. It is fixed when the persona is created.")
+  @doc("The harness every session of the persona runs, at the version the current release carries. It is fixed when the persona is created.")
   @visibility(Lifecycle.Read, Lifecycle.Create)
   harness: Harness;
 

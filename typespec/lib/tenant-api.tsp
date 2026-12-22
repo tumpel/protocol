@@ -44,6 +44,7 @@ namespace Tumpel;
   At version 101, a forwarded turn claim can carry retainedDisk.
   At version 102, a subscription in a listSubscriptions result can carry its goal.
   At version 103, a createSubscription refuses a crewId the tenant lacks with CrewNotFound.
+  At version 104, listPins, pin, unpin and the pin writes of a config apply are gone.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -51,7 +52,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 103;
+const TenantApiVersion = 104;
 
 namespace TenantApi {
 
@@ -392,16 +393,6 @@ model DeletePersonaWrite {
   personaId: EntityId;
 }
 
-model PinWrite {
-  kind: "Pin";
-  pin: HarnessPinCreate;
-}
-
-model UnpinWrite {
-  kind: "Unpin";
-  harness: ShortText;
-}
-
 @doc("Creates a trigger that names its persona by name, so it may name a persona the same apply creates.")
 model CreateTriggerWrite {
   kind: "CreateTrigger";
@@ -435,8 +426,6 @@ union ConfigWrite {
   CreatePersona: CreatePersonaWrite,
   UpdatePersona: UpdatePersonaWrite,
   DeletePersona: DeletePersonaWrite,
-  Pin: PinWrite,
-  Unpin: UnpinWrite,
   CreateTrigger: CreateTriggerWrite,
   UpdateTrigger: UpdateTriggerWrite,
   DeleteTrigger: DeleteTriggerWrite,
@@ -447,20 +436,6 @@ model ApplyConfigInput {
   tenantId: EntityId;
   @maxItems(5000) writes: ConfigWrite[];
   now: int64;
-}
-
-model ListPinsInput {
-  ...ListWindow<HarnessListOrder>;
-  harness?: Harness;
-}
-
-model PinInput {
-  pin: HarnessPinCreate;
-  now: int64;
-}
-
-model UnpinInput {
-  harness: ShortText;
 }
 
 model ListConnectorsInput {
@@ -1664,24 +1639,6 @@ model ApplyConfigRequest {
   input: ApplyConfigInput;
 }
 
-model ListPinsRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "listPins";
-  input: ListPinsInput;
-}
-
-model PinRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "pin";
-  input: PinInput;
-}
-
-model UnpinRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "unpin";
-  input: UnpinInput;
-}
-
 model ListConnectorsRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "listConnectors";
@@ -2367,9 +2324,6 @@ union TenantRequest {
   removeSecretMember: RemoveSecretMemberRequest,
   deleteSecretSet: DeleteSecretSetRequest,
   applyConfig: ApplyConfigRequest,
-  listPins: ListPinsRequest,
-  pin: PinRequest,
-  unpin: UnpinRequest,
   listConnectors: ListConnectorsRequest,
   getConnector: GetConnectorRequest,
   createConnector: CreateConnectorRequest,
@@ -2911,21 +2865,6 @@ model LandToolVersionResult {
 
   model ApplyConfigResult {
     applied: ConfigApplied | ConfigConflict | ConfigResourceDeleted | ConfigPersonaRefused;
-  }
-
-  model ListPinsResult {
-    @maxItems(10000) pins: HarnessPin[];
-
-    @doc("The cursor for the next page; null on the last page.")
-    nextCursor: ListCursor | null;
-  }
-
-  model PinResult {
-    pin: HarnessPin;
-  }
-
-  model UnpinResult {
-    unpinned: boolean;
   }
 
 model ListConnectorsResult {

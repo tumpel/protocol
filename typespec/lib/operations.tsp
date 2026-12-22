@@ -101,7 +101,7 @@ enum ProblemCode {
   @doc("The persona edit would disable tumpel MCP while the named crew subscriptions are Active or Paused. End or complete those subscriptions first. Status 409.")
   PersonaHasCrewSubscriptions: "PersonaHasCrewSubscriptions",
 
-  @doc("No host of the tenant is Online with a free box slot and a guest image of the pinned Claude Code for its architecture.")
+  @doc("No host of the tenant is Online with a free box slot and a guest image of the current release's Claude Code for its architecture.")
   NoHostOnline: "NoHostOnline",
 
   @doc("A trigger matched an event whose payload lacks a field its prompt names, so it started no session. Test the trigger on a sample payload and fix the placeholder.")
@@ -313,10 +313,6 @@ model GitHubInstallationPath {
 model GitHubRepositoryPath {
   @path owner: GitHubLogin;
   @path name: GitHubRepositoryName;
-}
-
-model HarnessPath {
-  @path harness: Harness;
 }
 
 model GitHubInstallStartQuery {
@@ -990,18 +986,6 @@ model HarnessListQuery is ListQuery<HarnessListOrder> {
 
 model HarnessCatalogPage is ListPage<HarnessCatalogEntry>;
 
-model HarnessPinListQuery is ListQuery<HarnessListOrder> {
-  @doc("Keep only this harness.")
-  @query
-  harness?: Harness;
-
-  @doc("Keep only the harnesses the tenant pins when true, or only those it does not pin when false.")
-  @query
-  pinned?: boolean;
-}
-
-model EffectiveHarnessVersionPage is ListPage<EffectiveHarnessVersion>;
-
 enum PersonaListOrder {
   @doc("Newest first by creation time, then by persona ID.")
   CreatedDescending: "CreatedDescending",
@@ -1365,8 +1349,6 @@ model PersonaFileUpload {
   uploadExpiresAt: offsetDateTime;
 }
 
-model HarnessPinCreate is Create<HarnessPin>;
-
 model SecretSetCreate is Create<SecretSet> {
   @maxItems(200) secrets: SecretValue[];
 }
@@ -1679,7 +1661,7 @@ namespace V1 {
     @doc("""
       Starts a session with its first prompt on the online host of the tenant with the most free box slots, then the most memory available. A slot is free when no running turn and no held box takes it; an Idle box frees its slot for placement. When the chosen host is short of memory for the new box, the start evicts its Idle sessions, the one whose last turn ended earliest first, and when it is short of disk, its Suspended sessions, the one suspended earliest first, until the new box fits there. A start that some host can take eventually but none can take now, because the hosts are full, offline or under memory or disk pressure, answers a Queued session with an Offered first turn, and the control plane places it when a host has room. A start that no host can ever take, because the tenant has no host, no host runs the image's architecture or the box exceeds every host's admission budget, is refused NoHostAvailable.
 
-      The session runs its persona's harness at the pinned version with the persona's files and the
+      The session runs its persona's harness at the version the current release carries, with the persona's files and the
       union of its secret sets. A turn may start any persona in its tenant. The start returns
       Conflict (409) before a turn exists if a member name or credential provider repeats or the
       union exceeds PersonaSecretLimit.UnionMembers. The overlap detail names the member, or the
@@ -1924,24 +1906,9 @@ namespace V1 {
 
   @route("/harnesses")
   interface HarnessCatalog {
-    @doc("Lists the harness catalog: every harness and version a tenant can pin, by harness from A to Z. `search` matches the harness and version.")
+    @doc("Lists the harness catalog: every harness with the version the current release carries, by harness from A to Z. `search` matches the harness and version.")
     @get
     list(...HarnessListQuery): HarnessCatalogPage | ProblemResponse;
-
-    @doc("Lists every harness of the catalog with the version new sessions of it run and whether the tenant pins that version, by harness from A to Z. `search` matches the harness and version.")
-    @route("/pins")
-    @get
-    listPins(...HarnessPinListQuery): EffectiveHarnessVersionPage | ProblemResponse;
-
-    @doc("Pins the harness to a version of the catalog, replacing its pin.")
-    @route("/pins")
-    @put
-    pin(@body body: HarnessPinCreate): HarnessPin | ProblemResponse;
-
-    @doc("Removes the tenant's pin for a harness.")
-    @route("/pins/{harness}")
-    @delete
-    unpin(...HarnessPath): NoContentResponse | ProblemResponse;
   }
 
   @route("/personas")
@@ -2236,9 +2203,8 @@ namespace V1 {
   interface TenantConfigs {
     @doc("""
       Plans the changes that make the tenant match a tenant config, as tumpel config plan prints
-      them, and changes nothing. A persona or secret set the config leaves out is deleted, as is a
-      pin when harnessPins is listed without it, and an enrolled host it leaves out loses its
-      labels. Refused InvalidRequest when the plan stops: a name repeats, a persona with a session that is not Failed is left out, a secret set a prebuild
+      them, and changes nothing. A persona or secret set the config leaves out is deleted, and
+      an enrolled host it leaves out loses its labels. Refused InvalidRequest when the plan stops: a name repeats, a persona with a session that is not Failed is left out, a secret set a prebuild
       configuration lists is left out, a persona's harness differs, a host
       is not enrolled, a file digest or expiry value the config names is missing, a trigger names a
       persona the config lacks, or secretValues is not empty and leaves out a variable the config
@@ -2251,7 +2217,7 @@ namespace V1 {
     @doc("""
       Replaces the tenant config with the one sent, all of it or nothing, as tumpel config apply
       does: writes everything the config describes and deletes what its lists leave out. Every change is
-      checked first, then personas, secret sets, secret values and pins are written in one
+      checked first, then personas, secret sets and secret values are written in one
       transaction, so a refused change leaves the tenant as it was. Every host is checked before
       that commit and its labels are written after it; a host revoked while the apply runs keeps
       the commit and is refused HostRevoked for its labels. An empty secretValues keeps the stored values of every kept secret set; any other
@@ -2326,12 +2292,12 @@ namespace V1 {
   interface ClaudeSetups {
     @doc("""
       Starts a short-lived box on an Online host of the tenant, placed as a session is, that runs
-      claude setup-token from the tenant's pinned Claude Code with no secret set member and no
+      claude setup-token from the current release's Claude Code with no secret set member and no
       GitHub token. Answers Starting before the box prints anything; read it with get until it is
       AwaitingCode with its signInUrl, then submit the code the sign-in page shows. Once Claude Code
       mints the token, the box stores it in the secret set as the SubscriptionToken member
       CLAUDE_CODE_OAUTH_TOKEN for Anthropic, replacing that member and keeping every other one.
-      With harness Codex the box runs codex login --device-auth from the pinned Codex instead:
+      With harness Codex the box runs codex login --device-auth from the current release's Codex instead:
       AwaitingCode carries the userCode to enter at signInUrl, no code is submitted, and once the
       person signs in the box stores its auth.json as the CredentialFile CODEX_AUTH_JSON for OpenAi.
       Refused NotFound for a secret set the tenant does not own, Conflict when the set holds a

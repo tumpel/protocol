@@ -176,7 +176,6 @@ model ConfigCrew {
   picker: ConfigCrewPicker;
 }
 
-@@extension(HarnessPinCreate, "additionalProperties", false);
 @@extension(SessionLifecycleTimeouts, "additionalProperties", false);
 @@TypeSpec.OpenAPI.extension(SessionLifecycleTimeouts, "additionalProperties", false);
 
@@ -195,6 +194,7 @@ model ConfigHost {
   """)
 @jsonSchema
 @extension("additionalProperties", false)
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model TenantConfig {
   @doc("The address of a copy of this schema, so an editor validates the file.")
   `$schema`?: HttpUrl;
@@ -202,9 +202,6 @@ model TenantConfig {
   @maxItems(1000) personas: ConfigPersona[];
   @maxItems(1000) secretSets: ConfigSecretSet[];
   @maxItems(1000) hosts: ConfigHost[];
-
-  @doc("The tenant's harness pins, matched by harness; a pin the list leaves out is deleted. Left out, apply keeps the tenant's pins as they are.")
-  @maxItems(1000) harnessPins?: HarnessPinCreate[];
 
   @doc("""
     The tenant's triggers, matched by name; a trigger the list leaves out is deleted. Left out,
@@ -309,7 +306,6 @@ enum ConfigChangeAction {
 enum ConfigResource {
   Persona: "Persona",
   SecretSet: "SecretSet",
-  HarnessPin: "HarnessPin",
   Host: "Host",
   Trigger: "Trigger",
   Arbiter: "Arbiter",
@@ -319,12 +315,12 @@ enum ConfigResource {
   SessionLifecycle: "SessionLifecycle",
 }
 
-@doc("One change of a plan: what it does to which persona, secret set, pin, host, trigger, arbiter, crew or the tenant's lifecycle timeouts, and the line tumpel config plan prints for it.")
+@doc("One change of a plan: what it does to which persona, secret set, host, trigger, arbiter, crew or the tenant's lifecycle timeouts, and the line tumpel config plan prints for it.")
 model ConfigChange {
   action: ConfigChangeAction;
   resource: ConfigResource;
 
-  @doc("The persona, secret set, trigger, arbiter or crew name, the harness of a pin, the hostId of a host, or SessionLifecycle for the tenant's lifecycle timeouts.")
+  @doc("The persona, secret set, trigger, arbiter or crew name, the hostId of a host, or SessionLifecycle for the tenant's lifecycle timeouts.")
   name: ShortText;
 
   description: Detail;
