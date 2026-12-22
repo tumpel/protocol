@@ -1521,6 +1521,31 @@ model StopFailure {
   createdAt: int64;
 }
 
+@doc("The provider bills the credential the turn ran on, and the harness reported this cost.")
+model TurnCostBilled {
+  costBasis: CostBasis.Billed;
+
+  @doc("What the turn cost, in micro-US-dollars.")
+  @minValue(0)
+  costMicroUsd: int64;
+}
+
+@doc("The turn ran on a subscription, which bills nothing per turn.")
+model TurnCostNotBilled {
+  costBasis: CostBasis.NotBilled;
+
+  @doc("What the turn would cost on the provider's API, in micro-US-dollars.")
+  @minValue(0)
+  costMicroUsd: int64;
+}
+
+@doc("What a turn cost, as the sum of what its harness reported in the transcript.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "costBasis" })
+union TurnCost {
+  Billed: TurnCostBilled,
+  NotBilled: TurnCostNotBilled,
+}
+
 @doc("The fields every turn carries, whatever its state.")
 model TurnBase {
   @key @visibility(Lifecycle.Read) turnId: EntityId;
@@ -1547,6 +1572,10 @@ model TurnBase {
   @doc("The image the turn's box boots, recorded when the control plane offers the turn. A turn not yet offered has none.")
   @visibility(Lifecycle.Read)
   image?: TurnImage;
+
+  @doc("What the turn cost, recorded when it ends. Absent until then, on a turn whose harness or credential reports no cost, and on an older turn whose cost was never recorded.")
+  @visibility(Lifecycle.Read)
+  cost?: TurnCost;
 
   @visibility(Lifecycle.Read) createdAt: int64;
   @visibility(Lifecycle.Read) updatedAt: int64;
