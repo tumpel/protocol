@@ -40,7 +40,7 @@ namespace Tumpel;
   crewId, a session read returns its spineItem, and a compact transcript line carries its parts.
   At version 98, a turn send can name the model it and the session's later turns run.
   At version 99, a session, a crew member, a trigger and a refused start can leave out their model.
-  At version 100, a stored turn offer can leave out its model.
+  At version 100, a stored turn offer and a trigger's session mismatch can leave out their model.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -3949,7 +3949,9 @@ model TriggerPersonaNotFound {
 model TriggerSessionMismatch {
   kind: "SessionMismatch";
   personaId: EntityId;
-  `model`: ModelName;
+
+  @doc("The target session's model. Left out when the session has none.")
+  `model`?: ModelName;
 }
 
 @doc("Which cap of targeted triggers a create reached.")
