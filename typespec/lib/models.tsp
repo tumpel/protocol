@@ -1658,7 +1658,6 @@ enum PrebuildLayerAbsence {
   @doc("The host's supervisor predates the checkout report; update the supervisor.")
   HostOutdated: "HostOutdated",
 
-<<<<<<< HEAD
   @doc("The tenant has no prebuild configuration for the session's repository.")
   NotOnboarded: "NotOnboarded",
 
@@ -1679,16 +1678,6 @@ enum PrebuildLayerAbsence {
 
   @doc("The session started with noPrebuild, so every box it boots takes the plain base image.")
   NoPrebuildRequested: "NoPrebuildRequested",
-=======
-  @doc("The repository has no stored prebuild.")
-  NoPrebuild: "NoPrebuild",
-
-  @doc("The repository's stored prebuilds are built on another guest image, and a layer fits only the image it was built on.")
-  OtherGuestImage: "OtherGuestImage",
-
-  @doc("The session's first box booted before the control plane recorded the layer, so it does not know which layer that box restored.")
-  NotRecorded: "NotRecorded",
->>>>>>> origin/main
 }
 
 @doc("The box booted the newest prebuild and the checkout's key matched, so the install was skipped.")

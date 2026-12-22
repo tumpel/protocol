@@ -137,7 +137,6 @@ enum ProblemCode {
   @doc("The branch already holds a devcontainer.json and the request does not ask to replace it; the detail names the file.")
   DevcontainerExists: "DevcontainerExists",
 
-<<<<<<< HEAD
   @doc("The branch's devcontainer config sets no customizations.tumpel.prebuild.cacheKey; the fix names the field and the templates that set it. Status 409.")
   CacheKeyMissing: "CacheKeyMissing",
 
@@ -159,8 +158,6 @@ enum ProblemCode {
   @doc("A new session's repository has a Failed prebuild configuration; the detail names the failed key, and the fix names noPrebuild and setting the configuration Active. Nothing is stored. Status 409.")
   PrebuildFailed: "PrebuildFailed",
 
-=======
->>>>>>> origin/main
   @doc("GitHub refused a call the operation makes, such as creating a branch or a pull request; the detail quotes GitHub's message.")
   GitHubRefused: "GitHubRefused",
 
@@ -1909,7 +1906,6 @@ namespace V1 {
     listIssues(...GitHubRepositoryPath, ...GitHubIssueListQuery): GitHubIssuePage | ProblemResponse;
   }
 
-<<<<<<< HEAD
   @route("/prebuild-configurations")
   interface PrebuildConfigurations {
     @doc("""
@@ -1973,16 +1969,10 @@ namespace V1 {
   @route("/prebuilds")
   interface Prebuilds {
     @doc("Lists the prebuilds of one repository, or of every repository of the tenant when repository is left out, newest first: every prebuild a configuration keeps, which is its running build, its newest successful one and the Failed builds since that success, so `state=Failed` finds a failed build's log and failure. `search` matches the repository.")
-=======
-  @route("/prebuilds")
-  interface Prebuilds {
-    @doc("Lists the prebuilds of one repository, or of every repository of the tenant when repository is left out, newest first. `search` matches the repository.")
->>>>>>> origin/main
     @get
     list(...PrebuildListQuery): PrebuildPage | ProblemResponse;
 
     @doc("""
-<<<<<<< HEAD
       Reads what a prebuild of a repository's branch would run, without starting one or storing
       anything: the config source, the commands in run order, containerEnv, the input digest, the key
       files and the findings a build would refuse or fail on, each worded as the build words it. With
@@ -1993,17 +1983,6 @@ namespace V1 {
       RepositoryUnreadable when GitHub refuses to show the repository or no token reads it,
       RepositoryTreeTruncated when GitHub truncates the repository tree, and NoRelease or
       ImageNotReleased when the current release carries no Amd64 base image.
-=======
-      Reads what a prebuild of a repository's default branch would run, without starting one or
-      storing anything: the config source, the commands in run order, containerEnv, the input digest
-      and the findings a build would refuse or fail on, each worded as the build words it. With
-      source Supplied it reads the supplied text as the repository's .devcontainer/devcontainer.json.
-      It compares rust-toolchain.toml, .nvmrc and .python-version with the current release's Amd64
-      base image. Each GitHub call answers within 10 s. Refused DevcontainerMissing
-      when the repository holds no devcontainer.json and none is supplied, RepositoryUnreadable when
-      GitHub refuses to show the repository or no token reads it, and NoRelease or ImageNotReleased
-      when the current release carries no Amd64 base image.
->>>>>>> origin/main
       """)
     @route("/preview")
     @post
@@ -2075,12 +2054,8 @@ namespace V1 {
       Plans the changes that make the tenant match a tenant config, as tumpel config plan prints
       them, and changes nothing. A persona, secret set or pin the config leaves out is deleted, and
       an enrolled host it leaves out loses its labels. Refused InvalidRequest when the plan stops: a
-<<<<<<< HEAD
       name repeats, a persona with a session that is not Failed is left out, a secret set a prebuild
       configuration lists is left out, a persona's harness differs, a host
-=======
-      name repeats, a persona with a session that is not Failed is left out, a persona's harness differs, a host
->>>>>>> origin/main
       is not enrolled, a file digest or expiry value the config names is missing, a trigger names a
       persona the config lacks, or secretValues is not empty and leaves out a variable the config
       names. A config with secretSetName for a persona listing several sets fails the plan.
@@ -2157,11 +2132,7 @@ namespace V1 {
     @delete
     removeMember(...SecretMemberPath): SecretSet | ProblemResponse;
 
-<<<<<<< HEAD
     @doc("Deletes a secret set and its stored values; refused while any persona or prebuild configuration lists it. A prebuild that used the set does not hold it. This operation is person-only.")
-=======
-    @doc("Deletes a secret set and its stored values; refused while any persona lists it. This operation is person-only.")
->>>>>>> origin/main
     @route("/{secretSetId}")
     @delete
     delete(...SecretSetPath): NoContentResponse | ProblemResponse;
