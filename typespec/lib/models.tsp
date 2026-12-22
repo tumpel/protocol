@@ -1062,6 +1062,15 @@ model HostBase {
   placement?: HostPlacement;
 
   @doc("""
+    How strongly placement prefers the host, from -10 to 10, 0 when never set. Placement takes the
+    host with the lowest busyness, and each point of weight lowers a host's busyness by 0.4.
+    """)
+  @visibility(Lifecycle.Read, Lifecycle.Update)
+  @minValue(-10)
+  @maxValue(10)
+  weight?: int32;
+
+  @doc("""
     The supervisor runtime fields a person set on the host through the host patch operation; each
     overrides the host's runtime.json default at runtime. Left out when none were set.
     """)
