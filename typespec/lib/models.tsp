@@ -1172,7 +1172,10 @@ model SessionBase {
 
   @visibility(Lifecycle.Read) harness: Harness;
   @visibility(Lifecycle.Read) harnessVersion: ShortText;
-  `model`: ModelName;
+
+  @doc("The model the session runs. Left out, the model in the persona's harness settings applies, then the harness's own default.")
+  `model`?: ModelName;
+
   @doc("The session's latest turn. A start offers the first turn together with the session, so every session has one.")
   @visibility(Lifecycle.Read)
   lastTurnId: EntityId;
@@ -2189,8 +2192,8 @@ union PersonaRead {
 model CrewMember {
   personaId: EntityId;
 
-  @doc("The model every session started for this member runs.")
-  `model`: ModelName;
+  @doc("The model every session started for this member runs. Left out, the model in the persona's harness settings applies, then the harness's own default.")
+  `model`?: ModelName;
 
   @doc("What work the member is for, in one line, such as: Small UI fixes, themes and padding; cheap and fast.")
   @minLength(1)

@@ -590,7 +590,10 @@ model SessionStartFromIssue {
   owner: GitHubLogin;
   name: GitHubRepositoryName;
   issueNumber: GitHubIssueNumber;
-  `model`: ModelName;
+
+  @doc("The model the session runs. Left out, the model in the persona's harness settings applies, then the harness's own default.")
+  `model`?: ModelName;
+
   @doc("The box mode the session stores, which takes no effect, as BoxRetention defines; left out, the session stores its persona's boxRetention.")
   boxRetention?: BoxRetention;
 
