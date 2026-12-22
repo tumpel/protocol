@@ -41,6 +41,7 @@ namespace Tumpel;
   At version 98, a turn send can name the model it and the session's later turns run.
   At version 99, a session, a crew member, a trigger and a refused start can leave out their model.
   At version 100, a stored turn offer and a trigger's session mismatch can leave out their model.
+  At version 101, a forwarded turn claim can carry retainedDisk.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -48,7 +49,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 100;
+const TenantApiVersion = 101;
 
 namespace TenantApi {
 

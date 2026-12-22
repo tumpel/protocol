@@ -102,6 +102,7 @@ scalar Sha256Digest extends string;
   that negotiated 60 or later and whose guest protocol range includes 23. It checks both before it
   sends or replays the offer. When a reconnected host no longer meets both, the replay sends
   TurnWithdrawn in place of the offer, at the offer's original seq.
+  Version 61 adds retainedDisk to TurnClaim.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -109,7 +110,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 60;
+const ChannelProtocolVersion = 61;
 
 const MaxIdleSecondsCeiling = 2147483647;
 
