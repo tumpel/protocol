@@ -1618,7 +1618,7 @@ namespace V1 {
     @post
     archive(...SessionPath): Session | ProblemResponse;
 
-    @doc("Archives or replaces the tags of up to 50 sessions in one write request. Each distinct session ID appears once in the result, in request order. Each session follows the rules for the matching single-session edit. An edit refused for one session leaves that session unchanged and the other edits proceed.")
+    @doc("Archives or replaces the tags of up to 50 sessions in one write request. Each distinct session ID appears once in the result, in request order. Each session follows the rules for the matching single-session edit. A session refused by those rules stays unchanged and the other edits proceed. If the request fails while editing sessions, edits already applied stay in place.")
     @route("/bulk-edit")
     @post
     bulkEdit(@body body: BulkSessionEdit): BulkSessionEditResult | ProblemResponse;

@@ -913,6 +913,7 @@ model SetSessionTagsInput {
   now: int64;
 }
 
+@doc("Replaces tags for single-session and batch requests, checking each session's state in the same transaction that writes its tags.")
 model SetBulkSessionTagsInput {
   tenantId: EntityId;
   ...BulkSessionIds;
