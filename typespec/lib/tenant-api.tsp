@@ -43,6 +43,7 @@ namespace Tumpel;
   At version 100, a stored turn offer and a trigger's session mismatch can leave out their model.
   At version 101, a forwarded turn claim can carry retainedDisk.
   At version 102, a subscription in a listSubscriptions result can carry its goal.
+  At version 103, a createSubscription refuses a crewId the tenant lacks with CrewNotFound.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -50,7 +51,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 102;
+const TenantApiVersion = 103;
 
 namespace TenantApi {
 
@@ -3869,8 +3870,14 @@ model SubscriptionPersonaLacksTumpelMcp {
   personaName: DisplayName;
 }
 
+@doc("The tenant has no crew with the crewId the subscription names.")
+model SubscriptionCrewNotFound {
+  kind: "CrewNotFound";
+  crewId: EntityId;
+}
+
 model CreateSubscriptionResult {
-  created: SubscriptionCreatedOk | SessionNotFound | SessionArchivedState | SessionFailedState | SubscriptionPersonaLacksTumpelMcp;
+  created: SubscriptionCreatedOk | SessionNotFound | SessionArchivedState | SessionFailedState | SubscriptionPersonaLacksTumpelMcp | SubscriptionCrewNotFound;
 }
 
 model ListSubscriptionsResult {
