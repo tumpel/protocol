@@ -1203,7 +1203,7 @@ model CompactToolCallPart {
   argument: LongText;
 }
 
-@doc("What the harness reported one step or one run of the turn used. A turn holds several when the harness reports per step or runs more than once, and their costs add up to the turn's cost.")
+@doc("What the harness reported one step or one run of the turn used. A turn holds several when the harness reports per step or runs more than once, and their amounts add up to the cost the harness reported. A report without an amount is not in that sum.")
 model CompactReportUsage {
   @doc("The cost in micro-US-dollars. Left out when the harness reports tokens only.")
   @minValue(0)
