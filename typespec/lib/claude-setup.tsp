@@ -142,10 +142,10 @@ union ClaudeSetupStatus {
 
 @doc("""
   A short-lived box that signs in to the setup's harness and stores the token in a secret set: it
-  runs `claude setup-token` from the tenant's pinned Claude Code and stores the SubscriptionToken
-  member CLAUDE_CODE_OAUTH_TOKEN for Anthropic, `codex login --device-auth` from the pinned Codex
+  runs `claude setup-token` from the current release's Claude Code and stores the SubscriptionToken
+  member CLAUDE_CODE_OAUTH_TOKEN for Anthropic, `codex login --device-auth` from the release's Codex
   and stores the auth.json it writes as the CredentialFile member CODEX_AUTH_JSON for OpenAi, or
-  `gemini` from the pinned Gemini CLI with NO_BROWSER=true and stores the oauth_creds.json it writes
+  `gemini` from the release's Gemini CLI with NO_BROWSER=true and stores the oauth_creds.json it writes
   as the CredentialFile member GEMINI_OAUTH_CREDS_JSON for Google. The box gets no secret set member and no GitHub token,
   and the token never appears in any response. Antigravity runs `agy acp --login` and stores its
   antigravity-oauth-token file as the CredentialFile member ANTIGRAVITY_OAUTH_TOKEN for Google.
