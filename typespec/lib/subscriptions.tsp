@@ -200,8 +200,11 @@ model SubscriptionListQuery is ListQuery<TimestampListOrder> {
   @query crewId?: EntityId;
 }
 
-@doc("The fields every subscription summary carries, without its prompt or goal.")
-model SubscriptionSummaryBase is OmitProperties<SubscriptionBase, "prompt" | "goal">;
+@doc("The fields every subscription summary carries, without its prompt.")
+model SubscriptionSummaryBase {
+  ...OmitProperties<SubscriptionBase, "prompt" | "goal">;
+  ...OptionalProperties<PickProperties<SubscriptionBase, "goal">>;
+}
 
 model ActiveSubscriptionSummary {
   ...SubscriptionSummaryBase;
@@ -222,7 +225,7 @@ model EndedSubscriptionSummary {
   endedAt: offsetDateTime;
 }
 
-@doc("A subscription summary as a list returns it, without its prompt or goal. Read one subscription to get the prompt and goal.")
+@doc("A subscription summary as a list returns it, with its goal and without its prompt. Read one subscription to get the prompt. An older control plane leaves the goal out; read the subscription to get it then.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
 union SubscriptionSummary {
   Active: ActiveSubscriptionSummary,
@@ -247,7 +250,7 @@ namespace V1 {
     @post
     create(@body body: SubscriptionCreate): Subscription | ProblemResponse;
 
-    @doc("Lists the tenant's subscription summaries without their prompts or goals, optionally only those of one session, one crew or in one state, newest first. `search` matches the prompt. Read one subscription to get its prompt and goal.")
+    @doc("Lists the tenant's subscription summaries with their goals and without their prompts, optionally only those of one session, one crew or in one state, newest first. `search` matches the prompt. Read one subscription to get its prompt.")
     @get
     list(...SubscriptionListQuery): SubscriptionPage | ProblemResponse;
 
