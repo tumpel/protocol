@@ -628,9 +628,15 @@ model BulkSessionSetTags {
   ...SessionTags;
 }
 
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union BulkSessionChange {
+  Archive: BulkSessionArchive,
+  SetTags: BulkSessionSetTags,
+}
+
 model BulkSessionEdit {
   ...BulkSessionIds;
-  edit: BulkSessionArchive | BulkSessionSetTags;
+  edit: BulkSessionChange;
 }
 
 model BulkSessionEdited {
@@ -645,9 +651,15 @@ model BulkSessionEditRefused {
   problem: Problem;
 }
 
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union BulkSessionEditOutcome {
+  Edited: BulkSessionEdited,
+  Refused: BulkSessionEditRefused,
+}
+
 model BulkSessionEditResult {
   @maxItems(50)
-  results: (BulkSessionEdited | BulkSessionEditRefused)[];
+  results: BulkSessionEditOutcome[];
 }
 
 @doc("Adds and removes tags of a session; every tag it names in neither list stays.")
