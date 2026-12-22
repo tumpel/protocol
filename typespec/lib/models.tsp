@@ -98,6 +98,10 @@ scalar Sha256Digest extends string;
   which the control plane records itself. The control plane offers a prebuild layer, and a setup
   turn with prebuildCommitSha, only to a host that negotiated 59 or later and whose guest protocol
   range includes 22; it checks both before it picks the host for a setup turn.
+  Version 60 lets TurnOffer leave out its model. The control plane leaves it out only for a host
+  that negotiated 60 or later and whose guest protocol range includes 23. It checks both before it
+  sends or replays the offer. When a reconnected host no longer meets both, the replay sends
+  TurnWithdrawn in place of the offer, at the offer's original seq.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -105,7 +109,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 59;
+const ChannelProtocolVersion = 60;
 
 const MaxIdleSecondsCeiling = 2147483647;
 
@@ -126,6 +130,7 @@ const DigestsPerPart = 500;
   Guest protocol 20 is the first guest that answers SnapshotCapture.
   Guest protocol 21 reports every harness's plan window readings as quota.used and its model requests as turn.requests.
   Guest protocol 22 sends the checkout's prebuild input digest on TurnRepositoryReady when the box booted a prebuild layer.
+  Guest protocol 23 takes a turn start without a model and starts the harness without naming one. The host never sends an older guest such a turn start: it fails the turn BoxBootFailed, with a detail that names both versions.
   """)
 @minValue(GuestProtocolOldest)
 @maxValue(GuestProtocolVersion)
@@ -133,7 +138,7 @@ const DigestsPerPart = 500;
 scalar GuestProtocol extends int32;
 
 const GuestProtocolOldest = 9;
-const GuestProtocolVersion = 22;
+const GuestProtocolVersion = 23;
 
 @doc("""
   The contract between the base image's stub init and the guest drive's init: the base writes it to
