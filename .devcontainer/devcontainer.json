@@ -6,12 +6,17 @@
     "NPM_CONFIG_UPDATE_NOTIFIER": "false"
   },
   "onCreateCommand": "curl -sSfL \"https://github.com/casey/just/releases/download/1.59.0/just-1.59.0-$(uname -m)-unknown-linux-musl.tar.gz\" | tar -xz -C \"$HOME/.cargo/bin\" just && npm ci",
-  "postCreateCommand": "just generate-ts",
   "customizations": {
     "tumpel": {
       "prebuild": {
         "cacheKey": {
-          "files": ["package-lock.json", "justfile", ".devcontainer/devcontainer.json"]
+          "files": [
+            ".devcontainer/devcontainer.json",
+            "package.json",
+            "package-lock.json",
+            "typespec/package.json",
+            "typespec/package-lock.json"
+          ]
         }
       }
     }
