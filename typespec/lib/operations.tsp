@@ -2030,8 +2030,9 @@ namespace V1 {
     openPullRequest(@body body: PrebuildTemplatePullRequestOpen): PrebuildTemplatePullRequest | ProblemResponse;
 
     @doc("""
-      Reads the newest pull request with head tumpel/prebuild-setup-<the first 16 hex digits of the sha256 of the target branch name> and base the target branch, the default
-      branch when branch is left out, with the
+      Reads the newest pull request from the template branch openPullRequest uses for the target
+      branch, the default branch when branch is left out, whose head is in the repository itself (a
+      fork's branch of the same name does not match) and whose base is that target branch, with the
       installation of the tenant's GitHub App on the repository's owner: Open, Merged or Closed.
       Refused NotFound when the branch has no pull request, GitHubAppMissing, GitHubNotConnected and
       GitHubRefused as openPullRequest is.
