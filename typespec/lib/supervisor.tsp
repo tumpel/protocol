@@ -194,7 +194,7 @@ model SupervisorHandoverTurn {
   @doc("The control plane cancelled the turn, so the successor sends the guest TurnCancel when it resumes the turn.")
   cancelled?: boolean;
 
-  @doc("What the successor needs to continue the turn's metric points. A record from an older supervisor has none, so its resumed turn reports no points.")
+  @doc("What the successor needs to continue the turn's metric points. A record from an older supervisor and a turn offered without a model have none, so the resumed turn reports no points.")
   telemetry?: SupervisorHandoverTurnTelemetry;
 }
 
@@ -530,7 +530,10 @@ model GuestTool {
 model GuestTurnStart {
   type: "TurnStart";
   turnId: EntityId;
-  `model`: ModelName;
+
+  @doc("The TurnOffer's model. Left out when the offer names none; the guest then starts the harness without naming a model. The host leaves it out only to guests on protocol 23 or later.")
+  `model`?: ModelName;
+
   prompt: Prompt;
   credential: Channel.DispatchGrant;
   @doc("The persona's files as base64, for a guest on protocol 17 or earlier. Always on the wire, an empty list included; the host leaves it empty for a guest on protocol 18 or later, whose files arrive in `filesWithMediaType`.")

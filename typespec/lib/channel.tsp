@@ -528,7 +528,10 @@ model TurnOffer {
   repository: RepositoryUrl;
   harness: Harness;
   @minLength(1) harnessVersion: ShortText;
-  `model`: ModelName;
+
+  @doc("The model the turn runs. Left out when neither the session nor the persona's harness settings name one, so the harness runs its own default and the turn's metric points carry no model dimension. Always sent below channel 60 and to a host whose guest protocol range lacks 23.")
+  `model`?: ModelName;
+
   prompt: Prompt;
   credential: DispatchGrant;
   lastLineSeq: Sequence;
