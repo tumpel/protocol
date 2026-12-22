@@ -2236,9 +2236,9 @@ namespace V1 {
   interface TenantConfigs {
     @doc("""
       Plans the changes that make the tenant match a tenant config, as tumpel config plan prints
-      them, and changes nothing. A persona, secret set or pin the config leaves out is deleted, and
-      an enrolled host it leaves out loses its labels. Refused InvalidRequest when the plan stops: a
-      name repeats, a persona with a session that is not Failed is left out, a secret set a prebuild
+      them, and changes nothing. A persona or secret set the config leaves out is deleted, as is a
+      pin when harnessPins is listed without it, and an enrolled host it leaves out loses its
+      labels. Refused InvalidRequest when the plan stops: a name repeats, a persona with a session that is not Failed is left out, a secret set a prebuild
       configuration lists is left out, a persona's harness differs, a host
       is not enrolled, a file digest or expiry value the config names is missing, a trigger names a
       persona the config lacks, or secretValues is not empty and leaves out a variable the config
@@ -2250,7 +2250,7 @@ namespace V1 {
 
     @doc("""
       Replaces the tenant config with the one sent, all of it or nothing, as tumpel config apply
-      does: writes everything the config describes and deletes what it leaves out. Every change is
+      does: writes everything the config describes and deletes what its lists leave out. Every change is
       checked first, then personas, secret sets, secret values and pins are written in one
       transaction, so a refused change leaves the tenant as it was. Every host is checked before
       that commit and its labels are written after it; a host revoked while the apply runs keeps
