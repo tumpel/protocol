@@ -534,9 +534,11 @@ model TurnOffer {
   lastLineSeq: Sequence;
   @maxItems(1) snapshots: SnapshotDownload[];
   @doc("""
-    The newest Done prebuild layer of the repository on the offered Amd64 base. A cold box
-    mounts it read-only between its upper and the base. Empty for a prebuild, on other
-    architectures or when no matching layer exists. The host verifies the layer's digest.
+    The newest Done prebuild of the repository's Active configuration, offered on the base image it
+    was built on. A box that boots fresh mounts it read-only between its upper and the base, and its
+    work snapshot or transcript restores on top. Empty for a prebuild, for a session started with
+    noPrebuild, on other architectures, for a host below channel 59 or guest protocol 22, or when the
+    boot rules give the plain base image. The host verifies the layer's digest.
     """)
   @maxItems(1) prebuildLayers: PrebuildLayerDownload[];
   @maxItems(100) personaFiles: PersonaFileDownload[];
@@ -593,9 +595,11 @@ model TurnOffer {
   @doc("""
     Set when the turn builds a prebuild: the box clones the repository at this commit and runs the
     repository's setup step, /opt/tumpel/prebuild.mjs run, in place of the harness, its output lines
-    being the turn's lines. The credential then holds only a GITHUB_TOKEN that reads the
-    repository's contents, and the snapshot the control plane asks for after the turn is the
-    prebuild's layer.
+    being the turn's lines. The credential then holds a GITHUB_TOKEN that reads the repository's
+    contents and exactly the members of the configuration's secret sets, no persona's, and the
+    snapshot the control plane asks for after the turn is the prebuild's layer. The control plane
+    offers such a turn only to an Amd64 host that negotiated channel 59 or later and whose guest
+    protocol range includes 22, checked before it picks the host.
     """)
   @pattern("^[0-9a-f]{40}$")
   prebuildCommitSha?: ShortText;
@@ -649,6 +653,9 @@ model TurnImageFetching {
 model TurnRepositoryReady {
   type: "TurnRepositoryReady";
   turnId: EntityId;
+
+  @doc("The input digest of the checkout's key files, sent when the box booted a prebuild layer. The supervisor copies it from the guest's frame on a channel that negotiated 59 or later.")
+  prebuildInputDigest?: Sha256Digest;
 }
 
 @doc("""

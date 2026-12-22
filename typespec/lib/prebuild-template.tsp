@@ -97,7 +97,10 @@ model PrebuildTemplatePullRequestOpen {
   prebuildTemplateId: PrebuildTemplateId;
   prebuildTemplateVersion: PrebuildTemplateVersionNumber;
 
-  @doc("Replace the repository's devcontainer.json; false refuses a repository that holds one.")
+  @doc("The branch the pull request targets and the template branch is cut from; left out, the repository's default branch.")
+  branch?: ShortText;
+
+  @doc("Replace the branch's devcontainer.json; false refuses a branch that holds one.")
   replace: boolean;
 }
 
@@ -105,6 +108,10 @@ model PrebuildTemplatePullRequestQuery {
   @doc("A GitHub repository, in any form a start accepts.")
   @query
   repository: RepositoryUrl;
+
+  @doc("The branch the pull request targets; left out, the repository's default branch.")
+  @query
+  branch?: ShortText;
 }
 
 @doc("Where a pull request is on GitHub.")
@@ -116,13 +123,16 @@ enum PullRequestState {
   Closed: "Closed",
 }
 
-@doc("The pull request on a repository's template branch, tumpel/prebuild-template.")
+@doc("The pull request from a repository's template branch for one target branch.")
 model PrebuildTemplatePullRequest {
   @doc("The repository as https://github.com/<owner>/<name> in lower case.")
   repository: RepositoryUrl;
 
-  @doc("The branch the pull request merges from: tumpel/prebuild-template.")
+  @doc("The branch the pull request merges from: tumpel/prebuild-setup-<the first 16 hex digits of the sha256 of the target branch name>.")
   branch: ShortText;
+
+  @doc("The branch the pull request targets.")
+  baseBranch: ShortText;
 
   @minValue(1) pullRequestNumber: int64;
 

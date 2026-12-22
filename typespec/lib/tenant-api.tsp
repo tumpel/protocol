@@ -8,6 +8,7 @@ import "./subscriptions.tsp";
 import "./triggers.tsp";
 import "./config.tsp";
 import "./tool.tsp";
+import "./release.tsp";
 
 namespace Tumpel;
 
@@ -31,6 +32,10 @@ namespace Tumpel;
   At version 95, the old prebuild contract is gone: the prebuild repository operations,
   listLatestPrebuilds, startHostPrebuild, primePrebuild, prebuildKeyAccess, the session cache
   input and the prebuild problem codes, and prebuilds carry no personaId, headSha or configSource.
+  At version 96, prebuild configurations arrive with their status, their operations and the
+  tenant's prebuild settings; prebuildPushed and baseImageReleased feed builds; a session start
+  takes noPrebuild and is refused PrebuildFailing or PrebuildFailed; heldPrebuild is gone; and a
+  prebuild carries its configuration, branch, head and two-part key.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -38,7 +43,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 95;
+const TenantApiVersion = 96;
 
 namespace TenantApi {
 
@@ -695,17 +700,6 @@ model GetPrebuildInput {
   prebuildId: EntityId;
 }
 
-model PrebuildKey {
-  repository: ShortText;
-  inputDigest: ShortText;
-  guestImageDigest: ShortText;
-}
-
-model HeldPrebuildInput {
-  tenantId: EntityId;
-  key: PrebuildKey;
-}
-
 model RecordPrebuildBuildingInput {
   tenantId: EntityId;
   prebuildId: EntityId;
@@ -746,6 +740,116 @@ model NewSession {
   harnessVersion: ShortText;
   endpoint: UrlText;
   start: SessionStart;
+}
+
+@doc("""
+  Onboards a repository after the Worker's onboarding check passed. In one transaction the tenant
+  Durable Object checks the secret sets against the tenant's maxSecretSets, stores the
+  configuration Pending, writes its key read started by Onboarding and arms the alarm.
+  """)
+model CreatePrebuildConfigurationInput {
+  tenantId: EntityId;
+
+  @doc("The canonical repository URL.")
+  repository: RepositoryUrl;
+
+  @doc("The branch the check read: the requested one, or the default branch when the request left it out.")
+  branch: ShortText;
+
+  secretSetIds: PrebuildSecretSetIds;
+  automaticBuilds: boolean;
+  rebuildOnBaseImageChange: boolean;
+
+  @doc("The Owner who onboards the repository.")
+  principalId: EntityId;
+
+  now: int64;
+}
+
+model ListPrebuildConfigurationsInput {
+  tenantId: EntityId;
+
+  @doc("The canonical repository URL to keep; null lists every configuration.")
+  repository: RepositoryUrl | null;
+
+  ...ListWindow<TimestampListOrder>;
+}
+
+model GetPrebuildConfigurationInput {
+  tenantId: EntityId;
+  prebuildConfigurationId: EntityId;
+}
+
+@doc("A configuration patch, which the tenant Durable Object reads, merges and writes in one transaction. The Worker checked a changed branch exists.")
+model UpdatePrebuildConfigurationInput {
+  tenantId: EntityId;
+  prebuildConfigurationId: EntityId;
+  patch: PrebuildConfigurationPatch;
+  now: int64;
+}
+
+@doc("""
+  Active resets the failure run, sets Active and writes a key read started by the Owner, in one
+  transaction. Inactive stops a running build, deletes that unfinished prebuild and the waiting key
+  read, and keeps the newest Done prebuild.
+  """)
+model SetPrebuildConfigurationStatusInput {
+  tenantId: EntityId;
+  prebuildConfigurationId: EntityId;
+  status: PrebuildConfigurationStatusChoice;
+
+  @doc("The Owner who sets the status.")
+  principalId: EntityId;
+
+  now: int64;
+}
+
+@doc("Stops a running build and deletes the configuration, its prebuilds, its failure records and its key read in one transaction, and queues the layers for deletion.")
+model DeletePrebuildConfigurationInput {
+  tenantId: EntityId;
+  prebuildConfigurationId: EntityId;
+  now: int64;
+}
+
+model GetPrebuildSettingsInput {
+  tenantId: EntityId;
+}
+
+@doc("A settings patch: the tenant Durable Object merges it with the current values and writes all three.")
+model UpdatePrebuildSettingsInput {
+  tenantId: EntityId;
+  patch: PrebuildSettingsPatch;
+  now: int64;
+}
+
+@doc("""
+  A push to a branch of a repository, as one cheap call from the push webhook. When the repository's
+  configuration builds from that branch, has automatic builds on and is not Inactive or Failed, the
+  tenant Durable Object writes or replaces its key read started by Merge and arms the alarm. A
+  duplicate delivery replaces the read with the same content.
+  """)
+model PrebuildPushedInput {
+  tenantId: EntityId;
+
+  @doc("The canonical repository URL.")
+  repository: RepositoryUrl;
+
+  branch: ShortText;
+  deliveryId: TriggerDeliveryId;
+  now: int64;
+}
+
+@doc("""
+  A release brought a base image. A tenant with a configuration records the Amd64 base and writes
+  its hold, drops every base past the newest keptBaseImages with their holds, and writes key reads
+  started by BaseImageRelease for configurations with rebuildOnBaseImageChange on in Active,
+  Pending or Failing. A tenant without a configuration writes nothing.
+  """)
+model BaseImageReleasedInput {
+  tenantId: EntityId;
+  @minLength(1) releaseVersion: ShortText;
+  baseImage: ReleaseBaseImage;
+  now: int64;
 }
 
 model GetPrebuildFailureInput {
@@ -1712,12 +1816,6 @@ model GetPrebuildRequest {
   input: GetPrebuildInput;
 }
 
-model HeldPrebuildRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "heldPrebuild";
-  input: HeldPrebuildInput;
-}
-
 model RecordPrebuildBuildingRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "recordPrebuildBuilding";
@@ -1728,6 +1826,66 @@ model PrebuildDeadlineReachedRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "prebuildDeadlineReached";
   input: PrebuildDeadlineReachedInput;
+}
+
+model CreatePrebuildConfigurationRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "createPrebuildConfiguration";
+  input: CreatePrebuildConfigurationInput;
+}
+
+model ListPrebuildConfigurationsRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "listPrebuildConfigurations";
+  input: ListPrebuildConfigurationsInput;
+}
+
+model GetPrebuildConfigurationRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "getPrebuildConfiguration";
+  input: GetPrebuildConfigurationInput;
+}
+
+model UpdatePrebuildConfigurationRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "updatePrebuildConfiguration";
+  input: UpdatePrebuildConfigurationInput;
+}
+
+model SetPrebuildConfigurationStatusRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "setPrebuildConfigurationStatus";
+  input: SetPrebuildConfigurationStatusInput;
+}
+
+model DeletePrebuildConfigurationRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "deletePrebuildConfiguration";
+  input: DeletePrebuildConfigurationInput;
+}
+
+model GetPrebuildSettingsRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "getPrebuildSettings";
+  input: GetPrebuildSettingsInput;
+}
+
+model UpdatePrebuildSettingsRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "updatePrebuildSettings";
+  input: UpdatePrebuildSettingsInput;
+}
+
+model PrebuildPushedRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "prebuildPushed";
+  input: PrebuildPushedInput;
+}
+
+model BaseImageReleasedRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "baseImageReleased";
+  input: BaseImageReleasedInput;
 }
 
 model GetPrebuildFailureRequest {
@@ -2193,7 +2351,16 @@ union TenantRequest {
   prepareClaudeSetup: PrepareClaudeSetupRequest,
   listPrebuilds: ListPrebuildsRequest,
   getPrebuild: GetPrebuildRequest,
-  heldPrebuild: HeldPrebuildRequest,
+  createPrebuildConfiguration: CreatePrebuildConfigurationRequest,
+  listPrebuildConfigurations: ListPrebuildConfigurationsRequest,
+  getPrebuildConfiguration: GetPrebuildConfigurationRequest,
+  updatePrebuildConfiguration: UpdatePrebuildConfigurationRequest,
+  setPrebuildConfigurationStatus: SetPrebuildConfigurationStatusRequest,
+  deletePrebuildConfiguration: DeletePrebuildConfigurationRequest,
+  getPrebuildSettings: GetPrebuildSettingsRequest,
+  updatePrebuildSettings: UpdatePrebuildSettingsRequest,
+  prebuildPushed: PrebuildPushedRequest,
+  baseImageReleased: BaseImageReleasedRequest,
   recordPrebuildBuilding: RecordPrebuildBuildingRequest,
   prebuildDeadlineReached: PrebuildDeadlineReachedRequest,
   getPrebuildFailure: GetPrebuildFailureRequest,
@@ -2651,8 +2818,14 @@ model LandToolVersionResult {
     @maxItems(1000) personas: ShortText[];
   }
 
+  @doc("Prebuild configurations list the set; change or offboard those configurations first.")
+  model SecretSetOnboarded {
+    kind: "Onboarded";
+    @maxItems(1000) prebuildConfigurationIds: EntityId[];
+  }
+
   model DeleteSecretSetResult {
-    deleted: SecretSetDeleted | SecretSetNotFound | SecretSetInUse;
+    deleted: SecretSetDeleted | SecretSetNotFound | SecretSetInUse | SecretSetOnboarded;
   }
 
   @doc("A webhook route that a config apply removed, either by deleting the trigger or by changing it to a schedule at updatedAt.")
@@ -3101,10 +3274,6 @@ model GetPrebuildResult {
   prebuild: Prebuild | null;
 }
 
-model HeldPrebuildResult {
-  prebuild: Prebuild | null;
-}
-
 model RecordPrebuildBuildingResult {}
 
 model PrebuildDeadlineReachedResult {}
@@ -3169,6 +3338,79 @@ model StartConnectorDisconnected {
   @maxItems(1000) names: ShortText[];
 }
 
+model PrebuildConfigurationWrittenOk {
+  kind: "Written";
+  prebuildConfiguration: PrebuildConfiguration;
+}
+
+@doc("The tenant already onboarded the repository; `prebuildConfiguration` is the stored one.")
+model PrebuildConfigurationExistsRefused {
+  kind: "Exists";
+  prebuildConfiguration: PrebuildConfiguration;
+}
+
+@doc("The tenant has none of `secretSetIds`, which the create or patch named.")
+model PrebuildConfigurationSecretSetNotFound {
+  kind: "SecretSetNotFound";
+  @minItems(1) secretSetIds: EntityId[];
+}
+
+@doc("The create or patch names more secret sets than the tenant's maxSecretSets.")
+model PrebuildConfigurationSecretSetLimit {
+  kind: "SecretSetLimit";
+  @minValue(0) maxSecretSets: int32;
+}
+
+model PrebuildConfigurationNotFound {
+  kind: "NotFound";
+}
+
+model CreatePrebuildConfigurationResult {
+  created: PrebuildConfigurationWrittenOk | PrebuildConfigurationExistsRefused | PrebuildConfigurationSecretSetNotFound | PrebuildConfigurationSecretSetLimit;
+}
+
+model ListPrebuildConfigurationsResult {
+  @maxItems(10000) prebuildConfigurations: PrebuildConfiguration[];
+
+  @doc("The cursor for the next page; null on the last page.")
+  nextCursor: ListCursor | null;
+}
+
+model GetPrebuildConfigurationResult {
+  @doc("Null when the tenant has no configuration with the id.")
+  prebuildConfiguration: PrebuildConfiguration | null;
+}
+
+model UpdatePrebuildConfigurationResult {
+  updated: PrebuildConfigurationWrittenOk | PrebuildConfigurationNotFound | PrebuildConfigurationSecretSetNotFound | PrebuildConfigurationSecretSetLimit;
+}
+
+model SetPrebuildConfigurationStatusResult {
+  updated: PrebuildConfigurationWrittenOk | PrebuildConfigurationNotFound;
+}
+
+model DeletePrebuildConfigurationResult {
+  @doc("False when the tenant has no configuration with the id.")
+  deleted: boolean;
+}
+
+model GetPrebuildSettingsResult {
+  settings: PrebuildSettings;
+}
+
+model UpdatePrebuildSettingsResult {
+  settings: PrebuildSettings;
+}
+
+model PrebuildPushedResult {
+  @doc("True when the push wrote a key read.")
+  queued: boolean;
+}
+
+model BaseImageReleasedResult {
+  @minValue(0) keyReadsWritten: int32;
+}
+
 model GetPrebuildFailureResult {
   failure: PrebuildFailure | null;
 }
@@ -3204,8 +3446,25 @@ model SecretSetUnionRefused {
   detail: Detail;
 }
 
+@doc("A new session's repository has a Failing prebuild configuration and the start has no noPrebuild. Nothing is stored.")
+model StartPrebuildFailing {
+  kind: "PrebuildFailing";
+  prebuildConfigurationId: EntityId;
+  reason: PrebuildFailingReason;
+  detail: Detail;
+  failedKey: PrebuildKey | null;
+}
+
+@doc("A new session's repository has a Failed prebuild configuration and the start has no noPrebuild. Nothing is stored.")
+model StartPrebuildFailed {
+  kind: "PrebuildFailed";
+  prebuildConfigurationId: EntityId;
+  detail: Detail;
+  failedKey: PrebuildKey;
+}
+
 model StartSessionResult {
-  started: SessionStartedOk | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused | TurnCredentialRefused;
+  started: SessionStartedOk | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused | TurnCredentialRefused | StartPrebuildFailing | StartPrebuildFailed;
 }
 
 model SessionFromIssueStartedOk {
@@ -3214,7 +3473,7 @@ model SessionFromIssueStartedOk {
 }
 
 model StartSessionFromIssueResult {
-  started: SessionFromIssueStartedOk | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused | TurnCredentialRefused;
+  started: SessionFromIssueStartedOk | StartDraining | StartUnplaced | StartNeverPlaceable | StartConnectorDisconnected | ClaudeSetupReleaseUnreadable | SessionTagsOverLimit | SecretSetUnionRefused | TurnCredentialRefused | StartPrebuildFailing | StartPrebuildFailed;
 }
 
 model TurnSentOk {
