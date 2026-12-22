@@ -632,6 +632,13 @@ model TurnClaim {
   type: "TurnClaim";
   turnId: EntityId;
   boxId: EntityId;
+
+  @doc("""
+    True when the box boots on the disk the host retained from the session's previous box: the host
+    then restores no snapshot and attaches no prebuild layer, whatever the offer names. Left out for
+    a box that boots on a fresh disk and for a box that is already warm. Sent from channel 61 on.
+    """)
+  retainedDisk?: boolean;
 }
 
 @doc("The control plane's answer to a TurnClaim for a turn that was still Offered; the turn now reads Running, and the host hands its prompt to the harness once the box is ready.")
