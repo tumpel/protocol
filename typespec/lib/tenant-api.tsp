@@ -3870,7 +3870,6 @@ model SubscriptionPersonaLacksTumpelMcp {
   personaName: DisplayName;
 }
 
-@doc("The tenant has no crew with the crewId the subscription names.")
 model SubscriptionCrewNotFound {
   kind: "CrewNotFound";
   crewId: EntityId;
