@@ -2,11 +2,11 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const REVIEWER = "tumpel-dev[bot]";
-const VERDICT = "Verdict: approved";
+const VERDICT = /^Verdict: approved?$/;
 
 export const verdict = (review) => (review.body ?? "").trim().split(/\r?\n/)[0];
 
-export const approves = (review) => review.user.login === REVIEWER && verdict(review) === VERDICT;
+export const approves = (review) => review.user.login === REVIEWER && VERDICT.test(verdict(review));
 
 export const latestReview = (reviews, sha) =>
   reviews.filter((review) => review.commit_id === sha && review.user.login === REVIEWER).at(-1);
