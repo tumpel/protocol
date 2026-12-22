@@ -47,9 +47,6 @@ enum TenantEventType {
   @doc("A prebuild entered Failed.")
   PrebuildFailed: "PrebuildFailed",
 
-  @doc("A push to the default branch of a repository with primeOnPush started no prebuild: its config blocks a build, or no host could take the setup turn.")
-  PrebuildStartRefused: "PrebuildStartRefused",
-
   @doc("A subscription entered Paused.")
   SubscriptionPaused: "SubscriptionPaused",
 
@@ -171,17 +168,6 @@ model PrebuildFailedEvent {
   prebuildId: EntityId;
   repository: RepositoryUrl;
   phase: PrebuildFailurePhase;
-}
-
-@doc("Why a prebuild start was refused.")
-model PrebuildStartRefusal is PickProperties<Problem, "code" | "detail">;
-
-model PrebuildStartRefusedEvent {
-  event: "PrebuildStartRefused";
-  ...TenantEventEnvelope;
-  repository: RepositoryUrl;
-  startedBy: PrebuildPush;
-  refusal: PrebuildStartRefusal;
 }
 
 model SubscriptionPausedEvent {
@@ -341,7 +327,6 @@ union TenantEvent {
   HostOffline: HostOfflineEvent,
   PrebuildDone: PrebuildDoneEvent,
   PrebuildFailed: PrebuildFailedEvent,
-  PrebuildStartRefused: PrebuildStartRefusedEvent,
   SubscriptionPaused: SubscriptionPausedEvent,
   SubscriptionEnded: SubscriptionEndedEvent,
   TriggerStartRefused: TriggerStartRefusedEvent,
@@ -423,7 +408,6 @@ union EventFrame {
   HostOffline: HostOfflineEvent,
   PrebuildDone: PrebuildDoneEvent,
   PrebuildFailed: PrebuildFailedEvent,
-  PrebuildStartRefused: PrebuildStartRefusedEvent,
   SubscriptionPaused: SubscriptionPausedEvent,
   SubscriptionEnded: SubscriptionEndedEvent,
   TriggerStartRefused: TriggerStartRefusedEvent,

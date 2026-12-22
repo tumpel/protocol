@@ -23,16 +23,7 @@ enum PrebuildState {
   Failed: "Failed",
 }
 
-@doc("Where the commands a prebuild runs came from.")
-enum PrebuildConfigSource {
-  @doc("The repository's .devcontainer/devcontainer.json or .devcontainer.json.")
-  RepositoryFile: "RepositoryFile",
-
-  @doc("The repository held neither file, so the build ran the default config: npm ci when the root held package-lock.json or npm-shrinkwrap.json. A start refuses such a repository now, so only a stored prebuild carries Default; pick a template to replace it.")
-  Default: "Default",
-}
-
-@doc("The phase a Failed prebuild stopped in. A start the control plane refuses stores no prebuild.")
+@doc("The phase a Failed prebuild stopped in.")
 enum PrebuildFailurePhase {
   @doc("The turn ended before its host claimed it: it failed Undelivered, or no installation token could be minted for the clone.")
   Dispatch: "Dispatch",
@@ -91,98 +82,11 @@ union PrebuildStatus {
   Failed: PrebuildFailed,
 }
 
-@doc("A session's key missed at first placement, and its setup turn built this prebuild.")
-model PrebuildSessionMiss {
-  kind: "SessionMiss";
-  sessionId: EntityId;
-  turnId: EntityId;
-}
-
-@doc("A push to the default branch of a repository with primeOnPush found its key missing.")
-model PrebuildPush {
-  kind: "Push";
-  deliveryId: TriggerDeliveryId;
-}
-
 @doc("Who or what started a prebuild. A prebuild stored before the start was recorded reads as Person.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
 union PrebuildStartedBy {
   Person: PersonOrigin,
-  SessionMiss: PrebuildSessionMiss,
-  Push: PrebuildPush,
 }
-
-@doc("""
-  A glob over tracked file paths from the repository root, case-sensitive. * and ? match within one
-  path segment, ** across segments, and a leading ! removes files earlier patterns matched.
-  """)
-@pattern("^!?[^\\s]+$")
-@maxLength(200)
-scalar CacheKeyPattern extends string;
-
-@doc("The files whose contents form a prebuild's key, besides the devcontainer config file, which always counts.")
-@TypeSpec.OpenAPI.extension("additionalProperties", false)
-@TypeSpec.JsonSchema.extension("additionalProperties", false)
-model PrebuildCacheKey {
-  @minItems(1) @maxItems(50) files: CacheKeyPattern[];
-}
-
-@doc("customizations.tumpel.prebuild of a repository's devcontainer.json. Without it, the repository builds no prebuild.")
-@TypeSpec.JsonSchema.jsonSchema
-@TypeSpec.JsonSchema.id("PrebuildCustomization.v1.json")
-@TypeSpec.OpenAPI.extension("additionalProperties", false)
-@TypeSpec.JsonSchema.extension("additionalProperties", false)
-model PrebuildCustomization {
-  cacheKey: PrebuildCacheKey;
-}
-
-@doc("A file path in a repository, from its root, as git tracks it.")
-@minLength(1)
-@maxLength(4096)
-scalar RepositoryPath extends string;
-
-@doc("""
-  A repository the tenant onboarded as a prebuild repository. A session start, a push to its
-  default branch with primeOnPush, and a manual start build its prebuild when the key misses. Its
-  id is a UUID v5 of the canonical repository URL.
-  """)
-model PrebuildRepository {
-  @key @visibility(Lifecycle.Read) prebuildRepositoryId: EntityId;
-
-  @doc("The repository as https://github.com/<owner>/<name> in lower case, whatever form the create named it in.")
-  @visibility(Lifecycle.Read, Lifecycle.Create)
-  repository: RepositoryUrl;
-
-  @doc("The secret sets every setup turn of the repository holds, in the order the turn reads them.")
-  secretSetIds: PrebuildSecretSetIds;
-
-  @doc("A push to the default branch builds the prebuild for its commit when its key misses.")
-  primeOnPush: boolean;
-
-  @doc("The Owner who onboarded the repository.")
-  @visibility(Lifecycle.Read)
-  principalId: EntityId;
-
-  @visibility(Lifecycle.Read) onboardedAt: offsetDateTime;
-  @visibility(Lifecycle.Read) createdAt: int64;
-  @visibility(Lifecycle.Read) updatedAt: int64;
-}
-
-@doc("An onboarding's secret sets, named so a patch tells an empty list, which clears them, from a left-out one.")
-@maxItems(100)
-model PrebuildSecretSetIds is EntityId[];
-
-model PrebuildRepositoryCreate is Create<PrebuildRepository>;
-
-model PrebuildRepositoryPatch is OptionalProperties<Update<PrebuildRepository>>;
-
-model PrebuildRepositoryPath {
-  @path prebuildRepositoryId: EntityId;
-}
-
-model PrebuildRepositoryListQuery is ListQuery<TimestampListOrder>;
-
-model PrebuildRepositoryPage is ListPage<PrebuildRepository>;
 
 @doc("""
   A repository's dependencies installed once by a setup turn on one of the tenant's online Amd64
@@ -194,20 +98,12 @@ model Prebuild {
   @key prebuildId: EntityId;
   tenantId: EntityId;
 
-  @doc("Deprecated, and sent only so released clients, which require it, still read the prebuild. A prebuild stored before setup turns ran on the current release's base image carries its persona, and a newer prebuild carries `none`. A reader ignores it.")
-  personaId: EntityId;
-
-  @doc("The repository as https://github.com/<owner>/<name> in lower case, whatever form the start named it in.")
+  @doc("The repository as https://github.com/<owner>/<name> in lower case.")
   repository: RepositoryUrl;
 
-  @doc("The commit the key was read at and the setup turn ran on. A service that does not record it yet leaves it out, so a reader treats it as unknown.")
-  headSha?: ShortText;
-
   @doc("""
-    The sha256 over the key files at headSha: the chosen devcontainer config file plus the tracked
-    blobs that customizations.tumpel.prebuild.cacheKey.files matches. For each key file, in byte
-    order of its path, one line `<path>` NUL `<git blob sha of the file>` LF; the digest is the
-    sha256 of those lines.
+    The sha256 over the repository's key files. For each key file, in byte order of its path, one
+    line `<path>` NUL `<git blob sha of the file>` LF; the digest is the sha256 of those lines.
     """)
   inputDigest: Sha256Digest;
 
@@ -217,8 +113,6 @@ model Prebuild {
     gives a new key. Prebuilds build on Amd64 until the release carries Arm64 images.
     """)
   guestImageDigest: Sha256Digest;
-
-  configSource: PrebuildConfigSource;
 
   status: PrebuildStatus;
   startedBy: PrebuildStartedBy;
@@ -250,36 +144,10 @@ model PrebuildPath {
   @path prebuildId: EntityId;
 }
 
-@doc("Starts a prebuild of a repository's default branch.")
-model PrebuildStart {
-  @doc("A GitHub repository, such as https://github.com/acme/app.git or acme/app.")
-  repository: RepositoryUrl;
-
-  @doc("Deprecated and ignored: a build runs on the current release's base image with the onboarding's secret sets. A service that predates this still requires it.")
-  personaId?: EntityId;
-
-  @doc("Deprecated. A held key returns its live or building prebuild whatever this says; a missing or failed key builds without it.")
-  rebuild?: boolean;
-}
-
 model PrebuildListQuery is ListQuery<TimestampListOrder> {
-  @doc("A GitHub repository, in any form a start accepts. Leave it out to list every prebuild of the tenant.")
+  @doc("A GitHub repository, such as https://github.com/acme/app.git or acme/app. Leave it out to list every prebuild of the tenant.")
   @query
   repository?: RepositoryUrl;
-
-  @doc("Deprecated. Keep only the prebuilds stored with this persona.")
-  @query
-  personaId?: EntityId;
-
-  @doc("Keep only the prebuilds in this state.")
-  @query
-  state?: PrebuildState;
-}
-
-model PrebuildLatestListQuery is ListQuery<TimestampListOrder> {
-  @doc("Deprecated. Keep only the prebuilds stored with this persona.")
-  @query
-  personaId?: EntityId;
 
   @doc("Keep only the prebuilds in this state.")
   @query
@@ -303,9 +171,6 @@ model PrebuildPreviewOfRepository {
 
   @doc("A GitHub repository, such as https://github.com/acme/app.git or acme/app.")
   repository: RepositoryUrl;
-
-  @doc("Deprecated and ignored: a preview compares with the current release's base image. A service that predates this still requires it.")
-  personaId?: EntityId;
 }
 
 @doc("Previews a supplied devcontainer.json as if the repository held it.")
@@ -314,9 +179,6 @@ model PrebuildPreviewOfSupplied {
 
   @doc("A GitHub repository, such as https://github.com/acme/app.git or acme/app.")
   repository: RepositoryUrl;
-
-  @doc("Deprecated and ignored: a preview compares with the current release's base image. A service that predates this still requires it.")
-  personaId?: EntityId;
 
   @doc("The devcontainer.json text, JSON with comments.")
   @maxLength(65536)
@@ -395,12 +257,9 @@ model PrebuildPreview {
   @doc("The containerEnv the commands run with, as the file writes it.")
   @TypeSpec.JsonSchema.maxProperties(256) containerEnv: Record<Detail>;
 
-  @doc("The input digest a start would record now, over the default branch's files; a supplied config counts as .devcontainer/devcontainer.json.")
+  @doc("The input digest a prebuild would record now, over the default branch's files; a supplied config counts as .devcontainer/devcontainer.json.")
   inputDigest: Sha256Digest;
 
   @doc("What a build would refuse or fail on; empty when the config is ready to build.")
   @maxItems(100) findings: PrebuildFinding[];
-
-  @doc("The paths the key covers at the commit, in byte order. A present list is never empty, because the config file is always one. A service that does not list them yet leaves it out, and a reader treats an omitted list as unknown.")
-  @minItems(1) @maxItems(10000) keyFiles?: RepositoryPath[];
 }

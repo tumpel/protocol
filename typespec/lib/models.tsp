@@ -1658,21 +1658,6 @@ enum PrebuildLayerAbsence {
 
   @doc("The session's first box booted before the control plane recorded the layer, so it does not know which layer that box restored.")
   NotRecorded: "NotRecorded",
-
-  @doc("The tenant has not onboarded the repository as a prebuild repository, so it builds no prebuild.")
-  NotOnboarded: "NotOnboarded",
-
-  @doc("The repository's default branch holds no devcontainer config, or its config sets no customizations.tumpel.prebuild.cacheKey.")
-  NoCacheKey: "NoCacheKey",
-
-  @doc("A build would refuse the repository's devcontainer config, or GitHub truncated the repository tree the key reads.")
-  ConfigInvalid: "ConfigInvalid",
-
-  @doc("Another session or push builds the prebuild for the same key, so the box starts from the base image alone.")
-  PrebuildRunning: "PrebuildRunning",
-
-  @doc("The session's box boots a full guest image, which takes no layer.")
-  FullImageBoot: "FullImageBoot",
 }
 
 @doc("The session's files start from a stored prebuild's layer.")

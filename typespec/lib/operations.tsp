@@ -137,21 +137,6 @@ enum ProblemCode {
   @doc("The repository's default branch already holds a devcontainer.json and the request does not ask to replace it; the detail names the file.")
   DevcontainerExists: "DevcontainerExists",
 
-  @doc("The tenant has not onboarded the repository as a prebuild repository; the fix names the onboarding. Status 409.")
-  RepositoryNotOnboarded: "RepositoryNotOnboarded",
-
-  @doc("The repository's devcontainer config sets no customizations.tumpel.prebuild.cacheKey; the fix names the field and the templates that set it. Status 409.")
-  CacheKeyMissing: "CacheKeyMissing",
-
-  @doc("A build would refuse the repository's devcontainer config; the detail names each blocker and the fix says how to clear it. Status 409.")
-  PrebuildConfigInvalid: "PrebuildConfigInvalid",
-
-  @doc("GitHub truncated the repository's tree, so the key files cannot be listed; the detail names the repository. Status 409.")
-  RepositoryTreeTruncated: "RepositoryTreeTruncated",
-
-  @doc("The tenant already onboarded the repository; the detail names the stored prebuildRepositoryId, its secret sets and primeOnPush. Status 409.")
-  PrebuildRepositoryExists: "PrebuildRepositoryExists",
-
   @doc("GitHub refused a call the operation makes, such as creating a branch or a pull request; the detail quotes GitHub's message.")
   GitHubRefused: "GitHubRefused",
 
@@ -1892,69 +1877,22 @@ namespace V1 {
     listIssues(...GitHubRepositoryPath, ...GitHubIssueListQuery): GitHubIssuePage | ProblemResponse;
   }
 
-  @route("/prebuild-repositories")
-  interface PrebuildRepositories {
-    @doc("""
-      Onboards a repository as a prebuild repository, for an Owner. It takes effect as soon as it
-      is stored. Refused PrebuildRepositoryExists naming the stored onboarding, NotFound naming each
-      secret set the tenant does not have, RepositoryUnreadable when the tenant's GitHub App
-      installation does not cover the repository, and OwnerRequired for a caller who is not an Owner.
-      """)
-    @post
-    create(@body body: PrebuildRepositoryCreate): PrebuildRepository | ProblemResponse;
-
-    @doc("Lists the tenant's onboarded repositories, newest first. `search` matches the repository.")
-    @get
-    list(...PrebuildRepositoryListQuery): PrebuildRepositoryPage | ProblemResponse;
-
-    @doc("Reads one onboarded repository.")
-    @route("/{prebuildRepositoryId}")
-    @get
-    get(...PrebuildRepositoryPath): PrebuildRepository | ProblemResponse;
-
-    @doc("Changes an onboarded repository's secret sets or primeOnPush, for an Owner. Refused NotFound for the onboarding or naming each secret set the tenant does not have, and OwnerRequired for a caller who is not an Owner.")
-    @route("/{prebuildRepositoryId}")
-    @patch(#{ implicitOptionality: false })
-    update(...PrebuildRepositoryPath, @body body: PrebuildRepositoryPatch): PrebuildRepository | ProblemResponse;
-
-    @doc("Offboards a repository and retires every layer of it, for an Owner. Its prebuilds stay readable as history.")
-    @route("/{prebuildRepositoryId}")
-    @delete
-    delete(...PrebuildRepositoryPath): NoContentResponse | ProblemResponse;
-  }
-
   @route("/prebuilds")
   interface Prebuilds {
-    @doc("""
-      Builds the prebuild for the key of an onboarded repository's default branch head, unless a
-      live or building prebuild holds that key, which it returns whatever rebuild says. Refused
-      before anything is stored, each 409 with a fix: RepositoryNotOnboarded, DevcontainerMissing,
-      CacheKeyMissing, PrebuildConfigInvalid naming each blocker, RepositoryTreeTruncated and
-      RepositoryUnreadable. Also refused NoRelease or ImageNotReleased when the current release
-      carries no Amd64 base image, and NoHostAvailable.
-      """)
-    @post
-    start(@body body: PrebuildStart): Prebuild | ProblemResponse;
-
     @doc("Lists the prebuilds of one repository, or of every repository of the tenant when repository is left out, newest first. `search` matches the repository.")
     @get
     list(...PrebuildListQuery): PrebuildPage | ProblemResponse;
 
-    @doc("Lists the newest prebuild of each repository the tenant has prebuilt, newest first. `search` matches the repository.")
-    @route("/latest")
-    @get
-    listLatest(...PrebuildLatestListQuery): PrebuildPage | ProblemResponse;
-
     @doc("""
       Reads what a prebuild of a repository's default branch would run, without starting one or
-      storing anything: the config source, the commands in run order, containerEnv, the input digest,
-      the key files and the findings a build would refuse or fail on, each worded as the build words it. With
+      storing anything: the config source, the commands in run order, containerEnv, the input digest
+      and the findings a build would refuse or fail on, each worded as the build words it. With
       source Supplied it reads the supplied text as the repository's .devcontainer/devcontainer.json.
       It compares rust-toolchain.toml, .nvmrc and .python-version with the current release's Amd64
       base image. Each GitHub call answers within 10 s. Refused DevcontainerMissing
       when the repository holds no devcontainer.json and none is supplied, RepositoryUnreadable when
-      GitHub refuses to show the repository or no token reads it, RepositoryTreeTruncated when
-      GitHub truncates the repository tree, and NoRelease and ImageNotReleased as a start is.
+      GitHub refuses to show the repository or no token reads it, and NoRelease or ImageNotReleased
+      when the current release carries no Amd64 base image.
       """)
     @route("/preview")
     @post
@@ -2023,8 +1961,7 @@ namespace V1 {
       Plans the changes that make the tenant match a tenant config, as tumpel config plan prints
       them, and changes nothing. A persona, secret set or pin the config leaves out is deleted, and
       an enrolled host it leaves out loses its labels. Refused InvalidRequest when the plan stops: a
-      name repeats, a persona with a session that is not Failed is left out, a secret set an onboarded
-      repository lists is left out, a persona's harness differs, a host
+      name repeats, a persona with a session that is not Failed is left out, a persona's harness differs, a host
       is not enrolled, a file digest or expiry value the config names is missing, a trigger names a
       persona the config lacks, or secretValues is not empty and leaves out a variable the config
       names. A config with secretSetName for a persona listing several sets fails the plan.
@@ -2101,7 +2038,7 @@ namespace V1 {
     @delete
     removeMember(...SecretMemberPath): SecretSet | ProblemResponse;
 
-    @doc("Deletes a secret set and its stored values; refused while any persona or onboarded repository lists it. A prebuild that used the set does not hold it. This operation is person-only.")
+    @doc("Deletes a secret set and its stored values; refused while any persona lists it. This operation is person-only.")
     @route("/{secretSetId}")
     @delete
     delete(...SecretSetPath): NoContentResponse | ProblemResponse;
