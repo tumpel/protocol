@@ -1062,11 +1062,13 @@ model HostBase {
   placement?: HostPlacement;
 
   @doc("""
-    How strongly placement prefers the host, 1 by default. A host with weight 2 counts as half as
-    busy as it is, so it takes more of the new sessions. A person sets it.
+    How strongly placement prefers the host, from -10 for last to 10 for first, 0 when never set.
+    Each point lowers the host's busyness by 0.4, so a host at 10 goes before a host at 0 while it
+    has room and its load per core is at most 1.
     """)
   @visibility(Lifecycle.Read, Lifecycle.Update)
-  @minValue(1)
+  @minValue(-10)
+  @maxValue(10)
   weight?: int32;
 
   @doc("""

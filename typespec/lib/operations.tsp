@@ -1611,7 +1611,7 @@ namespace V1 {
     @get
     get(...HostPath): Host | ProblemResponse;
 
-    @doc("Changes the name, the memory or disk oversubscription percentage, the placement, or supervisor runtime fields of a host and keeps every other field; refused HostRevoked for a revoked host and Conflict when the host changed during the patch.")
+    @doc("Changes the host fields the request body names and keeps every other field; refused HostRevoked for a revoked host and Conflict when the host changed during the patch.")
     @route("/{hostId}")
     @patch(#{ implicitOptionality: false })
     patch(...HostPath, @body body: HostPatch): Host | ProblemResponse;
