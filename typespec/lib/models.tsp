@@ -317,7 +317,7 @@ enum HostReportedHealth {
   @doc("The supervisor backs off after a rate refusal and refuses offers until a full window passes without one.")
   RateLimited: "RateLimited",
 
-  @doc("For 10 seconds at least one held: MemAvailable under 10% of MemTotal, swap-in above 1000 pages a second, memory PSI full avg10 above 5, or free disk under 10%. The host refuses offers until 60 seconds pass with none of them. Below channel 58 it also stops boxes; from 58 it stops no box, and the control plane evicts boxes from the host's Heartbeat usage. A supervisor sends it only on channel 50 or later.")
+  @doc("For 10 seconds at least one held: MemAvailable under 10% of MemTotal, swap-in above 1000 pages a second, memory PSI full avg10 above 5, or free disk under 10%. The host refuses offers until 60 seconds pass with none of them. Below channel 58 such a host also stops boxes; from 58 it stops no box, and the control plane evicts boxes from the host's Heartbeat usage. A host whose supervisor cannot open /dev/kvm sends it too, without any of that pressure: it refuses offers until its supervisor restarts with access, and on every channel its running boxes and their turns carry on. A supervisor sends it only on channel 50 or later.")
   Deteriorated: "Deteriorated",
 }
 
@@ -544,6 +544,10 @@ model ReportedHostUsage {
   @doc("The health the host reported in its latest Heartbeat; Healthy until its first Heartbeat.")
   @visibility(Lifecycle.Read)
   reportedHealth: HostReportedHealth;
+
+  @doc("Why the host is not Healthy and what fixes it, from its latest Heartbeat. Left out when the host gave no reason.")
+  @visibility(Lifecycle.Read)
+  reportedHealthDetail?: Detail;
 
   @visibility(Lifecycle.Read) channelProtocol: int32;
   @doc("True from a Hello or forwarded Heartbeat until hostGone.") @visibility(Lifecycle.Read) present: boolean;
@@ -1022,6 +1026,10 @@ model HostBase {
   @doc("The health the host reported in its latest Heartbeat, Healthy for a host that reports none.")
   @visibility(Lifecycle.Read)
   reportedHealth: HostReportedHealth;
+
+  @doc("Why the host is not Healthy and what fixes it, from its latest Heartbeat. Left out when the host gave no reason.")
+  @visibility(Lifecycle.Read)
+  reportedHealthDetail?: Detail;
 
   architecture: HostArchitecture;
   @minValue(1) cpuCount: int32;
