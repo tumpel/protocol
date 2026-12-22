@@ -547,7 +547,9 @@ model GuestTurnStart {
   @doc("""
     The TurnOffer's: once the working directory holds the repository, the guest resets its branch
     to this commit, writes the marker .git/tumpel-prebuilt and runs /opt/tumpel/prebuild.mjs run as
-    the turn's process with the image environment and no credential, in place of the harness. A
+    the turn's process, in place of the harness, with the image environment plus the turn's
+    credential environment: the GITHUB_TOKEN that reads the repository and the members of the
+    configuration's secret sets, so private dependency installs can authenticate. A
     later turn that finds the marker, in a box restored from the prebuild's snapshot, pulls the
     branch fast-forward before the harness starts and deletes the marker.
     """)

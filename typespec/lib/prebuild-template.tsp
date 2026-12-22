@@ -123,12 +123,12 @@ enum PullRequestState {
   Closed: "Closed",
 }
 
-@doc("The pull request from a repository's template branch for one target branch, tumpel/prebuild-template/<target branch>.")
+@doc("The pull request from a repository's template branch for one target branch.")
 model PrebuildTemplatePullRequest {
   @doc("The repository as https://github.com/<owner>/<name> in lower case.")
   repository: RepositoryUrl;
 
-  @doc("The branch the pull request merges from: tumpel/prebuild-template/<target branch>.")
+  @doc("The branch the pull request merges from: tumpel/prebuild-setup-<the first 16 hex digits of the sha256 of the target branch name>.")
   branch: ShortText;
 
   @doc("The branch the pull request targets.")

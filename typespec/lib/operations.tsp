@@ -2012,10 +2012,12 @@ namespace V1 {
 
     @doc("""
       Commits a template version's devcontainer.json as .devcontainer/devcontainer.json on the
-      branch tumpel/prebuild-template/<target branch>, cut from the target branch's head, and opens a
-      pull request to the target branch with the installation of the tenant's GitHub App on the repository's
-      owner. When that branch already has an open pull request, the branch moves to the new commit
-      and the answer is that pull request. With replace true, an existing devcontainer.json is
+      branch tumpel/prebuild-setup-<the first 16 hex digits of the sha256 of the target branch name>, cut from the target branch's head, and opens a pull request to the target
+      branch with the installation of the tenant's GitHub App on the repository's owner. The name is
+      flat and bounded, and no earlier template flow used it. When an open pull request has both that
+      head and that base, the branch moves to the new commit and the answer is that pull request.
+      When an open pull request from that head targets another base, it is refused Conflict naming
+      that pull request, before any ref changes. With replace true, an existing devcontainer.json is
       replaced and the pull request says so. Each GitHub call answers within 10 s. Refused
       PrebuildTemplateNotFound for an unknown template or version, GitHubAppMissing while the stage
       has no App, GitHubNotConnected when no installation of the tenant is on the owner,
@@ -2028,8 +2030,8 @@ namespace V1 {
     openPullRequest(@body body: PrebuildTemplatePullRequestOpen): PrebuildTemplatePullRequest | ProblemResponse;
 
     @doc("""
-      Reads the newest pull request from the repository's branch tumpel/prebuild-template/<target
-      branch> to that target branch, the default branch when branch is left out, with the
+      Reads the newest pull request with head tumpel/prebuild-setup-<the first 16 hex digits of the sha256 of the target branch name> and base the target branch, the default
+      branch when branch is left out, with the
       installation of the tenant's GitHub App on the repository's owner: Open, Merged or Closed.
       Refused NotFound when the branch has no pull request, GitHubAppMissing, GitHubNotConnected and
       GitHubRefused as openPullRequest is.
