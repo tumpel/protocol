@@ -772,6 +772,22 @@ model UpdatePrebuildConfigurationInput {
   now: int64;
 }
 
+@doc("Attaches one secret set at the end of the configuration's list, in one transaction. An attached set stays where it is and nothing changes, also when the list is at or over the tenant's maxSecretSets.")
+model AttachPrebuildConfigurationSecretSetInput {
+  tenantId: EntityId;
+  prebuildConfigurationId: EntityId;
+  secretSetId: EntityId;
+  now: int64;
+}
+
+@doc("Detaches one secret set from the configuration, in one transaction. A set that is not attached changes nothing.")
+model DetachPrebuildConfigurationSecretSetInput {
+  tenantId: EntityId;
+  prebuildConfigurationId: EntityId;
+  secretSetId: EntityId;
+  now: int64;
+}
+
 @doc("""
   Active resets the failure run, sets Active and writes a key read started by the Owner, in one
   transaction. Inactive stops a running build, deletes that unfinished prebuild and the waiting key
@@ -1839,6 +1855,18 @@ model UpdatePrebuildConfigurationRequest {
   input: UpdatePrebuildConfigurationInput;
 }
 
+model AttachPrebuildConfigurationSecretSetRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "attachPrebuildConfigurationSecretSet";
+  input: AttachPrebuildConfigurationSecretSetInput;
+}
+
+model DetachPrebuildConfigurationSecretSetRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "detachPrebuildConfigurationSecretSet";
+  input: DetachPrebuildConfigurationSecretSetInput;
+}
+
 model SetPrebuildConfigurationStatusRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "setPrebuildConfigurationStatus";
@@ -2357,6 +2385,8 @@ union TenantRequest {
   listPrebuildConfigurations: ListPrebuildConfigurationsRequest,
   getPrebuildConfiguration: GetPrebuildConfigurationRequest,
   updatePrebuildConfiguration: UpdatePrebuildConfigurationRequest,
+  attachPrebuildConfigurationSecretSet: AttachPrebuildConfigurationSecretSetRequest,
+  detachPrebuildConfigurationSecretSet: DetachPrebuildConfigurationSecretSetRequest,
   setPrebuildConfigurationStatus: SetPrebuildConfigurationStatusRequest,
   deletePrebuildConfiguration: DeletePrebuildConfigurationRequest,
   getPrebuildSettings: GetPrebuildSettingsRequest,
@@ -3339,13 +3369,13 @@ model PrebuildConfigurationExistsRefused {
   prebuildConfiguration: PrebuildConfiguration;
 }
 
-@doc("The tenant has none of `secretSetIds`, which the create or patch named.")
+@doc("The tenant has none of `secretSetIds`, which the create, patch or attach named.")
 model PrebuildConfigurationSecretSetNotFound {
   kind: "SecretSetNotFound";
   @minItems(1) secretSetIds: EntityId[];
 }
 
-@doc("The create or patch names more secret sets than the tenant's maxSecretSets.")
+@doc("The create, patch or attach would leave the configuration with more secret sets than the tenant's maxSecretSets.")
 model PrebuildConfigurationSecretSetLimit {
   kind: "SecretSetLimit";
   @minValue(0) maxSecretSets: int32;
@@ -3373,6 +3403,14 @@ model GetPrebuildConfigurationResult {
 
 model UpdatePrebuildConfigurationResult {
   updated: PrebuildConfigurationWrittenOk | PrebuildConfigurationNotFound | PrebuildConfigurationSecretSetNotFound | PrebuildConfigurationSecretSetLimit;
+}
+
+model AttachPrebuildConfigurationSecretSetResult {
+  attached: PrebuildConfigurationWrittenOk | PrebuildConfigurationNotFound | PrebuildConfigurationSecretSetNotFound | PrebuildConfigurationSecretSetLimit;
+}
+
+model DetachPrebuildConfigurationSecretSetResult {
+  detached: PrebuildConfigurationWrittenOk | PrebuildConfigurationNotFound;
 }
 
 model SetPrebuildConfigurationStatusResult {
