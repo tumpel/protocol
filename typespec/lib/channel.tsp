@@ -257,8 +257,7 @@ model Ack {
 @doc("""
   A HostFrame as channel.json keeps it until the control plane acks it. The message stays as the
   supervisor wrote it, so a supervisor of another version loads it whatever message kinds it reads
-  and resends it unchanged, but for a field the negotiated channel lacks, which it leaves out; a
-  message no control plane reads is answered with FrameRefused.
+  and resends it unchanged; a message no control plane reads is answered with FrameRefused.
   """)
 model StoredHostFrame {
   type: "Frame";
@@ -637,8 +636,8 @@ model TurnClaim {
   @doc("""
     True when the box boots on the disk the host retained from the session's previous box: the host
     then restores no snapshot and attaches no prebuild layer, whatever the offer names. Left out for
-    a box that boots on a fresh disk and for a box that is already warm. Sent from channel 61 on: a
-    claim the host resends on an older channel keeps its seq and leaves this out.
+    a box that boots on a fresh disk and for a box that is already warm. A control plane below
+    channel 61 ignores it, so the host resends a stored claim unchanged on an older channel.
     """)
   retainedDisk?: true;
 }
