@@ -97,7 +97,10 @@ model PrebuildTemplatePullRequestOpen {
   prebuildTemplateId: PrebuildTemplateId;
   prebuildTemplateVersion: PrebuildTemplateVersionNumber;
 
-  @doc("Replace the repository's devcontainer.json; false refuses a repository that holds one.")
+  @doc("The branch the pull request targets and the template branch is cut from; left out, the repository's default branch.")
+  branch?: ShortText;
+
+  @doc("Replace the branch's devcontainer.json; false refuses a branch that holds one.")
   replace: boolean;
 }
 

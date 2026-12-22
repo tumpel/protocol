@@ -563,6 +563,9 @@ model GuestTurnStart {
 model GuestTurnRepositoryReady {
   type: "TurnRepositoryReady";
   turnId: EntityId;
+
+  @doc("The input digest of the checkout's key files, which /opt/tumpel/prebuild.mjs start wrote, sent when the box booted a prebuild layer. Guest protocol 22 and later.")
+  prebuildInputDigest?: Sha256Digest;
 }
 
 @doc("One line the harness wrote. `lineSeq` continues the session's line count from GuestHello.")
