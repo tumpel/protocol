@@ -304,6 +304,9 @@ model HostHeartbeat {
   @doc("The health the supervisor reports of itself; a supervisor that leaves it out reports Healthy.")
   health?: HostReportedHealth;
 
+  @doc("Why the host is not Healthy and what fixes it. Left out on a Healthy host and when the supervisor has no reason to give. An older control plane ignores it.")
+  healthDetail?: Detail;
+
   @doc("""
     The highest control plane `seq` the host has received with no gap before it, as a frame's
     `ack`; the control plane drops its unacked frames up to it.

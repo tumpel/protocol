@@ -45,6 +45,7 @@ namespace Tumpel;
   At version 102, a subscription in a listSubscriptions result can carry its goal.
   At version 103, a createSubscription refuses a crewId the tenant lacks with CrewNotFound.
   At version 104, listPins, pin, unpin and the pin writes of a config apply are gone.
+  At version 105, a host heartbeat, a host and its usage can carry reportedHealthDetail.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -52,7 +53,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 104;
+const TenantApiVersion = 105;
 
 namespace TenantApi {
 
@@ -1340,6 +1341,7 @@ model HostHeartbeatInput {
   usage: HostUsage;
   diskFree: HostDiskFree;
   reportedHealth: HostReportedHealth;
+  reportedHealthDetail?: Detail;
   now: int64;
   channelProtocol: int32;
   @maxItems(1000) heldSessionIds: EntityId[];
