@@ -276,7 +276,10 @@ model StartRefusedEvent {
   operation: StartRefusedOperation;
   refusal: StartRefusal;
   personaId: EntityId;
-  `model`: ModelName;
+
+  @doc("The model of the refused start or send. Absent when none was named, so the model in the persona's harness settings applies, then the harness's own default.")
+  `model`?: ModelName;
+
   caller: RequestCaller;
 
   @doc("The crew tags the session carries for a send or would carry after inheritance for a start.")

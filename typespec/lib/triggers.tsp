@@ -206,8 +206,8 @@ model Trigger {
   @doc("The persona of every session the trigger starts. A start after the persona is deleted is refused. A targeted trigger names its session's persona.")
   personaId: EntityId;
 
-  @doc("The model of every session the trigger starts; it must be one the persona's harness runs. A targeted trigger names its session's model when it is created, and its turns run the model the session has when it fires.")
-  `model`: ModelName;
+  @doc("The model of every session the trigger starts; it must be one the persona's harness runs. Left out, the model in the persona's harness settings applies, then the harness's own default. A targeted trigger names its session's model when it is created, and its turns run the model the session has when it fires.")
+  `model`?: ModelName;
 
   @doc("""
     The first prompt, with {{field}} placeholders, each a TriggerFieldPath filled with the event's
