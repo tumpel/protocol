@@ -194,6 +194,7 @@ model ConfigHost {
   """)
 @jsonSchema
 @extension("additionalProperties", false)
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model TenantConfig {
   @doc("The address of a copy of this schema, so an editor validates the file.")
   `$schema`?: HttpUrl;
