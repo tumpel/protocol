@@ -46,6 +46,7 @@ namespace Tumpel;
   At version 103, a createSubscription refuses a crewId the tenant lacks with CrewNotFound.
   At version 104, listPins, pin, unpin and the pin writes of a config apply are gone.
   At version 105, a host heartbeat, a host and its usage can carry reportedHealthDetail.
+  At version 106, a turn can carry its sender and its cost.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -53,7 +54,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 105;
+const TenantApiVersion = 106;
 
 namespace TenantApi {
 
