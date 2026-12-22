@@ -82,6 +82,7 @@ union PrebuildStatus {
   Failed: PrebuildFailed,
 }
 
+<<<<<<< HEAD
 @doc("The configuration was onboarded, and its first build started with it.")
 model PrebuildOnboarding {
   kind: "Onboarding";
@@ -103,10 +104,14 @@ model PrebuildBaseImageRelease {
 }
 
 @doc("Who or what started a prebuild. Person is an Owner who set the configuration Active.")
+=======
+@doc("Who or what started a prebuild. A prebuild stored before the start was recorded reads as Person.")
+>>>>>>> origin/main
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
 union PrebuildStartedBy {
   Onboarding: PrebuildOnboarding,
   Person: PersonOrigin,
+<<<<<<< HEAD
   Merge: PrebuildMerge,
   BaseImageRelease: PrebuildBaseImageRelease,
 }
@@ -149,6 +154,26 @@ model PrebuildKey {
     The sha256 over the files that customizations.tumpel.prebuild.cacheKey.files matches at one
     commit. For each file, in byte order of its path, one line `<path>` NUL `<git blob sha of the
     file>` LF; the digest is the sha256 of those lines.
+=======
+}
+
+@doc("""
+  A repository's dependencies installed once by a setup turn on one of the tenant's online Amd64
+  hosts and stored as one layer: the host's capture of the box. The repository, the input digest
+  and the base image digest are its key: every commit with the same key files, built on the same
+  base image, shares one prebuild. A prebuild exists only once its setup turn is offered to a host.
+  """)
+model Prebuild {
+  @key prebuildId: EntityId;
+  tenantId: EntityId;
+
+  @doc("The repository as https://github.com/<owner>/<name> in lower case.")
+  repository: RepositoryUrl;
+
+  @doc("""
+    The sha256 over the repository's key files. For each key file, in byte order of its path, one
+    line `<path>` NUL `<git blob sha of the file>` LF; the digest is the sha256 of those lines.
+>>>>>>> origin/main
     """)
   inputDigest: Sha256Digest;
 
@@ -160,6 +185,7 @@ model PrebuildKey {
   guestImageDigest: Sha256Digest;
 }
 
+<<<<<<< HEAD
 @doc("""
   A repository's dependencies installed once by a setup turn with its configuration's secret sets
   and stored as one layer: the host's capture of the box. A successful build replaces every older
@@ -182,6 +208,8 @@ model Prebuild {
   headSha: ShortText;
 
   key: PrebuildKey;
+=======
+>>>>>>> origin/main
   status: PrebuildStatus;
   startedBy: PrebuildStartedBy;
   startedAt: offsetDateTime;
@@ -239,9 +267,12 @@ model PrebuildPreviewOfRepository {
 
   @doc("A GitHub repository, such as https://github.com/acme/app.git or acme/app.")
   repository: RepositoryUrl;
+<<<<<<< HEAD
 
   @doc("The branch to read; left out, the repository's default branch.")
   branch?: ShortText;
+=======
+>>>>>>> origin/main
 }
 
 @doc("Previews a supplied devcontainer.json as if the repository held it.")
@@ -251,9 +282,12 @@ model PrebuildPreviewOfSupplied {
   @doc("A GitHub repository, such as https://github.com/acme/app.git or acme/app.")
   repository: RepositoryUrl;
 
+<<<<<<< HEAD
   @doc("The branch whose files the key reads; left out, the repository's default branch.")
   branch?: ShortText;
 
+=======
+>>>>>>> origin/main
   @doc("The devcontainer.json text, JSON with comments.")
   @maxLength(65536)
   devcontainer: string;
@@ -331,14 +365,19 @@ model PrebuildPreview {
   @doc("The containerEnv the commands run with, as the file writes it.")
   @TypeSpec.JsonSchema.maxProperties(256) containerEnv: Record<Detail>;
 
+<<<<<<< HEAD
   @doc("The branch the preview read.")
   branch: ShortText;
 
   @doc("The input digest a prebuild would record now, over the files keyFiles lists.")
+=======
+  @doc("The input digest a prebuild would record now, over the default branch's files; a supplied config counts as .devcontainer/devcontainer.json.")
+>>>>>>> origin/main
   inputDigest: Sha256Digest;
 
   @doc("What a build would refuse or fail on; empty when the config is ready to build.")
   @maxItems(100) findings: PrebuildFinding[];
+<<<<<<< HEAD
 
   @doc("The paths that customizations.tumpel.prebuild.cacheKey.files matches at the branch head, in byte order. Empty when the config sets no cache key.")
   @maxItems(10000) keyFiles: RepositoryPath[];
@@ -528,4 +567,6 @@ model PrebuildSettingsPatch {
   @minValue(1) failureLimit?: int32;
   @minValue(1) keptBaseImages?: int32;
   @minValue(0) maxSecretSets?: int32;
+=======
+>>>>>>> origin/main
 }
