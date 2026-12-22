@@ -249,9 +249,10 @@ model SessionPath {
   @doc("""
     The session's sessionId or its name, within the caller's tenant. A sessionId reads the session as
     it always has. A name, two words of letters joined by one space, matches the tenant's session with
-    that name without regard to case. A reference that is neither a UUID nor such a name is refused
-    InvalidRequest (400); a well-formed reference that matches no session of the tenant is refused
-    NotFound (404).
+    that name without regard to case, never an Archived one. Always act on an Archived session by its
+    sessionId: a live session may have taken its name, and a request by name then acts on the live
+    session. A reference that is neither a UUID nor such a name is refused InvalidRequest (400); a
+    well-formed reference that matches no session of the tenant is refused NotFound (404).
     """)
   @path
   sessionId: EntityId;

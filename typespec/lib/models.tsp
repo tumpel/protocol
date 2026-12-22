@@ -1169,7 +1169,7 @@ model EnrolmentToken {
 model SessionBase {
   @key @visibility(Lifecycle.Read) sessionId: EntityId;
 
-  @doc("The session's friendly two-word name, such as wise owl, which maps back to its sessionId. A session without one shows its sessionId.")
+  @doc("The session's friendly two-word name, such as wise owl. No two sessions that are not Archived share a name, and a path that takes a name reads that session. An Archived session keeps the name it had, which a later session may take. A session without one shows its sessionId.")
   @visibility(Lifecycle.Read)
   name?: SessionName;
 
@@ -1438,13 +1438,13 @@ union SessionOrigin {
   Issue: SessionIssueOrigin,
 }
 
-@doc("A person started the session.")
+@doc("A person started the session, sent the turn or made the request.")
 model PersonOrigin {
   kind: "Person";
   principalId: EntityId;
 }
 
-@doc("A turn of another session started the session, calling Tumpel with that turn's token.")
+@doc("A turn started the session, sent the turn or made the request, calling Tumpel with that turn's token.")
 model TurnOrigin {
   kind: "Turn";
   sessionId: EntityId;
@@ -1458,7 +1458,7 @@ union RequestCaller {
   Turn: TurnOrigin,
 }
 
-@doc("A trigger started the session when one delivery of an event matched it. The session runs as the trigger's principalId.")
+@doc("A trigger started the session or sent the turn when one delivery of an event matched it. It runs as the trigger's principalId.")
 model TriggerOrigin {
   kind: "Trigger";
   triggerId: EntityId;
@@ -1478,6 +1478,21 @@ union SessionStartedBy {
   Turn: TurnOrigin,
   Trigger: TriggerOrigin,
   Prebuild: PrebuildSessionOrigin,
+}
+
+@doc("A subscription sent the turn to deliver the events that reached it.")
+model SubscriptionOrigin {
+  kind: "Subscription";
+  subscriptionId: EntityId;
+}
+
+@doc("Who sent a turn: a person, a turn that called the API with its turn token, a trigger or a subscription.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union TurnSender {
+  Person: PersonOrigin,
+  Turn: TurnOrigin,
+  Trigger: TriggerOrigin,
+  Subscription: SubscriptionOrigin,
 }
 
 @doc("Why a stop returned its session to Idle with its box kept.")
@@ -1515,6 +1530,10 @@ model TurnBase {
   @doc("The control plane mints the id of the box that runs the turn.")
   @visibility(Lifecycle.Read)
   boxId: EntityId;
+
+  @doc("Who sent the turn. A turn the control plane sends again keeps its first sender. Absent on a turn the control plane sent of its own accord, and on an older turn whose sender it never recorded.")
+  @visibility(Lifecycle.Read)
+  sender?: TurnSender;
 
   prompt: Prompt;
 
