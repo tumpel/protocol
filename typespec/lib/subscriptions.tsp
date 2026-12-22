@@ -203,10 +203,7 @@ model SubscriptionListQuery is ListQuery<TimestampListOrder> {
 @doc("The fields every subscription summary carries, without its prompt.")
 model SubscriptionSummaryBase {
   ...OmitProperties<SubscriptionBase, "prompt" | "goal">;
-
-  @doc("The condition that ends the work. An older control plane leaves it out; read the subscription to get it then.")
-  @visibility(Lifecycle.Read)
-  goal?: Goal;
+  ...OptionalProperties<PickProperties<SubscriptionBase, "goal">>;
 }
 
 model ActiveSubscriptionSummary {
@@ -228,7 +225,7 @@ model EndedSubscriptionSummary {
   endedAt: offsetDateTime;
 }
 
-@doc("A subscription summary as a list returns it, with its goal and without its prompt. Read one subscription to get the prompt.")
+@doc("A subscription summary as a list returns it, with its goal and without its prompt. Read one subscription to get the prompt. An older control plane leaves the goal out; read the subscription to get it then.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
 union SubscriptionSummary {
   Active: ActiveSubscriptionSummary,
