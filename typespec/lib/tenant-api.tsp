@@ -906,6 +906,17 @@ model ArchiveSessionInput {
   now: int64;
 }
 
+model ArchiveBulkSessionsInput {
+  tenantId: EntityId;
+  ...BulkSessionIds;
+  now: int64;
+}
+
+model GetBulkSessionsInput {
+  tenantId: EntityId;
+  ...BulkSessionIds;
+}
+
 model SetSessionTagsInput {
   tenantId: EntityId;
   sessionId: EntityId;
@@ -1938,6 +1949,18 @@ model ArchiveSessionRequest {
   input: ArchiveSessionInput;
 }
 
+model ArchiveBulkSessionsRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "archiveBulkSessions";
+  input: ArchiveBulkSessionsInput;
+}
+
+model GetBulkSessionsRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "getBulkSessions";
+  input: GetBulkSessionsInput;
+}
+
 model SetSessionTagsRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "setSessionTags";
@@ -2384,6 +2407,8 @@ union TenantRequest {
   sendTurn: SendTurnRequest,
   stopSession: StopSessionRequest,
   archiveSession: ArchiveSessionRequest,
+  archiveBulkSessions: ArchiveBulkSessionsRequest,
+  getBulkSessions: GetBulkSessionsRequest,
   setSessionTags: SetSessionTagsRequest,
   setBulkSessionTags: SetBulkSessionTagsRequest,
   patchSessionTags: PatchSessionTagsRequest,
@@ -3598,6 +3623,19 @@ model SessionNotStopped {
 
 model ArchiveSessionResult {
   archived: SessionArchivedOk | SessionNotFound | SessionNotStopped;
+}
+
+model BulkSessionArchived {
+  sessionId: EntityId;
+  ...ArchiveSessionResult;
+}
+
+model ArchiveBulkSessionsResult {
+  @maxItems(50) results: BulkSessionArchived[];
+}
+
+model GetBulkSessionsResult {
+  @maxItems(50) sessions: Session[];
 }
 
 model SessionTagged {
