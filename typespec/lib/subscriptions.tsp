@@ -117,6 +117,14 @@ model SubscriptionBase {
   @visibility(Lifecycle.Read, Lifecycle.Create)
   crewTags: SessionTag[];
 
+  @doc("The crew whose foreman runs this subscription. Subscriptions_list with crewId lists a crew's work.")
+  @visibility(Lifecycle.Read, Lifecycle.Create)
+  crewId?: EntityId;
+
+  @doc("The tracker item, issue or pull request this work delivers.")
+  @visibility(Lifecycle.Read, Lifecycle.Create)
+  spineItem?: TrackerItemUrl;
+
   @doc("When the subscription ends Expired.")
   @visibility(Lifecycle.Read, Lifecycle.Create)
   expiresAt: offsetDateTime;
@@ -187,6 +195,9 @@ model SubscriptionPath {
 model SubscriptionListQuery is ListQuery<TimestampListOrder> {
   @query sessionId?: EntityId;
   @query state?: SubscriptionState;
+
+  @doc("Keep only the subscriptions of this crew.")
+  @query crewId?: EntityId;
 }
 
 @doc("The fields every subscription summary carries, without its prompt or goal.")
@@ -230,12 +241,13 @@ namespace V1 {
       session's harness takes no goal, when the plan and the goal leave no room for one event, or
       when crewTags is not empty and the session's persona has tumpelMcp disabled. That problem's
       detail names the persona and its fix says to enable tumpelMcp on it before trying again.
-      Refused SessionArchived or SessionFailed when the session is.
+      Refused SessionArchived or SessionFailed when the session is. Refused NotFound when crewId
+      names a crew the tenant lacks.
       """)
     @post
     create(@body body: SubscriptionCreate): Subscription | ProblemResponse;
 
-    @doc("Lists the tenant's subscription summaries without their prompts or goals, optionally only those of one session or in one state, newest first. `search` matches the prompt. Read one subscription to get its prompt and goal.")
+    @doc("Lists the tenant's subscription summaries without their prompts or goals, optionally only those of one session, one crew or in one state, newest first. `search` matches the prompt. Read one subscription to get its prompt and goal.")
     @get
     list(...SubscriptionListQuery): SubscriptionPage | ProblemResponse;
 

@@ -580,11 +580,6 @@ model SessionStart is Create<SessionBase> {
   @maxItems(16)
   tags?: SessionTag[];
 
-  @doc("The HTTPS URI of the tracker item this session works on. For each turn, the guest sets RECALL_SPINE_ITEM to this value and RECALL_PROVIDER_SESSION_ID to the Tumpel session ID in the harness environment.")
-  @pattern("^https://[A-Za-z0-9.:\\[\\]-]+([/?#][!-~]*)?$")
-  @maxLength(2048)
-  spineItem?: string;
-
   @doc("Boot the plain base image and skip the prebuild on every box the session ever boots, in every configuration status; false when left out.")
   noPrebuild?: boolean;
 }
@@ -1124,10 +1119,38 @@ model CompactTranscriptTurn {
   @maxItems(1000) lines: CompactTranscriptLine[];
 }
 
+model CompactTextPart {
+  kind: "Text";
+  text: LongText;
+}
+
+model CompactToolCallPart {
+  kind: "ToolCall";
+  tool: ShortText;
+  argument: LongText;
+}
+
+model CompactReportPart {
+  kind: "Report";
+  text: LongText;
+}
+
+@doc("One piece of a compact line: what the assistant wrote, one tool call, or one token, cost or error report.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union CompactTranscriptPart {
+  Text: CompactTextPart,
+  ToolCall: CompactToolCallPart,
+  Report: CompactReportPart,
+}
+
 @doc("One kept line of a compact page: assistant text, or a tool call shortened to one line.")
 model CompactTranscriptLine {
   lineSeq: Sequence;
   text: LongText;
+
+  @doc("The line split into its parts, in order. A control plane before this field sends only text.")
+  @maxItems(1000)
+  parts?: CompactTranscriptPart[];
 }
 
 @doc("A page of the tenant's personas with file metadata and no file content.")

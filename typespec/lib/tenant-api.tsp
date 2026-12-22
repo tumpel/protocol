@@ -36,6 +36,8 @@ namespace Tumpel;
   tenant's prebuild settings; prebuildPushed and baseImageReleased feed builds; a session start
   takes noPrebuild and is refused PrebuildFailing or PrebuildFailed; heldPrebuild is gone; and a
   prebuild carries its configuration, branch, head and two-part key.
+  At version 97, a subscription carries its crewId and spineItem, listSubscriptions filters by
+  crewId, a session read returns its spineItem, and a compact transcript line carries its parts.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -43,7 +45,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 96;
+const TenantApiVersion = 97;
 
 namespace TenantApi {
 
@@ -1165,6 +1167,7 @@ model CreateSubscriptionInput {
 model SubscriptionFilter {
   sessionId?: EntityId;
   state?: SubscriptionState;
+  crewId?: EntityId;
 }
 
 model ListSubscriptionsInput {
