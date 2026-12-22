@@ -1310,6 +1310,12 @@ model ListCredentialHandoversInput {
   turnId?: EntityId;
 }
 
+@doc("The turns one heartbeat reports a cost for, and the host that sent it.")
+model ListHandedVariablesInput {
+  hostId: EntityId;
+  @maxItems(500) turnIds: EntityId[];
+}
+
 model GetSnapshotInput {
   tenantId: EntityId;
   snapshotId: EntityId;
@@ -2181,6 +2187,12 @@ model ListCredentialHandoversRequest {
   input: ListCredentialHandoversInput;
 }
 
+model ListHandedVariablesRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "listHandedVariables";
+  input: ListHandedVariablesInput;
+}
+
 model GetSnapshotRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "getSnapshot";
@@ -2418,6 +2430,7 @@ union TenantRequest {
   listStopFailures: ListStopFailuresRequest,
   listSnapshots: ListSnapshotsRequest,
   listCredentialHandovers: ListCredentialHandoversRequest,
+  listHandedVariables: ListHandedVariablesRequest,
   getSnapshot: GetSnapshotRequest,
   transcriptCursor: TranscriptCursorRequest,
   hostHello: HostHelloRequest,
@@ -4008,6 +4021,16 @@ model ListCredentialHandoversResult {
 
   @doc("The cursor for the next page; null on the last page.")
   nextCursor: ListCursor | null;
+}
+
+@doc("The variables of a turn's latest credential handover to the host that asked.")
+model HandedVariables {
+  ...PickProperties<CredentialHandover, "turnId" | "variableNames">;
+}
+
+@doc("A turn that never handed the host a credential is left out.")
+model ListHandedVariablesResult {
+  @maxItems(500) handed: HandedVariables[];
 }
 
 model GetSnapshotResult {
