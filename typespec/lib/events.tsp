@@ -47,6 +47,9 @@ enum TenantEventType {
   @doc("A prebuild entered Failed.")
   PrebuildFailed: "PrebuildFailed",
 
+  @doc("The tenant alarm could not read a configuration's build branch on GitHub, so it started no build and dropped the waiting key read.")
+  PrebuildStartRefused: "PrebuildStartRefused",
+
   @doc("A subscription entered Paused.")
   SubscriptionPaused: "SubscriptionPaused",
 
@@ -168,6 +171,17 @@ model PrebuildFailedEvent {
   prebuildId: EntityId;
   repository: RepositoryUrl;
   phase: PrebuildFailurePhase;
+}
+
+@doc("Why a prebuild start was refused.")
+model PrebuildStartRefusal is PickProperties<Problem, "code" | "detail">;
+
+model PrebuildStartRefusedEvent {
+  event: "PrebuildStartRefused";
+  ...TenantEventEnvelope;
+  prebuildConfigurationId: EntityId;
+  startedBy: PrebuildStartedBy;
+  refusal: PrebuildStartRefusal;
 }
 
 model SubscriptionPausedEvent {
@@ -327,6 +341,7 @@ union TenantEvent {
   HostOffline: HostOfflineEvent,
   PrebuildDone: PrebuildDoneEvent,
   PrebuildFailed: PrebuildFailedEvent,
+  PrebuildStartRefused: PrebuildStartRefusedEvent,
   SubscriptionPaused: SubscriptionPausedEvent,
   SubscriptionEnded: SubscriptionEndedEvent,
   TriggerStartRefused: TriggerStartRefusedEvent,
@@ -408,6 +423,7 @@ union EventFrame {
   HostOffline: HostOfflineEvent,
   PrebuildDone: PrebuildDoneEvent,
   PrebuildFailed: PrebuildFailedEvent,
+  PrebuildStartRefused: PrebuildStartRefusedEvent,
   SubscriptionPaused: SubscriptionPausedEvent,
   SubscriptionEnded: SubscriptionEndedEvent,
   TriggerStartRefused: TriggerStartRefusedEvent,

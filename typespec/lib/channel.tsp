@@ -534,9 +534,11 @@ model TurnOffer {
   lastLineSeq: Sequence;
   @maxItems(1) snapshots: SnapshotDownload[];
   @doc("""
-    The newest Done prebuild layer of the repository on the offered Amd64 base. A cold box
-    mounts it read-only between its upper and the base. Empty for a prebuild, on other
-    architectures or when no matching layer exists. The host verifies the layer's digest.
+    The newest Done prebuild layer of the repository's Active configuration, offered on the base
+    image it was built on. A fresh box mounts it read-only between its upper and the base. Empty for
+    a prebuild, a session started with noPrebuild, other architectures, a host before channel 59 or
+    guest protocol 22, or when the boot rules give the plain base image. The host verifies the
+    layer's digest.
     """)
   @maxItems(1) prebuildLayers: PrebuildLayerDownload[];
   @maxItems(100) personaFiles: PersonaFileDownload[];
@@ -649,6 +651,9 @@ model TurnImageFetching {
 model TurnRepositoryReady {
   type: "TurnRepositoryReady";
   turnId: EntityId;
+
+  @doc("The input digest of the checkout's key files, which /opt/tumpel/prebuild.mjs start computed, sent when the box booted a prebuild layer. The control plane records Hit when it equals the prebuild's and Miss otherwise. Sent only on channel 59 or later.")
+  prebuildInputDigest?: Sha256Digest;
 }
 
 @doc("""

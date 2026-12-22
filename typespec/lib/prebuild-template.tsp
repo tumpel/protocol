@@ -94,10 +94,13 @@ model PrebuildTemplatePullRequestOpen {
   @doc("A GitHub repository, such as https://github.com/acme/app.git or acme/app.")
   repository: RepositoryUrl;
 
+  @doc("The branch the pull request merges into and the template branch is cut from. Left out, the repository's default branch.")
+  branch?: ShortText;
+
   prebuildTemplateId: PrebuildTemplateId;
   prebuildTemplateVersion: PrebuildTemplateVersionNumber;
 
-  @doc("Replace the repository's devcontainer.json; false refuses a repository that holds one.")
+  @doc("Replace the branch's devcontainer.json; false refuses a branch that holds one.")
   replace: boolean;
 }
 
