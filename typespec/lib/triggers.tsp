@@ -306,6 +306,32 @@ model TriggerSummary is OmitProperties<Trigger, "prompt">;
 
 model TriggerPage is ListPage<TriggerSummary>;
 
+@doc("The caller's name for one thing a session waits for, such as pr-123.")
+@pattern("^[a-z0-9][a-z0-9-]*$")
+@maxLength(40)
+scalar WakeName extends string;
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union WakeTriggerSource {
+  GitHub: GitHubTriggerSource,
+  Connector: ConnectorTriggerSource,
+}
+
+model WakeTrigger {
+  source: WakeTriggerSource;
+  prompt: Prompt;
+}
+
+@doc("Every trigger a session holds under one wake name. An empty list removes them all.")
+model WakeTriggerSet {
+  @maxItems(10) triggers: WakeTrigger[];
+}
+
+model StoredWakeTriggerSet {
+  wakeName: WakeName;
+  @maxItems(10) triggers: TriggerSummary[];
+}
+
 namespace V1 {
   @route("/triggers")
   interface Triggers {
@@ -397,5 +423,23 @@ namespace V1 {
     @route("/test")
     @post
     test(@body body: TriggerTest): TriggerTestResult | ProblemResponse;
+  }
+
+  @route("/sessions")
+  interface WakeTriggers {
+    @doc("""
+      Replaces the triggers a session holds under one wake name, all or none. A repeat of the same
+      call leaves the same set. The server names each trigger after the session, the wake name and
+      its place in the list. An Owner may set the triggers of any session, and a Member is refused
+      OwnerRequired. A call with a turn token sets the triggers of the turn's own session only; any
+      other call with a turn token is refused Forbidden. The same rules cover an empty list, which
+      only deletes triggers. A Connector source is refused Forbidden when the session named in the
+      path does not have the connector attached. The other refusals are those of creating a trigger
+      on the session, such as NotFound, SessionArchived, SessionFailed, TriggerLimitReached and
+      InvalidRequest. A refused call changes nothing and names the trigger that was refused.
+      """)
+    @route("/{sessionId}/wake-triggers/{wakeName}")
+    @put
+    set(...SessionPath, @path wakeName: WakeName, @body body: WakeTriggerSet): StoredWakeTriggerSet | ProblemResponse;
   }
 }

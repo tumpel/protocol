@@ -724,10 +724,14 @@ model SessionListQuery {
   @doc("The order of the list; UpdatedDescending when left out.")
   @query
   order?: SessionListOrder;
+
+  @doc("Whether the page carries its total. True when left out.")
+  @query
+  withTotal?: boolean;
 }
 
 model SessionPage is ListPage<SessionSummary, SessionPageCursor> {
-  @doc("The number of sessions matching the filters across all pages. Older servers omit it.")
+  @doc("The number of sessions matching the filters across all pages. Left out when withTotal is false. Older servers omit it.")
   @minValue(0)
   total?: int64;
 }
@@ -898,6 +902,85 @@ model SnapshotListQuery is ListQuery<TimestampListOrder> {
 }
 
 model SnapshotPage is ListPage<Snapshot>;
+
+alias TurnStatusFields = {
+  turnId: EntityId;
+
+  @doc("When the turn last changed state.")
+  changedAt: offsetDateTime;
+};
+
+model OfferedTurnStatus {
+  ...TurnStatusFields;
+  state: TurnState.Offered;
+}
+
+model RunningTurnStatus {
+  ...TurnStatusFields;
+  state: TurnState.Running;
+}
+
+model CompletedTurnStatus {
+  ...TurnStatusFields;
+  state: TurnState.Completed;
+}
+
+model FailedTurnStatus {
+  ...TurnStatusFields;
+  state: TurnState.Failed;
+  reason: TurnFailureReason;
+}
+
+model UnknownTurnStatus {
+  ...TurnStatusFields;
+  state: TurnState.Unknown;
+}
+
+@doc("The state of a session's latest turn. Read the turn for its prompt, goal and failure text.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
+union TurnStatus {
+  Offered: OfferedTurnStatus,
+  Running: RunningTurnStatus,
+  Completed: CompletedTurnStatus,
+  Failed: FailedTurnStatus,
+  Unknown: UnknownTurnStatus,
+}
+
+@doc("What an open session does now. A session is open until it is Archived.")
+model SessionStatus {
+  sessionId: EntityId;
+
+  @doc("The session's name, or its sessionId when it has none.")
+  label: ShortText;
+
+  state: SessionState;
+
+  @doc("When the session entered this state.")
+  enteredAt: offsetDateTime;
+
+  personaId: EntityId;
+  repository: RepositoryUrl;
+  @maxItems(16) tags: SessionTag[];
+  lastTurn: TurnStatus;
+
+  @doc("The turns that wait behind the running one.")
+  @minValue(0)
+  waitingTurns: int32;
+}
+
+model SessionStatusQuery is PickProperties<SessionListQuery, "tag" | "limit" | "after">;
+
+model SessionStatusPage is ListPage<SessionStatus, SessionPageCursor>;
+
+@doc("Everything a session's page shows. Each list is its first page of 20, and its nextCursor continues on the list operation of that name.")
+model SessionView {
+  session: SessionSummary;
+  turns: TurnPage;
+  snapshots: SnapshotPage;
+  credentialHandovers: CredentialHandoverPage;
+  stopFailures: StopFailurePage;
+  triggers: TriggerPage;
+}
 
 model HarnessListQuery is ListQuery<HarnessListOrder> {
   @doc("Keep only this harness.")
@@ -1692,6 +1775,21 @@ namespace V1 {
     @route("/{sessionId}/stop-failures")
     @get
     listStopFailures(...SessionPath, ...StopFailureListQuery): StopFailurePage | ProblemResponse;
+  }
+
+  @route("/session-statuses")
+  interface SessionStatuses {
+    @doc("Lists what every open session does now, newest session first by creation time, then by session ID, without prompts.")
+    @get
+    list(...SessionStatusQuery): SessionStatusPage | ProblemResponse;
+  }
+
+  @route("/sessions")
+  interface SessionViews {
+    @doc("Reads everything a session's page shows, without prompts.")
+    @route("/{sessionId}/view")
+    @get
+    read(...SessionPath): SessionView | ProblemResponse;
   }
 
   interface Turns {
