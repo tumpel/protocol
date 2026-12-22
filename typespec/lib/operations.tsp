@@ -1010,7 +1010,10 @@ model SessionStopQuery {
   cancelTurn?: boolean;
 }
 
-model TurnSend is Create<TurnBase>;
+model TurnSend is Create<TurnBase> {
+  @doc("The model this turn and the session's later turns run. Left out, the session keeps its model.")
+  `model`?: ModelName;
+}
 
 model MetricWindow {
   @doc("The start of the window; Day buckets start at midnight in its offset, and every answered time is in its offset.")
@@ -1698,6 +1701,8 @@ namespace V1 {
       fails at the offer, the turn fails CredentialRefused.
       Refused ToolVariableMissing (422) before creating a turn when the harness would lack a
       variable a tool requires.
+      Refused ModelUnsupported (422) before creating a turn when the persona's harness does not run
+      the named model, as a session start is.
       """)
     @route("/sessions/{sessionId}/turns")
     @post
