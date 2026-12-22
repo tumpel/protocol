@@ -1224,6 +1224,9 @@ model CompactTranscriptLine {
   @doc("The line split into its parts, in order. A control plane before this field sends only text.")
   @maxItems(1000)
   parts?: CompactTranscriptPart[];
+
+  @doc("When the harness wrote the line. An older control plane leaves it out.")
+  createdAt?: int64;
 }
 
 @doc("A page of the tenant's personas with file metadata and no file content.")
