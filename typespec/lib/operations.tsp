@@ -1150,7 +1150,7 @@ model TranscriptQuery {
   @maxValue(1048576)
   maxBytes?: int32;
 
-  @doc("Keep the text the assistant wrote, shorten each tool call to one line naming the tool and its first argument, keep one line per token, cost or error report Codex, OpenCode and PiDev write, and drop tool results and every other line. Only a session whose harness has compactTranscript in the harness catalog accepts it, and a line that is not JSON refuses the read with TranscriptLineUnreadable. Dropped lines still advance the cursor, and a compact page reads on past them, up to 8 reads of transcriptChunkLines lines each, until it holds `limit` lines, reaches `maxBytes` or reaches the last line; a page that reaches 8 reads answers with the lines it holds, none when every line it read was dropped, and moves the cursor on.")
+  @doc("Keep the text the assistant wrote, shorten each tool call to one line naming the tool and its first argument, keep one line per token, cost or error report the harness writes, and drop tool results and every other line. Only a session whose harness has compactTranscript in the harness catalog accepts it, and a line that is not JSON refuses the read with TranscriptLineUnreadable. Dropped lines still advance the cursor, and a compact page reads on past them, up to 8 reads of transcriptChunkLines lines each, until it holds `limit` lines, reaches `maxBytes` or reaches the last line; a page that reaches 8 reads answers with the lines it holds, none when every line it read was dropped, and moves the cursor on.")
   @query
   compact?: boolean;
 }
@@ -1203,9 +1203,19 @@ model CompactToolCallPart {
   argument: LongText;
 }
 
+@doc("What the harness reported one step or one run of the turn used. A turn holds several when the harness reports per step or runs more than once, and their amounts add up to the cost the harness reported. A report without an amount is not in that sum.")
+model CompactReportUsage {
+  @doc("The cost in micro-US-dollars. Left out when the harness reports tokens only.")
+  @minValue(0)
+  costMicroUsd?: int64;
+}
+
 model CompactReportPart {
   kind: "Report";
   text: LongText;
+
+  @doc("Set on a token or cost report, and left out on an error. An older control plane leaves it out on every report.")
+  usage?: CompactReportUsage;
 }
 
 @doc("One piece of a compact line: what the assistant wrote, one tool call, or one token, cost or error report.")
