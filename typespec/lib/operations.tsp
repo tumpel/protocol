@@ -1235,7 +1235,7 @@ model CompactTranscriptLine {
   @maxItems(1000)
   parts?: CompactTranscriptPart[];
 
-  @doc("When the harness wrote the line, in Unix epoch milliseconds. An older control plane leaves it out.")
+  @doc("When the control plane received the line, in Unix epoch milliseconds. Lines that arrive in one batch share it. An older control plane leaves it out.")
   createdAt?: int64;
 }
 
