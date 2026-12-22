@@ -1539,7 +1539,7 @@ model TurnCostNotBilled {
   costMicroUsd: int64;
 }
 
-@doc("What a turn cost, as the sum of what its harness reported in the transcript.")
+@doc("What a turn cost, as the sum of what its harness reported in the transcript. Only a turn that has written no line runs again, so one credential, and one cost basis, covers the whole sum.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "costBasis" })
 union TurnCost {
   Billed: TurnCostBilled,
