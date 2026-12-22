@@ -1062,6 +1062,14 @@ model HostBase {
   placement?: HostPlacement;
 
   @doc("""
+    How strongly placement prefers the host, 1 by default. A host with weight 2 counts as half as
+    busy as it is, so it takes more of the new sessions. A person sets it.
+    """)
+  @visibility(Lifecycle.Read, Lifecycle.Update)
+  @minValue(1)
+  weight?: int32;
+
+  @doc("""
     The supervisor runtime fields a person set on the host through the host patch operation; each
     overrides the host's runtime.json default at runtime. Left out when none were set.
     """)

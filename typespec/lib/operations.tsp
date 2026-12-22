@@ -552,10 +552,10 @@ model HostEnrol is Create<HostBase> {
   """)
 @TypeSpec.OpenAPI.extension("minProperties", 1)
 @TypeSpec.OpenAPI.extension("additionalProperties", false)
-model HostPatch is OptionalProperties<PickProperties<HostBase, "name" | "memoryOversubscriptionPercent" | "diskOversubscriptionPercent" | "placement" | "runtime">>;
+model HostPatch is OptionalProperties<PickProperties<HostBase, "name" | "memoryOversubscriptionPercent" | "diskOversubscriptionPercent" | "placement" | "weight" | "runtime">>;
 
-@doc("A host as enrolment returns it to the supervisor, without the admission policy and the runtime patch the control plane keeps.")
-model EnrolledHost is OmitProperties<TenantApi.HostRecord, "memoryOversubscriptionPercent" | "diskOversubscriptionPercent" | "placement" | "runtime">;
+@doc("A host as enrolment returns it to the supervisor, without the admission policy, the weight and the runtime patch the control plane keeps.")
+model EnrolledHost is OmitProperties<TenantApi.HostRecord, "memoryOversubscriptionPercent" | "diskOversubscriptionPercent" | "placement" | "weight" | "runtime">;
 
 @doc("Replaces every label of a host.")
 model HostLabels {
