@@ -36,6 +36,11 @@ scalar ModelName extends string;
 @maxLength(500)
 scalar RepositoryUrl extends string;
 
+@doc("The HTTPS URL of the tracker item, issue or pull request a session or subscription works on.")
+@pattern("^https://[A-Za-z0-9.:\\[\\]-]+([/?#][!-~]*)?$")
+@maxLength(2048)
+scalar TrackerItemUrl extends string;
+
 @minLength(1)
 @maxLength(1000)
 scalar StorageKey extends string;
@@ -1198,6 +1203,10 @@ model SessionBase {
   @doc("The box mode the session stored at its start, which takes no effect, as BoxRetention defines.")
   @visibility(Lifecycle.Read)
   boxRetention: BoxRetention;
+
+  @doc("The HTTPS URL of the tracker item this session works on. For each turn, the guest sets RECALL_SPINE_ITEM to this value and RECALL_PROVIDER_SESSION_ID to the Tumpel session ID in the harness environment.")
+  @visibility(Lifecycle.Read, Lifecycle.Create)
+  spineItem?: TrackerItemUrl;
 
   @visibility(Lifecycle.Read) createdAt: int64;
   @visibility(Lifecycle.Read) updatedAt: int64;
