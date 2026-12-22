@@ -189,9 +189,9 @@ model ConfigHost {
 
 @doc("""
   A tenant's whole configuration, kept in one JSON file under version control. `tumpel config
-  plan` and `apply` make the tenant match it: a persona, secret set or pin the file leaves out is
+  plan` and `apply` make the tenant match it: a persona or secret set the file leaves out is
   deleted, and an enrolled host the file leaves out loses its labels. Personas and secret sets are
-  matched by name, pins by harness and hosts by hostId; a persona names its secret sets by name.
+  matched by name and hosts by hostId; a persona names its secret sets by name.
   """)
 @jsonSchema
 @extension("additionalProperties", false)
@@ -201,8 +201,10 @@ model TenantConfig {
 
   @maxItems(1000) personas: ConfigPersona[];
   @maxItems(1000) secretSets: ConfigSecretSet[];
-  @maxItems(1000) harnessPins: HarnessPinCreate[];
   @maxItems(1000) hosts: ConfigHost[];
+
+  @doc("The tenant's harness pins, matched by harness; a pin the list leaves out is deleted. Left out, apply keeps the tenant's pins as they are.")
+  @maxItems(1000) harnessPins?: HarnessPinCreate[];
 
   @doc("""
     The tenant's triggers, matched by name; a trigger the list leaves out is deleted. Left out,
