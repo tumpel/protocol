@@ -595,9 +595,11 @@ model TurnOffer {
   @doc("""
     Set when the turn builds a prebuild: the box clones the repository at this commit and runs the
     repository's setup step, /opt/tumpel/prebuild.mjs run, in place of the harness, its output lines
-    being the turn's lines. The credential then holds only a GITHUB_TOKEN that reads the
-    repository's contents, and the snapshot the control plane asks for after the turn is the
-    prebuild's layer.
+    being the turn's lines. The credential then holds a GITHUB_TOKEN that reads the repository's
+    contents and exactly the members of the configuration's secret sets, no persona's, and the
+    snapshot the control plane asks for after the turn is the prebuild's layer. The control plane
+    offers such a turn only to an Amd64 host that negotiated channel 59 or later and whose guest
+    protocol range includes 22, checked before it picks the host.
     """)
   @pattern("^[0-9a-f]{40}$")
   prebuildCommitSha?: ShortText;

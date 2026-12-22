@@ -1968,7 +1968,7 @@ namespace V1 {
 
   @route("/prebuilds")
   interface Prebuilds {
-    @doc("Lists the prebuilds of one repository, or of every repository of the tenant when repository is left out, newest first: a configuration's running build and its newest successful one. `search` matches the repository.")
+    @doc("Lists the prebuilds of one repository, or of every repository of the tenant when repository is left out, newest first: every prebuild a configuration keeps, which is its running build, its newest successful one and the Failed builds since that success, so `state=Failed` finds a failed build's log and failure. `search` matches the repository.")
     @get
     list(...PrebuildListQuery): PrebuildPage | ProblemResponse;
 
@@ -2012,8 +2012,8 @@ namespace V1 {
 
     @doc("""
       Commits a template version's devcontainer.json as .devcontainer/devcontainer.json on the
-      branch tumpel/prebuild-template, cut from the target branch's head, and opens a pull request
-      to the target branch with the installation of the tenant's GitHub App on the repository's
+      branch tumpel/prebuild-template/<target branch>, cut from the target branch's head, and opens a
+      pull request to the target branch with the installation of the tenant's GitHub App on the repository's
       owner. When that branch already has an open pull request, the branch moves to the new commit
       and the answer is that pull request. With replace true, an existing devcontainer.json is
       replaced and the pull request says so. Each GitHub call answers within 10 s. Refused
@@ -2028,7 +2028,8 @@ namespace V1 {
     openPullRequest(@body body: PrebuildTemplatePullRequestOpen): PrebuildTemplatePullRequest | ProblemResponse;
 
     @doc("""
-      Reads the newest pull request from the repository's branch tumpel/prebuild-template, with the
+      Reads the newest pull request from the repository's branch tumpel/prebuild-template/<target
+      branch> to that target branch, the default branch when branch is left out, with the
       installation of the tenant's GitHub App on the repository's owner: Open, Merged or Closed.
       Refused NotFound when the branch has no pull request, GitHubAppMissing, GitHubNotConnected and
       GitHubRefused as openPullRequest is.

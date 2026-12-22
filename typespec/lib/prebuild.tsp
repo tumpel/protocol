@@ -163,7 +163,9 @@ model PrebuildKey {
 @doc("""
   A repository's dependencies installed once by a setup turn with its configuration's secret sets
   and stored as one layer: the host's capture of the box. A successful build replaces every older
-  prebuild of the configuration. A prebuild exists only once its setup turn is offered to a host.
+  prebuild of the configuration, and offboarding deletes them all: reads drop a replaced or
+  offboarded prebuild at once, but its layer is deleted only once no Offered or Running turn's
+  offer names it. A prebuild exists only once its setup turn is offered to a host.
   """)
 model Prebuild {
   @key prebuildId: EntityId;

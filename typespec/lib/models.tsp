@@ -90,8 +90,9 @@ scalar Sha256Digest extends string;
   or a retained disk on its own and stops no box when it reports itself Deteriorated: the control
   plane decides every lifecycle step and eviction.
   Version 59 adds prebuildInputDigest to TurnRepositoryReady and the failure reason BaseImageGone,
-  which the control plane records itself. The control plane offers a prebuild layer only to a host
-  that negotiated 59 or later and whose guest protocol range includes 22.
+  which the control plane records itself. The control plane offers a prebuild layer, and a setup
+  turn with prebuildCommitSha, only to a host that negotiated 59 or later and whose guest protocol
+  range includes 22; it checks both before it picks the host for a setup turn.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
