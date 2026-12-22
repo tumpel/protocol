@@ -4023,12 +4023,12 @@ model ListCredentialHandoversResult {
   nextCursor: ListCursor | null;
 }
 
-@doc("The variables of a turn's latest credential handover to the host that asked.")
+@doc("The variables of a turn's latest credential handover to the host named by `hostId`.")
 model HandedVariables {
   ...PickProperties<CredentialHandover, "turnId" | "variableNames">;
 }
 
-@doc("A turn that never handed the host a credential is left out.")
+@doc("A turn that never handed that host a credential is left out.")
 model ListHandedVariablesResult {
   @maxItems(500) handed: HandedVariables[];
 }
