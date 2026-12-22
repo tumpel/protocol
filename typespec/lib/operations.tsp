@@ -968,23 +968,9 @@ model SessionStatus {
   waitingTurns: int32;
 }
 
-model SessionStatusQuery {
-  @doc("Keep only the sessions that carry this tag; repeat it to keep those that carry every tag named.")
-  @query(#{ explode: true })
-  @maxItems(16)
-  tag?: SessionTag[];
+model SessionStatusQuery is PickProperties<SessionListQuery, "tag" | "limit" | "after">;
 
-  @query
-  @minValue(1)
-  @maxValue(50)
-  limit: int32;
-
-  @doc("The `nextCursor` of the previous page; left out, the list starts at its first entry.")
-  @query
-  after?: ListCursor;
-}
-
-model SessionStatusPage is ListPage<SessionStatus>;
+model SessionStatusPage is ListPage<SessionStatus, SessionPageCursor>;
 
 @doc("Everything a session's page shows. Each list is its first page of 20, and its nextCursor continues on the list operation of that name.")
 model SessionView {

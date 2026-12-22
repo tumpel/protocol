@@ -430,11 +430,13 @@ namespace V1 {
     @doc("""
       Replaces the triggers a session holds under one wake name, all or none. A repeat of the same
       call leaves the same set. The server names each trigger after the session, the wake name and
-      its place in the list. A call with a turn token sets the triggers of the turn's own session
-      only; any other call with a turn token is refused Forbidden. The other refusals are those of
-      creating a trigger on the session, such as NotFound, SessionArchived, SessionFailed,
-      TriggerLimitReached and InvalidRequest. A refused call changes nothing and names the trigger
-      that was refused.
+      its place in the list. An Owner may set the triggers of any session, and a Member is refused
+      OwnerRequired. A call with a turn token sets the triggers of the turn's own session only; any
+      other call with a turn token is refused Forbidden. The same rules cover an empty list, which
+      only deletes triggers. A Connector source is refused Forbidden when the session named in the
+      path does not have the connector attached. The other refusals are those of creating a trigger
+      on the session, such as NotFound, SessionArchived, SessionFailed, TriggerLimitReached and
+      InvalidRequest. A refused call changes nothing and names the trigger that was refused.
       """)
     @route("/{sessionId}/wake-triggers/{wakeName}")
     @put
