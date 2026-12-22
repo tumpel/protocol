@@ -913,6 +913,13 @@ model SetSessionTagsInput {
   now: int64;
 }
 
+model SetBulkSessionTagsInput {
+  tenantId: EntityId;
+  ...BulkSessionIds;
+  ...SessionTags;
+  now: int64;
+}
+
 @doc("A tag patch, which the tenant Durable Object reads, merges and writes in one transaction.")
 model PatchSessionTagsInput {
   tenantId: EntityId;
@@ -1936,6 +1943,12 @@ model SetSessionTagsRequest {
   input: SetSessionTagsInput;
 }
 
+model SetBulkSessionTagsRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "setBulkSessionTags";
+  input: SetBulkSessionTagsInput;
+}
+
 model PatchSessionTagsRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "patchSessionTags";
@@ -2371,6 +2384,7 @@ union TenantRequest {
   stopSession: StopSessionRequest,
   archiveSession: ArchiveSessionRequest,
   setSessionTags: SetSessionTagsRequest,
+  setBulkSessionTags: SetBulkSessionTagsRequest,
   patchSessionTags: PatchSessionTagsRequest,
   deleteSession: DeleteSessionRequest,
   getSession: GetSessionRequest,
@@ -3599,6 +3613,15 @@ model SessionTagsOverLimit {
 
 model SetSessionTagsResult {
   tagged: SessionTagged | SessionNotFound;
+}
+
+model BulkSessionTagged {
+  sessionId: EntityId;
+  tagged: SessionTagged | SessionNotFound | SessionArchivedState;
+}
+
+model SetBulkSessionTagsResult {
+  @maxItems(50) results: BulkSessionTagged[];
 }
 
 model PatchSessionTagsResult {

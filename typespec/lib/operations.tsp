@@ -613,6 +613,43 @@ model SessionTags {
   tags: SessionTag[];
 }
 
+model BulkSessionIds {
+  @minItems(1)
+  @maxItems(50)
+  sessionIds: EntityId[];
+}
+
+model BulkSessionArchive {
+  kind: "Archive";
+}
+
+model BulkSessionSetTags {
+  kind: "SetTags";
+  ...SessionTags;
+}
+
+model BulkSessionEdit {
+  ...BulkSessionIds;
+  edit: BulkSessionArchive | BulkSessionSetTags;
+}
+
+model BulkSessionEdited {
+  kind: "Edited";
+  sessionId: EntityId;
+  session: Session;
+}
+
+model BulkSessionEditRefused {
+  kind: "Refused";
+  sessionId: EntityId;
+  problem: Problem;
+}
+
+model BulkSessionEditResult {
+  @maxItems(50)
+  results: (BulkSessionEdited | BulkSessionEditRefused)[];
+}
+
 @doc("Adds and removes tags of a session; every tag it names in neither list stays.")
 model SessionTagsPatch {
   @doc("Tags to add; a tag the session already has stays once.")
@@ -1580,6 +1617,11 @@ namespace V1 {
     @route("/{sessionId}/archive")
     @post
     archive(...SessionPath): Session | ProblemResponse;
+
+    @doc("Archives or replaces the tags of up to 50 sessions in one write request. Each distinct session ID appears once in the result, in request order. Each session follows the rules for the matching single-session edit. An edit refused for one session leaves that session unchanged and the other edits proceed.")
+    @route("/bulk-edit")
+    @post
+    bulkEdit(@body body: BulkSessionEdit): BulkSessionEditResult | ProblemResponse;
 
     @doc("""
       Deletes an idle, stopped, failed or archived session and everything stored for it: its turns,
