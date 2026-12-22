@@ -38,6 +38,7 @@ namespace Tumpel;
   prebuild carries its configuration, branch, head and two-part key.
   At version 97, a subscription carries its crewId and spineItem, listSubscriptions filters by
   crewId, a session read returns its spineItem, and a compact transcript line carries its parts.
+  At version 98, a turn send can name the model it and the session's later turns run.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -45,7 +46,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 97;
+const TenantApiVersion = 98;
 
 namespace TenantApi {
 
