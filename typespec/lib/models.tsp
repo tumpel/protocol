@@ -5,6 +5,7 @@ import "./limits.tsp";
 import "./tool.tsp";
 import "./supervisor.tsp";
 import "./lists.tsp";
+import "./events.tsp";
 
 using TypeSpec.Http;
 
@@ -867,6 +868,103 @@ model TenantLimitsProfile {
   usage: TenantLimit[];
 }
 
+@doc("What a rate limit counts.")
+enum RateLimitKind {
+  Writes: "Writes",
+  Reads: "Reads",
+  WebhookDeliveries: "WebhookDeliveries",
+  HostFrames: "HostFrames",
+}
+
+model SessionClient {
+  kind: "Session";
+  sessionId: EntityId;
+}
+
+model DeviceClient {
+  kind: "Device";
+  deviceId: EntityId;
+
+  @doc("The device's name when the signal was made.")
+  name?: DisplayName;
+}
+
+@doc("An MCP client or a dashboard that a person signed in.")
+model SignInClient {
+  kind: "SignIn";
+  grantId: EntityId;
+
+  @doc("The name the client registered with, as it was when the signal was made.")
+  name?: Summary;
+}
+
+model WebhookClient {
+  kind: "Webhook";
+  source: ShortText;
+}
+
+model HostClient {
+  kind: "Host";
+  hostId: EntityId;
+}
+
+@doc("Who sent the requests a limit counts.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union LimitClient {
+  Session: SessionClient,
+  Device: DeviceClient,
+  SignIn: SignInClient,
+  Webhook: WebhookClient,
+  Host: HostClient,
+}
+
+@doc("Whose requests one limit counts together.")
+enum LimitScope {
+  @doc("Every request of the tenant, counted per clock minute.")
+  Tenant: "Tenant",
+
+  @doc("The requests of one client.")
+  Client: "Client",
+}
+
+@doc("One kind of call and how often a client sent it.")
+model LimitedCall {
+  @doc("The method and path without its ids, the webhook event or the frame type.")
+  call: ShortText;
+
+  used: int64;
+}
+
+@doc("The client that sent most of the counted requests, and its calls, the largest first.")
+model LimitUse {
+  client: LimitClient;
+
+  @doc("How many of the counted requests this client sent.")
+  used: int64;
+
+  @maxItems(10) calls: LimitedCall[];
+}
+
+@doc("How a soft limit was passed. The count runs from `since` to the event's `createdAt`.")
+model SoftLimitPass {
+  limit: RateLimitKind;
+
+  @doc("Whose requests `used` counts.")
+  scope: LimitScope;
+
+  @doc("The soft value that was passed, in requests a minute.")
+  softPerMinute: int32;
+
+  @doc("How many requests the scope sent since `since`. Refused requests do not count.")
+  used: int64;
+
+  @doc("When the count began. For the scope Tenant this is the start of the clock minute.")
+  since: int64;
+
+  @doc("Absent when no signed-in client sent any of the requests.")
+  most?: LimitUse;
+}
+
 @doc("Where the profile a tenant runs under comes from.")
 enum TenantLimitsSource {
   @doc("The Free preset, which keeps the tenant inside the allowances the hosting plan includes at no charge.")
@@ -879,10 +977,14 @@ enum TenantLimitsSource {
   Custom: "Custom",
 }
 
-@doc("The limits profile a tenant runs under and where it comes from.")
+@doc("The limits profile a tenant runs under, where it comes from and the latest signals.")
 model TenantLimits {
   source: TenantLimitsSource;
   profile: TenantLimitsProfile;
+
+  @doc("The latest signals, newest first. Absent from a deployment that knows no signals.")
+  @maxItems(20)
+  signals?: LimitSignal[];
 }
 
 @doc("Drops the profile set for the tenant, so it runs under the preset of the tier it has. It never changes the tier.")
@@ -922,6 +1024,10 @@ model ControlPlaneLimits {
   @doc("Requests a minute one tenant may send that write: binding TENANT_WRITE_RATE.")
   @minValue(1)
   writesPerMinute: int32;
+
+  @doc("Requests a minute that write, from the whole tenant, before SoftLimitPassed is sent. Passing it refuses nothing. Without it there is no soft limit and no signal.")
+  @minValue(1)
+  softWritesPerMinute?: int32;
 
   @doc("Numbered channel frames a minute one host may send, counted in memory by its host channel, for every tier. Past it the control plane fails the host's running turns, snapshots and setups RateLimited, refuses its further frames with FrameRateLimited and offers it nothing until the next window.")
   @minValue(1)

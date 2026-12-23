@@ -47,6 +47,8 @@ namespace Tumpel;
   At version 104, listPins, pin, unpin and the pin writes of a config apply are gone.
   At version 105, a host heartbeat, a host and its usage can carry reportedHealthDetail.
   At version 106, a turn can carry its sender and its cost.
+  At version 107, a limits result can carry the latest signals, and a subscription, a webhook endpoint
+  and a push subscription can list SoftLimitPassed.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -54,7 +56,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 106;
+const TenantApiVersion = 107;
 
 namespace TenantApi {
 
