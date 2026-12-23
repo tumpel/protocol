@@ -25,6 +25,7 @@ enum SubscriptionEventType {
   StartRefused: "StartRefused",
   CapacityAvailable: "CapacityAvailable",
   SoftLimitPassed: "SoftLimitPassed",
+  WakeTriggersNearLimit: "WakeTriggersNearLimit",
 }
 
 enum SubscriptionState {
@@ -175,6 +176,7 @@ model EndedSubscription {
   StartRefused also reaches the calling session's subscription or one whose crew tags the refused
   session would carry. CapacityAvailable reaches a subscription with a pending room refusal of a send.
   SoftLimitPassed counts as an event of the session in its `sessionId`; one without it reaches no subscription.
+  WakeTriggersNearLimit counts as an event of the session in its `sessionId`.
   """)
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
 union Subscription {

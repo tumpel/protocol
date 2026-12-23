@@ -209,7 +209,7 @@ enum ProblemCode {
   @doc("The tenant spent a usage limit of its tier, such as the rows it may write in an hour; detail names the limit and when its window resets. Status 429.")
   UsageLimitReached: "UsageLimitReached",
 
-  @doc("The trigger would target a session that already has 10 targeted triggers, or a tenant that has 50; detail names which. Status 409.")
+  @doc("The call would give a session or the tenant more wake-up triggers than it may hold, and nothing of it was stored. The detail names the limit, how many triggers it holds and how many it may hold. Status 409.")
   TriggerLimitReached: "TriggerLimitReached",
 
   @doc("The tenant has ToolLimit.ToolsPerTenant tools, or the tool has ToolLimit.VersionsPerTool versions. The detail names the limit. Status 409.")

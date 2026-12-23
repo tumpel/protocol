@@ -71,6 +71,9 @@ enum TenantEventType {
   @doc("A soft limit was passed; nothing was refused.")
   SoftLimitPassed: "SoftLimitPassed",
 
+  @doc("The wake-up triggers of a session or of the whole tenant passed a soft value; nothing was refused.")
+  WakeTriggersNearLimit: "WakeTriggersNearLimit",
+
   @doc("The tenant passed the soft value of one of its usage budgets in the current window; nothing was refused.")
   UsageNearLimit: "UsageNearLimit",
 
@@ -319,6 +322,31 @@ model SoftLimitPassedEvent {
   ...SoftLimitPass;
 }
 
+@doc("New wake-up triggers took a session or the whole tenant past a soft value. Nothing was refused. The next signal for the same limit comes only after the count was at half the soft value or lower.")
+model WakeTriggersNearLimitEvent {
+  event: "WakeTriggersNearLimit";
+  ...TenantEventEnvelope;
+
+  @doc("The session the new triggers wake. The event belongs to this session in a filtered read, in the event channel and in crew delivery.")
+  sessionId: EntityId;
+
+  scope: TriggerLimitScope;
+
+  @doc("How many wake-up triggers the scope holds, the new ones included.")
+  used: WakeTriggerCount;
+
+  @doc("The soft value that was passed.")
+  soft: WakeTriggerCount;
+
+  @doc("The most the scope may hold.")
+  hard: WakeTriggerCount;
+
+  @doc("The sessions of the scope that hold most, the most first.")
+  @minItems(1)
+  @maxItems(10)
+  holders: WakeTriggerHolder[];
+}
+
 @doc("The whole tenant passed the soft value of a usage budget. Nothing was refused. It names no client, because the tenant and Tumpel's own work share the budget.")
 model UsageNearLimitEvent {
   event: "UsageNearLimit";
@@ -334,6 +362,7 @@ model UsageNearLimitEvent {
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "event" })
 union LimitSignal {
   SoftLimitPassed: SoftLimitPassedEvent,
+  WakeTriggersNearLimit: WakeTriggersNearLimitEvent,
   UsageNearLimit: UsageNearLimitEvent,
 }
 
@@ -385,6 +414,7 @@ union TenantEvent {
   StartRefused: StartRefusedEvent,
   CapacityAvailable: CapacityAvailableEvent,
   SoftLimitPassed: SoftLimitPassedEvent,
+  WakeTriggersNearLimit: WakeTriggersNearLimitEvent,
   UsageNearLimit: UsageNearLimitEvent,
   UsageLimitReached: UsageLimitReachedEvent,
   ChangeMerged: ChangeMergedEvent,
@@ -468,6 +498,7 @@ union EventFrame {
   StartRefused: StartRefusedEvent,
   CapacityAvailable: CapacityAvailableEvent,
   SoftLimitPassed: SoftLimitPassedEvent,
+  WakeTriggersNearLimit: WakeTriggersNearLimitEvent,
   UsageNearLimit: UsageNearLimitEvent,
   UsageLimitReached: UsageLimitReachedEvent,
   ChangeMerged: ChangeMergedEvent,

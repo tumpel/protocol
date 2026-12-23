@@ -64,6 +64,10 @@ namespace Tumpel;
   At version 113, groupTurnMemory and listTurnMemory read what the turns' boxes used, and
   recordTurnMemory answers an empty result.
   At version 114, patchSession can answer ReleaseUnreadable.
+  At version 115, setLimits and a limits result can carry the limits on wake-up triggers, a limits
+  result can carry WakeTriggersNearLimit, a subscription, a webhook endpoint and a push subscription
+  can list it, a createTrigger refused LimitReached carries held and hard, and deleteSession can
+  return up to 1000 triggerIds.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -71,7 +75,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 114;
+const TenantApiVersion = 115;
 
 namespace TenantApi {
 
@@ -3857,7 +3861,7 @@ model SessionDeleted {
   kind: "Deleted";
 
   @doc("The targeted triggers of the session, deleted with it, whose routes the caller drops.")
-  @maxItems(10) triggerIds: EntityId[];
+  @maxItems(1000) triggerIds: EntityId[];
 }
 
 model DeleteSessionResult {
@@ -4127,18 +4131,15 @@ model TriggerSessionMismatch {
   `model`?: ModelName;
 }
 
-@doc("Which cap of targeted triggers a create reached.")
-enum TriggerLimitScope {
-  @doc("10 targeted triggers per target session.")
-  Session: "Session",
-
-  @doc("50 targeted triggers per tenant.")
-  Tenant: "Tenant",
-}
-
+@doc("The call would take the scope past its hard limit on wake-up triggers. Nothing was stored.")
 model TriggerLimitReached {
   kind: "LimitReached";
   scope: TriggerLimitScope;
+
+  @doc("How many wake-up triggers the scope holds without the ones this call replaces.")
+  held: int32;
+
+  hard: WakeTriggerCount;
 }
 
 model CreateTriggerResult {

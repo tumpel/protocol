@@ -346,10 +346,10 @@ namespace V1 {
       tenant has a trigger of the same name, SessionArchived or SessionFailed for a target in that
       state, and InvalidRequest when personaId or model differs from the target session's, with a
       detail naming the session's. Creating a targeted GitHub or Connector trigger is refused
-      TriggerLimitReached when its target session already has 10 or the tenant already has 50
-      targeted GitHub or Connector triggers, with a detail naming which. Both caps count only
-      targeted GitHub and Connector triggers; Schedule triggers are exempt and do not count toward
-      them. A Connector source is
+      TriggerLimitReached when its target session or the tenant already holds as many as its limit
+      allows, with a detail naming the limit, how many triggers it holds and how many it may hold.
+      Both limits count only targeted GitHub and Connector triggers; Schedule triggers are exempt
+      and do not count toward them. A Connector source is
       refused NotFound for an unknown connector and InvalidRequest for an event outside the
       connector's webhook catalog. A targeted one is refused Forbidden when the target session does not have the
       connector attached, and InvalidRequest when the source carries a repository. An untargeted one
@@ -436,7 +436,8 @@ namespace V1 {
       only deletes triggers. A Connector source is refused Forbidden when the session named in the
       path does not have the connector attached. The other refusals are those of creating a trigger
       on the session, such as NotFound, SessionArchived, SessionFailed, TriggerLimitReached and
-      InvalidRequest. A refused call changes nothing and names the trigger that was refused.
+      InvalidRequest. A list no longer than the one it replaces is never refused TriggerLimitReached.
+      A refused call changes nothing and names the trigger that was refused.
       """)
     @route("/{sessionId}/wake-triggers/{wakeName}")
     @put
