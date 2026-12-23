@@ -653,8 +653,7 @@ model GuestTurnEnd {
     once a second, from the start of the turn until the harness ends, and a reading is MemTotal less
     MemAvailable. The point is MemTotal when the kernel killed a process because the whole box was out
     of memory, also when the turn completed, and not for a kill inside a group with its own limit. The
-    guest sends no point when a reading fails, and an older guest never sends one. The control plane
-    stores the value as the turn's boxMemory.usedMib and adds the session's repository to the point.
+    guest sends no point when a reading fails, and an older guest never sends one.
 
     Empty when there is none of these points. A guest older than guest protocol 11
     sends no metrics. A guest older than guest protocol 21 sends no turn.requests and names its

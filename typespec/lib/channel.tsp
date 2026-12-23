@@ -318,7 +318,9 @@ model HostHeartbeat {
     fetch and first output durations. The control plane overwrites each point's `hostId` dimension
     with the host that signed the connection, drops a turn.cost point whose costBasis is
     NotReported, and writes the rest to the tenant's metrics store; a batch the store refuses is
-    logged as TelemetryRejected. A Heartbeat is never resent, so no point is counted twice, and a
+    logged as TelemetryRejected. It also stores the value of a turn.memory.used point as the turn's
+    boxMemory.usedMib and adds the session's repository to the point, unless the turn is gone or never
+    ran on the host. A Heartbeat is never resent, so no point is counted twice, and a
     Heartbeat lost with its connection loses its points.
     """)
   telemetry: MetricBatch;
@@ -596,9 +598,9 @@ model TurnOffer {
   maxIdleSeconds?: int32;
 
   @doc("""
-    The memory in MiB the box boots with: the session's boxMemoryMib. A box that is already warm
-    keeps the memory it booted with. A supervisor given an offer without it boots the box with
-    memoryMib of its runtime config.
+    The memory in MiB of the box the turn runs in, set when the control plane chose the box's host. A
+    later change of the session's boxMemoryMib does not reach a box that is already up. A supervisor
+    given an offer without it boots the box with memoryMib of its runtime config.
     """)
   @minValue(128)
   @maxValue(65536)
