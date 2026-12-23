@@ -366,6 +366,9 @@ model DispatchGrant {
 
   @doc("The session's connectors, none when its persona lists none. The guest forwarder serves each at its loopback route and fetches its access token from tokenUrl with tokenCredential. Neither reaches the harness.")
   @maxItems(1000) connectors: DispatchConnector[];
+
+  @doc("The GitHub accounts git and gh reach, the session's own first. Absent on a prebuild offer and when GITHUB_TOKEN does not come from the GitHub App. A guest that predates the field uses the tokens among the variables, which expire an hour after the offer.")
+  @maxItems(1000) gitHubAccounts?: DispatchGitHubAccount[];
 }
 
 @doc("""
@@ -380,6 +383,19 @@ model DispatchConnector {
   connectorId: EntityId;
   name?: DisplayName;
   url: HttpUrl;
+  tokenUrl: HttpUrl;
+  @minLength(43) tokenCredential: Token;
+}
+
+@doc("""
+  One GitHub account a turn reaches: an active installation of the tenant's GitHub App. `owner` is
+  the account's login in lower case. `tokenUrl` is the control plane's GitHubTokens_fetch for this
+  turn and account, and `tokenCredential` its ConnectorTurnToken, valid while the turn is Running.
+  The guest keeps both in forwarder memory only: never in the harness environment, a file, a log or
+  a snapshot, and a new tokenCredential never restarts the harness.
+  """)
+model DispatchGitHubAccount {
+  owner: GitHubLogin;
   tokenUrl: HttpUrl;
   @minLength(43) tokenCredential: Token;
 }

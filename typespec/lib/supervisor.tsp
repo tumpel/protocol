@@ -520,8 +520,12 @@ model GuestTool {
   continuing the conversation, only when the variables, files, ordered tool names and digests, or
   model differ from the ones it runs on, or the process has exited.
   Before the harness starts, a harness working directory that holds no repository gets a clone of
-  `repository` at its default branch. Git reads GITHUB_TOKEN from the environment through a
-  credential helper, so the token is never in the URL or on disk; a clone that fails, or runs past
+  `repository` at its default branch. For every account in the credential's `gitHubAccounts`, git,
+  through a credential helper, and gh ask the guest forwarder for a token each time they run. The
+  forwarder keeps a fetched token in memory and fetches another from the account's `tokenUrl` once
+  fewer than 30 minutes remain before it expires. A fetch that fails fails the command with the
+  reason. Without `gitHubAccounts` both use GITHUB_TOKEN from the environment. The token is never
+  in the URL or on disk; a clone that fails, or runs past
   the image's cloneSeconds, ends the turn with TurnRepositoryCloneFailed. Once the directory holds the repository the guest sends
   TurnRepositoryReady, at once when it held one already. The harness environment carries `gitAuthorName` and `gitAuthorEmail` as
   the git author and committer, and GITHUB_TOKEN also as GH_TOKEN.
