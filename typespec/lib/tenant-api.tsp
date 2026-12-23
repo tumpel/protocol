@@ -63,6 +63,7 @@ namespace Tumpel;
   At version 112, patchSession changes a Queued session too and can answer NeverPlaceable.
   At version 113, groupTurnMemory and listTurnMemory read what the turns' boxes used, and
   recordTurnMemory answers an empty result.
+  At version 114, patchSession can answer ReleaseUnreadable.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -70,7 +71,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 113;
+const TenantApiVersion = 114;
 
 namespace TenantApi {
 
@@ -3843,7 +3844,7 @@ model SessionNotPatchable {
 }
 
 model PatchSessionResult {
-  patched: SessionPatched | SessionNotFound | SessionNotPatchable | StartNeverPlaceable;
+  patched: SessionPatched | SessionNotFound | SessionNotPatchable | StartNeverPlaceable | ClaudeSetupReleaseUnreadable;
 }
 
 model SessionDeleted {

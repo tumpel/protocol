@@ -2930,14 +2930,15 @@ model MetricBatch {
   @maxItems(500) turns: TurnPoint[];
 }
 
+@doc("The size of a metric's buckets. Buckets of every size reach back 90 days.")
 enum MetricBucket {
-  @doc("Minute buckets, read from minute rollups; they reach back 8 days.")
+  @doc("Minute buckets.")
   Minute: "Minute",
 
-  @doc("Hour buckets, read from hour rollups.")
+  @doc("Hour buckets.")
   Hour: "Hour",
 
-  @doc("Day buckets that start at midnight in the offset of `from`, summed from hour rollups.")
+  @doc("Day buckets that start at midnight in the offset of `from`.")
   Day: "Day",
 }
 

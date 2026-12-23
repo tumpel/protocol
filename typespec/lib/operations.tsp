@@ -125,7 +125,7 @@ enum ProblemCode {
   @doc("The bearer is not the drainToken of the deploy drain in place.")
   DeployDrainTokenRefused: "DeployDrainTokenRefused",
 
-  @doc("The metric query covers more than 500 buckets, Minute buckets older than 8 days, or more groups over all its buckets than one read holds; the fix names a range that fits or says how to ask for less.")
+  @doc("The metric query covers more than 500 buckets, starts more than 90 days ago, or has more groups over all its buckets than one read holds; the fix names a range that fits or says how to ask for less.")
   MetricRangeTooLarge: "MetricRangeTooLarge",
 
   @doc("The tenant has no metric of that name.")
@@ -1758,8 +1758,10 @@ namespace V1 {
       the change sets the memory of the first box and the control plane tries to place the session at
       once; the session keeps its place in the queue, its prompts, its tags and its subscription. When
       a host took the session just before the change, the change counts for the next box. Refused
-      NoHostAvailable for a Queued session when no host can ever hold a box of that memory; the session
-      then keeps waiting with the memory it had. Refused SessionFailed for a Failed session.
+      NoHostAvailable for a Queued session when no host can ever hold a box of that memory, and
+      ImageNotReleased for a Queued session when the published release is unreadable or carries no guest
+      image of its harness version; the session then keeps waiting with the memory it had. Refused
+      SessionFailed for a Failed session.
       """)
     @route("/{sessionId}")
     @patch(#{ implicitOptionality: false })
@@ -1922,20 +1924,21 @@ namespace V1 {
 
   @route("/metrics")
   interface Metrics {
-    @doc("Lists every metric with series seen in the window, with its dimensions and their values; filter narrows the series counted. It also reads the tenant's tier and its usage against each of its limits in the current windows.")
+    @doc("Lists every metric with series seen in the window, with its dimensions and their values; filter narrows the series counted. The metric turn.memory.used counts the turns of the last 90 days alone, also in a longer window. The catalog also reads the tenant's tier and its usage against each of its limits in the current windows.")
     @get
     catalog(...MetricWindow): TenantMetricCatalog | ProblemResponse;
 
     @doc("""
       Reads a metric's buckets in the window, grouped by up to two dimensions. Refused
-      MetricRangeTooLarge past 500 buckets, for Minute buckets older than 8 days or for more groups
-      over all its buckets than one read holds, and MetricNotFound for a metric the tenant does not have.
+      MetricRangeTooLarge past 500 buckets, for a window that starts more than 90 days ago or for more
+      groups over all its buckets than one read holds, and MetricNotFound for a metric the tenant does
+      not have.
       """)
     @route("/{metric}/series")
     @get
     query(...MetricPath, ...MetricSeriesQuery): MetricSeriesSet | ProblemResponse;
 
-    @doc("Lists the turn points behind a metric in the window, oldest first unless order says otherwise, a page at a time; sessionId keeps one session's points. The metric turn.memory.used filters by personaId, personaName and repository alone, and a filter on another dimension is refused InvalidRequest.")
+    @doc("Lists the turn points behind a metric in the window, oldest first unless order says otherwise, a page at a time; sessionId keeps one session's points. The metric turn.memory.used lists the turns of the last 90 days alone, also in a longer window. It filters by personaId, personaName and repository alone, and a filter on another dimension is refused InvalidRequest.")
     @route("/{metric}/turns")
     @get
     turns(...MetricPath, ...MetricTurnQuery): MetricTurnPage | ProblemResponse;
