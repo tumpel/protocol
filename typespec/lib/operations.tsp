@@ -1760,12 +1760,14 @@ namespace V1 {
       a host took the session just before the change, the change counts for the next box. A turn that
       waits in a session without a box is tried at once too, and a change never ends it.
 
-      While a turn waits for a box, in a Queued session or in one that already had a box, the change is
+      While a turn waits in a session without a box, Queued or after an earlier box, the change is
       refused NoHostAvailable when no host can ever hold a box of that memory, and ImageNotReleased when
       the published release is unreadable or carries no guest image of the session's harness version.
       Nothing is stored then, and the turn waits on with the memory it had. A session whose box is up, or
-      that has no waiting turn, takes a memory no host can hold. Refused SessionFailed for a Failed
-      session.
+      that has no waiting turn, takes a memory no host can hold. The box of a Stopping session counts as
+      up, also while a turn waits there for the next box. A turn that then has to leave such a box, or
+      waits for the next one, waits until a smaller memory is set or a larger host joins. Refused
+      SessionFailed for a Failed session.
       """)
     @route("/{sessionId}")
     @patch(#{ implicitOptionality: false })

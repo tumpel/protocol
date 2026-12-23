@@ -3844,9 +3844,10 @@ model SessionNotPatchable {
 }
 
 @doc("""
-  NeverPlaceable and ReleaseUnreadable answer a change while a turn waits for a box, in a Queued
-  session or in one that already had a box. The turn then waits on with the memory it had. The
-  memory of a session whose box is up, or that has no waiting turn, is not checked against the hosts.
+  NeverPlaceable and ReleaseUnreadable answer a change while a turn waits in a session without a box,
+  Queued or after an earlier box. The turn then waits on with the memory it had. The memory of a
+  session whose box is up, or that has no waiting turn, is not checked against the hosts. The box of a
+  Stopping session counts as up.
   """)
 model PatchSessionResult {
   patched: SessionPatched | SessionNotFound | SessionNotPatchable | StartNeverPlaceable | ClaudeSetupReleaseUnreadable;
