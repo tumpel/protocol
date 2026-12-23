@@ -964,14 +964,97 @@ model SoftLimitPass {
   @doc("The soft value that was passed, in requests a minute.")
   softPerMinute: int32;
 
+  @doc("How many requests at once the soft value allows a client that was quiet. Absent for the scope Tenant, which has no burst.")
+  softBurst?: int32;
+
   @doc("How many requests the scope sent since `since`. Refused requests do not count.")
   used: int64;
 
-  @doc("When the count began. For the scope Tenant this is the start of the clock minute.")
+  @doc("When the count began. For the scope Tenant this is the start of the clock minute, and for the scope Client the moment the client's soft bucket was last full.")
   since: int64;
 
-  @doc("Absent when no signed-in client sent any of the requests.")
+  @doc("For the scope Client this is that one client, which can also be a webhook source or a host. Absent when no signed-in client sent any of the requests.")
   most?: LimitUse;
+}
+
+@doc("How many a minute, or how many at once. The highest value keeps every settable rate below the fixed edge guard.")
+@minValue(1)
+@maxValue(5000)
+scalar RateCount extends int32;
+
+@doc("A bucket: it holds `burst` and fills again at `perMinute`.")
+model Rate {
+  @doc("How many a minute a client may keep sending.")
+  perMinute: RateCount;
+
+  @doc("How many a client that was quiet may send at once.")
+  burst: RateCount;
+}
+
+@doc("The two values of a rate limit. Neither number of `soft` passes the same number of `hard`.")
+model RateLimit {
+  @doc("Passing it refuses nothing and sends SoftLimitPassed.")
+  soft: Rate;
+
+  @doc("A request past it is refused 429 RateLimited.")
+  hard: Rate;
+}
+
+@doc("One usage budget of a tenant in each `window`. Passing `soft` sends UsageNearLimit. Once `hard` is used up, new requests are refused. `soft` never passes `hard`.")
+model UsageBudget {
+  measure: TenantUsageMeasure;
+  window: TenantUsageWindow;
+  @minValue(1) soft: int64;
+  @minValue(1) hard: int64;
+}
+
+@doc("""
+  Every limit one tenant runs under. A client is one session, one CLI device, one MCP sign-in, one
+  dashboard sign-in, one webhook source or one host, and each has its own buckets. A usage budget
+  counts the whole tenant.
+  """)
+model LimitsProfile {
+  @doc("Requests of one client that write. A bulk edit is one write.")
+  writes: RateLimit;
+
+  @doc("Requests of one client that only read, the calls of a session's box included.")
+  reads: RateLimit;
+
+  @doc("Signed deliveries of one webhook source.")
+  webhookDeliveries: RateLimit;
+
+  @doc("Numbered channel frames of one host. Past the hard value the control plane answers FrameRateLimited, and the host keeps its frames and sends them again.")
+  hostFrames: RateLimit;
+
+  @doc("The usage budgets of the whole tenant, each measure and window once.")
+  @maxItems(32)
+  usage: UsageBudget[];
+}
+
+@doc("The limits a change sets, at least one. A limit left out keeps its value. A supplied limit is complete, and a supplied usage list replaces the whole list.")
+model LimitsPatch is OptionalProperties<LimitsProfile>;
+
+@doc("The limits a deployment gives its tenants. The control plane stores them, and an operator changes them while it runs.")
+model DeploymentLimits {
+  @doc("The tier a new tenant gets. An existing tenant keeps its tier.")
+  defaultTier: TenantTier;
+
+  @doc("What a Free tenant runs under, and the most its Owner may set, soft and hard alike.")
+  free: LimitsProfile;
+
+  @doc("What a Configured tenant runs under until its Owner sets a limit.")
+  configured: LimitsProfile;
+
+  @doc("The most a Configured tenant runs under and the most its Owner may set, soft and hard alike. It does not bound a Free tenant.")
+  ceiling: LimitsProfile;
+}
+
+@doc("The deployment limits a change sets, at least one. A limit left out keeps its value.")
+model DeploymentLimitsPatch {
+  defaultTier?: TenantTier;
+  free?: LimitsPatch;
+  configured?: LimitsPatch;
+  ceiling?: LimitsPatch;
 }
 
 @doc("Where the profile a tenant runs under comes from.")
@@ -986,10 +1069,16 @@ enum TenantLimitsSource {
   Custom: "Custom",
 }
 
-@doc("The limits profile a tenant runs under, where it comes from and the latest signals.")
+@doc("The limits a tenant runs under, where they come from and the latest signals. `profile` holds the hard values of `limits` in the old shape, for clients that do not know `limits`.")
 model TenantLimits {
   source: TenantLimitsSource;
   profile: TenantLimitsProfile;
+
+  @doc("The limits in force. Absent from a deployment that counts the whole tenant.")
+  limits?: LimitsProfile;
+
+  @doc("The limits an Owner set, as they were set. A limit left out follows the preset of the tier. `limits` holds a lower value where the ceiling or the Free preset is lower. Absent when no Owner set a limit.")
+  own?: LimitsPatch;
 
   @doc("The latest signals, newest first. Absent from a deployment that knows no signals.")
   @maxItems(20)
@@ -1001,10 +1090,11 @@ model TenantLimitsReset {
   reset: true;
 }
 
-@doc("What a limits change sets: a reset to the preset of the tenant's tier, or a profile of the tenant's own.")
+@doc("What a limits change sets: a reset to the preset of the tenant's tier, a complete profile in the old shape, or the limits it names.")
 union TenantLimitsSet {
   TenantLimitsReset,
   TenantLimitsProfile,
+  LimitsPatch,
 }
 
 @doc("""

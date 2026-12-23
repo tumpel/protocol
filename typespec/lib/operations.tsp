@@ -84,6 +84,9 @@ enum ProblemCode {
   @doc("Only an Owner of the tenant runs this operation.")
   OwnerRequired: "OwnerRequired",
 
+  @doc("Only an operator of the deployment runs this operation: a person who is signed in to the tenant the deployment config names and is an Owner of it. The detail names the config value when it is not set. Status 403.")
+  OperatorRequired: "OperatorRequired",
+
   @doc("The operation would leave the tenant without an Owner.")
   LastOwner: "LastOwner",
 
@@ -200,7 +203,7 @@ enum ProblemCode {
   @doc("The request body, or a message, is larger than the bound the operation names in detail; the control plane read none of it. Status 413.")
   BodyTooLarge: "BodyTooLarge",
 
-  @doc("The tenant or host sent more requests in the last minute than its rate allows; detail names the rate. Retry after the retry-after header. Status 429.")
+  @doc("A client passed the hard value of a rate limit, and nothing of the request was written. The detail names the client, the hard value and when the next request fits. Retry after the retry-after header. Status 429.")
   RateLimited: "RateLimited",
 
   @doc("The tenant spent a usage limit of its tier, such as the rows it may write in an hour; detail names the limit and when its window resets. Status 429.")
@@ -212,7 +215,7 @@ enum ProblemCode {
   @doc("The tenant has ToolLimit.ToolsPerTenant tools, or the tool has ToolLimit.VersionsPerTool versions. The detail names the limit. Status 409.")
   ToolLimitReached: "ToolLimitReached",
 
-  @doc("A Free tenant asked for the Configured preset or a limit above the Free preset; only a deployment operator raises a tenant above Free, through the deployment config. Status 403.")
+  @doc("A Free tenant asked for the Configured preset or a limit above the Free preset. A deployment operator changes the Free preset through the API. Status 403.")
   AboveFreeTier: "AboveFreeTier",
 
   @doc("Mistral did not start a sign-in: it failed, did not answer within 15 seconds, or answered without a valid attempt. Nothing was stored. Status 502.")
@@ -338,6 +341,9 @@ model WhoamiWithEndpoint {
   ...Whoami;
   endpoint: HttpUrl;
   caller: RequestCaller;
+
+  @doc("Whether the caller may change the limits of the deployment. Absent from a deployment that knows no operator.")
+  operator?: boolean;
 }
 
 @doc("The OAuth error codes of RFC 6749, RFC 7591, RFC 8628 and RFC 8707 the control plane answers with.")
@@ -1895,20 +1901,34 @@ namespace V1 {
 
   @route("/limits")
   interface Limits {
-    @doc("Reads the limits profile the tenant runs under, where it comes from and the latest signals.")
+    @doc("Reads the limits the tenant runs under, where they come from and the latest signals.")
     @get
     get(): TenantLimits | ProblemResponse;
 
     @doc("""
-      Sets the limits the tenant runs under: a profile of its own, or a reset, which drops the
-      profile it had so it runs under the preset of its tier. Owner only. Refused InvalidRequest for
-      a value past the deployment's ceiling. A Free tenant may set values at or below the Free
-      preset only; a higher value is refused AboveFreeTier. This operation never changes the tier:
-      moving a tenant between tiers is a deployment operator action. A host channel takes the new
-      frame limit when it next connects.
+      Sets the limits it names and keeps the others, or resets the tenant to the preset of its tier.
+      Owner only. Refused InvalidRequest for a value past the deployment's ceiling, a soft value past
+      its hard one or a change that names no limit, and AboveFreeTier for a Free tenant past the Free
+      preset. It takes effect with the tenant's next request, and on a connected host within about a
+      minute.
       """)
     @put
     set(@body body: TenantLimitsSet): TenantLimits | ProblemResponse;
+  }
+
+  @route("/deployment-limits")
+  interface DeploymentLimitsOperations {
+    @doc("Reads the default limits and the ceiling of this deployment. Every signed-in caller may read them.")
+    @get
+    get(): DeploymentLimits | ProblemResponse;
+
+    @doc("""
+      Changes them for every tenant without a limit of its own. Refused OperatorRequired (403) for
+      anyone but an operator, and InvalidRequest for a value of `configured` past the ceiling, a soft
+      value past its hard one or a change that names no limit.
+      """)
+    @patch(#{ implicitOptionality: false })
+    update(@body body: DeploymentLimitsPatch): DeploymentLimits | ProblemResponse;
   }
 
   @route("/session-lifecycle")

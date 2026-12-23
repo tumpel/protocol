@@ -53,6 +53,10 @@ namespace Tumpel;
   At version 109, a host message can be TurnSteerDelivered, a forwarded turn claim can carry
   takesSteers, TurnCompleted and TurnFailed events can carry missedSteers, and a steerTurn refused
   Unsupported carries a detail.
+  At version 110, admit charges one request to its client, recordSoftLimitPass records a host's
+  signal, setLimits takes the limits it names, a limits result can carry limits and own, a
+  SoftLimitPassed event can carry softBurst, a UsageNearLimit event can carry soft, and a
+  connectorDelivered result can carry refused.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -60,7 +64,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 109;
+const TenantApiVersion = 110;
 
 namespace TenantApi {
 
@@ -1423,6 +1427,53 @@ model SetLimitsInput {
   now: int64;
 }
 
+@doc("A call that a session's box sent for a turn. It counts for the turn's session, and a refused write wakes the turn.")
+model AdmitTurn {
+  kind: "Turn";
+  turnId: EntityId;
+}
+
+@doc("Who sent a request that asks for admission. A host is counted in its own channel.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union AdmitSender {
+  Turn: AdmitTurn,
+  Device: DeviceClient,
+  SignIn: SignInClient,
+  Webhook: WebhookClient,
+}
+
+@doc("Which spent usage budgets refuse a request.")
+enum AdmitBudgets {
+  @doc("Every budget. For a route that is no GET.")
+  All: "All",
+
+  @doc("Every budget but Writes and RowsWritten. For a GET.")
+  Reading: "Reading",
+
+  @doc("None. For a request that reads the usage, or reads or changes the limits.")
+  None: "None",
+}
+
+@doc("One request, charged after its sender is known and before any of its work starts.")
+model AdmitInput {
+  tenantId: EntityId;
+  sender: AdmitSender;
+
+  @doc("The method and path without its ids, or the webhook event.")
+  call: ShortText;
+
+  kind: RateLimitKind;
+  budgets: AdmitBudgets;
+  now: int64;
+}
+
+@doc("A host passed the soft value of its frames.")
+model RecordSoftLimitPassInput {
+  tenantId: EntityId;
+  pass: SoftLimitPass;
+  now: int64;
+}
+
 model ReadSessionLifecycleInput {
   tenantId: EntityId;
 }
@@ -2301,6 +2352,18 @@ model SetLimitsRequest {
   input: SetLimitsInput;
 }
 
+model AdmitRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "admit";
+  input: AdmitInput;
+}
+
+model RecordSoftLimitPassRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "recordSoftLimitPass";
+  input: RecordSoftLimitPassInput;
+}
+
 model ReadSessionLifecycleRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "readSessionLifecycle";
@@ -2481,6 +2544,8 @@ union TenantRequest {
   readUsage: ReadUsageRequest,
   readLimits: ReadLimitsRequest,
   setLimits: SetLimitsRequest,
+  admit: AdmitRequest,
+  recordSoftLimitPass: RecordSoftLimitPassRequest,
   readSessionLifecycle: ReadSessionLifecycleRequest,
   setSessionLifecycle: SetSessionLifecycleRequest,
   deferredOffers: DeferredOffersRequest,
@@ -4043,6 +4108,9 @@ model TriggerFiredResult {
 model ConnectorDeliveredResult {
   @doc("Whether the connector's registration verified the signature.")
   accepted: boolean;
+
+  @doc("Present when the signature was right and the connector is past its hard rate. `accepted` is true then, and nothing of the delivery was handled.")
+  refused?: AdmissionRefused;
 }
 
 model GetTurnFailureResult {
@@ -4162,6 +4230,28 @@ model ReadLimitsResult {
 model SetLimitsResult {
   limits: TenantLimits;
 }
+
+model Admitted {
+  kind: "Admitted";
+}
+
+@doc("The client is past a hard rate. The Worker answers 429 RateLimited.")
+model AdmissionRefused {
+  kind: "Refused";
+  client: LimitClient;
+  limit: RateLimitKind;
+  hard: Rate;
+  retryAt: offsetDateTime;
+}
+
+@doc("A spent usage budget is refused TenantLimitReached, as for every operation.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union AdmitResult {
+  Admitted: Admitted,
+  Refused: AdmissionRefused,
+}
+
+model RecordSoftLimitPassResult {}
 
 model ReadSessionLifecycleResult {
   lifecycle: SessionLifecycleRead;
