@@ -2973,7 +2973,8 @@ model MetricFacetValue {
   group whose values read Other. The metrics store keeps a sample of the points, so a count is an
   estimate and a max can miss the highest point. The metric turn.memory.used counts every turn that
   reported it, in the bucket the turn was created in. It shows every group, and it filters and
-  groups by personaId, personaName and repository alone.
+  groups by personaId, personaName and repository alone; a filter or a group on another dimension is
+  refused InvalidRequest.
   """)
 model MetricSeriesSet {
   metric: MetricName;

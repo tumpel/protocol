@@ -128,7 +128,7 @@ enum ProblemCode {
   @doc("The metric query covers more than 500 buckets, Minute buckets older than 8 days, or more groups over all its buckets than one read holds; the fix names a range that fits or says how to ask for less.")
   MetricRangeTooLarge: "MetricRangeTooLarge",
 
-  @doc("The tenant's metrics store has no metric of that name.")
+  @doc("The tenant has no metric of that name.")
   MetricNotFound: "MetricNotFound",
 
   @doc("No shipped template has that id, or the template has no such version; the detail lists the valid ones.")
@@ -1929,13 +1929,13 @@ namespace V1 {
     @doc("""
       Reads a metric's buckets in the window, grouped by up to two dimensions. Refused
       MetricRangeTooLarge past 500 buckets, for Minute buckets older than 8 days or for more groups
-      over all its buckets than one read holds, and MetricNotFound for a metric the store lacks.
+      over all its buckets than one read holds, and MetricNotFound for a metric the tenant does not have.
       """)
     @route("/{metric}/series")
     @get
     query(...MetricPath, ...MetricSeriesQuery): MetricSeriesSet | ProblemResponse;
 
-    @doc("Lists the turn points behind a metric in the window, oldest first unless order says otherwise, a page at a time; sessionId keeps one session's points.")
+    @doc("Lists the turn points behind a metric in the window, oldest first unless order says otherwise, a page at a time; sessionId keeps one session's points. The metric turn.memory.used filters by personaId, personaName and repository alone, and a filter on another dimension is refused InvalidRequest.")
     @route("/{metric}/turns")
     @get
     turns(...MetricPath, ...MetricTurnQuery): MetricTurnPage | ProblemResponse;

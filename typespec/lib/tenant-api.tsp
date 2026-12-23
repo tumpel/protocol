@@ -4436,7 +4436,7 @@ model TurnMemoryPoint {
   repository: RepositoryUrl;
   harness: Harness;
 
-  @doc("Absent when the session names no model.")
+  @doc("The model the turn ran. Absent when the turn ran without a named one.")
   `model`?: ModelName;
 
   outcome: TurnState;
