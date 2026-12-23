@@ -1757,11 +1757,16 @@ namespace V1 {
       once, stop the session and then send the next turn. The last change wins. On a Queued session
       the change sets the memory of the first box and the control plane tries to place the session at
       once; the session keeps its place in the queue, its prompts, its tags and its subscription. When
-      a host took the session just before the change, the change counts for the next box. Refused
-      NoHostAvailable for a Queued session when no host can ever hold a box of that memory, and
-      ImageNotReleased for a Queued session when the published release is unreadable or carries no guest
-      image of its harness version; the session then keeps waiting with the memory it had. Refused
-      SessionFailed for a Failed session.
+      a host took the session just before the change, the change counts for the next box. A turn that
+      waits in a session without a box is tried at once too, and a change never ends it.
+
+      While a turn waits in a session without a box, Queued or after an earlier box, the change is
+      refused NoHostAvailable when no host can ever hold a box of that memory, and ImageNotReleased when
+      the published release is unreadable or carries no guest image of the session's harness version.
+      Nothing is stored then, and the turn waits on with the memory it had. A session whose box is up, or
+      that has no waiting turn, takes a memory no host can hold. A turn that then needs a new box waits
+      until a smaller memory is set or a larger host joins. The box of a Stopping session counts as up,
+      also while a turn waits there for the next box. Refused SessionFailed for a Failed session.
       """)
     @route("/{sessionId}")
     @patch(#{ implicitOptionality: false })
