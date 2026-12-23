@@ -125,10 +125,10 @@ enum ProblemCode {
   @doc("The bearer is not the drainToken of the deploy drain in place.")
   DeployDrainTokenRefused: "DeployDrainTokenRefused",
 
-  @doc("The metric query covers more than 500 buckets, or Minute buckets older than 8 days; the fix names a range that fits.")
+  @doc("The metric query covers more than 500 buckets, Minute buckets older than 8 days, or more groups over all its buckets than one read holds; the fix names a range that fits or says how to ask for less.")
   MetricRangeTooLarge: "MetricRangeTooLarge",
 
-  @doc("The tenant's metrics store has no metric of that name.")
+  @doc("The tenant has no metric of that name.")
   MetricNotFound: "MetricNotFound",
 
   @doc("No shipped template has that id, or the template has no such version; the detail lists the valid ones.")
@@ -1137,6 +1137,17 @@ model MetricSeriesQuery {
   groupBy?: ShortText[];
 }
 
+enum MetricTurnOrder {
+  @doc("Newest first by creation time, then by turn ID.")
+  CreatedDescending: "CreatedDescending",
+
+  @doc("Oldest first by creation time, then by turn ID.")
+  CreatedAscending: "CreatedAscending",
+
+  @doc("Highest value first, then by turn ID.")
+  ValueDescending: "ValueDescending",
+}
+
 model MetricTurnQuery {
   ...MetricWindow;
 
@@ -1146,7 +1157,7 @@ model MetricTurnQuery {
 
   @doc("The order of the points; left out, CreatedAscending. CreatedDescending reads the newest points first, such as a credential's last quota.used readings.")
   @query
-  order?: CreatedListOrder;
+  order?: MetricTurnOrder;
 
   @doc("The cursor of the previous page; leave it out to read from the first point in `order`.")
   @query
@@ -1917,14 +1928,14 @@ namespace V1 {
 
     @doc("""
       Reads a metric's buckets in the window, grouped by up to two dimensions. Refused
-      MetricRangeTooLarge past 500 buckets or for Minute buckets older than 8 days, and
-      MetricNotFound for a metric the store lacks.
+      MetricRangeTooLarge past 500 buckets, for Minute buckets older than 8 days or for more groups
+      over all its buckets than one read holds, and MetricNotFound for a metric the tenant does not have.
       """)
     @route("/{metric}/series")
     @get
     query(...MetricPath, ...MetricSeriesQuery): MetricSeriesSet | ProblemResponse;
 
-    @doc("Lists the turn points behind a metric in the window, oldest first unless order says otherwise, a page at a time; sessionId keeps one session's points.")
+    @doc("Lists the turn points behind a metric in the window, oldest first unless order says otherwise, a page at a time; sessionId keeps one session's points. The metric turn.memory.used filters by personaId, personaName and repository alone, and a filter on another dimension is refused InvalidRequest.")
     @route("/{metric}/turns")
     @get
     turns(...MetricPath, ...MetricTurnQuery): MetricTurnPage | ProblemResponse;

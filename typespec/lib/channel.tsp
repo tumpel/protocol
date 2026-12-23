@@ -317,11 +317,11 @@ model HostHeartbeat {
     The metric points the host gathered since its previous Heartbeat, including each turn's image
     fetch and first output durations. The control plane overwrites each point's `hostId` dimension
     with the host that signed the connection, drops a turn.cost point whose costBasis is
-    NotReported, and writes the rest to the tenant's metrics store; a batch the store refuses is
-    logged as TelemetryRejected. It also stores the value of a turn.memory.used point as the turn's
-    boxMemory.usedMib and adds the session's repository to the point, unless the turn is gone or never
-    ran on the host. A Heartbeat is never resent, so no point is counted twice, and a
-    Heartbeat lost with its connection loses its points.
+    NotReported, keeps every turn.memory.used point out of the tenant's metrics store, and writes the
+    rest to that store; a batch the store refuses is logged as TelemetryRejected. The value of a
+    turn.memory.used point becomes the turn's boxMemory.usedMib, unless the turn is gone or never ran
+    on the host. A Heartbeat is never resent, so no point is counted twice, and a Heartbeat lost with
+    its connection loses its points.
     """)
   telemetry: MetricBatch;
 }

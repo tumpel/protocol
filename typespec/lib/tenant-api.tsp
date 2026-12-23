@@ -61,6 +61,8 @@ namespace Tumpel;
   boxMemory, patchSession changes the memory of a session's later boxes, recordTurnMemory records
   what each turn's box used, and the operation a box read its steers with is gone.
   At version 112, patchSession changes a Queued session too and can answer NeverPlaceable.
+  At version 113, groupTurnMemory and listTurnMemory read what the turns' boxes used, and
+  recordTurnMemory answers an empty result.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -68,7 +70,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 112;
+const TenantApiVersion = 113;
 
 namespace TenantApi {
 
@@ -1504,10 +1506,60 @@ model TurnMemory {
   @minValue(1) usedMib: int32;
 }
 
-@doc("The memory of the turns one Heartbeat of the host reported.")
+@doc("The memory of the turns one Heartbeat of the host reported. The tenant drops the number of a turn that is gone or never ran on the host.")
 model RecordTurnMemoryInput {
   hostId: EntityId;
   @maxItems(500) turns: TurnMemory[];
+}
+
+enum TurnMemoryDimension {
+  PersonaId: "personaId",
+  PersonaName: "personaName",
+  Repository: "repository",
+}
+
+@doc("Keeps the turns whose dimension holds one of the values.")
+model TurnMemoryFilter {
+  dimension: TurnMemoryDimension;
+  @maxItems(32) values: Summary[];
+}
+
+@doc("The turns created from `from` up to `to`, in epoch milliseconds, that reported their memory and match every filter.")
+model TurnMemorySelection {
+  tenantId: EntityId;
+  from: int64;
+  to: int64;
+  @maxItems(3) filter: TurnMemoryFilter[];
+}
+
+model GroupTurnMemoryInput {
+  ...TurnMemorySelection;
+
+  @doc("The length of a bucket in milliseconds. The buckets start at `from`.")
+  @minValue(1)
+  bucketMs: int64;
+
+  @maxItems(3) groupBy: TurnMemoryDimension[];
+}
+
+@doc("The place of a turn in a listTurnMemory order.")
+model TurnMemoryPosition {
+  turnId: EntityId;
+  createdAt: int64;
+  usedMib: int32;
+}
+
+model ListTurnMemoryInput {
+  ...TurnMemorySelection;
+  sessionId?: EntityId;
+  order: MetricTurnOrder;
+
+  @minValue(1)
+  @maxValue(200)
+  limit: int32;
+
+  @doc("The last turn of the previous page.")
+  after?: TurnMemoryPosition;
 }
 
 model PrepareOfferInput {
@@ -2411,6 +2463,18 @@ model RecordTurnMemoryRequest {
   input: RecordTurnMemoryInput;
 }
 
+model GroupTurnMemoryRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "groupTurnMemory";
+  input: GroupTurnMemoryInput;
+}
+
+model ListTurnMemoryRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "listTurnMemory";
+  input: ListTurnMemoryInput;
+}
+
 model PrepareOfferRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "prepareOffer";
@@ -2574,6 +2638,8 @@ union TenantRequest {
   deferredOffers: DeferredOffersRequest,
   turnMetricDimensions: TurnMetricDimensionsRequest,
   recordTurnMemory: RecordTurnMemoryRequest,
+  groupTurnMemory: GroupTurnMemoryRequest,
+  listTurnMemory: ListTurnMemoryRequest,
   prepareOffer: PrepareOfferRequest,
   hostMessage: HostMessageRequest,
   deadlineReached: DeadlineReachedRequest,
@@ -4328,14 +4394,56 @@ model TurnMetricDimensionsResult {
   @TypeSpec.JsonSchema.maxProperties(10000) dimensions: Record<TurnMetricDimensions>;
 }
 
-model TurnRepository {
-  turnId: EntityId;
-  repository: RepositoryUrl;
+model RecordTurnMemoryResult {}
+
+@doc("The turns of one group in one bucket, with the dimensions of groupBy; personaName is also absent when the persona was deleted. The percentiles are values that a turn reported.")
+model TurnMemoryGroup {
+  bucketStart: int64;
+  personaId?: EntityId;
+  personaName?: ShortText;
+  repository?: RepositoryUrl;
+  count: int32;
+  sumMib: int64;
+  minMib: int32;
+  maxMib: int32;
+  p50Mib: int32;
+  p90Mib: int32;
+  p99Mib: int32;
 }
 
-@doc("The repository of each turn the tenant recorded. A turn that is gone or never ran on the host is left out.")
-model RecordTurnMemoryResult {
-  @maxItems(500) turns: TurnRepository[];
+model TurnMemoryGrouped {
+  kind: "Grouped";
+  @maxItems(10000) groups: TurnMemoryGroup[];
+}
+
+@doc("The selection has more than 10000 groups over all its buckets. The caller answers MetricRangeTooLarge.")
+model TurnMemoryGroupsOverLimit {
+  kind: "GroupsOverLimit";
+}
+
+model GroupTurnMemoryResult {
+  grouped: TurnMemoryGrouped | TurnMemoryGroupsOverLimit;
+}
+
+model TurnMemoryPoint {
+  ...TurnMemoryPosition;
+  sessionId: EntityId;
+  personaId: EntityId;
+
+  @doc("Absent when the persona was deleted.")
+  personaName?: ShortText;
+
+  repository: RepositoryUrl;
+  harness: Harness;
+
+  @doc("The model the turn ran. Absent when the turn ran without a named one.")
+  `model`?: ModelName;
+
+  outcome: TurnState;
+}
+
+model ListTurnMemoryResult {
+  @maxItems(200) turns: TurnMemoryPoint[];
 }
 
 model OfferReady {
