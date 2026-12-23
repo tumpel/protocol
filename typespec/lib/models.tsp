@@ -1218,10 +1218,11 @@ model SessionBase {
   lastTurnImage?: TurnImage;
 
   @doc("""
-    Whether the session's latest fresh box booted a prebuild, and whether the install was skipped
-    (Hit), ran on top (Miss) or why there was no prebuild (None). Each fresh box replaces it; a
-    Suspended session waking on its own disk keeps it. Absent until the control plane offered the
-    session's first turn, and while a box that booted a prebuild has not yet reported its checkout.
+    Whether the session's latest fresh box booted a prebuild. On a Hit, the installed dependencies
+    match the checkout. On a Miss they differ, and the agent installs the checkout's when its work
+    needs them. None says why there was no prebuild. Each fresh box replaces it; a Suspended
+    session waking on its own disk keeps it. Absent until the control plane offered the session's
+    first turn, and while a box that booted a prebuild has not yet reported its checkout.
     """)
   @visibility(Lifecycle.Read)
   prebuildLayer?: SessionPrebuildLayer;
@@ -1763,7 +1764,7 @@ enum PrebuildLayerAbsence {
   NoPrebuildRequested: "NoPrebuildRequested",
 }
 
-@doc("The box booted the newest prebuild and the checkout's key matched, so the install was skipped.")
+@doc("The box booted the newest prebuild and the checkout's key matched, so the installed dependencies match the checkout's.")
 model SessionPrebuildHit {
   layer: "Hit";
   prebuildId: EntityId;
@@ -1772,7 +1773,7 @@ model SessionPrebuildHit {
   layerDigest: Sha256Digest;
 }
 
-@doc("The box booted the newest prebuild and the checkout's key missed, so the install ran on top.")
+@doc("The box booted the newest prebuild and the checkout's key missed, so the installed dependencies differ from the checkout's. The agent installs the checkout's when its work needs them.")
 model SessionPrebuildMiss {
   layer: "Miss";
   prebuildId: EntityId;
@@ -1791,7 +1792,7 @@ model SessionPrebuildLayerAbsent {
   detail: Detail;
 }
 
-@doc("Whether the session's latest fresh box booted a prebuild, and whether its install was skipped.")
+@doc("Whether the session's latest fresh box booted a prebuild, and whether the prebuild's dependencies matched the checkout's at boot.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "layer" })
 union SessionPrebuildLayer {
   Hit: SessionPrebuildHit,
