@@ -1908,9 +1908,10 @@ namespace V1 {
     @doc("""
       Sets the limits it names and keeps the others, or resets the tenant to the preset of its tier.
       Owner only. Refused InvalidRequest for a value past the deployment's ceiling, a soft value past
-      its hard one or a change that names no limit, and AboveFreeTier for a Free tenant past the Free
-      preset. It takes effect with the tenant's next request, and on a connected host within about a
-      minute.
+      its hard one, a usage list that repeats a budget or leaves out one of the tenant's maximum, or a
+      change that names no limit or an unknown one, and AboveFreeTier for a Free tenant past the Free
+      preset. The maximum is the ceiling, or the Free preset for a Free tenant. It takes effect with
+      the tenant's next request, and on a connected host within about a minute.
       """)
     @put
     set(@body body: TenantLimitsSet): TenantLimits | ProblemResponse;
@@ -1926,7 +1927,8 @@ namespace V1 {
       Sets the limits it names and keeps the others. A tenant follows them for each limit its Owner
       did not set, and a lower maximum also lowers what an Owner set. Refused OperatorRequired (403)
       for anyone but an operator, and InvalidRequest for a value of `configured` past the ceiling, a
-      soft value past its hard one or a change that names no limit.
+      soft value past its hard one, a usage list that repeats a budget, a usage list of `configured`
+      that leaves out one of the ceiling, or a change that names no limit or an unknown one.
       """)
     @patch(#{ implicitOptionality: false })
     update(@body body: DeploymentLimitsPatch): DeploymentLimits | ProblemResponse;

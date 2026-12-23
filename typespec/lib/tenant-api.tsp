@@ -4109,7 +4109,7 @@ model ConnectorDeliveredResult {
   @doc("Whether the connector's registration verified the signature.")
   accepted: boolean;
 
-  @doc("Present when the signature was right and the connector is past its hard rate. `accepted` is true then, and nothing of the delivery was handled.")
+  @doc("Present when the signature was right and the connector is past its hard rate. `accepted` is true then, and nothing of the delivery was handled. Only a caller at version 110 or above gets it. The delivery of an older caller is not counted and never refused for the rate.")
   refused?: AdmissionRefused;
 }
 

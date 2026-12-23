@@ -1031,8 +1031,13 @@ model LimitsProfile {
   usage: UsageBudget[];
 }
 
-@doc("The limits a change sets, at least one. A limit left out keeps its value. A supplied limit is complete, and a supplied usage list replaces the whole list.")
+@doc("The limits a change sets, at least one and no other key. A limit left out keeps its value. A supplied limit is complete, and a supplied usage list replaces the whole list.")
+@TypeSpec.OpenAPI.extension("minProperties", 1)
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model LimitsPatch is OptionalProperties<LimitsProfile>;
+
+@doc("The limits an Owner set for the tenant. A reader accepts a limit it does not know.")
+model OwnLimits is OptionalProperties<LimitsProfile>;
 
 @doc("The limits a deployment gives its tenants. The control plane stores them, and an operator changes them while it runs.")
 model DeploymentLimits {
@@ -1049,7 +1054,9 @@ model DeploymentLimits {
   ceiling: LimitsProfile;
 }
 
-@doc("The deployment limits a change sets, at least one. A limit left out keeps its value.")
+@doc("The deployment limits a change sets, at least one and no other key. A limit left out keeps its value.")
+@TypeSpec.OpenAPI.extension("minProperties", 1)
+@TypeSpec.OpenAPI.extension("additionalProperties", false)
 model DeploymentLimitsPatch {
   defaultTier?: TenantTier;
   free?: LimitsPatch;
@@ -1078,7 +1085,7 @@ model TenantLimits {
   limits?: LimitsProfile;
 
   @doc("The limits an Owner set, as they were set. A limit left out follows the preset of the tier. `limits` holds a lower value where the ceiling or the Free preset is lower. Absent when no Owner set a limit.")
-  own?: LimitsPatch;
+  own?: OwnLimits;
 
   @doc("The latest signals, newest first. Absent from a deployment that knows no signals.")
   @maxItems(20)
