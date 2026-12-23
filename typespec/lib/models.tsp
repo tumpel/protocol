@@ -1008,10 +1008,40 @@ model UsageBudget {
   @minValue(1) hard: int64;
 }
 
+@doc("Whose wake-up triggers one limit counts together.")
+enum TriggerLimitScope {
+  @doc("The wake-up triggers of one session.")
+  Session: "Session",
+
+  @doc("The wake-up triggers of all sessions of the tenant.")
+  Tenant: "Tenant",
+}
+
+@doc("How many wake-up triggers may exist at once.")
+@minValue(1)
+@maxValue(1000)
+scalar WakeTriggerCount extends int32;
+
+@doc("The two values of a limit on the wake-up triggers that exist. `soft` never passes `hard`.")
+model WakeTriggerLimit {
+  @doc("Going past it refuses nothing and sends WakeTriggersNearLimit.")
+  soft: WakeTriggerCount;
+
+  @doc("A call that adds triggers and goes past it is refused 409 TriggerLimitReached.")
+  hard: WakeTriggerCount;
+}
+
+@doc("A session and how many wake-up triggers it holds.")
+model WakeTriggerHolder {
+  sessionId: EntityId;
+  used: WakeTriggerCount;
+}
+
 @doc("""
   Every limit one tenant runs under. A client is one session, one CLI device, one MCP sign-in, one
   dashboard sign-in, one webhook source or one host, and each has its own buckets. A usage budget
-  counts the whole tenant.
+  counts the whole tenant. The limits on wake-up triggers count the triggers that exist, and a
+  deployment that cannot change them leaves them out.
   """)
 model LimitsProfile {
   @doc("Requests of one client that write. A bulk edit is one write.")
@@ -1029,6 +1059,12 @@ model LimitsProfile {
   @doc("The usage budgets of the whole tenant, each measure and window once.")
   @maxItems(32)
   usage: UsageBudget[];
+
+  @doc("The GitHub and Connector triggers that wait to wake one session. Schedule triggers do not count.")
+  wakeTriggersPerSession?: WakeTriggerLimit;
+
+  @doc("The GitHub and Connector triggers that wait to wake any session of the tenant. Schedule triggers do not count.")
+  wakeTriggersPerTenant?: WakeTriggerLimit;
 }
 
 @doc("The limits a change sets, at least one and no other key. A limit left out keeps its value. A supplied limit is complete, and a supplied usage list replaces the whole list.")
