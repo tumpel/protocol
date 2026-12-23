@@ -1137,6 +1137,17 @@ model MetricSeriesQuery {
   groupBy?: ShortText[];
 }
 
+enum MetricTurnOrder {
+  @doc("Newest first by creation time, then by turn ID.")
+  CreatedDescending: "CreatedDescending",
+
+  @doc("Oldest first by creation time, then by turn ID.")
+  CreatedAscending: "CreatedAscending",
+
+  @doc("Highest value first, then by turn ID.")
+  ValueDescending: "ValueDescending",
+}
+
 model MetricTurnQuery {
   ...MetricWindow;
 
@@ -1146,7 +1157,7 @@ model MetricTurnQuery {
 
   @doc("The order of the points; left out, CreatedAscending. CreatedDescending reads the newest points first, such as a credential's last quota.used readings.")
   @query
-  order?: CreatedListOrder;
+  order?: MetricTurnOrder;
 
   @doc("The cursor of the previous page; leave it out to read from the first point in `order`.")
   @query

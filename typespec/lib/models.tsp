@@ -2970,7 +2970,10 @@ model MetricFacetValue {
 
 @doc("""
   A metric's buckets in the window, one series per group. Past 20 groups the rest fold into one
-  group whose values read Other.
+  group whose values read Other. The metrics store keeps a sample of the points, so a count is an
+  estimate and a max can miss the highest point. The metric turn.memory.used counts every turn that
+  reported it, in the bucket the turn was created in. It shows every group, and it filters and
+  groups by personaId, personaName and repository alone.
   """)
 model MetricSeriesSet {
   metric: MetricName;
@@ -2985,7 +2988,7 @@ model MetricSeries {
   @maxItems(10000) points: MetricPoint[];
 }
 
-@doc("One bucket of a series, in the offset of `from`; percentiles come from merged rollup histograms.")
+@doc("One bucket of a series, in the offset of `from`; percentiles come from merged rollup histograms, and those of turn.memory.used are values that a turn reported.")
 model MetricPoint {
   bucketStart: offsetDateTime;
   count: int64;
