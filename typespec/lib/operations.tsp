@@ -1924,7 +1924,7 @@ namespace V1 {
 
   @route("/metrics")
   interface Metrics {
-    @doc("Lists every metric with series seen in the window, with its dimensions and their values; filter narrows the series counted. It also reads the tenant's tier and its usage against each of its limits in the current windows.")
+    @doc("Lists every metric with series seen in the window, with its dimensions and their values; filter narrows the series counted. The metric turn.memory.used counts the turns of the last 90 days alone, also in a longer window. The catalog also reads the tenant's tier and its usage against each of its limits in the current windows.")
     @get
     catalog(...MetricWindow): TenantMetricCatalog | ProblemResponse;
 
@@ -1938,7 +1938,7 @@ namespace V1 {
     @get
     query(...MetricPath, ...MetricSeriesQuery): MetricSeriesSet | ProblemResponse;
 
-    @doc("Lists the turn points behind a metric in the window, oldest first unless order says otherwise, a page at a time; sessionId keeps one session's points. The metric turn.memory.used filters by personaId, personaName and repository alone, and a filter on another dimension is refused InvalidRequest.")
+    @doc("Lists the turn points behind a metric in the window, oldest first unless order says otherwise, a page at a time; sessionId keeps one session's points. The metric turn.memory.used lists the turns of the last 90 days alone, also in a longer window. It filters by personaId, personaName and repository alone, and a filter on another dimension is refused InvalidRequest.")
     @route("/{metric}/turns")
     @get
     turns(...MetricPath, ...MetricTurnQuery): MetricTurnPage | ProblemResponse;
