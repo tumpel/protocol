@@ -241,7 +241,7 @@ model ConnectorTokenPath {
   until fewer than 30 minutes remain before expiresAt, then fetches another.
   """)
 model GitHubAccessToken {
-  accessToken: SecretText;
+  ...PickProperties<ConnectorAccessToken, "accessToken">;
   expiresAt: offsetDateTime;
 }
 
