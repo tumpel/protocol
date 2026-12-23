@@ -60,6 +60,7 @@ namespace Tumpel;
   At version 111, a session carries boxMemoryMib and a session start can name it, a turn can carry
   boxMemory, patchSession changes the memory of a session's later boxes, recordTurnMemory records
   what each turn's box used, and the operation a box read its steers with is gone.
+  At version 112, patchSession changes a Queued session too and can answer NeverPlaceable.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -67,7 +68,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 111;
+const TenantApiVersion = 112;
 
 namespace TenantApi {
 
@@ -3421,7 +3422,7 @@ model StartUnplaced {
   @maxItems(1000) hosts: Unplaceable[];
 }
 
-@doc("No host of the tenant can ever take this box. The start wrote nothing and armed no room wait.")
+@doc("No host of the tenant can ever take this box. The operation wrote nothing and armed no room wait.")
 model StartNeverPlaceable {
   kind: "NeverPlaceable";
   cause: NeverPlaceableCause;
@@ -3769,14 +3770,14 @@ model SessionPatched {
   session: Session;
 }
 
-@doc("A Queued session has no box yet, and a Failed one boots none again.")
+@doc("A Failed session boots no box again.")
 model SessionNotPatchable {
   kind: "NotPatchable";
-  state: SessionState.Queued | SessionState.Failed;
+  state: SessionState.Failed;
 }
 
 model PatchSessionResult {
-  patched: SessionPatched | SessionNotFound | SessionNotPatchable;
+  patched: SessionPatched | SessionNotFound | SessionNotPatchable | StartNeverPlaceable;
 }
 
 model SessionDeleted {

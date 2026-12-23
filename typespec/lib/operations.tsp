@@ -1743,9 +1743,12 @@ namespace V1 {
     @doc("""
       Changes the memory of the boxes the session boots from now on. A box that is already up keeps
       its memory and its reservation, so the change starts with the session's next box. To use it at
-      once, stop the session and then send the next turn. The last change wins. Refused Conflict
-      (409) for a Queued session, which has no box yet: archive it and start it again with the right
-      boxMemoryMib. Refused SessionFailed for a Failed session.
+      once, stop the session and then send the next turn. The last change wins. On a Queued session
+      the change sets the memory of the first box and the control plane tries to place the session at
+      once; the session keeps its place in the queue, its prompts, its tags and its subscription. When
+      a host took the session just before the change, the change counts for the next box. Refused
+      NoHostAvailable for a Queued session when no host can ever hold a box of that memory; the session
+      then keeps waiting with the memory it had. Refused SessionFailed for a Failed session.
       """)
     @route("/{sessionId}")
     @patch(#{ implicitOptionality: false })
