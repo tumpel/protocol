@@ -1,5 +1,6 @@
 import "@typespec/http";
 import "./models.tsp";
+import "./github.tsp";
 import "./triggers.tsp";
 
 using TypeSpec.Http;
@@ -218,9 +219,9 @@ model ConnectorAccessToken {
 }
 
 @doc("""
-  The credential of one connector of one turn, handed to the box in its DispatchGrant: an HMAC of
-  the tenant, the turn and the connector. It fetches that connector's access token while the turn
-  is Running, and nothing else.
+  The credential of one connector or one GitHub account of one turn, handed to the box in its
+  DispatchGrant: an HMAC of the tenant, the turn and the connector or account. It fetches that
+  connector's or account's access token while the turn is Running, and nothing else.
   """)
 model ConnectorTurnToken is BearerAuth;
 
@@ -233,6 +234,24 @@ model ConnectorPath {
 model ConnectorTokenPath {
   @path turnId: EntityId;
   @path connectorId: EntityId;
+}
+
+@doc("""
+  An access token for one GitHub account of one running turn. The forwarder hands it to git and gh
+  until fewer than 30 minutes remain before expiresAt, then fetches another.
+  """)
+model GitHubAccessToken {
+  ...PickProperties<ConnectorAccessToken, "accessToken">;
+  expiresAt: offsetDateTime;
+}
+
+@doc("The GitHub account of a turn whose access token a box fetches.")
+model GitHubTokenPath {
+  @path turnId: EntityId;
+
+  @doc("The account's login, in any case.")
+  @path
+  owner: GitHubLogin;
 }
 
 @doc("""
@@ -333,6 +352,27 @@ namespace V1 {
     @useAuth(ConnectorTurnToken)
     @post
     fetch(...ConnectorTokenPath): ConnectorAccessToken | ProblemResponse;
+  }
+
+  @doc("""
+    The forwarder's side of a GitHub account the turn reaches. No principal signs in: the box
+    presents the account's ConnectorTurnToken from its DispatchGrant.
+    """)
+  @route("/turns/{turnId}/github-tokens/{owner}")
+  interface GitHubTokens {
+    @doc("""
+      Mints an installation access token of the stage's GitHub App for every repository the App
+      reaches on the account, with the permissions the turn's GITHUB_TOKEN carries. GitHub expires
+      it after one hour. The guest calls it when a git or gh command needs a token and the one it
+      keeps has fewer than 30 minutes left; the control plane stores nothing. Refused
+      ConnectorTurnTokenRefused (401) for a missing token or one of another turn or account,
+      ConnectorTurnNotRunning (409) once the turn ended, ConnectorDisconnected (409) when the App
+      was removed from the account or suspended there, and ConnectorRefreshFailed (503) with
+      GitHub's reason when GitHub refused or did not answer.
+      """)
+    @useAuth(ConnectorTurnToken)
+    @post
+    fetch(...GitHubTokenPath): GitHubAccessToken | ProblemResponse;
   }
 
   @doc("A connector's server delivers its webhook events here. No principal signs in: the Standard Webhooks signature authenticates each delivery.")

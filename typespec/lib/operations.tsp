@@ -176,16 +176,16 @@ enum ProblemCode {
   @doc("The connector's authorization server advertises no dynamic client registration endpoint, or refused the registration; connect it with a static token if the server takes one.")
   ConnectorRegistrationUnsupported: "ConnectorRegistrationUnsupported",
 
-  @doc("The session's persona lists a connector that is Disconnected, NotConnected or AuthorizationFailed; reconnect it, or choose a persona without it.")
+  @doc("The session's persona lists a connector that is Disconnected, NotConnected or AuthorizationFailed; reconnect it, or choose a persona without it. For a GitHub account of a turn: the GitHub App was removed from the account or suspended there.")
   ConnectorDisconnected: "ConnectorDisconnected",
 
-  @doc("The connector's provider refused the refresh or did not answer within 10 seconds; the tool call failed and the turn goes on. On invalid_grant the connector reads AuthorizationFailed until an Owner authorizes it again.")
+  @doc("The connector's provider refused the refresh or did not answer within 10 seconds; the tool call failed and the turn goes on. On invalid_grant the connector reads AuthorizationFailed until an Owner authorizes it again. For a GitHub account of a turn: GitHub refused to mint a token or did not answer, and the detail carries GitHub's reason.")
   ConnectorRefreshFailed: "ConnectorRefreshFailed",
 
-  @doc("The box asked for a connector while its turn is not Running.")
+  @doc("The box asked for a connector's or a GitHub account's token while its turn is not Running.")
   ConnectorTurnNotRunning: "ConnectorTurnNotRunning",
 
-  @doc("The ConnectorTurnToken is missing, or does not name this tenant, turn and connector.")
+  @doc("The ConnectorTurnToken is missing, or does not name this tenant, turn and connector or GitHub account.")
   ConnectorTurnTokenRefused: "ConnectorTurnTokenRefused",
 
   @doc("A connector webhook delivery's signature does not verify, its timestamp is more than five minutes off, or the connector's credential changed since the webhook was registered. Status 401.")
