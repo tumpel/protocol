@@ -726,7 +726,7 @@ model TurnComplete {
   warning?: Detail;
 }
 
-@doc("The box could not clone the session's repository; the turn fails RepositoryCloneFailed. `detail` carries what git reported.")
+@doc("The box could not clone the session's repository; the turn fails RepositoryUnreachable when the box could not reach the repository host, and RepositoryCloneFailed otherwise. `detail` carries what git reported.")
 model TurnRepositoryCloneFailed {
   type: "TurnRepositoryCloneFailed";
   turnId: EntityId;

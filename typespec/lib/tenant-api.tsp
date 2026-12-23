@@ -47,7 +47,10 @@ namespace Tumpel;
   At version 104, listPins, pin, unpin and the pin writes of a config apply are gone.
   At version 105, a host heartbeat, a host and its usage can carry reportedHealthDetail.
   At version 106, a turn can carry its sender and its cost.
-  At version 107, a host message can be TurnSteerDelivered, a forwarded turn claim can carry
+  At version 107, a limits result can carry the latest signals, and a subscription, a webhook endpoint
+  and a push subscription can list SoftLimitPassed.
+  At version 108, a turn can fail RepositoryUnreachable.
+  At version 109, a host message can be TurnSteerDelivered, a forwarded turn claim can carry
   takesSteers, TurnCompleted and TurnFailed events can carry missedSteers, and a steerTurn refused
   Unsupported carries a detail.
   """)
@@ -57,7 +60,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 107;
+const TenantApiVersion = 109;
 
 namespace TenantApi {
 

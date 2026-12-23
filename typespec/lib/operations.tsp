@@ -1892,7 +1892,7 @@ namespace V1 {
 
   @route("/limits")
   interface Limits {
-    @doc("Reads the limits profile the tenant runs under and where it comes from.")
+    @doc("Reads the limits profile the tenant runs under, where it comes from and the latest signals.")
     @get
     get(): TenantLimits | ProblemResponse;
 

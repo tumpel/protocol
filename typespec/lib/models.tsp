@@ -5,6 +5,7 @@ import "./limits.tsp";
 import "./tool.tsp";
 import "./supervisor.tsp";
 import "./lists.tsp";
+import "./events.tsp";
 
 using TypeSpec.Http;
 
@@ -103,9 +104,10 @@ scalar Sha256Digest extends string;
   sends or replays the offer. When a reconnected host no longer meets both, the replay sends
   TurnWithdrawn in place of the offer, at the offer's original seq.
   Version 61 adds retainedDisk to TurnClaim.
-  Version 62 adds TurnSteer, TurnSteerDelivered and takesSteers on TurnClaim. The control plane sends
-  TurnSteer only to a host that negotiated 62 or later, for a turn whose claim names takesSteers.
-  While such a turn's host is connected below 62, it gets no TurnSteer and the turn's undelivered
+  Version 62 adds the failure reason RepositoryUnreachable, which the control plane records itself.
+  Version 63 adds TurnSteer, TurnSteerDelivered and takesSteers on TurnClaim. The control plane sends
+  TurnSteer only to a host that negotiated 63 or later, for a turn whose claim names takesSteers.
+  While such a turn's host is connected below 63, it gets no TurnSteer and the turn's undelivered
   steers stay Pending until the turn ends.
   """)
 @minValue(ChannelProtocolOldest)
@@ -114,7 +116,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 62;
+const ChannelProtocolVersion = 63;
 
 const MaxIdleSecondsCeiling = 2147483647;
 
@@ -706,8 +708,11 @@ enum TurnFailureReason {
   @doc("The guest start message would exceed the guest's frame budget. The control plane fails the turn before sending the offer.")
   GuestFrameTooLarge: "GuestFrameTooLarge",
 
-  @doc("The box could not clone the session's repository within the image's cloneSeconds; the detail carries what git reported and names the set that supplied the repository credential when a set supplied it.")
+  @doc("The box could not clone or pull the session's repository for another reason than an unreachable host; the detail carries what git reported and names the set that supplied the repository credential when a set supplied it. The session fails only when the repository host answered that the repository is missing or refused access.")
   RepositoryCloneFailed: "RepositoryCloneFailed",
+
+  @doc("The box could not reach the repository host while it cloned or pulled the session's repository: the name did not resolve, the connection failed, timed out or dropped, the host answered with a server error, or the clone ran past the image's cloneSeconds. The detail carries what git reported. The session takes the next turn. The control plane records it, so no host sends it.")
+  RepositoryUnreachable: "RepositoryUnreachable",
 
   @doc("The harness ended the turn with an error result other than a refused credential or exhausted credit, such as a model the provider does not serve; the detail carries what the harness reported.")
   HarnessReportedError: "HarnessReportedError",
@@ -872,6 +877,103 @@ model TenantLimitsProfile {
   usage: TenantLimit[];
 }
 
+@doc("What a rate limit counts.")
+enum RateLimitKind {
+  Writes: "Writes",
+  Reads: "Reads",
+  WebhookDeliveries: "WebhookDeliveries",
+  HostFrames: "HostFrames",
+}
+
+model SessionClient {
+  kind: "Session";
+  sessionId: EntityId;
+}
+
+model DeviceClient {
+  kind: "Device";
+  deviceId: EntityId;
+
+  @doc("The device's name when the signal was made.")
+  name?: DisplayName;
+}
+
+@doc("An MCP client or a dashboard that a person signed in.")
+model SignInClient {
+  kind: "SignIn";
+  grantId: EntityId;
+
+  @doc("The name the client registered with, as it was when the signal was made.")
+  name?: Summary;
+}
+
+model WebhookClient {
+  kind: "Webhook";
+  source: ShortText;
+}
+
+model HostClient {
+  kind: "Host";
+  hostId: EntityId;
+}
+
+@doc("Who sent the requests a limit counts.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union LimitClient {
+  Session: SessionClient,
+  Device: DeviceClient,
+  SignIn: SignInClient,
+  Webhook: WebhookClient,
+  Host: HostClient,
+}
+
+@doc("Whose requests one limit counts together.")
+enum LimitScope {
+  @doc("Every request of the tenant, counted per clock minute.")
+  Tenant: "Tenant",
+
+  @doc("The requests of one client.")
+  Client: "Client",
+}
+
+@doc("One kind of call and how often a client sent it.")
+model LimitedCall {
+  @doc("The method and path without its ids, the webhook event or the frame type.")
+  call: ShortText;
+
+  used: int64;
+}
+
+@doc("The client that sent most of the counted requests, and its calls, the largest first.")
+model LimitUse {
+  client: LimitClient;
+
+  @doc("How many of the counted requests this client sent.")
+  used: int64;
+
+  @maxItems(10) calls: LimitedCall[];
+}
+
+@doc("How a soft limit was passed. The count runs from `since` to the event's `createdAt`.")
+model SoftLimitPass {
+  limit: RateLimitKind;
+
+  @doc("Whose requests `used` counts.")
+  scope: LimitScope;
+
+  @doc("The soft value that was passed, in requests a minute.")
+  softPerMinute: int32;
+
+  @doc("How many requests the scope sent since `since`. Refused requests do not count.")
+  used: int64;
+
+  @doc("When the count began. For the scope Tenant this is the start of the clock minute.")
+  since: int64;
+
+  @doc("Absent when no signed-in client sent any of the requests.")
+  most?: LimitUse;
+}
+
 @doc("Where the profile a tenant runs under comes from.")
 enum TenantLimitsSource {
   @doc("The Free preset, which keeps the tenant inside the allowances the hosting plan includes at no charge.")
@@ -884,10 +986,14 @@ enum TenantLimitsSource {
   Custom: "Custom",
 }
 
-@doc("The limits profile a tenant runs under and where it comes from.")
+@doc("The limits profile a tenant runs under, where it comes from and the latest signals.")
 model TenantLimits {
   source: TenantLimitsSource;
   profile: TenantLimitsProfile;
+
+  @doc("The latest signals, newest first. Absent from a deployment that knows no signals.")
+  @maxItems(20)
+  signals?: LimitSignal[];
 }
 
 @doc("Drops the profile set for the tenant, so it runs under the preset of the tier it has. It never changes the tier.")
@@ -927,6 +1033,10 @@ model ControlPlaneLimits {
   @doc("Requests a minute one tenant may send that write: binding TENANT_WRITE_RATE.")
   @minValue(1)
   writesPerMinute: int32;
+
+  @doc("Requests a minute that write, from the whole tenant, before SoftLimitPassed is sent. Passing it refuses nothing. Without it there is no soft limit and no signal.")
+  @minValue(1)
+  softWritesPerMinute?: int32;
 
   @doc("Numbered channel frames a minute one host may send, counted in memory by its host channel, for every tier. Past it the control plane fails the host's running turns, snapshots and setups RateLimited, refuses its further frames with FrameRateLimited and offers it nothing until the next window.")
   @minValue(1)
@@ -1707,7 +1817,7 @@ enum SteerState {
   TurnEnded: "TurnEnded",
 }
 
-@doc("A prompt sent to a turn while it runs; the harness reads it between its steps, inside the same turn.")
+@doc("A prompt sent to a turn while it runs, for the harness to read between its steps, inside the same turn. `state` tells whether it did.")
 model Steer {
   @key @visibility(Lifecycle.Read) steerId: EntityId;
   @visibility(Lifecycle.Read) turnId: EntityId;
