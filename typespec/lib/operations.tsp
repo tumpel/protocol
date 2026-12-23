@@ -1834,16 +1834,17 @@ namespace V1 {
       Sends a prompt to a running turn and answers Pending at once. The harness can read it after the
       tool calls that are running, also when they fail, or after the answer it is writing, and then keeps
       working inside the same turn. An accepted steer misses its turn when the turn ends first. listSteers
-      gives the outcome: Delivered once the harness confirmed the steer, TurnEnded when it missed. The
-      TurnCompleted or TurnFailed event counts the missed ones in missedSteers. Refused NotFound when the
-      turnId names no turn of the tenant, TurnNotRunning when the turn is not Running or its harness
-      finished, and SteerUnsupported when the turn's box takes no steer.
+      gives the outcome: Delivered when the steer joined the harness's conversation, TurnEnded when the
+      turn ended before that was confirmed. The TurnCompleted or TurnFailed event counts the missed ones
+      in missedSteers. Refused NotFound when the turnId names no turn of the tenant, TurnNotRunning when
+      the turn is not Running or its harness finished, and SteerUnsupported when the turn's box takes no
+      steer.
       """)
     @route("/turns/{turnId}/steers")
     @post
     steer(...TurnPath, @body body: SteerCreate): Steer | ProblemResponse;
 
-    @doc("Lists a turn's steers, newest first, with whether the harness confirmed each one. `search` matches the prompt.")
+    @doc("Lists a turn's steers, newest first, with whether each one joined the harness's conversation. `search` matches the prompt.")
     @route("/turns/{turnId}/steers")
     @get
     listSteers(...TurnPath, ...SteerListQuery): SteerPage | ProblemResponse;

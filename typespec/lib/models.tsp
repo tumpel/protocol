@@ -1807,13 +1807,13 @@ union TurnSummary {
 }
 
 enum SteerState {
-  @doc("The harness has not confirmed the steer yet and the turn has not ended, also while the turn reads Unknown.")
+  @doc("The steer is not confirmed as delivered yet and the turn has not ended, also while the turn reads Unknown.")
   Pending: "Pending",
 
-  @doc("The harness confirmed that the steer joined its conversation.")
+  @doc("The steer joined the harness's conversation.")
   Delivered: "Delivered",
 
-  @doc("The turn ended before its harness confirmed the steer. The TurnCompleted or TurnFailed event counts it in missedSteers.")
+  @doc("The turn ended before the steer was confirmed as delivered. The TurnCompleted or TurnFailed event counts it in missedSteers.")
   TurnEnded: "TurnEnded",
 }
 

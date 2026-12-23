@@ -104,7 +104,7 @@ model TurnCompletedEvent {
   turnId: EntityId;
   sessionId: EntityId;
 
-  @doc("How many of the turn's steers its harness had not confirmed when the turn ended. They read TurnEnded in listSteers. Left out when there are none.")
+  @doc("How many of the turn's steers were not confirmed as delivered when the turn ended. They read TurnEnded in listSteers. Left out when there are none.")
   @minValue(1)
   missedSteers?: int32;
 }
@@ -119,7 +119,7 @@ model TurnFailedEvent {
   @doc("What failed and what fixes it, as the turn's failure reads.")
   detail: Detail;
 
-  @doc("How many of the turn's steers its harness had not confirmed when the turn ended. They read TurnEnded in listSteers. Left out when there are none.")
+  @doc("How many of the turn's steers were not confirmed as delivered when the turn ended. They read TurnEnded in listSteers. Left out when there are none.")
   @minValue(1)
   missedSteers?: int32;
 }

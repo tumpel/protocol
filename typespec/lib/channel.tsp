@@ -768,8 +768,8 @@ model TurnCancel {
   outside frames, as ReleasePublished does. The control plane sends it in the request that stores
   the steer. After each Welcome, and after the claim that sets a turn Running, it sends every steer
   of the turn that is not Delivered again, oldest first. So a host can receive a steer twice, and
-  passes it on each time. The guest hands each `steerId` to the harness once, and answers one that the
-  harness already confirmed with TurnSteerDelivered again. A host that does not hold the turn drops it.
+  passes it on each time. The guest hands each `steerId` to the harness once, and answers one that it
+  already confirmed with TurnSteerDelivered again. A host that does not hold the turn drops it.
   """)
 model TurnSteer {
   type: "TurnSteer";
@@ -779,10 +779,11 @@ model TurnSteer {
 }
 
 @doc("""
-  The harness of turn `turnId` confirmed that the steer joined its conversation, so the steer now
-  reads Delivered. The host sends it ahead of the turn's TurnComplete or TurnFailed. It can arrive more
-  than once for a steer. A repeated one changes nothing, and neither does one that arrives after the
-  turn ended at the control plane.
+  The steer joined the conversation of the harness of turn `turnId`, so it now reads Delivered. The
+  guest sends this only once it knows that. An echo of the steer alone does not prove it, because a
+  hook of the persona can still refuse the steer after the echo. The host sends it ahead of the turn's
+  TurnComplete or TurnFailed. It can arrive more than once for a steer. A repeated one changes nothing,
+  and neither does one that arrives after the turn ended at the control plane.
   """)
 model TurnSteerDelivered {
   type: "TurnSteerDelivered";
