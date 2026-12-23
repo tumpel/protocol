@@ -705,7 +705,7 @@ enum TurnFailureReason {
   @doc("The box could not clone or pull the session's repository for another reason than an unreachable host; the detail carries what git reported and names the set that supplied the repository credential when a set supplied it. The session fails only when the repository host answered that the repository is missing or refused access.")
   RepositoryCloneFailed: "RepositoryCloneFailed",
 
-  @doc("The box could not reach the repository host while it cloned or pulled the session's repository: the name did not resolve, the connection failed, timed out or dropped, or the host answered with a server error. The detail carries what git reported. The session takes the next turn. The control plane records it, so no host sends it.")
+  @doc("The box could not reach the repository host while it cloned or pulled the session's repository: the name did not resolve, the connection failed, timed out or dropped, the host answered with a server error, or the clone ran past the image's cloneSeconds. The detail carries what git reported. The session takes the next turn. The control plane records it, so no host sends it.")
   RepositoryUnreachable: "RepositoryUnreachable",
 
   @doc("The harness ended the turn with an error result other than a refused credential or exhausted credit, such as a model the provider does not serve; the detail carries what the harness reported.")
