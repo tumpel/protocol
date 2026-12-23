@@ -596,9 +596,9 @@ model TurnOffer {
   maxIdleSeconds?: int32;
 
   @doc("""
-    The memory in MiB the box boots with: the persona's boxMemoryMib, or BoxMemoryLimit.DefaultMib. A box
-    that is already warm keeps the memory it booted with. A supervisor given an offer without it boots
-    the box with memoryMib of its runtime config.
+    The memory in MiB the box boots with: the session's boxMemoryMib. A box that is already warm
+    keeps the memory it booted with. A supervisor given an offer without it boots the box with
+    memoryMib of its runtime config.
     """)
   @minValue(128)
   @maxValue(65536)

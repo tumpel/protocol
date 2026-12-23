@@ -180,7 +180,7 @@ enum PersonaSecretLimit {
 
 @doc("""
   The memory of a box in MiB. A persona that names no boxMemoryMib runs its boxes with DefaultMib;
-  one that names it may ask for MinMib up to MaxMib.
+  one that names it may ask for MinMib up to MaxMib, and so may a session.
   """)
 @TypeSpec.OpenAPI.extension("type", "integer")
 @TypeSpec.OpenAPI.extension("x-enum-varnames", #["MinMib", "DefaultMib", "MaxMib"])
@@ -679,7 +679,7 @@ enum TurnFailureReason {
   SnapshotUnreadable: "SnapshotUnreadable",
   HarnessExited: "HarnessExited",
 
-  @doc("The kernel killed a process in the box for lack of memory during the turn, and the harness then exited or was killed without finishing the turn. Any process counts, not only the harness. The supervisor fails the turn HarnessOutOfMemory ahead of HarnessExited and HarnessReportedError, whatever error the harness printed. The detail names the box memory, the killed process and the kernel's kill line, so the persona can run lighter builds or ask for more boxMemoryMib, and carries no standard error or console dump. A turn the harness finished keeps its own outcome, even when the kernel killed a process during it.")
+  @doc("The kernel killed a process in the box for lack of memory during the turn, and the harness then exited or was killed without finishing the turn. Any process counts, not only the harness. The supervisor fails the turn HarnessOutOfMemory ahead of HarnessExited and HarnessReportedError, whatever error the harness printed. The detail names the box memory, the killed process and the kernel's kill line, so the turn can run lighter builds, or the session or its persona can ask for more boxMemoryMib, and carries no standard error or console dump. A turn the harness finished keeps its own outcome, even when the kernel killed a process during it.")
   HarnessOutOfMemory: "HarnessOutOfMemory",
 
   @doc("The boxes of the host together touched more memory than its budget, and the kernel killed a process of this turn's box; the detail names the budget, what the boxes held and the box size. A supervisor creates the frame only on a channel that negotiated 43 or later; the control plane accepts a stored frame replayed unchanged on any channel version it speaks.")
@@ -1447,6 +1447,12 @@ model SessionBase {
   @visibility(Lifecycle.Read, Lifecycle.Create)
   spineItem?: TrackerItemUrl;
 
+  @doc("The memory in MiB of the next box the session boots. A box that is already up keeps the memory it booted with, which its turns show as boxMemory.reservedMib.")
+  @visibility(Lifecycle.Read)
+  @minValue(512)
+  @maxValue(65536)
+  boxMemoryMib: int32;
+
   @visibility(Lifecycle.Read) createdAt: int64;
   @visibility(Lifecycle.Read) updatedAt: int64;
 }
@@ -1759,6 +1765,18 @@ union TurnCost {
   NotBilled: TurnCostNotBilled,
 }
 
+@doc("The memory of the box a turn ran in: what the box reserved and what the turn used of it.")
+model TurnBoxMemory {
+  @doc("The memory in MiB the box reserved on its host from its boot to its end.")
+  @minValue(512)
+  @maxValue(65536)
+  reservedMib: int32;
+
+  @doc("The most memory in MiB that was in use in the box during the turn: programs, files in memory and the kernel, without the file cache the kernel can give back. It reads as the whole box when the box ran out of memory. Absent until the turn's host reported it, and on a turn whose box was lost before it could.")
+  @minValue(1)
+  usedMib?: int32;
+}
+
 @doc("The fields every turn carries, whatever its state.")
 model TurnBase {
   @key @visibility(Lifecycle.Read) turnId: EntityId;
@@ -1789,6 +1807,10 @@ model TurnBase {
   @doc("What the turn cost, recorded when it ends. Absent until then, on a turn whose harness or credential reports no cost, and on an older turn whose cost was never recorded.")
   @visibility(Lifecycle.Read)
   cost?: TurnCost;
+
+  @doc("The memory of the box the turn ran in. Absent until a host claims the turn, and on an older turn whose box memory was never recorded.")
+  @visibility(Lifecycle.Read)
+  boxMemory?: TurnBoxMemory;
 
   @visibility(Lifecycle.Read) createdAt: int64;
   @visibility(Lifecycle.Read) updatedAt: int64;
@@ -2387,8 +2409,9 @@ model Persona {
 
   @doc("""
     The memory in MiB of each box the persona's sessions boot, from BoxMemoryLimit.MinMib up to
-    BoxMemoryLimit.MaxMib; left out, the boxes get BoxMemoryLimit.DefaultMib. A session is placed only on a host
-    whose available memory holds it, and a box already running keeps the memory it booted with.
+    BoxMemoryLimit.MaxMib; left out, the boxes get BoxMemoryLimit.DefaultMib. A session takes it at
+    its start, unless the start names its own boxMemoryMib. A session is placed only on a host whose
+    available memory holds it, and a box already running keeps the memory it booted with.
     """)
   @minValue(512)
   @maxValue(65536)
