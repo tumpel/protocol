@@ -663,7 +663,7 @@ model TurnClaim {
   @doc("""
     The box of this turn takes TurnSteer: it runs Claude Code on guest protocol 24 or later. The claim
     that sets the turn Running decides this for the whole turn, and a repeated claim changes nothing.
-    Left out, the control plane sends the turn no TurnSteer. A control plane below channel 62 ignores it.
+    Left out, the control plane sends the turn no TurnSteer. A control plane below channel 63 ignores it.
     """)
   takesSteers?: true;
 }
@@ -768,7 +768,8 @@ model TurnCancel {
   outside frames, as ReleasePublished does. The control plane sends it in the request that stores
   the steer. After each Welcome, and after the claim that sets a turn Running, it sends every steer
   of the turn that is not Delivered again, oldest first. So a host can receive a steer twice, and
-  the guest hands each `steerId` to the harness once. A host that does not hold the turn drops it.
+  passes it on each time. The guest hands each `steerId` to the harness once, and answers one that the
+  harness already confirmed with TurnSteerDelivered again. A host that does not hold the turn drops it.
   """)
 model TurnSteer {
   type: "TurnSteer";
@@ -779,8 +780,9 @@ model TurnSteer {
 
 @doc("""
   The harness of turn `turnId` confirmed that the steer joined its conversation, so the steer now
-  reads Delivered. The host sends it ahead of the turn's TurnComplete or TurnFailed. Once the turn
-  ended at the control plane it changes nothing.
+  reads Delivered. The host sends it ahead of the turn's TurnComplete or TurnFailed. It can arrive more
+  than once for a steer. A repeated one changes nothing, and neither does one that arrives after the
+  turn ended at the control plane.
   """)
 model TurnSteerDelivered {
   type: "TurnSteerDelivered";
