@@ -11,7 +11,7 @@ namespace Tumpel;
 @maxLength(500)
 scalar SubscriptionPauseMessage extends string;
 
-@doc("An event type a subscription reacts to: a crew session event, a refused start or send, or room becoming available.")
+@doc("An event type a subscription reacts to: a crew session event, a refused start or send, room becoming available, or a soft limit a crew session passed.")
 enum SubscriptionEventType {
   TurnStarted: "TurnStarted",
   TurnCompleted: "TurnCompleted",
@@ -24,6 +24,7 @@ enum SubscriptionEventType {
   SubscriptionEnded: "SubscriptionEnded",
   StartRefused: "StartRefused",
   CapacityAvailable: "CapacityAvailable",
+  SoftLimitPassed: "SoftLimitPassed",
 }
 
 enum SubscriptionState {
@@ -173,6 +174,7 @@ model EndedSubscription {
   the plan and the events after the cursor, one JSON line each, and works toward the goal.
   StartRefused also reaches the calling session's subscription or one whose crew tags the refused
   session would carry. CapacityAvailable reaches a subscription with a pending room refusal of a send.
+  SoftLimitPassed counts as an event of the session it names; one that names another client reaches no subscription.
   """)
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
 union Subscription {

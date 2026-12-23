@@ -5,6 +5,7 @@ import "./limits.tsp";
 import "./tool.tsp";
 import "./supervisor.tsp";
 import "./lists.tsp";
+import "./events.tsp";
 
 using TypeSpec.Http;
 
@@ -867,6 +868,93 @@ model TenantLimitsProfile {
   usage: TenantLimit[];
 }
 
+@doc("What a rate limit counts.")
+enum RateLimitKind {
+  Writes: "Writes",
+  Reads: "Reads",
+  WebhookDeliveries: "WebhookDeliveries",
+  HostFrames: "HostFrames",
+}
+
+@doc("How many a minute, or how many at once.")
+@minValue(1)
+@maxValue(5000)
+scalar RateCount extends int32;
+
+@doc("A bucket: it holds `burst` and fills again at `perMinute`.")
+model Rate {
+  @doc("How many a minute a client may keep sending.")
+  perMinute: RateCount;
+
+  @doc("How many a client that was quiet may send at once.")
+  burst: RateCount;
+}
+
+model SessionClient {
+  kind: "Session";
+  sessionId: EntityId;
+}
+
+model DeviceClient {
+  kind: "Device";
+  deviceId: EntityId;
+}
+
+@doc("An MCP client or a dashboard that a person signed in.")
+model SignInClient {
+  kind: "SignIn";
+  grantId: EntityId;
+}
+
+model WebhookClient {
+  kind: "Webhook";
+  source: ShortText;
+}
+
+model HostClient {
+  kind: "Host";
+  hostId: EntityId;
+}
+
+@doc("Who sent the requests a limit counts.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union LimitClient {
+  Session: SessionClient,
+  Device: DeviceClient,
+  SignIn: SignInClient,
+  Webhook: WebhookClient,
+  Host: HostClient,
+}
+
+@doc("One kind of call and how much of the limit it used.")
+model LimitedCall {
+  @doc("The method and path without its ids, the webhook event or the frame type.")
+  call: ShortText;
+
+  @doc("Requests, or rows for a row budget.")
+  used: int64;
+}
+
+@doc("The client that used most of the limit, and its calls, the largest first.")
+model LimitUse {
+  client: LimitClient;
+  @maxItems(10) calls: LimitedCall[];
+}
+
+@doc("How a soft limit was passed.")
+model SoftLimitPass {
+  limit: RateLimitKind;
+
+  @doc("The soft value that was passed.")
+  soft: Rate;
+
+  @doc("How many the limit counted from `since` until it was passed.")
+  used: int64;
+
+  since: int64;
+  ...LimitUse;
+}
+
 @doc("Where the profile a tenant runs under comes from.")
 enum TenantLimitsSource {
   @doc("The Free preset, which keeps the tenant inside the allowances the hosting plan includes at no charge.")
@@ -879,10 +967,14 @@ enum TenantLimitsSource {
   Custom: "Custom",
 }
 
-@doc("The limits profile a tenant runs under and where it comes from.")
+@doc("The limits profile a tenant runs under, where it comes from and the latest signals.")
 model TenantLimits {
   source: TenantLimitsSource;
   profile: TenantLimitsProfile;
+
+  @doc("The latest signals, newest first.")
+  @maxItems(20)
+  signals: LimitSignal[];
 }
 
 @doc("Drops the profile set for the tenant, so it runs under the preset of the tier it has. It never changes the tier.")
@@ -922,6 +1014,9 @@ model ControlPlaneLimits {
   @doc("Requests a minute one tenant may send that write: binding TENANT_WRITE_RATE.")
   @minValue(1)
   writesPerMinute: int32;
+
+  @doc("Requests a minute that write, from the whole tenant, before SoftLimitPassed is sent. Passing it refuses nothing. The event carries this value as both numbers of its `soft` rate.")
+  softWritesPerMinute: RateCount;
 
   @doc("Numbered channel frames a minute one host may send, counted in memory by its host channel, for every tier. Past it the control plane fails the host's running turns, snapshots and setups RateLimited, refuses its further frames with FrameRateLimited and offers it nothing until the next window.")
   @minValue(1)
