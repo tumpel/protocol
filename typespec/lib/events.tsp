@@ -101,10 +101,9 @@ model TurnCompletedEvent {
   turnId: EntityId;
   sessionId: EntityId;
 
-  @doc("The steers the turn ended before its harness read. Left out when there are none.")
-  @minItems(1)
-  @maxItems(1000)
-  missedSteerIds?: EntityId[];
+  @doc("How many of the turn's steers its harness had not confirmed when the turn ended. They read TurnEnded in listSteers. Left out when there are none.")
+  @minValue(1)
+  missedSteers?: int32;
 }
 
 model TurnFailedEvent {
@@ -117,10 +116,9 @@ model TurnFailedEvent {
   @doc("What failed and what fixes it, as the turn's failure reads.")
   detail: Detail;
 
-  @doc("The steers the turn ended before its harness read. Left out when there are none.")
-  @minItems(1)
-  @maxItems(1000)
-  missedSteerIds?: EntityId[];
+  @doc("How many of the turn's steers its harness had not confirmed when the turn ended. They read TurnEnded in listSteers. Left out when there are none.")
+  @minValue(1)
+  missedSteers?: int32;
 }
 
 model SessionIdleEvent {

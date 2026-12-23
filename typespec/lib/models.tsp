@@ -103,10 +103,10 @@ scalar Sha256Digest extends string;
   sends or replays the offer. When a reconnected host no longer meets both, the replay sends
   TurnWithdrawn in place of the offer, at the offer's original seq.
   Version 61 adds retainedDisk to TurnClaim.
-  Version 62 adds TurnSteer, TurnSteersDelivered and guestProtocolVersion on TurnClaim. The control
-  plane sends TurnSteer only to a host that negotiated 62 or later, for a turn whose claim names
-  guest protocol 24 or later. When a host reconnects below 62 with a TurnSteer unacked, the control
-  plane keeps the channel open and replays the frame; the older supervisor acks and skips it.
+  Version 62 adds TurnSteer, TurnSteerDelivered and takesSteers on TurnClaim. The control plane sends
+  TurnSteer only to a host that negotiated 62 or later, for a turn whose claim names takesSteers.
+  While such a turn's host is connected below 62, it gets no TurnSteer and the turn's undelivered
+  steers stay Pending until the turn ends.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -136,7 +136,7 @@ const DigestsPerPart = 500;
   Guest protocol 21 reports every harness's plan window readings as quota.used and its model requests as turn.requests.
   Guest protocol 22 sends the checkout's prebuild input digest on TurnRepositoryReady when the box booted a prebuild layer.
   Guest protocol 23 takes a turn start without a model and starts the harness without naming one. The host never sends an older guest such a turn start: it fails the turn BoxBootFailed, with a detail that names both versions.
-  Guest protocol 24 takes TurnSteer while a turn runs and sends TurnSteersTaken. The host never sends an older guest a TurnSteer.
+  Guest protocol 24 takes TurnSteer while a turn runs and sends TurnSteerDelivered ahead of the turn's TurnEnd. The host never sends an older guest a TurnSteer.
   """)
 @minValue(GuestProtocolOldest)
 @maxValue(GuestProtocolVersion)
@@ -1697,13 +1697,13 @@ union TurnSummary {
 }
 
 enum SteerState {
-  @doc("The harness has not read the steer yet and the turn has not ended, also while the turn reads Unknown.")
+  @doc("The harness has not confirmed the steer yet and the turn has not ended, also while the turn reads Unknown.")
   Pending: "Pending",
 
-  @doc("The harness read the whole steer inside the turn.")
+  @doc("The harness confirmed that the steer joined its conversation.")
   Delivered: "Delivered",
 
-  @doc("The turn ended before its harness read the steer; the TurnCompleted or TurnFailed event names it in missedSteerIds.")
+  @doc("The turn ended before its harness confirmed the steer. The TurnCompleted or TurnFailed event counts it in missedSteers.")
   TurnEnded: "TurnEnded",
 }
 

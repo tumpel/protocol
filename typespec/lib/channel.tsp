@@ -63,11 +63,6 @@ enum CloseCode {
   would. The host drops every other repeat of a SnapshotRequest it has queued, is running, holds
   in its snapshot chain, or has answered in an unacked frame. A repeated TurnCancel or BoxTeardown
   gets the same answer as the first.
-
-  A TurnSteer the host acked is not sent again after Welcome: the host holds the steer until the
-  turn's box has it, also across a handover, and drops it when it gives the turn up. Once a turn the
-  host gave up is claimed again, the control plane sends each of its undelivered steers under a new
-  `seq`.
   """)
 model Sequenced {
   seq: Sequence;
@@ -666,12 +661,11 @@ model TurnClaim {
   retainedDisk?: true;
 
   @doc("""
-    The guest protocol version of the turn's box: the one a running box named in its GuestHello, or
-    the one on the guest drive of a box about to boot. Left out for a full guest image, whose guest
-    the host does not know yet. A control plane below channel 62 ignores it.
+    The box of this turn takes TurnSteer: it runs Claude Code on guest protocol 24 or later. The claim
+    that sets the turn Running decides this for the whole turn, and a repeated claim changes nothing.
+    Left out, the control plane sends the turn no TurnSteer. A control plane below channel 62 ignores it.
     """)
-  @minValue(1)
-  guestProtocolVersion?: int32;
+  takesSteers?: true;
 }
 
 @doc("The control plane's answer to a TurnClaim for a turn that was still Offered; the turn now reads Running, and the host hands its prompt to the harness once the box is ready.")
@@ -770,10 +764,11 @@ model TurnCancel {
 }
 
 @doc("""
-  A prompt for the harness of running turn `turnId`, sent in the request that stores the steer. The
-  host holds it in memory until the turn runs in its box, then hands it to the guest once. It answers
-  TurnSteersDelivered once the harness read it. A host that does not hold the turn drops the steer
-  and answers nothing: the end of the turn tells the control plane which steers were missed.
+  A prompt for the harness of running turn `turnId`, whose claim named takesSteers. It travels
+  outside frames, as ReleasePublished does. The control plane sends it in the request that stores
+  the steer. After each Welcome, and after the claim that sets a turn Running, it sends every steer
+  of the turn that is not Delivered again, oldest first. So a host can receive a steer twice, and
+  the guest hands each `steerId` to the harness once. A host that does not hold the turn drops it.
   """)
 model TurnSteer {
   type: "TurnSteer";
@@ -783,14 +778,14 @@ model TurnSteer {
 }
 
 @doc("""
-  The harness of turn `turnId` read these steers to the end, so each now reads Delivered. The host
-  sends it ahead of the turn's TurnComplete or TurnFailed, so a steer no TurnSteersDelivered named
-  by then was missed.
+  The harness of turn `turnId` confirmed that the steer joined its conversation, so the steer now
+  reads Delivered. The host sends it ahead of the turn's TurnComplete or TurnFailed. Once the turn
+  ended at the control plane it changes nothing.
   """)
-model TurnSteersDelivered {
-  type: "TurnSteersDelivered";
+model TurnSteerDelivered {
+  type: "TurnSteerDelivered";
   turnId: EntityId;
-  @minItems(1) @maxItems(1000) steerIds: EntityId[];
+  steerId: EntityId;
 }
 
 @doc("What the host stores for a snapshot request.")
@@ -1157,7 +1152,7 @@ union HostMessage {
   TurnComplete: TurnComplete,
   TurnRepositoryCloneFailed: TurnRepositoryCloneFailed,
   TurnFailed: TurnFailed,
-  TurnSteersDelivered: TurnSteersDelivered,
+  TurnSteerDelivered: TurnSteerDelivered,
   RestoreChunks: RestoreChunks,
   SnapshotDone: SnapshotDone,
   SnapshotFailed: SnapshotFailed,
@@ -1177,7 +1172,6 @@ union ControlMessage {
   TurnWithdrawn: TurnWithdrawn,
   TurnClaimed: TurnClaimed,
   TurnCancel: TurnCancel,
-  TurnSteer: TurnSteer,
   SnapshotRequest: SnapshotRequest,
   RestoreDownloads: RestoreDownloads,
   BoxTeardown: BoxTeardown,
@@ -1216,13 +1210,14 @@ union HostEnvelope {
   Frame: HostFrame,
 }
 
-@doc("Everything the control plane sends on a connection: Challenge, Welcome, Heartbeat, ReleasePublished, FrameRefused, FrameRateLimited, Ack, or a sequenced frame.")
+@doc("Everything the control plane sends on a connection: Challenge, Welcome, Heartbeat, ReleasePublished, TurnSteer, FrameRefused, FrameRateLimited, Ack, or a sequenced frame.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union ControlEnvelope {
   Challenge: Challenge,
   Welcome: Welcome,
   Heartbeat: Heartbeat,
   ReleasePublished: ReleasePublished,
+  TurnSteer: TurnSteer,
   FrameRefused: FrameRefused,
   FrameRateLimited: FrameRateLimited,
   Ack: Ack,

@@ -48,7 +48,7 @@ enum ProblemCode {
   @doc("The turn takes no steer: it is not Running, or its harness finished and the turn waits for its snapshot; the detail names which.")
   TurnNotRunning: "TurnNotRunning",
 
-  @doc("The turn's box takes no steer: its harness reads no prompt mid-turn, or its host or its box runs a version that takes none; the detail names which. Send the prompt as the session's next turn.")
+  @doc("The turn's box takes no steer: its harness reads no prompt mid-turn, or its host, its box or its persona's settings take none; the detail names which. Send the prompt as the session's next turn.")
   SteerUnsupported: "SteerUnsupported",
   SessionStopping: "SessionStopping",
   SessionNotStopped: "SessionNotStopped",
@@ -1831,8 +1831,8 @@ namespace V1 {
     cancel(...TurnPath): Turn | ProblemResponse;
 
     @doc("""
-      Sends a prompt to a running turn: the harness reads it after the tool call that is running, also
-      when that call fails, or before it ends the turn, and keeps working inside the same turn. Answers
+      Sends a prompt to a running turn: the harness reads it after the tool calls that are running,
+      also when they fail, or before it ends the turn, and keeps working inside the same turn. Answers
       Pending at once. Refused NotFound when the turnId names no turn of the tenant, TurnNotRunning when
       the turn is not Running or its harness finished, and SteerUnsupported when the turn's box takes no
       steer.
@@ -1841,7 +1841,7 @@ namespace V1 {
     @post
     steer(...TurnPath, @body body: SteerCreate): Steer | ProblemResponse;
 
-    @doc("Lists a turn's steers, newest first, with whether the harness read each one. `search` matches the prompt.")
+    @doc("Lists a turn's steers, newest first, with whether the harness confirmed each one. `search` matches the prompt.")
     @route("/turns/{turnId}/steers")
     @get
     listSteers(...TurnPath, ...SteerListQuery): SteerPage | ProblemResponse;
