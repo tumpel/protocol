@@ -37,7 +37,7 @@ enum SubscriptionState {
   Ended: "Ended",
 }
 
-@doc("Someone paused the subscription with Subscriptions_pause, leaving a message.")
+@doc("Someone paused the subscription with Subscriptions_pause, leaving a message. The control plane also uses this reason for its own pauses, with a message that gives the cause.")
 model SubscriptionPausedByRequest {
   kind: "ByRequest";
   message: SubscriptionPauseMessage;
