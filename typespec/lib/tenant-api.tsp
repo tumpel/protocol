@@ -50,6 +50,9 @@ namespace Tumpel;
   At version 107, a limits result can carry the latest signals, and a subscription, a webhook endpoint
   and a push subscription can list SoftLimitPassed.
   At version 108, a turn can fail RepositoryUnreachable.
+  At version 109, a host message can be TurnSteerDelivered, a forwarded turn claim can carry
+  takesSteers, TurnCompleted and TurnFailed events can carry missedSteers, and a steerTurn refused
+  Unsupported carries a detail.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -57,7 +60,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 108;
+const TenantApiVersion = 109;
 
 namespace TenantApi {
 
@@ -1456,6 +1459,7 @@ union ForwardedHostMessage {
   TurnComplete: Channel.TurnComplete,
   TurnRepositoryCloneFailed: Channel.TurnRepositoryCloneFailed,
   TurnFailed: Channel.TurnFailed,
+  TurnSteerDelivered: Channel.TurnSteerDelivered,
   RestoreChunks: Channel.RestoreChunks,
   SnapshotDone: Channel.SnapshotDone,
   SnapshotFailed: Channel.SnapshotFailed,
@@ -3739,6 +3743,7 @@ model TurnNotRunning {
 
 model SteerUnsupported {
   kind: "Unsupported";
+  detail: Detail;
 }
 
 model SteerTurnResult {

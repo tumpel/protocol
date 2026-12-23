@@ -278,7 +278,13 @@ model SupervisorCheckReport {
 enum GuestHarnessProtocol {
   @doc("""
     Claude Code with --input-format stream-json --output-format stream-json: one user message per
-    turn on standard input; the turn ends with the line whose `type` is `result`.
+    turn on standard input; the turn ends with the line whose `type` is `result`. From guest protocol
+    24 each TurnSteer is one more user message whose `uuid` is its `steerId`. A steer is over once a
+    `result` names it in `user_message_uuids`, or once Claude Code reports it `completed`, `cancelled`,
+    `discarded` or `refused`. A steered turn ends once the prompt has its `result`, every steer is over,
+    and a `result` came after the last steer it reported `started`. A steer can join the answer to a
+    background task, so that last `result` can be the background task's. A `result` also names a steer
+    that a hook refused, so being named does not prove that the steer joined the conversation.
     """)
   ClaudeStreamJson: "ClaudeStreamJson",
 
@@ -750,6 +756,7 @@ model GuestSnapshotCapture {
 union GuestInput {
   TurnStart: GuestTurnStart,
   TurnCancel: GuestTurnCancel,
+  TurnSteer: Channel.TurnSteer,
   SnapshotCapture: GuestSnapshotCapture,
   ClaudeSetupStart: GuestClaudeSetupStart,
   ClaudeSetupCode: GuestClaudeSetupCode,
@@ -828,6 +835,7 @@ union GuestMessage {
   TurnRepositoryReady: GuestTurnRepositoryReady,
   TurnLine: GuestTurnLine,
   TurnRepositoryCloneFailed: GuestTurnRepositoryCloneFailed,
+  TurnSteerDelivered: Channel.TurnSteerDelivered,
   TurnEnd: GuestTurnEnd,
   SnapshotWritten: GuestSnapshotWritten,
   SnapshotFailed: GuestSnapshotFailed,

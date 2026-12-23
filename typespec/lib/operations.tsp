@@ -45,10 +45,10 @@ enum ProblemCode {
   @doc("The turn does not wait behind another turn of its session: it started or ended; the detail names its state.")
   TurnNotWaiting: "TurnNotWaiting",
 
-  @doc("The turn ended, so it takes no steer; the detail names its state.")
+  @doc("The turn takes no steer: it is not Running, or its harness finished and the turn waits for its snapshot; the detail names which.")
   TurnNotRunning: "TurnNotRunning",
 
-  @doc("The turn's box takes no steer: its harness reads no prompt mid-turn, or its host or persona settings leave out the steer hook; the detail names which.")
+  @doc("The turn's box takes no steer: its harness reads no prompt mid-turn, or its host, its box or its persona's settings take none; the detail names which. Send the prompt as the session's next turn.")
   SteerUnsupported: "SteerUnsupported",
   SessionStopping: "SessionStopping",
   SessionNotStopped: "SessionNotStopped",
@@ -1831,16 +1831,20 @@ namespace V1 {
     cancel(...TurnPath): Turn | ProblemResponse;
 
     @doc("""
-      Sends a prompt to a running turn: the harness reads it after its next tool call, or before it
-      ends the turn, and keeps working inside the same turn. Answers Pending at once. Refused NotFound
-      when the turnId names no turn of the tenant, TurnNotRunning when the turn ended, and
-      SteerUnsupported when the turn's harness takes no steer.
+      Sends a prompt to a running turn and answers Pending at once. The harness can read it after the
+      tool calls that are running, also when they fail, or after the answer it is writing, and then keeps
+      working inside the same turn. An accepted steer misses its turn when the turn ends first. listSteers
+      gives the outcome: Delivered when the steer joined the harness's conversation, TurnEnded when the
+      turn ended before that was confirmed. The TurnCompleted or TurnFailed event counts the missed ones
+      in missedSteers. Refused NotFound when the turnId names no turn of the tenant, TurnNotRunning when
+      the turn is not Running or its harness finished, and SteerUnsupported when the turn's box takes no
+      steer.
       """)
     @route("/turns/{turnId}/steers")
     @post
     steer(...TurnPath, @body body: SteerCreate): Steer | ProblemResponse;
 
-    @doc("Lists a turn's steers, newest first, with whether the harness took each one. `search` matches the prompt.")
+    @doc("Lists a turn's steers, newest first, with whether each one joined the harness's conversation. `search` matches the prompt.")
     @route("/turns/{turnId}/steers")
     @get
     listSteers(...TurnPath, ...SteerListQuery): SteerPage | ProblemResponse;

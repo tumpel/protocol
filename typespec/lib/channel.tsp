@@ -659,6 +659,13 @@ model TurnClaim {
     channel 61 ignores it, so the host resends a stored claim unchanged on an older channel.
     """)
   retainedDisk?: true;
+
+  @doc("""
+    The box of this turn takes TurnSteer: it runs Claude Code on guest protocol 24 or later. The claim
+    that sets the turn Running decides this for the whole turn, and a repeated claim changes nothing.
+    Left out, the control plane sends the turn no TurnSteer. A control plane below channel 63 ignores it.
+    """)
+  takesSteers?: true;
 }
 
 @doc("The control plane's answer to a TurnClaim for a turn that was still Offered; the turn now reads Running, and the host hands its prompt to the harness once the box is ready.")
@@ -754,6 +761,34 @@ model TurnFailed {
 model TurnCancel {
   type: "TurnCancel";
   turnId: EntityId;
+}
+
+@doc("""
+  A prompt for the harness of running turn `turnId`, whose claim named takesSteers. It travels
+  outside frames, as ReleasePublished does. The control plane sends it in the request that stores
+  the steer. After each Welcome, and after the claim that sets a turn Running, it sends every steer
+  of the turn that is not Delivered again, oldest first. So a host can receive a steer twice, and
+  passes it on each time. The guest hands each `steerId` to the harness once, and answers one that it
+  already confirmed with TurnSteerDelivered again. A host that does not hold the turn drops it.
+  """)
+model TurnSteer {
+  type: "TurnSteer";
+  turnId: EntityId;
+  steerId: EntityId;
+  prompt: Prompt;
+}
+
+@doc("""
+  The steer joined the conversation of the harness of turn `turnId`, so it now reads Delivered. The
+  guest sends this only once it knows that. An echo of the steer alone does not prove it, because a
+  hook of the persona can still refuse the steer after the echo. The host sends it ahead of the turn's
+  TurnComplete or TurnFailed. It can arrive more than once for a steer. A repeated one changes nothing,
+  and neither does one that arrives after the turn ended at the control plane.
+  """)
+model TurnSteerDelivered {
+  type: "TurnSteerDelivered";
+  turnId: EntityId;
+  steerId: EntityId;
 }
 
 @doc("What the host stores for a snapshot request.")
@@ -1120,6 +1155,7 @@ union HostMessage {
   TurnComplete: TurnComplete,
   TurnRepositoryCloneFailed: TurnRepositoryCloneFailed,
   TurnFailed: TurnFailed,
+  TurnSteerDelivered: TurnSteerDelivered,
   RestoreChunks: RestoreChunks,
   SnapshotDone: SnapshotDone,
   SnapshotFailed: SnapshotFailed,
@@ -1177,13 +1213,14 @@ union HostEnvelope {
   Frame: HostFrame,
 }
 
-@doc("Everything the control plane sends on a connection: Challenge, Welcome, Heartbeat, ReleasePublished, FrameRefused, FrameRateLimited, Ack, or a sequenced frame.")
+@doc("Everything the control plane sends on a connection: Challenge, Welcome, Heartbeat, ReleasePublished, TurnSteer, FrameRefused, FrameRateLimited, Ack, or a sequenced frame.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union ControlEnvelope {
   Challenge: Challenge,
   Welcome: Welcome,
   Heartbeat: Heartbeat,
   ReleasePublished: ReleasePublished,
+  TurnSteer: TurnSteer,
   FrameRefused: FrameRefused,
   FrameRateLimited: FrameRateLimited,
   Ack: Ack,
