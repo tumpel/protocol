@@ -103,6 +103,7 @@ scalar Sha256Digest extends string;
   sends or replays the offer. When a reconnected host no longer meets both, the replay sends
   TurnWithdrawn in place of the offer, at the offer's original seq.
   Version 61 adds retainedDisk to TurnClaim.
+  Version 62 adds the failure reason RepositoryUnreachable, which the control plane records itself.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -110,7 +111,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 61;
+const ChannelProtocolVersion = 62;
 
 const MaxIdleSecondsCeiling = 2147483647;
 
@@ -701,8 +702,11 @@ enum TurnFailureReason {
   @doc("The guest start message would exceed the guest's frame budget. The control plane fails the turn before sending the offer.")
   GuestFrameTooLarge: "GuestFrameTooLarge",
 
-  @doc("The box could not clone the session's repository within the image's cloneSeconds; the detail carries what git reported and names the set that supplied the repository credential when a set supplied it.")
+  @doc("The box could not clone or pull the session's repository for another reason than an unreachable host; the detail carries what git reported and names the set that supplied the repository credential when a set supplied it. The session fails only when the repository host answered that the repository is missing or refused access.")
   RepositoryCloneFailed: "RepositoryCloneFailed",
+
+  @doc("The box could not reach the repository host while it cloned or pulled the session's repository: the name did not resolve, the connection failed, timed out or dropped, or the host answered with a server error. The detail carries what git reported. The session takes the next turn. The control plane records it, so no host sends it.")
+  RepositoryUnreachable: "RepositoryUnreachable",
 
   @doc("The harness ended the turn with an error result other than a refused credential or exhausted credit, such as a model the provider does not serve; the detail carries what the harness reported.")
   HarnessReportedError: "HarnessReportedError",
