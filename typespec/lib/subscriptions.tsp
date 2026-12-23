@@ -6,7 +6,7 @@ using TypeSpec.Http;
 
 namespace Tumpel;
 
-@doc("The note a session leaves when it pauses its own subscription to wait for a decision, which reaches the person with SubscriptionPaused.")
+@doc("The note that says why the subscription was paused, which reaches the person with SubscriptionPaused. A session leaves it when it waits for a decision, and the control plane when it pauses the subscription itself.")
 @minLength(1)
 @maxLength(500)
 scalar SubscriptionPauseMessage extends string;

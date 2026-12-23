@@ -209,10 +209,9 @@ model ConnectorAuthorization {
 }
 
 @doc("""
-  An access token for one connector or one GitHub account of one running turn. The forwarder sends a
-  connector's token upstream until fewer than 30 seconds remain before expiresAt, then fetches
-  another. A token without expiresAt is fetched once. A GitHub account's token always carries
-  expiresAt.
+  An access token for one connector of one running turn. The forwarder sends it upstream until
+  fewer than 30 seconds remain before expiresAt, then fetches another. A token without expiresAt is
+  fetched once.
   """)
 model ConnectorAccessToken {
   accessToken: SecretText;
@@ -235,6 +234,15 @@ model ConnectorPath {
 model ConnectorTokenPath {
   @path turnId: EntityId;
   @path connectorId: EntityId;
+}
+
+@doc("""
+  An access token for one GitHub account of one running turn. The forwarder hands it to git and gh
+  until fewer than 30 minutes remain before expiresAt, then fetches another.
+  """)
+model GitHubAccessToken {
+  accessToken: SecretText;
+  expiresAt: offsetDateTime;
 }
 
 @doc("The GitHub account of a turn whose access token a box fetches.")
@@ -364,7 +372,7 @@ namespace V1 {
       """)
     @useAuth(ConnectorTurnToken)
     @post
-    fetch(...GitHubTokenPath): ConnectorAccessToken | ProblemResponse;
+    fetch(...GitHubTokenPath): GitHubAccessToken | ProblemResponse;
   }
 
   @doc("A connector's server delivers its webhook events here. No principal signs in: the Standard Webhooks signature authenticates each delivery.")

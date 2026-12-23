@@ -523,7 +523,8 @@ model GuestTool {
   `repository` at its default branch. For every account in the credential's `gitHubAccounts`, git,
   through a credential helper, and gh ask the guest forwarder for a token each time they run. The
   forwarder keeps a fetched token in memory and fetches another from the account's `tokenUrl` once
-  fewer than 30 minutes remain before it expires. A fetch that fails fails the command with the
+  fewer than 30 minutes remain before it expires. The guest adds each fetched token to the values it
+  scrubs from turn output and changed files before the forwarder hands it out. A fetch that fails fails the command with the
   reason. Without `gitHubAccounts` both use GITHUB_TOKEN from the environment. The token is never
   in the URL or on disk; a clone that fails, or runs past
   the image's cloneSeconds, ends the turn with TurnRepositoryCloneFailed. Once the directory holds the repository the guest sends
