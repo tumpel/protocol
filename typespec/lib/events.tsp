@@ -71,7 +71,7 @@ enum TenantEventType {
   @doc("A soft limit was passed; nothing was refused.")
   SoftLimitPassed: "SoftLimitPassed",
 
-  @doc("The tenant used 80% of one of its limits in the current window.")
+  @doc("The tenant passed the soft value of one of its usage budgets in the current window; nothing was refused.")
   UsageNearLimit: "UsageNearLimit",
 
   @doc("The tenant reached one of its limits; requests it counts are refused until the window ends.")
@@ -308,7 +308,7 @@ model CapacityAvailableEvent {
   code: CapacityRefusalCode;
 }
 
-@doc("A soft limit was passed. Nothing was refused. The next signal for the same limit comes only after a full clock minute at or below the soft value.")
+@doc("A soft limit was passed. Nothing was refused. For the scope Tenant the next signal for the same limit comes only after a full clock minute at or below the soft value, and for the scope Client only after the client's soft bucket was full again.")
 model SoftLimitPassedEvent {
   event: "SoftLimitPassed";
   ...TenantEventEnvelope;
@@ -319,11 +319,15 @@ model SoftLimitPassedEvent {
   ...SoftLimitPass;
 }
 
+@doc("The whole tenant passed the soft value of a usage budget. Nothing was refused. It names no client, because the tenant and Tumpel's own work share the budget.")
 model UsageNearLimitEvent {
   event: "UsageNearLimit";
   ...TenantEventEnvelope;
   tier: TenantTier;
   ...TenantUsageCounter;
+
+  @doc("The soft value that was passed. Absent from a deployment whose budgets have no soft value.")
+  soft?: int64;
 }
 
 @doc("The signals a tenant gets before a hard limit refuses.")

@@ -224,12 +224,12 @@ model FrameRefused {
 }
 
 @doc("""
-  The control plane's answer to a host frame past the tenant's per-host frame limit. It travels
+  The control plane's answer to a host frame past the hard value of the host's frame limit. It travels
   outside frames, as Heartbeat does. The control plane counts and records nothing for that `seq`,
   and answers every later frame on the connection the same way until `retryAfter`; the host keeps those frames and resends them in
   order from `retryAfter`, so no output is lost. A frame that arrives past a gap after
   `retryAfter` closes the connection, and the next Hello resends from the oldest unacked frame.
-  `framesPerMinute` is the limit and `retryAfter` the start of the next window; the host backs
+  `framesPerMinute` is the hard rate and `retryAfter` the moment the next frame fits; the host backs
   off its sends until then and reports RateLimited in its Heartbeat. The control plane sends it
   only on a connection that speaks a protocol version of 32 or above, and FrameRefused below that.
   """)
