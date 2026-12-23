@@ -68,6 +68,9 @@ enum TenantEventType {
   @doc("A host freed room or came online for a subscription with a pending room refusal of a send.")
   CapacityAvailable: "CapacityAvailable",
 
+  @doc("A soft limit was passed; nothing was refused.")
+  SoftLimitPassed: "SoftLimitPassed",
+
   @doc("The tenant used 80% of one of its limits in the current window.")
   UsageNearLimit: "UsageNearLimit",
 
@@ -297,11 +300,29 @@ model CapacityAvailableEvent {
   code: CapacityRefusalCode;
 }
 
+@doc("A soft limit was passed. Nothing was refused. The next signal for the same limit comes only after a full clock minute at or below the soft value.")
+model SoftLimitPassedEvent {
+  event: "SoftLimitPassed";
+  ...TenantEventEnvelope;
+
+  @doc("The session in `most`, when that client is a session. The event belongs to this session in a filtered read, in the event channel and in crew delivery.")
+  sessionId?: EntityId;
+
+  ...SoftLimitPass;
+}
+
 model UsageNearLimitEvent {
   event: "UsageNearLimit";
   ...TenantEventEnvelope;
   tier: TenantTier;
   ...TenantUsageCounter;
+}
+
+@doc("The signals a tenant gets before a hard limit refuses.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "event" })
+union LimitSignal {
+  SoftLimitPassed: SoftLimitPassedEvent,
+  UsageNearLimit: UsageNearLimitEvent,
 }
 
 model UsageLimitReachedEvent {
@@ -351,6 +372,7 @@ union TenantEvent {
   RecallWakeRefused: RecallWakeRefusedEvent,
   StartRefused: StartRefusedEvent,
   CapacityAvailable: CapacityAvailableEvent,
+  SoftLimitPassed: SoftLimitPassedEvent,
   UsageNearLimit: UsageNearLimitEvent,
   UsageLimitReached: UsageLimitReachedEvent,
   ChangeMerged: ChangeMergedEvent,
@@ -433,6 +455,7 @@ union EventFrame {
   RecallWakeRefused: RecallWakeRefusedEvent,
   StartRefused: StartRefusedEvent,
   CapacityAvailable: CapacityAvailableEvent,
+  SoftLimitPassed: SoftLimitPassedEvent,
   UsageNearLimit: UsageNearLimitEvent,
   UsageLimitReached: UsageLimitReachedEvent,
   ChangeMerged: ChangeMergedEvent,
