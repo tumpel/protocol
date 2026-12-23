@@ -4411,8 +4411,18 @@ model TurnMemoryGroup {
   p99Mib: int32;
 }
 
-model GroupTurnMemoryResult {
+model TurnMemoryGrouped {
+  kind: "Grouped";
   @maxItems(10000) groups: TurnMemoryGroup[];
+}
+
+@doc("The selection has more than 10000 groups over all its buckets. The caller answers MetricRangeTooLarge.")
+model TurnMemoryGroupsOverLimit {
+  kind: "GroupsOverLimit";
+}
+
+model GroupTurnMemoryResult {
+  grouped: TurnMemoryGrouped | TurnMemoryGroupsOverLimit;
 }
 
 model TurnMemoryPoint {

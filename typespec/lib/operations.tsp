@@ -125,7 +125,7 @@ enum ProblemCode {
   @doc("The bearer is not the drainToken of the deploy drain in place.")
   DeployDrainTokenRefused: "DeployDrainTokenRefused",
 
-  @doc("The metric query covers more than 500 buckets, or Minute buckets older than 8 days; the fix names a range that fits.")
+  @doc("The metric query covers more than 500 buckets, Minute buckets older than 8 days, or more groups over all its buckets than one read holds; the fix names a range that fits or says how to ask for less.")
   MetricRangeTooLarge: "MetricRangeTooLarge",
 
   @doc("The tenant's metrics store has no metric of that name.")
@@ -1928,8 +1928,8 @@ namespace V1 {
 
     @doc("""
       Reads a metric's buckets in the window, grouped by up to two dimensions. Refused
-      MetricRangeTooLarge past 500 buckets or for Minute buckets older than 8 days, and
-      MetricNotFound for a metric the store lacks.
+      MetricRangeTooLarge past 500 buckets, for Minute buckets older than 8 days or for more groups
+      over all its buckets than one read holds, and MetricNotFound for a metric the store lacks.
       """)
     @route("/{metric}/series")
     @get
