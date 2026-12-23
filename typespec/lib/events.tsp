@@ -300,10 +300,14 @@ model CapacityAvailableEvent {
   code: CapacityRefusalCode;
 }
 
-@doc("A soft limit was passed. Nothing was refused. The next signal for the same limit comes only after the use was back at or below the soft value.")
+@doc("A soft limit was passed. Nothing was refused. The next signal for the same limit comes only after a full clock minute at or below the soft value.")
 model SoftLimitPassedEvent {
   event: "SoftLimitPassed";
   ...TenantEventEnvelope;
+
+  @doc("The session in `most`, when that client is a session. The event belongs to this session in a filtered read, in the event channel and in crew delivery.")
+  sessionId?: EntityId;
+
   ...SoftLimitPass;
 }
 
