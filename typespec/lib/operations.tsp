@@ -1923,9 +1923,10 @@ namespace V1 {
     get(): DeploymentLimits | ProblemResponse;
 
     @doc("""
-      Changes them for every tenant without a limit of its own. Refused OperatorRequired (403) for
-      anyone but an operator, and InvalidRequest for a value of `configured` past the ceiling, a soft
-      value past its hard one or a change that names no limit.
+      Sets the limits it names and keeps the others. A tenant follows them for each limit its Owner
+      did not set, and a lower maximum also lowers what an Owner set. Refused OperatorRequired (403)
+      for anyone but an operator, and InvalidRequest for a value of `configured` past the ceiling, a
+      soft value past its hard one or a change that names no limit.
       """)
     @patch(#{ implicitOptionality: false })
     update(@body body: DeploymentLimitsPatch): DeploymentLimits | ProblemResponse;

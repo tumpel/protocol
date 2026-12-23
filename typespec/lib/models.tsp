@@ -1065,7 +1065,7 @@ enum TenantLimitsSource {
   @doc("The deployment's default profile.")
   Configured: "Configured",
 
-  @doc("A profile set for this tenant.")
+  @doc("The preset of the tenant's tier with at least one limit an Owner set for this tenant.")
   Custom: "Custom",
 }
 
@@ -1085,7 +1085,7 @@ model TenantLimits {
   signals?: LimitSignal[];
 }
 
-@doc("Drops the profile set for the tenant, so it runs under the preset of the tier it has. It never changes the tier.")
+@doc("Drops every limit an Owner set for the tenant, so it runs under the preset of the tier it has. It never changes the tier.")
 model TenantLimitsReset {
   reset: true;
 }
