@@ -196,6 +196,10 @@ model SupervisorHandoverTurn {
 
   @doc("What the successor needs to continue the turn's metric points. A record from an older supervisor and a turn offered without a model have none, so the resumed turn reports no points.")
   telemetry?: SupervisorHandoverTurnTelemetry;
+
+  @doc("The steers the box did not have yet when the turn was parked. The successor hands them to the guest when it resumes the turn.")
+  @maxItems(1000)
+  steers?: Channel.TurnSteer[];
 }
 
 @doc("""
@@ -615,6 +619,13 @@ model GuestTurnRepositoryCloneFailed {
   detail: Detail;
 }
 
+@doc("A hook of the harness read these steers to the end. The guest sends it ahead of the turn's TurnEnd. Guest protocol 24 and later.")
+model GuestTurnSteersTaken {
+  type: "TurnSteersTaken";
+  turnId: EntityId;
+  @minItems(1) @maxItems(1000) steerIds: EntityId[];
+}
+
 @doc("The turn ended. `detail` carries the tail of the harness's standard error when it did not complete.")
 model GuestTurnEnd {
   type: "TurnEnd";
@@ -734,6 +745,20 @@ model GuestTurnCancel {
 }
 
 @doc("""
+  The host hands the guest a steer for running turn `turnId`. The guest keeps it in memory until a
+  hook of the harness reads it or the turn ends. The hook asks the guest after each tool call, failed
+  ones included, and before the harness ends the turn, and takes every waiting steer at once. A steer
+  whose hook closes the connection before it read the whole answer goes back to the front for the
+  next hook. A guest that runs no such turn ignores it. Sent only to guests on protocol 24 or later.
+  """)
+model GuestTurnSteer {
+  type: "TurnSteer";
+  turnId: EntityId;
+  steerId: EntityId;
+  prompt: Prompt;
+}
+
+@doc("""
   Asks the guest to write the snapshot to /rom/overlay/snapshot/<snapshotId>, outside the upper
   directory, and sync it. Work uses git in the workspace. Layer uses mksquashfs with zstd and
   xattrs to retain overlay whiteouts and trusted.overlay attributes. A guest on guest protocol 20
@@ -750,6 +775,7 @@ model GuestSnapshotCapture {
 union GuestInput {
   TurnStart: GuestTurnStart,
   TurnCancel: GuestTurnCancel,
+  TurnSteer: GuestTurnSteer,
   SnapshotCapture: GuestSnapshotCapture,
   ClaudeSetupStart: GuestClaudeSetupStart,
   ClaudeSetupCode: GuestClaudeSetupCode,
@@ -828,6 +854,7 @@ union GuestMessage {
   TurnRepositoryReady: GuestTurnRepositoryReady,
   TurnLine: GuestTurnLine,
   TurnRepositoryCloneFailed: GuestTurnRepositoryCloneFailed,
+  TurnSteersTaken: GuestTurnSteersTaken,
   TurnEnd: GuestTurnEnd,
   SnapshotWritten: GuestSnapshotWritten,
   SnapshotFailed: GuestSnapshotFailed,

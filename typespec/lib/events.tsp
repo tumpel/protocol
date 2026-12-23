@@ -100,6 +100,11 @@ model TurnCompletedEvent {
   ...TenantEventEnvelope;
   turnId: EntityId;
   sessionId: EntityId;
+
+  @doc("The steers the turn ended before its harness read. Left out when there are none.")
+  @minItems(1)
+  @maxItems(1000)
+  missedSteerIds?: EntityId[];
 }
 
 model TurnFailedEvent {
@@ -111,6 +116,11 @@ model TurnFailedEvent {
 
   @doc("What failed and what fixes it, as the turn's failure reads.")
   detail: Detail;
+
+  @doc("The steers the turn ended before its harness read. Left out when there are none.")
+  @minItems(1)
+  @maxItems(1000)
+  missedSteerIds?: EntityId[];
 }
 
 model SessionIdleEvent {

@@ -63,6 +63,11 @@ enum CloseCode {
   would. The host drops every other repeat of a SnapshotRequest it has queued, is running, holds
   in its snapshot chain, or has answered in an unacked frame. A repeated TurnCancel or BoxTeardown
   gets the same answer as the first.
+
+  A TurnSteer the host acked is not sent again after Welcome: the host holds the steer until the
+  turn's box has it, also across a handover, and drops it when it gives the turn up. Once a turn the
+  host gave up is claimed again, the control plane sends each of its undelivered steers under a new
+  `seq`.
   """)
 model Sequenced {
   seq: Sequence;
@@ -659,6 +664,14 @@ model TurnClaim {
     channel 61 ignores it, so the host resends a stored claim unchanged on an older channel.
     """)
   retainedDisk?: true;
+
+  @doc("""
+    The guest protocol version of the turn's box: the one a running box named in its GuestHello, or
+    the one on the guest drive of a box about to boot. Left out for a full guest image, whose guest
+    the host does not know yet. A control plane below channel 62 ignores it.
+    """)
+  @minValue(1)
+  guestProtocolVersion?: int32;
 }
 
 @doc("The control plane's answer to a TurnClaim for a turn that was still Offered; the turn now reads Running, and the host hands its prompt to the harness once the box is ready.")
@@ -754,6 +767,30 @@ model TurnFailed {
 model TurnCancel {
   type: "TurnCancel";
   turnId: EntityId;
+}
+
+@doc("""
+  A prompt for the harness of running turn `turnId`, sent in the request that stores the steer. The
+  host holds it in memory until the turn runs in its box, then hands it to the guest once. It answers
+  TurnSteersDelivered once the harness read it. A host that does not hold the turn drops the steer
+  and answers nothing: the end of the turn tells the control plane which steers were missed.
+  """)
+model TurnSteer {
+  type: "TurnSteer";
+  turnId: EntityId;
+  steerId: EntityId;
+  prompt: Prompt;
+}
+
+@doc("""
+  The harness of turn `turnId` read these steers to the end, so each now reads Delivered. The host
+  sends it ahead of the turn's TurnComplete or TurnFailed, so a steer no TurnSteersDelivered named
+  by then was missed.
+  """)
+model TurnSteersDelivered {
+  type: "TurnSteersDelivered";
+  turnId: EntityId;
+  @minItems(1) @maxItems(1000) steerIds: EntityId[];
 }
 
 @doc("What the host stores for a snapshot request.")
@@ -1120,6 +1157,7 @@ union HostMessage {
   TurnComplete: TurnComplete,
   TurnRepositoryCloneFailed: TurnRepositoryCloneFailed,
   TurnFailed: TurnFailed,
+  TurnSteersDelivered: TurnSteersDelivered,
   RestoreChunks: RestoreChunks,
   SnapshotDone: SnapshotDone,
   SnapshotFailed: SnapshotFailed,
@@ -1139,6 +1177,7 @@ union ControlMessage {
   TurnWithdrawn: TurnWithdrawn,
   TurnClaimed: TurnClaimed,
   TurnCancel: TurnCancel,
+  TurnSteer: TurnSteer,
   SnapshotRequest: SnapshotRequest,
   RestoreDownloads: RestoreDownloads,
   BoxTeardown: BoxTeardown,

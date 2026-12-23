@@ -47,6 +47,9 @@ namespace Tumpel;
   At version 104, listPins, pin, unpin and the pin writes of a config apply are gone.
   At version 105, a host heartbeat, a host and its usage can carry reportedHealthDetail.
   At version 106, a turn can carry its sender and its cost.
+  At version 107, takeSteers is gone, a host message can be TurnSteersDelivered, a forwarded turn
+  claim can carry guestProtocolVersion, TurnCompleted and TurnFailed events can carry missedSteerIds,
+  and a steerTurn refused Unsupported carries a detail.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -54,7 +57,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 106;
+const TenantApiVersion = 107;
 
 namespace TenantApi {
 
@@ -1012,11 +1015,6 @@ model ListSteersInput {
   state?: SteerState;
 }
 
-model TakeSteersInput {
-  turnId: EntityId;
-  now: int64;
-}
-
 model CancelTurnInput {
   tenantId: EntityId;
   turnId: EntityId;
@@ -1453,6 +1451,7 @@ union ForwardedHostMessage {
   TurnComplete: Channel.TurnComplete,
   TurnRepositoryCloneFailed: Channel.TurnRepositoryCloneFailed,
   TurnFailed: Channel.TurnFailed,
+  TurnSteersDelivered: Channel.TurnSteersDelivered,
   RestoreChunks: Channel.RestoreChunks,
   SnapshotDone: Channel.SnapshotDone,
   SnapshotFailed: Channel.SnapshotFailed,
@@ -2030,12 +2029,6 @@ model ListSteersRequest {
   input: ListSteersInput;
 }
 
-model TakeSteersRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "takeSteers";
-  input: TakeSteersInput;
-}
-
 model ListEventsRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "listEvents";
@@ -2428,7 +2421,6 @@ union TenantRequest {
   cancelTurn: CancelTurnRequest,
   steerTurn: SteerTurnRequest,
   listSteers: ListSteersRequest,
-  takeSteers: TakeSteersRequest,
   listEvents: ListEventsRequest,
   followEvents: FollowEventsRequest,
   recordStartRefusal: RecordStartRefusalRequest,
@@ -3736,6 +3728,7 @@ model TurnNotRunning {
 
 model SteerUnsupported {
   kind: "Unsupported";
+  detail: Detail;
 }
 
 model SteerTurnResult {
@@ -3747,19 +3740,6 @@ model ListSteersResult {
 
   @doc("The cursor for the next page; null on the last page.")
   nextCursor: ListCursor | null;
-}
-
-model SteersTaken {
-  kind: "Taken";
-  @maxItems(1000) prompts: Prompt[];
-}
-
-model SteerInboxClosed {
-  kind: "Closed";
-}
-
-model TakeSteersResult {
-  taken: SteersTaken | SteerInboxClosed;
 }
 
 model EventsRead {
