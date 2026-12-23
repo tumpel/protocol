@@ -351,7 +351,7 @@ enum GuestHarnessProtocol {
   The harness a guest image runs, /etc/tumpel/guest.json in the image. `harness` is the catalog's
   harness name, such as ClaudeCode, or Shell for the test image, which the catalog does not list.
   `cloneSeconds` is how long the clone of the session's repository may take before git is stopped
-  and the turn ends RepositoryCloneFailed with cause TimedOut, 120 in the images `npm run guest:image` builds.
+  and the guest reports TurnRepositoryCloneFailed with cause TimedOut, 120 in the images `npm run guest:image` builds.
   `fixedVariables` are the non-secret variables the harness always runs with, such as the switches that
   turn off its self-updater and version check; the guest sets them after the image environment and
   before the turn's credential variables, so a credential variable of the same name wins.

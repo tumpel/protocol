@@ -49,6 +49,7 @@ namespace Tumpel;
   At version 106, a turn can carry its sender and its cost.
   At version 107, a limits result can carry the latest signals, and a subscription, a webhook endpoint
   and a push subscription can list SoftLimitPassed.
+  At version 108, a turn can fail RepositoryUnreachable.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -56,7 +57,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 107;
+const TenantApiVersion = 108;
 
 namespace TenantApi {
 
