@@ -585,6 +585,11 @@ model SessionStart is Create<SessionBase> {
 
   @doc("Boot the plain base image and skip the prebuild on every box the session ever boots, in every configuration status; false when left out.")
   noPrebuild?: boolean;
+
+  @doc("The memory in MiB of the boxes the session boots; left out, the session takes its persona's boxMemoryMib at the start.")
+  @minValue(512)
+  @maxValue(65536)
+  boxMemoryMib?: int32;
 }
 
 @doc("A start from an open GitHub issue: the control plane reads the issue and writes the first prompt, which asks for the branch ticket/<issueNumber>-<slug of the title> and a draft pull request that closes the issue.")
@@ -606,6 +611,18 @@ model SessionStartFromIssue {
 
   @doc("Boot the plain base image and skip the prebuild on every box the session ever boots, in every configuration status; false when left out.")
   noPrebuild?: boolean;
+
+  @doc("The memory in MiB of the boxes the session boots; left out, the session takes its persona's boxMemoryMib at the start.")
+  @minValue(512)
+  @maxValue(65536)
+  boxMemoryMib?: int32;
+}
+
+@doc("Changes the memory of the boxes a session boots from now on.")
+model SessionPatch {
+  @minValue(512)
+  @maxValue(65536)
+  boxMemoryMib: int32;
 }
 
 @doc("Replaces every tag of a session.")
@@ -1722,6 +1739,17 @@ namespace V1 {
     @route("/{sessionId}")
     @get
     get(...SessionPath): Session | ProblemResponse;
+
+    @doc("""
+      Changes the memory of the boxes the session boots from now on. A box that is already up keeps
+      its memory and its reservation, so the change starts with the session's next box. To use it at
+      once, stop the session and then send the next turn. The last change wins. Refused Conflict
+      (409) for a Queued session, which has no box yet: archive it and start it again with the right
+      boxMemoryMib. Refused SessionFailed for a Failed session.
+      """)
+    @route("/{sessionId}")
+    @patch(#{ implicitOptionality: false })
+    patch(...SessionPath, @body body: SessionPatch): Session | ProblemResponse;
 
     @doc("""
       Stops a session: its host snapshots the session and tears its box down, and the next send boots

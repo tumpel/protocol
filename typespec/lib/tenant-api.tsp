@@ -57,6 +57,9 @@ namespace Tumpel;
   signal, setLimits takes the limits it names, a limits result can carry limits and own, a
   SoftLimitPassed event can carry softBurst, a UsageNearLimit event can carry soft, and a
   connectorDelivered result can carry refused.
+  At version 111, a session carries boxMemoryMib and a session start can name it, a turn can carry
+  boxMemory, patchSession changes the memory of a session's later boxes, recordTurnMemory records
+  what each turn's box used, and the operation a box read its steers with is gone.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -64,7 +67,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 110;
+const TenantApiVersion = 111;
 
 namespace TenantApi {
 
@@ -951,6 +954,12 @@ model PatchSessionTagsInput {
   now: int64;
 }
 
+model PatchSessionInput {
+  tenantId: EntityId;
+  sessionId: EntityId;
+  patch: SessionPatch;
+}
+
 model DeleteSessionInput {
   tenantId: EntityId;
   sessionId: EntityId;
@@ -1020,11 +1029,6 @@ model ListSteersInput {
   turnId: EntityId;
   ...ListWindow<CreatedListOrder>;
   state?: SteerState;
-}
-
-model TakeSteersInput {
-  turnId: EntityId;
-  now: int64;
 }
 
 model CancelTurnInput {
@@ -1491,6 +1495,18 @@ model DeferredOffersInput {
 
 model TurnMetricDimensionsInput {
   @maxItems(1000) turnIds: EntityId[];
+}
+
+@doc("The most memory in MiB that was in use in the box of one turn, from its turn.memory.used point.")
+model TurnMemory {
+  turnId: EntityId;
+  @minValue(1) usedMib: int32;
+}
+
+@doc("The memory of the turns one Heartbeat of the host reported.")
+model RecordTurnMemoryInput {
+  hostId: EntityId;
+  @maxItems(500) turns: TurnMemory[];
 }
 
 model PrepareOfferInput {
@@ -2040,6 +2056,12 @@ model PatchSessionTagsRequest {
   input: PatchSessionTagsInput;
 }
 
+model PatchSessionRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "patchSession";
+  input: PatchSessionInput;
+}
+
 model DeleteSessionRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "deleteSession";
@@ -2086,12 +2108,6 @@ model ListSteersRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "listSteers";
   input: ListSteersInput;
-}
-
-model TakeSteersRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "takeSteers";
-  input: TakeSteersInput;
 }
 
 model ListEventsRequest {
@@ -2388,6 +2404,12 @@ model TurnMetricDimensionsRequest {
   input: TurnMetricDimensionsInput;
 }
 
+model RecordTurnMemoryRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "recordTurnMemory";
+  input: RecordTurnMemoryInput;
+}
+
 model PrepareOfferRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "prepareOffer";
@@ -2490,6 +2512,7 @@ union TenantRequest {
   setSessionTags: SetSessionTagsRequest,
   setBulkSessionTags: SetBulkSessionTagsRequest,
   patchSessionTags: PatchSessionTagsRequest,
+  patchSession: PatchSessionRequest,
   deleteSession: DeleteSessionRequest,
   getSession: GetSessionRequest,
   listSessions: ListSessionsRequest,
@@ -2498,7 +2521,6 @@ union TenantRequest {
   cancelTurn: CancelTurnRequest,
   steerTurn: SteerTurnRequest,
   listSteers: ListSteersRequest,
-  takeSteers: TakeSteersRequest,
   listEvents: ListEventsRequest,
   followEvents: FollowEventsRequest,
   recordStartRefusal: RecordStartRefusalRequest,
@@ -2550,6 +2572,7 @@ union TenantRequest {
   setSessionLifecycle: SetSessionLifecycleRequest,
   deferredOffers: DeferredOffersRequest,
   turnMetricDimensions: TurnMetricDimensionsRequest,
+  recordTurnMemory: RecordTurnMemoryRequest,
   prepareOffer: PrepareOfferRequest,
   hostMessage: HostMessageRequest,
   deadlineReached: DeadlineReachedRequest,
@@ -3741,6 +3764,21 @@ model PatchSessionTagsResult {
   tagged: SessionTagged | SessionNotFound | SessionTagsOverLimit;
 }
 
+model SessionPatched {
+  kind: "Patched";
+  session: Session;
+}
+
+@doc("A Queued session has no box yet, and a Failed one boots none again.")
+model SessionNotPatchable {
+  kind: "NotPatchable";
+  state: SessionState.Queued | SessionState.Failed;
+}
+
+model PatchSessionResult {
+  patched: SessionPatched | SessionNotFound | SessionNotPatchable;
+}
+
 model SessionDeleted {
   kind: "Deleted";
 
@@ -3820,19 +3858,6 @@ model ListSteersResult {
 
   @doc("The cursor for the next page; null on the last page.")
   nextCursor: ListCursor | null;
-}
-
-model SteersTaken {
-  kind: "Taken";
-  @maxItems(1000) prompts: Prompt[];
-}
-
-model SteerInboxClosed {
-  kind: "Closed";
-}
-
-model TakeSteersResult {
-  taken: SteersTaken | SteerInboxClosed;
 }
 
 model EventsRead {
@@ -4300,6 +4325,16 @@ model TurnMetricDimensions is Record<ShortText>;
 
 model TurnMetricDimensionsResult {
   @TypeSpec.JsonSchema.maxProperties(10000) dimensions: Record<TurnMetricDimensions>;
+}
+
+model TurnRepository {
+  turnId: EntityId;
+  repository: RepositoryUrl;
+}
+
+@doc("The repository of each turn the tenant recorded. A turn that is gone or never ran on the host is left out.")
+model RecordTurnMemoryResult {
+  @maxItems(500) turns: TurnRepository[];
 }
 
 model OfferReady {

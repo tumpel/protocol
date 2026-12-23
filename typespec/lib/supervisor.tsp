@@ -648,7 +648,14 @@ model GuestTurnEnd {
     utilization and reset time, and `api_error_params.rate_limit_info` on `usage_limit_reached`
     assistant lines.
 
-    Empty when the harness reported no usage or quota readings. A guest older than guest protocol 11
+    A turn.memory.used point (unit MiB, kind Turn, no dimensions of its own) reports the most memory
+    in use in the box at any reading of the turn, on every end reason. The guest reads /proc/meminfo
+    once a second, from the start of the turn until the harness ends, and a reading is MemTotal less
+    MemAvailable. The point is MemTotal when the kernel killed a process because the whole box was out
+    of memory, also when the turn completed, and not for a kill inside a group with its own limit. The
+    guest sends no point when a reading fails, and an older guest never sends one.
+
+    Empty when there is none of these points. A guest older than guest protocol 11
     sends no metrics. A guest older than guest protocol 21 sends no turn.requests and names its
     readings claude.quota.used for Claude Code and codex.quota.used for Codex, with the same unit,
     kind and dimensions as quota.used.
@@ -669,8 +676,8 @@ model GuestTurnEnd {
 }
 
 @doc("""
-  One value the guest read from the harness at the end of a turn. The supervisor records it as a
-  turn point with the turn's dimensions beside its own: harness, harnessVersion, model, personaId,
+  One value the guest read from the harness or measured in the box, sent at the end of a turn. The
+  supervisor records it as a turn point with the turn's dimensions beside its own: harness, harnessVersion, model, personaId,
   personaName and, when the turn has a credential, the secretSetId of the secret set that holds it.
   Grouped by harness and secretSetId, the points show each credential's usage.
   """)
