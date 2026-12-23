@@ -1764,10 +1764,9 @@ namespace V1 {
       refused NoHostAvailable when no host can ever hold a box of that memory, and ImageNotReleased when
       the published release is unreadable or carries no guest image of the session's harness version.
       Nothing is stored then, and the turn waits on with the memory it had. A session whose box is up, or
-      that has no waiting turn, takes a memory no host can hold. The box of a Stopping session counts as
-      up, also while a turn waits there for the next box. A turn that then has to leave such a box, or
-      waits for the next one, waits until a smaller memory is set or a larger host joins. Refused
-      SessionFailed for a Failed session.
+      that has no waiting turn, takes a memory no host can hold. A turn that then needs a new box waits
+      until a smaller memory is set or a larger host joins. The box of a Stopping session counts as up,
+      also while a turn waits there for the next box. Refused SessionFailed for a Failed session.
       """)
     @route("/{sessionId}")
     @patch(#{ implicitOptionality: false })
