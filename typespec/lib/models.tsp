@@ -2931,7 +2931,7 @@ model MetricBatch {
 }
 
 enum MetricBucket {
-  @doc("Minute buckets, read from minute rollups; they reach back 8 days.")
+  @doc("Minute buckets; they reach back 90 days, as buckets of every size do.")
   Minute: "Minute",
 
   @doc("Hour buckets, read from hour rollups.")

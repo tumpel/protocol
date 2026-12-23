@@ -125,7 +125,7 @@ enum ProblemCode {
   @doc("The bearer is not the drainToken of the deploy drain in place.")
   DeployDrainTokenRefused: "DeployDrainTokenRefused",
 
-  @doc("The metric query covers more than 500 buckets, Minute buckets older than 8 days, or more groups over all its buckets than one read holds; the fix names a range that fits or says how to ask for less.")
+  @doc("The metric query covers more than 500 buckets, starts more than 90 days ago, or has more groups over all its buckets than one read holds; the fix names a range that fits or says how to ask for less.")
   MetricRangeTooLarge: "MetricRangeTooLarge",
 
   @doc("The tenant has no metric of that name.")
@@ -1758,8 +1758,10 @@ namespace V1 {
       the change sets the memory of the first box and the control plane tries to place the session at
       once; the session keeps its place in the queue, its prompts, its tags and its subscription. When
       a host took the session just before the change, the change counts for the next box. Refused
-      NoHostAvailable for a Queued session when no host can ever hold a box of that memory; the session
-      then keeps waiting with the memory it had. Refused SessionFailed for a Failed session.
+      NoHostAvailable for a Queued session when no host can ever hold a box of that memory, and
+      ImageNotReleased for a Queued session when the published release is unreadable or carries no guest
+      image of its harness version; the session then keeps waiting with the memory it had. Refused
+      SessionFailed for a Failed session.
       """)
     @route("/{sessionId}")
     @patch(#{ implicitOptionality: false })
@@ -1928,8 +1930,9 @@ namespace V1 {
 
     @doc("""
       Reads a metric's buckets in the window, grouped by up to two dimensions. Refused
-      MetricRangeTooLarge past 500 buckets, for Minute buckets older than 8 days or for more groups
-      over all its buckets than one read holds, and MetricNotFound for a metric the tenant does not have.
+      MetricRangeTooLarge past 500 buckets, for a window that starts more than 90 days ago or for more
+      groups over all its buckets than one read holds, and MetricNotFound for a metric the tenant does
+      not have.
       """)
     @route("/{metric}/series")
     @get
