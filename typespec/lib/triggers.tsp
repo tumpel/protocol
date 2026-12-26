@@ -307,7 +307,7 @@ enum TriggerListOrder {
   LastRunDescending: "LastRunDescending",
 }
 
-model TriggerListQuery is ListQuery<TriggerListOrder> {
+model TriggerListQuery is CountedListQuery<TriggerListOrder> {
   @doc("Keep only the triggers that start sessions of this persona.")
   @query
   personaId?: EntityId;
@@ -318,9 +318,13 @@ model TriggerListQuery is ListQuery<TriggerListOrder> {
 }
 
 @doc("A trigger summary as a list returns it, without its prompt. Read one trigger to get the prompt.")
-model TriggerSummary is OmitProperties<Trigger, "prompt">;
+model TriggerSummary is OmitProperties<Trigger, "prompt"> {
+  @doc("When the trigger last started a session, sent a turn or was refused either. Left out when it never ran. Older servers omit it.")
+  @visibility(Lifecycle.Read)
+  lastRunAt?: int64;
+}
 
-model TriggerPage is ListPage<TriggerSummary>;
+model TriggerPage is CountedListPage<TriggerSummary>;
 
 @doc("The caller's name for one thing a session waits for, such as pr-123.")
 @pattern("^[a-z0-9][a-z0-9-]*$")

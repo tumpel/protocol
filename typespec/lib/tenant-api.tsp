@@ -71,6 +71,8 @@ namespace Tumpel;
   At version 116, the lists of personas, secret sets, connectors, triggers and prebuild
   configurations take the orders of the columns a table shows, and a listed persona can carry
   lastUsedAt.
+  At version 117, the lists of personas, secret sets, connectors, triggers and prebuild
+  configurations count their matches when asked, and a trigger summary can carry lastRunAt.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -78,7 +80,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 116;
+const TenantApiVersion = 117;
 
 namespace TenantApi {
 
@@ -147,7 +149,7 @@ model PersonaWrite {
 
 model ListPersonasInput {
   tenantId: EntityId;
-  ...ListWindow<PersonaListOrder>;
+  ...CountedListWindow<PersonaListOrder>;
   harness?: Harness;
   secretSetId?: EntityId;
 }
@@ -324,7 +326,7 @@ model SupervisorUpdatesInput {
 
 model ListSecretSetsInput {
   tenantId: EntityId;
-  ...ListWindow<SecretSetListOrder>;
+  ...CountedListWindow<SecretSetListOrder>;
 }
 
 model GetSecretSetInput {
@@ -467,7 +469,7 @@ model ApplyConfigInput {
 model ListConnectorsInput {
   tenantId: EntityId;
   now: int64;
-  ...ListWindow<ConnectorListOrder>;
+  ...CountedListWindow<ConnectorListOrder>;
 }
 
 model GetConnectorInput {
@@ -781,7 +783,7 @@ model ListPrebuildConfigurationsInput {
   @doc("The canonical repository URL to keep; null lists every configuration.")
   repository: RepositoryUrl | null;
 
-  ...ListWindow<PrebuildConfigurationListOrder>;
+  ...CountedListWindow<PrebuildConfigurationListOrder>;
 }
 
 model GetPrebuildConfigurationInput {
@@ -1242,7 +1244,7 @@ model CreateTriggerInput {
 
 model ListTriggersInput {
   tenantId: EntityId;
-  ...ListWindow<TriggerListOrder>;
+  ...CountedListWindow<TriggerListOrder>;
   personaId?: EntityId;
   sessionId?: EntityId;
 }
@@ -2717,6 +2719,8 @@ model ListPersonasResult {
 
   @doc("The cursor for the next page; null on the last page.")
   nextCursor: ListCursor | null;
+
+  ...ListTotal;
 }
 
 model GetPersonaResult {
@@ -2945,6 +2949,8 @@ model LandToolVersionResult {
 
     @doc("The cursor for the next page; null on the last page.")
     nextCursor: ListCursor | null;
+
+    ...ListTotal;
   }
 
   model ListSecretSetsResult {
@@ -3094,6 +3100,8 @@ model ListConnectorsResult {
 
   @doc("The cursor for the next page; null on the last page.")
   nextCursor: ListCursor | null;
+
+  ...ListTotal;
 }
 
 model GetConnectorResult {
@@ -3584,6 +3592,8 @@ model ListPrebuildConfigurationsResult {
 
   @doc("The cursor for the next page; null on the last page.")
   nextCursor: ListCursor | null;
+
+  ...ListTotal;
 }
 
 model GetPrebuildConfigurationResult {
@@ -4160,6 +4170,8 @@ model ListTriggersResult {
 
   @doc("The cursor for the next page; null on the last page.")
   nextCursor: ListCursor | null;
+
+  ...ListTotal;
 }
 
 model GetTriggerResult {

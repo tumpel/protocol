@@ -273,9 +273,9 @@ enum ConnectorListOrder {
   StatusDescending: "StatusDescending",
 }
 
-model ConnectorListQuery is ListQuery<ConnectorListOrder>;
+model ConnectorListQuery is CountedListQuery<ConnectorListOrder>;
 
-model ConnectorPage is ListPage<Connector>;
+model ConnectorPage is CountedListPage<Connector>;
 
 namespace V1 {
   @route("/connectors")

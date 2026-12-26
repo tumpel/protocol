@@ -438,13 +438,13 @@ enum PrebuildConfigurationListOrder {
   AutomaticBuildsDescending: "AutomaticBuildsDescending",
 }
 
-model PrebuildConfigurationListQuery is ListQuery<PrebuildConfigurationListOrder> {
+model PrebuildConfigurationListQuery is CountedListQuery<PrebuildConfigurationListOrder> {
   @doc("Keep only the configuration of this repository, in any form create accepts: an empty page or one item.")
   @query
   repository?: RepositoryUrl;
 }
 
-model PrebuildConfigurationPage is ListPage<PrebuildConfiguration>;
+model PrebuildConfigurationPage is CountedListPage<PrebuildConfiguration>;
 
 enum PrebuildConfigurationState {
   @doc("Onboarded, and the first build has not succeeded yet. Sessions boot the base image.")

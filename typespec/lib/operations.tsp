@@ -804,13 +804,13 @@ enum PrincipalListOrder {
   RoleDescending: "RoleDescending",
 }
 
-model PrincipalListQuery is ListQuery<PrincipalListOrder> {
+model PrincipalListQuery is CountedListQuery<PrincipalListOrder> {
   @doc("Keep only the principals in this role.")
   @query
   role?: PrincipalRole;
 }
 
-model PrincipalPage is ListPage<Principal>;
+model PrincipalPage is CountedListPage<Principal>;
 
 enum InvitationListOrder {
   @doc("Newest first by creation time, then by invitation ID.")
@@ -838,13 +838,13 @@ enum InvitationListOrder {
   RoleDescending: "RoleDescending",
 }
 
-model InvitationListQuery is ListQuery<InvitationListOrder> {
+model InvitationListQuery is CountedListQuery<InvitationListOrder> {
   @doc("Keep only the invitations to this role.")
   @query
   role?: PrincipalRole;
 }
 
-model InvitationPage is ListPage<Invitation>;
+model InvitationPage is CountedListPage<Invitation>;
 
 enum DeviceListOrder {
   @doc("Newest first by sign-in time, then by device ID.")
@@ -866,9 +866,9 @@ enum DeviceListOrder {
   NameDescending: "NameDescending",
 }
 
-model DeviceListQuery is ListQuery<DeviceListOrder>;
+model DeviceListQuery is CountedListQuery<DeviceListOrder>;
 
-model DevicePage is ListPage<Device>;
+model DevicePage is CountedListPage<Device>;
 
 model EnrolmentTokenListQuery is ListQuery<TimestampListOrder>;
 
@@ -890,7 +890,7 @@ enum HostListOrder {
   LastReportDescending: "LastReportDescending",
 }
 
-model HostListQuery is ListQuery<HostListOrder> {
+model HostListQuery is CountedListQuery<HostListOrder> {
   @doc("Keep only the hosts in this state.")
   @query
   state?: HostState;
@@ -905,7 +905,7 @@ model HostListQuery is ListQuery<HostListOrder> {
   label?: HostLabel[];
 }
 
-model HostPage is ListPage<Host>;
+model HostPage is CountedListPage<Host>;
 
 model HostUsageListQuery is ListQuery<TimestampListOrder>;
 
@@ -1030,13 +1030,13 @@ model SessionView {
   triggers: TriggerPage;
 }
 
-model HarnessListQuery is ListQuery<HarnessListOrder> {
+model HarnessListQuery is CountedListQuery<HarnessListOrder> {
   @doc("Keep only this harness.")
   @query
   harness?: Harness;
 }
 
-model HarnessCatalogPage is ListPage<HarnessCatalogEntry>;
+model HarnessCatalogPage is CountedListPage<HarnessCatalogEntry>;
 
 enum PersonaListOrder {
   @doc("Newest first by creation time, then by persona ID.")
@@ -1070,7 +1070,7 @@ enum PersonaListOrder {
   LastUsedDescending: "LastUsedDescending",
 }
 
-model PersonaListQuery is ListQuery<PersonaListOrder> {
+model PersonaListQuery is CountedListQuery<PersonaListOrder> {
   @doc("Keep only the personas of this harness.")
   @query
   harness?: Harness;
@@ -1080,7 +1080,7 @@ model PersonaListQuery is ListQuery<PersonaListOrder> {
   secretSetId?: EntityId;
 }
 
-model PersonaPage is ListPage<PersonaSummaryRead>;
+model PersonaPage is CountedListPage<PersonaSummaryRead>;
 
 model CrewListQuery is ListQuery<NamedListOrder> {
   @doc("Keep only the crews with this foreman persona.")
@@ -1134,9 +1134,9 @@ enum SecretSetListOrder {
   ExpiresDescending: "ExpiresDescending",
 }
 
-model SecretSetListQuery is ListQuery<SecretSetListOrder>;
+model SecretSetListQuery is CountedListQuery<SecretSetListOrder>;
 
-model SecretSetPage is ListPage<SecretSet>;
+model SecretSetPage is CountedListPage<SecretSet>;
 
 model SessionStopQuery {
   @doc("""
@@ -1319,7 +1319,7 @@ model CompactTranscriptLine {
 }
 
 @doc("A page of the tenant's personas with file metadata and no file content.")
-model PersonaMetadataList is ListPage<PersonaMetadataRead>;
+model PersonaMetadataList is CountedListPage<PersonaMetadataRead>;
 
 @doc("A new persona with its whole file set: at most PersonaFileLimit.PersonaBytes together, each at a path its harness accepts.")
 model PersonaCreate is Create<Persona> {
