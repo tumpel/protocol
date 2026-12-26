@@ -307,7 +307,6 @@ enum TriggerListOrder {
   LastRunDescending: "LastRunDescending",
 }
 
-@doc("Only an armed Schedule has a next run. A run is a session the trigger started or a start it was refused.")
 model TriggerListQuery is ListQuery<TriggerListOrder> {
   @doc("Keep only the triggers that start sessions of this persona.")
   @query
@@ -381,7 +380,7 @@ namespace V1 {
     @post
     create(@body body: TriggerCreate): Trigger | ProblemResponse;
 
-    @doc("Lists the tenant's trigger summaries without their prompts, newest first. `search` matches the name and prompt. Read one trigger to get its prompt.")
+    @doc("Lists the tenant's trigger summaries without their prompts, newest first. `search` matches the name and prompt. Read one trigger to get its prompt. In the orders by run, only an armed Schedule has a next run, and a run is a session the trigger started, a turn it sent, or a refusal of either.")
     @get
     list(...TriggerListQuery): TriggerPage | ProblemResponse;
 

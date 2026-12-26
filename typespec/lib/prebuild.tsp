@@ -425,10 +425,10 @@ enum PrebuildConfigurationListOrder {
   @doc("By branch from Z to A, then by configuration ID.")
   BranchDescending: "BranchDescending",
 
-  @doc("By the start of the newest prebuild, oldest first, configurations without one last, then by configuration ID.")
+  @doc("By the start of the latest prebuild, whatever its state, oldest first, configurations without one last, then by configuration ID.")
   NewestPrebuildAscending: "NewestPrebuildAscending",
 
-  @doc("By the start of the newest prebuild, newest first, configurations without one last, then by configuration ID.")
+  @doc("By the start of the latest prebuild, whatever its state, newest first, configurations without one last, then by configuration ID.")
   NewestPrebuildDescending: "NewestPrebuildDescending",
 
   @doc("Configurations without automatic builds first, then by configuration ID.")

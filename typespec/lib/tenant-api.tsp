@@ -68,7 +68,7 @@ namespace Tumpel;
   result can carry WakeTriggersNearLimit, a subscription, a webhook endpoint and a push subscription
   can list it, a createTrigger refused LimitReached carries held and hard, and deleteSession can
   return up to 1000 triggerIds.
-  At version 116, the lists of personas, secret sets, connectors, arbiters, triggers and prebuild
+  At version 116, the lists of personas, secret sets, connectors, triggers and prebuild
   configurations take the orders of the columns a table shows, and a listed persona can carry
   lastUsedAt.
   """)
