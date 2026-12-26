@@ -68,6 +68,9 @@ namespace Tumpel;
   result can carry WakeTriggersNearLimit, a subscription, a webhook endpoint and a push subscription
   can list it, a createTrigger refused LimitReached carries held and hard, and deleteSession can
   return up to 1000 triggerIds.
+  At version 116, the lists of personas, secret sets, connectors, triggers and prebuild
+  configurations take the orders of the columns a table shows, and a listed persona can carry
+  lastUsedAt.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -75,7 +78,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 115;
+const TenantApiVersion = 116;
 
 namespace TenantApi {
 
@@ -321,7 +324,7 @@ model SupervisorUpdatesInput {
 
 model ListSecretSetsInput {
   tenantId: EntityId;
-  ...ListWindow<NamedListOrder>;
+  ...ListWindow<SecretSetListOrder>;
 }
 
 model GetSecretSetInput {
@@ -464,7 +467,7 @@ model ApplyConfigInput {
 model ListConnectorsInput {
   tenantId: EntityId;
   now: int64;
-  ...ListWindow<NamedListOrder>;
+  ...ListWindow<ConnectorListOrder>;
 }
 
 model GetConnectorInput {
@@ -778,7 +781,7 @@ model ListPrebuildConfigurationsInput {
   @doc("The canonical repository URL to keep; null lists every configuration.")
   repository: RepositoryUrl | null;
 
-  ...ListWindow<TimestampListOrder>;
+  ...ListWindow<PrebuildConfigurationListOrder>;
 }
 
 model GetPrebuildConfigurationInput {
@@ -1239,7 +1242,7 @@ model CreateTriggerInput {
 
 model ListTriggersInput {
   tenantId: EntityId;
-  ...ListWindow<NamedListOrder>;
+  ...ListWindow<TriggerListOrder>;
   personaId?: EntityId;
   sessionId?: EntityId;
 }
@@ -2703,8 +2706,14 @@ model PersonaUpdated {
   value: StoredPersona | null;
 }
 
+@doc("A stored persona as a list returns it.")
+model ListedPersona {
+  ...StoredPersona;
+  lastUsedAt?: int64;
+}
+
 model ListPersonasResult {
-  @maxItems(10000) personas: StoredPersona[];
+  @maxItems(10000) personas: ListedPersona[];
 
   @doc("The cursor for the next page; null on the last page.")
   nextCursor: ListCursor | null;

@@ -404,7 +404,41 @@ model PrebuildConfigurationPath {
   @path prebuildConfigurationId: EntityId;
 }
 
-model PrebuildConfigurationListQuery is ListQuery<TimestampListOrder> {
+enum PrebuildConfigurationListOrder {
+  ...TimestampListOrder,
+
+  @doc("By repository from A to Z, then by configuration ID.")
+  RepositoryAscending: "RepositoryAscending",
+
+  @doc("By repository from Z to A, then by configuration ID.")
+  RepositoryDescending: "RepositoryDescending",
+
+  @doc("By status from A to Z, then by configuration ID.")
+  StatusAscending: "StatusAscending",
+
+  @doc("By status from Z to A, then by configuration ID.")
+  StatusDescending: "StatusDescending",
+
+  @doc("By branch from A to Z, then by configuration ID.")
+  BranchAscending: "BranchAscending",
+
+  @doc("By branch from Z to A, then by configuration ID.")
+  BranchDescending: "BranchDescending",
+
+  @doc("By the start of the latest prebuild, whatever its state, oldest first, configurations without one last, then by configuration ID.")
+  NewestPrebuildAscending: "NewestPrebuildAscending",
+
+  @doc("By the start of the latest prebuild, whatever its state, newest first, configurations without one last, then by configuration ID.")
+  NewestPrebuildDescending: "NewestPrebuildDescending",
+
+  @doc("Configurations without automatic builds first, then by configuration ID.")
+  AutomaticBuildsAscending: "AutomaticBuildsAscending",
+
+  @doc("Configurations with automatic builds first, then by configuration ID.")
+  AutomaticBuildsDescending: "AutomaticBuildsDescending",
+}
+
+model PrebuildConfigurationListQuery is ListQuery<PrebuildConfigurationListOrder> {
   @doc("Keep only the configuration of this repository, in any form create accepts: an empty page or one item.")
   @query
   repository?: RepositoryUrl;
