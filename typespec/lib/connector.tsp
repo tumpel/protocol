@@ -263,7 +263,17 @@ model ConnectorWritePath {
   @query updatedAt: int64;
 }
 
-model ConnectorListQuery is ListQuery<NamedListOrder>;
+enum ConnectorListOrder {
+  ...NamedListOrder,
+
+  @doc("By the state of the status from A to Z, then by connector ID.")
+  StatusAscending: "StatusAscending",
+
+  @doc("By the state of the status from Z to A, then by connector ID.")
+  StatusDescending: "StatusDescending",
+}
+
+model ConnectorListQuery is ListQuery<ConnectorListOrder>;
 
 model ConnectorPage is ListPage<Connector>;
 

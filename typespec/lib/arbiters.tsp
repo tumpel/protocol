@@ -190,7 +190,23 @@ model RulingListQuery is ListQuery<CreatedListOrder> {
 
 model RulingPage is ListPage<RulingMetadata>;
 
-model ArbiterListQuery is ListQuery<NamedListOrder> {
+enum ArbiterListOrder {
+  ...NamedListOrder,
+
+  @doc("By provider from A to Z, then by arbiter ID.")
+  ProviderAscending: "ProviderAscending",
+
+  @doc("By provider from Z to A, then by arbiter ID.")
+  ProviderDescending: "ProviderDescending",
+
+  @doc("By model from A to Z, then by arbiter ID.")
+  ModelAscending: "ModelAscending",
+
+  @doc("By model from Z to A, then by arbiter ID.")
+  ModelDescending: "ModelDescending",
+}
+
+model ArbiterListQuery is ListQuery<ArbiterListOrder> {
   @doc("Keeps the arbiters of this provider.")
   @query
   provider?: ArbiterProvider;

@@ -2596,11 +2596,14 @@ model PersonaFileMetadata is PickProperties<InlinePersonaFileRead, "path" | "med
 model PersonaSummary {
   ...OmitProperties<Persona, "files">;
   @maxItems(100) files: PersonaFileSummary[];
+
+  @doc("When a turn on the persona last started or ended. Left out when the persona has no session.")
+  lastUsedAt?: int64;
 }
 
 @doc("A persona summary as a control plane on tenant API 93 returns it, without the lifecycle timeouts. It allows no other field, so a read matches exactly one PersonaSummaryRead branch.")
 @TypeSpec.OpenAPI.extension("additionalProperties", false)
-model PersonaSummaryApi93 is OmitProperties<PersonaSummary, PersonaLifecycleFields>;
+model PersonaSummaryApi93 is OmitProperties<PersonaSummary, PersonaLifecycleFields | "lastUsedAt">;
 
 @doc("""
   A persona summary: PersonaSummary from a control plane on tenant API 94, else PersonaSummaryApi93. OpenAPI lists them as

@@ -796,6 +796,12 @@ enum PrincipalListOrder {
 
   @doc("By email from Z to A, then by principal ID.")
   EmailDescending: "EmailDescending",
+
+  @doc("By role from A to Z, then by principal ID.")
+  RoleAscending: "RoleAscending",
+
+  @doc("By role from Z to A, then by principal ID.")
+  RoleDescending: "RoleDescending",
 }
 
 model PrincipalListQuery is ListQuery<PrincipalListOrder> {
@@ -824,6 +830,12 @@ enum InvitationListOrder {
 
   @doc("By email from Z to A, then by invitation ID.")
   EmailDescending: "EmailDescending",
+
+  @doc("By role from A to Z, then by invitation ID.")
+  RoleAscending: "RoleAscending",
+
+  @doc("By role from Z to A, then by invitation ID.")
+  RoleDescending: "RoleDescending",
 }
 
 model InvitationListQuery is ListQuery<InvitationListOrder> {
@@ -862,7 +874,23 @@ model EnrolmentTokenListQuery is ListQuery<TimestampListOrder>;
 
 model EnrolmentTokenPage is ListPage<EnrolmentToken>;
 
-model HostListQuery is ListQuery<NamedListOrder> {
+enum HostListOrder {
+  ...NamedListOrder,
+
+  @doc("By state from A to Z, then by host ID.")
+  StateAscending: "StateAscending",
+
+  @doc("By state from Z to A, then by host ID.")
+  StateDescending: "StateDescending",
+
+  @doc("Longest since its last report first, hosts without one last, then by host ID.")
+  LastReportAscending: "LastReportAscending",
+
+  @doc("Most recent report first, hosts without one last, then by host ID.")
+  LastReportDescending: "LastReportDescending",
+}
+
+model HostListQuery is ListQuery<HostListOrder> {
   @doc("Keep only the hosts in this state.")
   @query
   state?: HostState;
@@ -1034,6 +1062,12 @@ enum PersonaListOrder {
 
   @doc("By harness from Z to A, then by name.")
   HarnessDescending: "HarnessDescending",
+
+  @doc("Least recently used first, personas never used last, then by persona ID.")
+  LastUsedAscending: "LastUsedAscending",
+
+  @doc("Most recently used first, personas never used last, then by persona ID.")
+  LastUsedDescending: "LastUsedDescending",
 }
 
 model PersonaListQuery is ListQuery<PersonaListOrder> {
@@ -1090,7 +1124,17 @@ model OAuthGrantListQuery is ListQuery<OAuthGrantListOrder>;
 
 model OAuthGrantPage is ListPage<OAuthGrant>;
 
-model SecretSetListQuery is ListQuery<NamedListOrder>;
+enum SecretSetListOrder {
+  ...NamedListOrder,
+
+  @doc("By the soonest expiry of a member, soonest first, sets that never expire last, then by secret set ID.")
+  ExpiresAscending: "ExpiresAscending",
+
+  @doc("By the soonest expiry of a member, latest first, sets that never expire last, then by secret set ID.")
+  ExpiresDescending: "ExpiresDescending",
+}
+
+model SecretSetListQuery is ListQuery<SecretSetListOrder>;
 
 model SecretSetPage is ListPage<SecretSet>;
 
@@ -2161,7 +2205,7 @@ namespace V1 {
     @post
     create(@body body: PrebuildConfigurationCreate): PrebuildConfiguration | ProblemResponse;
 
-    @doc("Lists the tenant's configurations, newest first. `repository` answers discovery with an empty page or one configuration.")
+    @doc("Lists the tenant's configurations, newest first. `search` matches the repository. `repository` answers discovery with an empty page or one configuration.")
     @get
     list(...PrebuildConfigurationListQuery): PrebuildConfigurationPage | ProblemResponse;
 

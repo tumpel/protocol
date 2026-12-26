@@ -291,7 +291,24 @@ model TriggerStartRefusal {
   detail: Detail;
 }
 
-model TriggerListQuery is ListQuery<NamedListOrder> {
+enum TriggerListOrder {
+  ...NamedListOrder,
+
+  @doc("Soonest next run first, triggers without one last, then by trigger ID.")
+  NextRunAscending: "NextRunAscending",
+
+  @doc("Latest next run first, triggers without one last, then by trigger ID.")
+  NextRunDescending: "NextRunDescending",
+
+  @doc("Longest since its last run first, triggers that never ran last, then by trigger ID.")
+  LastRunAscending: "LastRunAscending",
+
+  @doc("Most recent run first, triggers that never ran last, then by trigger ID.")
+  LastRunDescending: "LastRunDescending",
+}
+
+@doc("Only an armed Schedule has a next run. A run is a session the trigger started or a start it was refused.")
+model TriggerListQuery is ListQuery<TriggerListOrder> {
   @doc("Keep only the triggers that start sessions of this persona.")
   @query
   personaId?: EntityId;
