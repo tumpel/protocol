@@ -92,12 +92,27 @@ model ListQuery<Order> {
   after?: ListCursor;
 }
 
+@doc("The query of a list that can count its matches; see ListQuery.")
+model CountedListQuery<Order> {
+  ...ListQuery<Order>;
+
+  @doc("Whether the page carries its total. False when left out.")
+  @query
+  withTotal?: boolean;
+}
+
 @doc("Search, order and cursor paging, as a Tenant API list input carries them; see ListQuery.")
 model ListWindow<Order> {
   search?: SearchText;
   order?: Order;
   limit?: PageLimit;
   after?: ListCursor;
+}
+
+@doc("The Tenant API list input of a list that can count its matches; see CountedListQuery.")
+model CountedListWindow<Order> {
+  ...ListWindow<Order>;
+  withTotal?: boolean;
 }
 
 @doc("One page of a list in the order it was asked for.")
@@ -107,4 +122,17 @@ model ListPage<Item, Cursor = ListCursor> {
 
   @doc("The cursor for the next page; null on the last page.")
   nextCursor: Cursor | null;
+}
+
+@doc("How many entries a counted list holds.")
+model ListTotal {
+  @doc("The number of entries that match the search and the filters across all pages. Left out unless withTotal is true. Older servers omit it.")
+  @minValue(0)
+  total?: int64;
+}
+
+@doc("One page of a list that can count its matches.")
+model CountedListPage<Item> {
+  ...ListPage<Item>;
+  ...ListTotal;
 }

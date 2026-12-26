@@ -206,13 +206,13 @@ enum ArbiterListOrder {
   ModelDescending: "ModelDescending",
 }
 
-model ArbiterListQuery is ListQuery<ArbiterListOrder> {
+model ArbiterListQuery is CountedListQuery<ArbiterListOrder> {
   @doc("Keeps the arbiters of this provider.")
   @query
   provider?: ArbiterProvider;
 }
 
-model ArbiterPage is ListPage<Arbiter>;
+model ArbiterPage is CountedListPage<Arbiter>;
 
 namespace V1 {
   @route("/arbiters")
