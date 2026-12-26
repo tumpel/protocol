@@ -1319,7 +1319,7 @@ model CompactTranscriptLine {
 }
 
 @doc("A page of the tenant's personas with file metadata and no file content.")
-model PersonaMetadataList is ListPage<PersonaMetadataRead>;
+model PersonaMetadataList is CountedListPage<PersonaMetadataRead>;
 
 @doc("A new persona with its whole file set: at most PersonaFileLimit.PersonaBytes together, each at a path its harness accepts.")
 model PersonaCreate is Create<Persona> {
