@@ -26,7 +26,7 @@ jobs:
           code=true
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             changed=$(git diff --no-renames --name-only HEAD^1 HEAD)
-            grep -qvE '^(docs?/.*|.*\.md|\.github/ISSUE_TEMPLATE/.*)$' <<<"$changed" || code=false
+            grep -qvE '\.md$' <<<"$changed" || code=false
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
