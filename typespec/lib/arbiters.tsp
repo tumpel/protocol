@@ -49,7 +49,12 @@ model ArbiterChoice {
 model RulingRequest {
   @minLength(1) question: Summary;
 
-  @doc("What the question is about, such as a task prompt, a review summary or a turn failure, as the caller writes it.")
+  @doc("""
+    What the question is about, such as a task prompt, a review summary or a turn failure, as the
+    caller writes it. For a ruling on a condition of a smart subscription, the control plane writes
+    it: the prompts and goals of the judged session and the end of its transcript. That ruling goes
+    when the session is deleted.
+    """)
   state: Prompt;
 
   @minItems(2) @maxItems(100) choices: ArbiterChoice[];

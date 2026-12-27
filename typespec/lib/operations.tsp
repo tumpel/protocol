@@ -1847,8 +1847,9 @@ namespace V1 {
 
     @doc("""
       Deletes an idle, stopped, failed or archived session and everything stored for it: its turns,
-      transcript and snapshots. A snapshot chunk or prebuild layer another session or a prebuild still
-      holds stays. Refused SessionNotStopped and HostOffline as archive is.
+      transcript, snapshots and the rulings that judged its finished turns. A ruling the session asked
+      for itself stays, with its outcome. A snapshot chunk or prebuild layer another session or a
+      prebuild still holds stays. Refused SessionNotStopped and HostOffline as archive is.
       """)
     @route("/{sessionId}")
     @delete
