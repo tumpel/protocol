@@ -1232,7 +1232,7 @@ model TranscriptQuery {
   @maxValue(1048576)
   maxBytes?: int32;
 
-  @doc("Keep the text the assistant wrote, shorten each tool call to one line naming the tool and its first argument, keep one line per token, cost or error report the harness writes, show a line that is not JSON as a short report of its own text, and drop tool results and every other line. The host stores such a line in place of a harness line over 1 MiB. Only a session whose harness has compactTranscript in the harness catalog accepts it. An older control plane refuses the read at a line that is not JSON with TranscriptLineUnreadable. Dropped lines still advance the cursor, and a compact page reads on past them, up to 8 reads of transcriptChunkLines lines each, until it holds `limit` lines, reaches `maxBytes` or reaches the last line; a page that reaches 8 reads answers with the lines it holds, none when every line it read was dropped, and moves the cursor on.")
+  @doc("Keep the text the assistant wrote, shorten each tool call to one line naming the tool and its first argument, keep one line per token, cost or error report the harness writes, show a line that is not JSON as a report of its text, cut to one line, and drop tool results and every other line. Only a session whose harness has compactTranscript in the harness catalog accepts it. An older control plane refuses the read at a line that is not JSON with TranscriptLineUnreadable. Dropped lines still advance the cursor, and a compact page reads on past them, up to 8 reads of transcriptChunkLines lines each, until it holds `limit` lines, reaches `maxBytes` or reaches the last line; a page that reaches 8 reads answers with the lines it holds, none when every line it read was dropped, and moves the cursor on.")
   @query
   compact?: boolean;
 }
@@ -1308,7 +1308,7 @@ union CompactTranscriptPart {
   Report: CompactReportPart,
 }
 
-@doc("One kept line of a compact page: assistant text, or a tool call shortened to one line.")
+@doc("One kept line of a compact page.")
 model CompactTranscriptLine {
   lineSeq: Sequence;
   text: LongText;

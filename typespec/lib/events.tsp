@@ -532,7 +532,7 @@ model TranscriptAppended {
   page: TranscriptPage;
 }
 
-@doc("Sent only by an older control plane, in place of TranscriptAppended, for a stored batch with a line that is not JSON. Read the transcript from your saved cursor. A newer control plane sends the batch with that line as a short report.")
+@doc("Sent only by an older control plane, in place of TranscriptAppended, for a stored batch with a line that is not JSON. Read the transcript from your saved cursor. A newer control plane sends the batch with that line as a report.")
 model TranscriptStored {
   event: "TranscriptStored";
   sessionId: EntityId;
