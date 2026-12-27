@@ -23,6 +23,9 @@ enum TenantEventType {
   @doc("A session entered Idle: no turn of it is in flight.")
   SessionIdle: "SessionIdle",
 
+  @doc("A session came to rest: it has no turn left and nothing in Tumpel starts it again.")
+  SessionAtRest: "SessionAtRest",
+
   @doc("A session entered Suspended: its box stopped and its disk stayed on the host.")
   SessionSuspended: "SessionSuspended",
 
@@ -55,6 +58,9 @@ enum TenantEventType {
 
   @doc("A subscription entered Ended.")
   SubscriptionEnded: "SubscriptionEnded",
+
+  @doc("A session paused its own subscription with a message and waits for an answer.")
+  QuestionAsked: "QuestionAsked",
 
   @doc("A trigger matched a delivery and started no session, or for a targeted trigger sent no turn.")
   TriggerStartRefused: "TriggerStartRefused",
@@ -133,6 +139,21 @@ model SessionIdleEvent {
   sessionId: EntityId;
 
   @doc("The turn whose end left the session Idle.")
+  turnId: EntityId;
+}
+
+@doc("""
+  A session has no turn left and nothing in Tumpel starts it again: no turn runs or waits, no resend
+  or wake after a rate limit is planned, and no trigger or schedule that wakes it is armed. A
+  session with an Active subscription is not at rest while a session of its crew goes on. A turn
+  that ends Failed records TurnFailed and no SessionAtRest.
+  """)
+model SessionAtRestEvent {
+  event: "SessionAtRest";
+  ...TenantEventEnvelope;
+  sessionId: EntityId;
+
+  @doc("The session's last turn.")
   turnId: EntityId;
 }
 
@@ -220,10 +241,27 @@ model SubscriptionEndedEvent {
   reason: SubscriptionEndReason;
 }
 
+@doc("A session paused its own subscription with a message and waits for an answer. It is recorded next to SubscriptionPaused; a pause by a person records no question.")
+model QuestionAskedEvent {
+  event: "QuestionAsked";
+  ...TenantEventEnvelope;
+  subscriptionId: EntityId;
+
+  @doc("The session that asks, which the subscription sends its turns to.")
+  sessionId: EntityId;
+
+  @doc("The message the session paused with.")
+  question: SubscriptionPauseMessage;
+}
+
 model TriggerStartRefusedEvent {
   event: "TriggerStartRefused";
   ...TenantEventEnvelope;
   triggerId: EntityId;
+
+  @doc("The session the trigger tried to wake. Left out when the trigger starts a new session.")
+  sessionId?: EntityId;
+
   deliveryId: TriggerDeliveryId;
   refusal: TriggerStartRefusal;
 }
@@ -398,6 +436,7 @@ union TenantEvent {
   TurnCompleted: TurnCompletedEvent,
   TurnFailed: TurnFailedEvent,
   SessionIdle: SessionIdleEvent,
+  SessionAtRest: SessionAtRestEvent,
   SessionSuspended: SessionSuspendedEvent,
   SessionStopped: SessionStoppedEvent,
   SessionFailed: SessionFailedEvent,
@@ -409,6 +448,7 @@ union TenantEvent {
   PrebuildStartRefused: PrebuildStartRefusedEvent,
   SubscriptionPaused: SubscriptionPausedEvent,
   SubscriptionEnded: SubscriptionEndedEvent,
+  QuestionAsked: QuestionAskedEvent,
   TriggerStartRefused: TriggerStartRefusedEvent,
   RecallWakeRefused: RecallWakeRefusedEvent,
   StartRefused: StartRefusedEvent,
@@ -482,6 +522,7 @@ union EventFrame {
   TurnCompleted: TurnCompletedEvent,
   TurnFailed: TurnFailedEvent,
   SessionIdle: SessionIdleEvent,
+  SessionAtRest: SessionAtRestEvent,
   SessionSuspended: SessionSuspendedEvent,
   SessionStopped: SessionStoppedEvent,
   SessionFailed: SessionFailedEvent,
@@ -493,6 +534,7 @@ union EventFrame {
   PrebuildStartRefused: PrebuildStartRefusedEvent,
   SubscriptionPaused: SubscriptionPausedEvent,
   SubscriptionEnded: SubscriptionEndedEvent,
+  QuestionAsked: QuestionAskedEvent,
   TriggerStartRefused: TriggerStartRefusedEvent,
   RecallWakeRefused: RecallWakeRefusedEvent,
   StartRefused: StartRefusedEvent,
