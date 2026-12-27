@@ -1029,9 +1029,8 @@ model SessionView {
   stopFailures: StopFailurePage;
   triggers: TriggerPage;
 
-  @doc("The conditions set on this session, one entry for each session that set them. An older control plane leaves this out.")
-  @maxItems(1000)
-  smartSubscriptions?: SmartSubscription[];
+  @doc("The conditions the session that started this one set on it. Left out when it set none.")
+  smartSubscription?: SmartSubscription;
 }
 
 model HarnessListQuery is CountedListQuery<HarnessListOrder> {
