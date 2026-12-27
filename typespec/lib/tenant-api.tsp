@@ -73,6 +73,10 @@ namespace Tumpel;
   lastUsedAt.
   At version 117, the lists of personas, secret sets, connectors, triggers and prebuild
   configurations count their matches when asked, and a trigger summary can carry lastRunAt.
+  At version 118, readSubscriptionSettings and setSubscriptionSettings read and set the default
+  event list, createSubscription can leave out events, pauseSubscription requires its caller, a
+  TriggerStartRefused event can carry its sessionId, a webhook endpoint and a push subscription can
+  list QuestionAsked and SessionAtRest, and a subscription can list QuestionAsked.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -80,7 +84,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 117;
+const TenantApiVersion = 118;
 
 namespace TenantApi {
 
@@ -1212,6 +1216,9 @@ model PauseSubscriptionInput {
   subscriptionId: EntityId;
   ...SubscriptionPause;
   now: int64;
+
+  @doc("The person or turn that pauses it. A turn of the subscription's own session asks a question, which records QuestionAsked.")
+  caller: RequestCaller;
 }
 
 model ResumeSubscriptionInput {
@@ -1230,6 +1237,15 @@ model CompleteSubscriptionInput {
   tenantId: EntityId;
   subscriptionId: EntityId;
   now: int64;
+}
+
+model ReadSubscriptionSettingsInput {
+  tenantId: EntityId;
+}
+
+model SetSubscriptionSettingsInput {
+  tenantId: EntityId;
+  settings: SubscriptionSettings;
 }
 
 model CreateTriggerInput {
@@ -2287,6 +2303,18 @@ model CompleteSubscriptionRequest {
   input: CompleteSubscriptionInput;
 }
 
+model ReadSubscriptionSettingsRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "readSubscriptionSettings";
+  input: ReadSubscriptionSettingsInput;
+}
+
+model SetSubscriptionSettingsRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "setSubscriptionSettings";
+  input: SetSubscriptionSettingsInput;
+}
+
 model CreateTriggerRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "createTrigger";
@@ -2617,6 +2645,8 @@ union TenantRequest {
   resumeSubscription: ResumeSubscriptionRequest,
   deleteSubscription: DeleteSubscriptionRequest,
   completeSubscription: CompleteSubscriptionRequest,
+  readSubscriptionSettings: ReadSubscriptionSettingsRequest,
+  setSubscriptionSettings: SetSubscriptionSettingsRequest,
   createTrigger: CreateTriggerRequest,
   listTriggers: ListTriggersRequest,
   getTrigger: GetTriggerRequest,
@@ -4115,6 +4145,14 @@ model DeleteSubscriptionResult {
 
 model CompleteSubscriptionResult {
   completed: SubscriptionChangedOk | SubscriptionNotFound | SubscriptionEndedState;
+}
+
+model ReadSubscriptionSettingsResult {
+  settings: SubscriptionSettings;
+}
+
+model SetSubscriptionSettingsResult {
+  settings: SubscriptionSettings;
 }
 
 model TriggerCreatedOk {

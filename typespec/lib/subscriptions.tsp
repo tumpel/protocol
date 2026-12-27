@@ -22,6 +22,7 @@ enum SubscriptionEventType {
   SessionArchived: "SessionArchived",
   SubscriptionPaused: "SubscriptionPaused",
   SubscriptionEnded: "SubscriptionEnded",
+  QuestionAsked: "QuestionAsked",
   StartRefused: "StartRefused",
   CapacityAvailable: "CapacityAvailable",
   SoftLimitPassed: "SoftLimitPassed",
@@ -109,7 +110,7 @@ model SubscriptionBase {
   @visibility(Lifecycle.Read, Lifecycle.Create)
   goal: Goal;
 
-  @doc("The event types that start a delivery turn.")
+  @doc("The event types that start a delivery turn, in addition to the ones that reach every Active subscription.")
   @minItems(1)
   @visibility(Lifecycle.Read, Lifecycle.Create)
   @maxItems(100) events: SubscriptionEventType[];
@@ -173,6 +174,10 @@ model EndedSubscription {
   crew records one of the listed events. The crew is every other session that carries every crew
   tag at the moment of the event and holds no Active subscription itself. Each delivery turn holds
   the plan and the events after the cursor, one JSON line each, and works toward the goal.
+  TurnFailed, SessionFailed, SessionAtRest and TriggerStartRefused of a crew session reach every
+  Active subscription, also when its list leaves them out. These four also reach it from a session
+  that holds an Active subscription itself, when a turn of this subscription's session started that
+  session. TriggerStartRefused also reaches the subscription of the session whose turn armed the trigger.
   StartRefused also reaches the calling session's subscription or one whose crew tags the refused
   session would carry. CapacityAvailable reaches a subscription with a pending room refusal of a send.
   SoftLimitPassed counts as an event of the session in its `sessionId`; one without it reaches no subscription.
@@ -185,7 +190,18 @@ union Subscription {
   Ended: EndedSubscription,
 }
 
-model SubscriptionCreate is Create<SubscriptionBase>;
+@doc("Without events, the subscription gets the tenant's default list as it is at that moment.")
+model SubscriptionCreate {
+  ...OmitProperties<Create<SubscriptionBase>, "events">;
+  ...OptionalProperties<PickProperties<Create<SubscriptionBase>, "events">>;
+}
+
+@doc("The tenant's settings for new subscriptions.")
+model SubscriptionSettings {
+  @doc("The event types a subscription gets when its create leaves out events. Until an Owner sets them, they are SubscriptionEnded, QuestionAsked, TurnFailed, SessionFailed, StartRefused, CapacityAvailable, SoftLimitPassed and WakeTriggersNearLimit.")
+  @minItems(1)
+  @maxItems(100) events: SubscriptionEventType[];
+}
 
 @doc("Pauses a subscription with a note for the person who resumes it.")
 model SubscriptionPause {
@@ -266,8 +282,8 @@ namespace V1 {
     @doc("""
       Pauses a subscription with reason ByRequest and its message, and cancels its waiting delivery
       turn; its events wait after the cursor. Pausing a Paused subscription replaces its reason. The
-      subscription's own session pauses it with a turn token to wait for a decision. Refused
-      SubscriptionEnded when it is Ended.
+      subscription's own session pauses it with a turn token to wait for a decision, which also
+      records QuestionAsked. Refused SubscriptionEnded when it is Ended.
       """)
     @route("/{subscriptionId}/pause")
     @post
@@ -298,5 +314,16 @@ namespace V1 {
     @route("/{subscriptionId}/complete")
     @post
     complete(...SubscriptionPath): Subscription | ProblemResponse;
+  }
+
+  @route("/subscription-settings")
+  interface SubscriptionSettingsOperations {
+    @doc("Reads the event types a new subscription gets by default.")
+    @get
+    get(): SubscriptionSettings | ProblemResponse;
+
+    @doc("Replaces the default list. Subscriptions that exist keep their own list. Refused OwnerRequired for a Member and Forbidden for a turn.")
+    @put
+    set(@body body: SubscriptionSettings): SubscriptionSettings | ProblemResponse;
   }
 }
