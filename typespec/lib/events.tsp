@@ -532,7 +532,7 @@ model TranscriptAppended {
   page: TranscriptPage;
 }
 
-@doc("Reports a stored batch with a line the compact projection cannot read as JSON. Read the transcript from your saved cursor to receive the read error.")
+@doc("Sent only by an older control plane, in place of TranscriptAppended, for a stored batch with a line that is not JSON. Read the transcript from your saved cursor. A newer control plane sends the batch with that line as a short report.")
 model TranscriptStored {
   event: "TranscriptStored";
   sessionId: EntityId;

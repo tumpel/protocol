@@ -1232,7 +1232,7 @@ model TranscriptQuery {
   @maxValue(1048576)
   maxBytes?: int32;
 
-  @doc("Keep the text the assistant wrote, shorten each tool call to one line naming the tool and its first argument, keep one line per token, cost or error report the harness writes, and drop tool results and every other line. Only a session whose harness has compactTranscript in the harness catalog accepts it, and a line that is not JSON refuses the read with TranscriptLineUnreadable. Dropped lines still advance the cursor, and a compact page reads on past them, up to 8 reads of transcriptChunkLines lines each, until it holds `limit` lines, reaches `maxBytes` or reaches the last line; a page that reaches 8 reads answers with the lines it holds, none when every line it read was dropped, and moves the cursor on.")
+  @doc("Keep the text the assistant wrote, shorten each tool call to one line naming the tool and its first argument, keep one line per token, cost or error report the harness writes, show a line that is not JSON as a short report of its own text, and drop tool results and every other line. The host stores such a line in place of a harness line over 1 MiB. Only a session whose harness has compactTranscript in the harness catalog accepts it. An older control plane refuses the read at a line that is not JSON with TranscriptLineUnreadable. Dropped lines still advance the cursor, and a compact page reads on past them, up to 8 reads of transcriptChunkLines lines each, until it holds `limit` lines, reaches `maxBytes` or reaches the last line; a page that reaches 8 reads answers with the lines it holds, none when every line it read was dropped, and moves the cursor on.")
   @query
   compact?: boolean;
 }
@@ -1296,11 +1296,11 @@ model CompactReportPart {
   kind: "Report";
   text: LongText;
 
-  @doc("Set on a token or cost report, and left out on an error. An older control plane leaves it out on every report.")
+  @doc("Set on a token or cost report, and left out on an error and on a line that is not JSON. An older control plane leaves it out on every report.")
   usage?: CompactReportUsage;
 }
 
-@doc("One piece of a compact line: what the assistant wrote, one tool call, or one token, cost or error report.")
+@doc("One piece of a compact line: what the assistant wrote, one tool call, one token, cost or error report, or the text of a line that is not JSON.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
 union CompactTranscriptPart {
   Text: CompactTextPart,
