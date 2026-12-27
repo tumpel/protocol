@@ -1020,7 +1020,7 @@ model SessionStatusQuery is PickProperties<SessionListQuery, "tag" | "limit" | "
 
 model SessionStatusPage is ListPage<SessionStatus, SessionPageCursor>;
 
-@doc("Everything a session's page shows. Each list is its first page of 20, and its nextCursor continues on the list operation of that name.")
+@doc("Everything a session's page shows. Each page is the first 20 of its list, and its nextCursor continues on the list operation of that name.")
 model SessionView {
   session: SessionSummary;
   turns: TurnPage;
@@ -1028,6 +1028,9 @@ model SessionView {
   credentialHandovers: CredentialHandoverPage;
   stopFailures: StopFailurePage;
   triggers: TriggerPage;
+
+  @doc("The conditions the session that started this one set on it. Left out when it set none.")
+  smartSubscription?: SmartSubscription;
 }
 
 model HarnessListQuery is CountedListQuery<HarnessListOrder> {

@@ -77,6 +77,9 @@ namespace Tumpel;
   event list, createSubscription can leave out events, pauseSubscription requires its caller, a
   TriggerStartRefused event can carry its sessionId, a webhook endpoint and a push subscription can
   list QuestionAsked and SessionAtRest, and a subscription can list QuestionAsked.
+  At version 119, setSmartSubscription sets the conditions one session keeps on another, a session
+  view can carry them as smartSubscription, and a read of events, a webhook endpoint and a push
+  subscription can carry TurnJudged.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -84,7 +87,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 118;
+const TenantApiVersion = 119;
 
 namespace TenantApi {
 
@@ -1248,6 +1251,17 @@ model SetSubscriptionSettingsInput {
   settings: SubscriptionSettings;
 }
 
+model SetSmartSubscriptionInput {
+  tenantId: EntityId;
+  sessionId: EntityId;
+
+  @doc("The session whose turn makes the call.")
+  foremanSessionId: EntityId;
+
+  ...SmartSubscriptionSet;
+  now: int64;
+}
+
 model CreateTriggerInput {
   tenantId: EntityId;
   trigger: TriggerCreate;
@@ -2315,6 +2329,12 @@ model SetSubscriptionSettingsRequest {
   input: SetSubscriptionSettingsInput;
 }
 
+model SetSmartSubscriptionRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "setSmartSubscription";
+  input: SetSmartSubscriptionInput;
+}
+
 model CreateTriggerRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "createTrigger";
@@ -2647,6 +2667,7 @@ union TenantRequest {
   completeSubscription: CompleteSubscriptionRequest,
   readSubscriptionSettings: ReadSubscriptionSettingsRequest,
   setSubscriptionSettings: SetSubscriptionSettingsRequest,
+  setSmartSubscription: SetSmartSubscriptionRequest,
   createTrigger: CreateTriggerRequest,
   listTriggers: ListTriggersRequest,
   getTrigger: GetTriggerRequest,
@@ -4153,6 +4174,30 @@ model ReadSubscriptionSettingsResult {
 
 model SetSubscriptionSettingsResult {
   settings: SubscriptionSettings;
+}
+
+model SmartSubscriptionSetOk {
+  kind: "Set";
+  smartSubscription: SmartSubscription;
+}
+
+@doc("No turn of the calling session started the session.")
+model SessionNotStartedByCaller {
+  kind: "NotStartedByCaller";
+}
+
+@doc("The calling session has no Active subscription whose crew tags the session carries.")
+model SessionOutsideCrew {
+  kind: "OutsideCrew";
+}
+
+model ConditionArbiterNotFound {
+  kind: "ArbiterNotFound";
+  arbiterId: EntityId;
+}
+
+model SetSmartSubscriptionResult {
+  set: SmartSubscriptionSetOk | SessionNotFound | SessionArchivedState | SessionFailedState | SessionNotStartedByCaller | SessionOutsideCrew | ConditionArbiterNotFound;
 }
 
 model TriggerCreatedOk {
