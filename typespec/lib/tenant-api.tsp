@@ -77,8 +77,9 @@ namespace Tumpel;
   event list, createSubscription can leave out events, pauseSubscription requires its caller, a
   TriggerStartRefused event can carry its sessionId, a webhook endpoint and a push subscription can
   list QuestionAsked and SessionAtRest, and a subscription can list QuestionAsked.
-  At version 119, setSmartSubscription sets the conditions one session keeps on another, and a read
-  of events, a webhook endpoint and a push subscription can carry TurnJudged.
+  At version 119, setSmartSubscription sets the conditions one session keeps on another, a session
+  view can carry them as smartSubscription, and a read of events, a webhook endpoint and a push
+  subscription can carry TurnJudged.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)

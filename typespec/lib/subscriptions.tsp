@@ -414,7 +414,8 @@ namespace V1 {
   interface SmartSubscriptions {
     @doc("""
       Replaces the conditions that the calling session set on this session, all or none. An empty
-      list removes them. The conditions count from the next turn that ends, a running one included.
+      list removes them, and the answer then holds no conditions and the time of the call as its
+      createdAt and updatedAt. The conditions count from the next turn that ends, a running one included.
       Only a turn may call it: a turn of its session must have started this session, and its session
       must have an Active subscription whose crew tags this session carries. Any other caller is
       refused Forbidden. Refused NotFound for an unknown session or arbiter, SessionArchived or
