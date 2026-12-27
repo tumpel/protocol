@@ -193,10 +193,7 @@ union Subscription {
 @doc("Without events, the subscription gets the tenant's default list as it is at that moment.")
 model SubscriptionCreate {
   ...OmitProperties<Create<SubscriptionBase>, "events">;
-
-  @doc("The event types that start a delivery turn, in addition to the ones that reach every Active subscription.")
-  @minItems(1)
-  @maxItems(100) events?: SubscriptionEventType[];
+  ...OptionalProperties<PickProperties<Create<SubscriptionBase>, "events">>;
 }
 
 @doc("The tenant's settings for new subscriptions.")
