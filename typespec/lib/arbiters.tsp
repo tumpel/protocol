@@ -49,12 +49,7 @@ model ArbiterChoice {
 model RulingRequest {
   @minLength(1) question: Summary;
 
-  @doc("""
-    What the question is about, such as a task prompt, a review summary or a turn failure, as the
-    caller writes it. For a ruling on a condition of a smart subscription, the control plane writes
-    it: the prompts and goals of the judged session and the end of its transcript. That ruling goes
-    when the session is deleted.
-    """)
+  @doc("What the question is about, such as a task prompt, a review summary or a turn failure, as the caller writes it.")
   state: Prompt;
 
   @minItems(2) @maxItems(100) choices: ArbiterChoice[];
@@ -137,7 +132,11 @@ union RulingOutcome {
   Recorded: RulingOutcomeRecorded,
 }
 
-@doc("The person or turn that asked for a ruling. For a ruling on a condition of a smart subscription, it is the finished turn that was judged.")
+@doc("""
+  The person or turn that asked for a ruling. For a ruling on a condition of a smart subscription,
+  it is the finished turn that was judged, and the state holds the prompts and goals of the
+  session's first turn and of the judged turn, cut when they are long, and the end of the transcript.
+  """)
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
 union RulingCaller {
   Person: PersonOrigin,
