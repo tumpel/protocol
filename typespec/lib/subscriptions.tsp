@@ -1,5 +1,6 @@
 import "@typespec/http";
 import "./models.tsp";
+import "./operations.tsp";
 import "./events.tsp";
 
 using TypeSpec.Http;
@@ -110,7 +111,7 @@ model SubscriptionBase {
   @visibility(Lifecycle.Read, Lifecycle.Create)
   goal: Goal;
 
-  @doc("The event types that start a delivery turn, in addition to the ones that reach every Active subscription.")
+  @doc("The event types that start a delivery turn, in addition to the ones that arrive whatever this list says.")
   @minItems(1)
   @visibility(Lifecycle.Read, Lifecycle.Create)
   @maxItems(100) events: SubscriptionEventType[];
@@ -178,6 +179,9 @@ model EndedSubscription {
   Active subscription, also when its list leaves them out. These four also reach it from a session
   that holds an Active subscription itself, when a turn of this subscription's session started that
   session. TriggerStartRefused also reaches the subscription of the session whose turn armed the trigger.
+  TurnJudged reaches only an Active subscription of the session that set the conditions, whatever
+  its list says, when the judged session carries its crew tags. It starts a delivery turn when a
+  verdict is Yes or Unsure, or when the judged session is at rest.
   StartRefused also reaches the calling session's subscription or one whose crew tags the refused
   session would carry. CapacityAvailable reaches a subscription with a pending room refusal of a send.
   SoftLimitPassed counts as an event of the session in its `sessionId`; one without it reaches no subscription.
@@ -201,6 +205,85 @@ model SubscriptionSettings {
   @doc("The event types a subscription gets when its create leaves out events. Until an Owner sets them, they are SubscriptionEnded, QuestionAsked, TurnFailed, SessionFailed, StartRefused, CapacityAvailable, SoftLimitPassed and WakeTriggersNearLimit.")
   @minItems(1)
   @maxItems(100) events: SubscriptionEventType[];
+}
+
+@doc("One sentence a judge can answer with yes or no from what the session was asked to do and what it did.")
+@minLength(1)
+@maxLength(500)
+scalar ConditionText extends string;
+
+@doc("A regular expression in RE2 syntax, which has no lookahead, lookbehind or backreferences.")
+@minLength(1)
+@maxLength(500)
+scalar ConditionPattern extends string;
+
+@doc("An arbiter decides from the session's prompt and goal and the end of its transcript, which go to the arbiter's model.")
+model ArbiterCondition {
+  judge: "Arbiter";
+  arbiterId: EntityId;
+  condition: ConditionText;
+}
+
+@doc("The condition holds when the pattern matches anywhere in the last answer of the finished turn.")
+model RegexCondition {
+  judge: "Regex";
+  pattern: ConditionPattern;
+}
+
+@doc("A condition on a session and the judge that decides whether it holds after each finished turn.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "judge" })
+union SmartCondition {
+  Arbiter: ArbiterCondition,
+  Regex: RegexCondition,
+}
+
+@doc("""
+  The conditions one session set on another session that it started. Every finished turn of that
+  session gets a verdict on each condition, recorded as TurnJudged, while the session that set them
+  has an Active or Paused subscription whose crew tags the judged session carries. The conditions
+  stay when that subscription is replaced, and go when either session is archived or deleted.
+  """)
+model SmartSubscription {
+  @doc("The session that set the conditions and that a verdict wakes.")
+  foremanSessionId: EntityId;
+
+  @doc("The session whose finished turns are judged.")
+  sessionId: EntityId;
+
+  @maxItems(10) conditions: SmartCondition[];
+  createdAt: int64;
+  updatedAt: int64;
+}
+
+@doc("Every condition the calling session keeps on the session. An empty list removes them all.")
+model SmartSubscriptionSet {
+  @maxItems(10) conditions: SmartCondition[];
+}
+
+model ConditionHolds {
+  verdict: "Yes";
+  condition: SmartCondition;
+}
+
+model ConditionFails {
+  verdict: "No";
+  condition: SmartCondition;
+}
+
+model ConditionUnsure {
+  verdict: "Unsure";
+  condition: SmartCondition;
+
+  @doc("The low confidence, or how the judge failed, cut to fit.")
+  detail: Summary;
+}
+
+@doc("Whether a condition holds after a finished turn. A judge that fails or has a low confidence answers Unsure.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "verdict" })
+union ConditionVerdict {
+  Yes: ConditionHolds,
+  No: ConditionFails,
+  Unsure: ConditionUnsure,
 }
 
 @doc("Pauses a subscription with a note for the person who resumes it.")
@@ -325,5 +408,20 @@ namespace V1 {
     @doc("Replaces the default list. Subscriptions that exist keep their own list. Refused OwnerRequired for a Member and Forbidden for a turn.")
     @put
     set(@body body: SubscriptionSettings): SubscriptionSettings | ProblemResponse;
+  }
+
+  @route("/sessions")
+  interface SmartSubscriptions {
+    @doc("""
+      Replaces the conditions that the calling session set on this session, all or none. An empty
+      list removes them. The conditions count from the next turn that ends, a running one included.
+      Only a turn may call it: a turn of its session must have started this session, and its session
+      must have an Active subscription whose crew tags this session carries. Any other caller is
+      refused Forbidden. Refused NotFound for an unknown session or arbiter, SessionArchived or
+      SessionFailed for a session in that state, and InvalidRequest for a pattern that RE2 can't read.
+      """)
+    @route("/{sessionId}/smart-subscriptions")
+    @put
+    set(...SessionPath, @body body: SmartSubscriptionSet): SmartSubscription | ProblemResponse;
   }
 }

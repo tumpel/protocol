@@ -132,7 +132,7 @@ union RulingOutcome {
   Recorded: RulingOutcomeRecorded,
 }
 
-@doc("The person or turn that asked for a ruling.")
+@doc("The person or turn that asked for a ruling. For a ruling on a condition of a smart subscription, it is the finished turn that was judged.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
 union RulingCaller {
   Person: PersonOrigin,
@@ -183,7 +183,7 @@ model RulingListQuery is ListQuery<CreatedListOrder> {
   @query
   arbiterId?: EntityId;
 
-  @doc("Keeps the rulings a turn of this session asked for.")
+  @doc("Keeps the rulings whose caller is a turn of this session.")
   @query
   sessionId?: EntityId;
 }

@@ -26,6 +26,9 @@ enum TenantEventType {
   @doc("A session came to rest: it has no turn left and nothing in Tumpel starts it again.")
   SessionAtRest: "SessionAtRest",
 
+  @doc("The conditions a session set on another one got their verdicts on a finished turn.")
+  TurnJudged: "TurnJudged",
+
   @doc("A session entered Suspended: its box stopped and its disk stayed on the host.")
   SessionSuspended: "SessionSuspended",
 
@@ -146,7 +149,8 @@ model SessionIdleEvent {
   A session has no turn left and nothing in Tumpel starts it again: no turn runs or waits, no resend
   or wake after a rate limit is planned, and no trigger or schedule that wakes it is armed. A
   session with an Active subscription is not at rest while a session of its crew goes on. A turn
-  that ends Failed records TurnFailed and no SessionAtRest.
+  that ends Failed records TurnFailed and no SessionAtRest. When a finished turn is judged,
+  SessionAtRest is recorded together with its TurnJudged.
   """)
 model SessionAtRestEvent {
   event: "SessionAtRest";
@@ -155,6 +159,28 @@ model SessionAtRestEvent {
 
   @doc("The session's last turn.")
   turnId: EntityId;
+}
+
+@doc("""
+  The verdicts on one finished turn, one for each condition that one session set on another. A
+  turn is judged once, after it ends Completed; a turn that ends Failed is never judged.
+  """)
+model TurnJudgedEvent {
+  event: "TurnJudged";
+  ...TenantEventEnvelope;
+
+  @doc("The session whose turn was judged.")
+  sessionId: EntityId;
+
+  turnId: EntityId;
+
+  @doc("The session that set the conditions.")
+  foremanSessionId: EntityId;
+
+  @doc("Whether the session was at rest when the verdicts were stored, as SessionAtRest describes it.")
+  atRest: boolean;
+
+  @maxItems(10) verdicts: ConditionVerdict[];
 }
 
 model SessionSuspendedEvent {
@@ -437,6 +463,7 @@ union TenantEvent {
   TurnFailed: TurnFailedEvent,
   SessionIdle: SessionIdleEvent,
   SessionAtRest: SessionAtRestEvent,
+  TurnJudged: TurnJudgedEvent,
   SessionSuspended: SessionSuspendedEvent,
   SessionStopped: SessionStoppedEvent,
   SessionFailed: SessionFailedEvent,
@@ -523,6 +550,7 @@ union EventFrame {
   TurnFailed: TurnFailedEvent,
   SessionIdle: SessionIdleEvent,
   SessionAtRest: SessionAtRestEvent,
+  TurnJudged: TurnJudgedEvent,
   SessionSuspended: SessionSuspendedEvent,
   SessionStopped: SessionStoppedEvent,
   SessionFailed: SessionFailedEvent,
