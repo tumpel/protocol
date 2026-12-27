@@ -132,7 +132,11 @@ union RulingOutcome {
   Recorded: RulingOutcomeRecorded,
 }
 
-@doc("The person or turn that asked for a ruling. For a ruling on a condition of a smart subscription, it is the finished turn that was judged.")
+@doc("""
+  The person or turn that asked for a ruling. For a ruling on a condition of a smart subscription,
+  it is the finished turn that was judged, and the state holds the prompts and goals of the
+  session's first turn and of the judged turn, cut when they are long, and the end of the transcript.
+  """)
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
 union RulingCaller {
   Person: PersonOrigin,
