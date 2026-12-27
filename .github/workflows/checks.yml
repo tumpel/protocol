@@ -25,24 +25,23 @@ jobs:
         run: |
           code=true
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            changed=$(git diff --name-only HEAD^1 HEAD)
-            grep -qvE '^(docs?/.*|.*\.md|LICENSE|\.github/ISSUE_TEMPLATE/.*)$' <<<"$changed" || code=false
+            changed=$(git diff --no-renames --name-only HEAD^1 HEAD)
+            grep -qvE '^(docs?/.*|.*\.md|\.github/ISSUE_TEMPLATE/.*)$' <<<"$changed" || code=false
           fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-node@v7
+      - if: steps.changes.outputs.code == 'true'
+        uses: actions/setup-node@v7
         with:
           node-version: 24
 
-      - uses: extractions/setup-just@v4
+      - if: steps.changes.outputs.code == 'true'
+        uses: extractions/setup-just@v4
         with:
           just-version: 1.59.0
 
-      - run: npm ci --no-audit --no-fund
-
-      - if: steps.changes.outputs.code == 'false'
-        name: Run Biome
-        run: npm run lint
+      - if: steps.changes.outputs.code == 'true'
+        run: npm ci --no-audit --no-fund
 
       - if: steps.changes.outputs.code == 'true'
         run: npm run check
