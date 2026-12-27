@@ -196,7 +196,7 @@ model SubscriptionCreate {
   ...OptionalProperties<PickProperties<Create<SubscriptionBase>, "events">>;
 }
 
-@doc("The tenant's settings for new subscriptions.")
+@doc("The tenant's settings for new subscriptions. TurnFailed and SessionFailed reach a subscription also when this list leaves them out.")
 model SubscriptionSettings {
   @doc("The event types a subscription gets when its create leaves out events. Until an Owner sets them, they are SubscriptionEnded, QuestionAsked, TurnFailed, SessionFailed, StartRefused, CapacityAvailable, SoftLimitPassed and WakeTriggersNearLimit.")
   @minItems(1)
