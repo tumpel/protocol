@@ -70,13 +70,9 @@ namespace V1 {
 
     @doc("""
       Reports the host's state and returns what the control plane expects of the host. The host
-      sends one at start and every 10 seconds after that. The control plane records each host's
-      latest `sentAt` and treats a report whose `sentAt` is at or before it as duplicate or stale:
-      it drops its telemetry, leaves the two-report BoxLost and HostDropped checks unchanged, and
-      returns the host's current HostStanding without changing state. The server answers 422
-      InvalidRequest when the report fails validation, 401 BadSignature on a bad signature, 401
-      ClockSkew when `Tumpel-Signed-At` is more than 5 minutes off, and 403 HostRevoked for a
-      revoked host.
+      sends one at start and every 10 seconds after that. The server answers 422 InvalidRequest
+      when the report fails validation, 401 BadSignature on a bad signature, 401 ClockSkew when
+      `Tumpel-Signed-At` is more than 5 minutes off, and 403 HostRevoked for a revoked host.
       """)
     @route("/{hostId}/heartbeat")
     @useAuth(NoAuth)
@@ -88,18 +84,17 @@ namespace V1 {
     ): Tumpel.Channel.HostStanding | HostProblemResponse;
 
     @doc("""
-      Stores one host message and returns any follow-up control message in `reply`. The host keeps
-      a message on disk until this request answers 200 and sends the next message of the same
-      session after that; sessions do not wait for each other. Repeating an already stored message
-      does not reapply its stored effect. A repeated TurnReady follows the TurnReady rule: while
-      the first turn still reads Running, `reply` carries its TurnGo with the same `joinedTurnIds`
-      and fresh credentials and links, and once the turn has ended or is unknown, `reply` carries
-      TurnNotWanted. Other repeated messages return the current follow-up `reply`, with fresh
-      download or upload links where applicable. On 422 InvalidRequest the host drops the message
-      and logs it. On 403 HostRevoked or 401 BadSignature the host stops. On any other failure,
-      including 401 ClockSkew or a transport error, the host retries with a growing, random delay
-      up to 10 tries in a row; when the 10 tries run out, the host keeps the unstored message on
-      disk and resumes sending it after the next successful heartbeat.
+      Stores one host message and answers what the host does next, if anything. The host keeps a
+      message on disk until this request answers 200 and sends the next message of the same session
+      after that; sessions do not wait for each other. A repeated message stores nothing twice, and
+      its answer is what the host does next at that moment, with fresh credentials and links.
+      TurnReady states the answer to a repeated question. On 422 InvalidRequest the host drops the
+      message and logs it. On 403 HostRevoked or 401 BadSignature the host stops. On any other
+      answer, including 401 ClockSkew, or on none within 30 seconds, the host signs the message
+      again and retries with a growing, random delay, 10 tries at most. After the last one it keeps
+      the message on disk, closes its orders connection and opens a new one. Once that connection is
+      open and a report is answered, it starts again with every message that waits. Only reports and
+      the orders connection are tried without end.
       """)
     @route("/{hostId}/messages")
     @useAuth(NoAuth)
@@ -108,16 +103,14 @@ namespace V1 {
       ...Tumpel.HostPath,
       ...SignedByHost,
       @body body: Tumpel.Channel.HostMessage,
-    ): Tumpel.Channel.MessageStored | HostProblemResponse;
+    ): Tumpel.Channel.MessageStored | Tumpel.Channel.MessageStoredWithReply | HostProblemResponse;
 
     @doc("""
       Opens the orders-only WebSocket for an enrolled host on channel 65 and later. The host sends
       `Upgrade: websocket` with `SignedByHost` headers. Only `Order` travels down, and only
-      `OrderTaken`, `LineTurns` and `OrderRefused` travel up. The host's orders object records the
-      latest accepted `signedAt` and refuses an upgrade whose `signedAt` is at or before it with
-      401 ClockSkew, so a replayed upgrade request cannot replace a live orders connection. The
-      server refuses a bad signature with 401 BadSignature, a timestamp more than 5 minutes off
-      with 401 ClockSkew, and a revoked host with 403 HostRevoked.
+      `OrderTaken`, `LineTurns` and `OrderRefused` travel up. The server refuses a bad signature
+      with 401 BadSignature, a timestamp more than 5 minutes off with 401 ClockSkew, and a revoked
+      host with 403 HostRevoked.
       """)
     @route("/{hostId}/orders")
     @useAuth(NoAuth)

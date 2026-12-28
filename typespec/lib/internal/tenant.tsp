@@ -70,10 +70,15 @@ model ReportTaken {
   standing: unknown;
 }
 
-@doc("The tenant stored the host message. `reply` is a ControlMessage when the host has something to do next.")
+@doc("The tenant stored the host message, and the host has nothing to do next.")
 model MessageTaken {
   kind: "Taken";
-  reply?: unknown;
+}
+
+@doc("The tenant stored the host message. `reply` is a ControlMessage: what the host does next.")
+model MessageTakenWithReply {
+  kind: "TakenWithReply";
+  reply: unknown;
 }
 
 @doc("The host report or message does not fit its schema or what the tenant has stored, so the host drops it.")
@@ -93,6 +98,7 @@ union HostReportResult {
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
 union HostMessageResult {
   Taken: MessageTaken,
+  TakenWithReply: MessageTakenWithReply,
   Refused: Refused,
 }
 

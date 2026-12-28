@@ -850,7 +850,10 @@ union HostOrder {
   ReleasePublished: ReleasePublished,
 }
 
-@doc("One order to the host. It travels outside frames, so nobody stores it or sends it again.")
+@doc("""
+  One order to the host. It travels outside frames, so nobody stores it or sends it again.
+  `orderId` only pairs it with its OrderTaken, LineTurns or OrderRefused on the same connection.
+  """)
 model Order {
   type: "Order";
   orderId: EntityId;
@@ -861,10 +864,11 @@ model Order {
   May this turn run? The first one in waiting is at the front. The others wait for the same session,
   as many as fit one prompt. While connected, the host asks again when no answer arrives: backoff
   with jitter from 30 seconds, 10 tries at most. After the last one the turn stays in the host's
-  line, and the host asks again after the next Welcome. When the first turn in waiting already reads
-  Running, the answer is its same TurnGo, with the same `joinedTurnIds` and fresh credentials and
-  links, also when more turns wait behind it by then. For a turn that has ended, or that the control
-  plane does not know, the answer is TurnNotWanted.
+  line, and the host asks again after the next Welcome. From channel 65 the answer comes in the same
+  request, and the host retries as it does for every message of POST /v1/hosts/{hostId}/messages.
+  When the first turn in waiting already reads Running, the answer is its same TurnGo, with the same
+  `joinedTurnIds` and fresh credentials and links, also when more turns wait behind it by then. For a
+  turn that has ended, or that the control plane does not know, the answer is TurnNotWanted.
   """)
 model TurnReady {
   type: "TurnReady";
@@ -1294,12 +1298,7 @@ union ControlMessage {
   SnapshotNotStored: SnapshotNotStored,
 }
 
-@doc("""
-  The host's periodic report on channel 65 and later, carrying its versions, capacity, usage, held
-  boxes and turns, health and telemetry. The control plane records each host's latest `sentAt` and
-  ignores a duplicate or stale report whose `sentAt` is at or before it: it writes no telemetry and
-  does not advance the two-report BoxLost or HostDropped checks.
-  """)
+@doc("The host's periodic report on channel 65 and later, carrying its versions, capacity, usage, held boxes and turns, health and telemetry.")
 model HostReport {
   ...OmitProperties<HostHeartbeat, "type" | "ack" | "heldSessionIds" | "heldTurnIds" | "telemetry">;
 
@@ -1354,13 +1353,14 @@ model HostStanding {
   holds: BoxHold[];
 
   @doc("""
-    Every open box or setup order that has no answer yet. The control plane never stores
-    `Order.orderId`; `orderId` correlates only one WebSocket delivery and its immediate answer.
-    When an order arrives both over `/v1/hosts/{hostId}/orders` and here, the host matches it by
-    its domain key so it carries out each order once: `snapshotId` for SnapshotRequest and
-    SnapshotNotStored, `(sessionId, boxId)` and order type for BoxTeardown, BoxDiscard and
-    BoxSuspend, and `(claudeSetupId, boxId)` and order type for ClaudeSetupBoxOffer,
-    ClaudeSetupBoxCode and ClaudeSetupBoxDiscard.
+    Every box or setup order whose answer the control plane has not stored yet, such as SnapshotDone
+    for a SnapshotRequest or BoxGone for a BoxTeardown; OrderTaken is not that answer.
+    SnapshotNotStored and ClaudeSetupBoxDiscard have no answer, so this list never holds them. The
+    same order can also arrive in an Order on the orders connection. The host knows it by its `type`
+    and the id of what it is about: `snapshotId`, `claudeSetupId`, or else `boxId`. It skips an order
+    it is carrying out or whose answer still waits on its disk, and carries out every other one, also
+    a later one of the same type for the same box. For a box that is already gone or suspended, that
+    gives the same answer again.
     """)
   @maxItems(1000)
   openOrders: HostOrder[];
@@ -1379,9 +1379,15 @@ model HostStanding {
   releaseVersion: ShortText;
 }
 
-@doc("The control plane stored the host message. `reply` carries what the host does next when there is a follow-up message.")
+@doc("The control plane stored the host message, and the host has nothing to do next.")
 model MessageStored {
-  reply?: ControlMessage;
+  type: "MessageStored";
+}
+
+@doc("The control plane stored the host message. `reply` is what the host does next.")
+model MessageStoredWithReply {
+  type: "MessageStoredWithReply";
+  reply: ControlMessage;
 }
 
 @doc("One message from the host to the control plane, sequenced per Sequenced.")
