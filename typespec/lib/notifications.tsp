@@ -49,8 +49,10 @@ union WebhookDeliveryStatus {
   event as JSON. Its `Tumpel-Signature` header is the base64url Ed25519 signature, under the
   tenant's webhook signing key, over the request body; `Tumpel-Event-Id` repeats the eventId so a
   receiver drops a repeat. A failed request is sent again, with a growing delay, until the last try
-  has failed too. A receiver reads what it missed from the events list with `afterEventId`. The URL
-  and types are fixed at create.
+  has failed too. A receiver reads what it missed from the events list. It passes as `afterEventId`
+  the last cursor of that list it saved before the gap, not the newest eventId it received, because
+  an older event can still be missing. The list keeps events for 7 days. The URL and types are
+  fixed at create.
   """)
 model WebhookEndpoint {
   @key @visibility(Lifecycle.Read) webhookEndpointId: EntityId;
