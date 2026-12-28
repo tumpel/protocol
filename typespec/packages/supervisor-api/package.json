@@ -1,0 +1,22 @@
+{
+  "name": "@tumpel/supervisor-api",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tumpel/protocol.git"
+  },
+  "type": "module",
+  "files": [
+    "openapi.json",
+    "paths.js",
+    "paths.d.ts",
+    "NOTICE"
+  ],
+  "exports": {
+    "./openapi.json": "./openapi.json",
+    "./paths": {
+      "types": "./paths.d.ts",
+      "default": "./paths.js"
+    }
+  }
+}
