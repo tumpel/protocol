@@ -107,6 +107,6 @@ interface TenantHosts {
   @doc("Stores a host report and returns the host's standing without `releaseVersion`. `report` is a HostReport, passed on unread.")
   hostReported(hostId: EntityId, report: unknown): HostReportResult;
 
-  @doc("Stores a host message and returns any follow-up ControlMessage. `message` is a HostMessage, passed on unread.")
-  hostSent(hostId: EntityId, message: unknown): HostMessageResult;
+  @doc("Stores a host message and returns any follow-up ControlMessage. `signedAt` is the request's `Tumpel-Signed-At`; the tenant keeps the one of the TurnReady that sets a turn Running, for the rule in HostReport. `message` is a HostMessage, passed on unread.")
+  hostSent(hostId: EntityId, signedAt: offsetDateTime, message: unknown): HostMessageResult;
 }

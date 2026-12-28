@@ -1298,7 +1298,13 @@ union ControlMessage {
   SnapshotNotStored: SnapshotNotStored,
 }
 
-@doc("The host's periodic report on channel 65 and later, carrying its versions, capacity, usage, held boxes and turns, health and telemetry.")
+@doc("""
+  The host's periodic report on channel 65 and later, carrying its versions, capacity, usage, held
+  boxes and turns, health and telemetry. `sentAt` is when the host read the lists of what it holds.
+  Requests can overtake each other, so a report counts against a Running turn, for BoxLost and for
+  HostDropped, only when its `sentAt` is later than the `Tumpel-Signed-At` of the TurnReady that set
+  the turn Running. Both times come from the host's clock.
+  """)
 model HostReport {
   ...OmitProperties<HostHeartbeat, "type" | "ack" | "heldSessionIds" | "heldTurnIds" | "telemetry">;
 
