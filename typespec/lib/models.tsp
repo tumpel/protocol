@@ -97,8 +97,8 @@ scalar Sha256Digest extends string;
   TurnSteer only to a host that negotiated 63 or later, for a turn whose claim names takesSteers.
   While such a turn's host is connected below 63, it gets no TurnSteer and the turn's undelivered
   steers stay Pending until the turn ends.
-  Version 64 adds the host's line of waiting turns: Order on ControlEnvelope, OrderTaken and
-  OrderRefused on HostEnvelope, TurnReady on HostMessage, and TurnGo and TurnNotWanted on
+  Version 64 adds the host's line of waiting turns: Order on ControlEnvelope, OrderTaken, LineTurns
+  and OrderRefused on HostEnvelope, TurnReady on HostMessage, and TurnGo and TurnNotWanted on
   ControlMessage. The control plane sends Order, TurnGo and TurnNotWanted only to a host that
   negotiated 64 or later behind the supervisor API. Below 64, or on the old endpoint, the control
   plane keeps offering turns with TurnOffer and TurnClaim.

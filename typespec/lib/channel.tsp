@@ -277,9 +277,10 @@ model StoredHostFrame {
 
   On each Heartbeat the control plane fails each Running turn on the host once: with BoxLost when
   `heldSessionIds` does not name its session, and otherwise with HostDropped when `heldTurnIds`
-  does not name the turn. BoxLost wins, so a Running turn both lists leave out fails BoxLost. From
-  channel 47 Hello fails no Running turn, and the first Heartbeat after Welcome runs these checks
-  first; below channel 47 Hello runs the HostDropped check first.
+  does not name the turn. The control plane counts every turn of an unacked TurnGo as held for both
+  lists. BoxLost wins, so a Running turn both lists leave out fails BoxLost. From channel 47 Hello
+  fails no Running turn, and the first Heartbeat after Welcome runs these checks first; below
+  channel 47 Hello runs the HostDropped check first.
   """)
 model HostHeartbeat {
   type: "Heartbeat";
@@ -291,9 +292,10 @@ model HostHeartbeat {
   @doc("""
     The turnId of every turn the host holds: each offer it took and has not ended, queued or
     running, and each turn named by a frame the control plane has not acked yet. The Heartbeat
-    states the rule for Running turns. On each Heartbeat the control plane fails with HostDropped
-    every Offered turn whose offer it sent before the previous Heartbeat that this list and the
-    previous one both leave out.
+    states the rule for Running turns; the control plane also counts every turn of an unacked TurnGo
+    as held in both `heldTurnIds` and `heldSessionIds`. On each Heartbeat the control plane fails
+    with HostDropped every Offered turn whose offer it sent before the previous Heartbeat that this
+    list and the previous one both leave out.
     """)
   @maxItems(1000)
   heldTurnIds: EntityId[];
@@ -539,8 +541,9 @@ union BootImage {
   that boots cold restores from; it is empty for a session with none. `personaFiles` is the persona's file set as it stands when the offer is sent, each entry with its media type. `gitAuthorName` and
   `gitAuthorEmail` are the git identity the box commits as: the bot of the stage's GitHub App when the tenant
   installed it, else the GitHub user of the secret set's GITHUB_TOKEN, with its noreply address. `image` is the guest image
-  the box boots. A resend of the offer keeps its `seq` and carries a new `credential`, `lastLineSeq`,
-  `snapshots`, `prebuildLayers`, `personaFiles`, `image` and git identity.
+  the box boots. A resend of the offer, or of a TurnGo carrying one, keeps its `seq` and carries a
+  new `credential`, `lastLineSeq`, `snapshots`, `prebuildLayers`, `personaFiles`, `image` and git
+  identity.
   """)
 model TurnOffer {
   type: "TurnOffer";
@@ -632,9 +635,10 @@ model TurnOffer {
 
 @doc("""
   Takes the place of an unacked TurnOffer when the control plane resends it after its turn left
-  Offered, so the resend keeps every `seq` and no key reaches a turn that already ended. It is also
-  the answer to a TurnClaim for a turn that left Offered before the claim arrived: the host then
-  hands the turn no prompt, keeps the box warm and reports nothing for the turn.
+  Offered, or of an unacked TurnGo after its turn has ended, so the resend keeps every `seq` and no
+  key reaches a turn that already ended. It is also the answer to a TurnClaim for a turn that left
+  Offered before the claim arrived: the host then hands the turn no prompt, keeps the box warm and
+  reports nothing for the turn.
   """)
 model TurnWithdrawn {
   type: "TurnWithdrawn";
@@ -767,12 +771,16 @@ model TurnCancel {
 }
 
 @doc("""
-  A prompt for the harness of running turn `turnId`, whose claim named takesSteers. It travels
-  outside frames, as ReleasePublished does. The control plane sends it in the request that stores
-  the steer. After each Welcome, and after the claim that sets a turn Running, it sends every steer
-  of the turn that is not Delivered again, oldest first. So a host can receive a steer twice, and
-  passes it on each time. The guest hands each `steerId` to the harness once, and answers one that it
-  already confirmed with TurnSteerDelivered again. A host that does not hold the turn drops it.
+  A prompt for the harness of running turn `turnId`. As a bare message on ControlEnvelope, it
+  applies to a turn whose claim named takesSteers, travels outside frames as ReleasePublished does,
+  and is sent in the request that stores the steer; after each Welcome and after the claim that sets
+  a turn Running, the control plane sends every undelivered steer of the turn again, oldest first,
+  so a host can receive a bare TurnSteer twice and passes it on each time, and a host that does not
+  hold the turn drops it. Inside an Order, the control plane sends it once without storing or
+  resending it, and the host refuses it with OrderRefusal.Unsupported when the turn's harness takes
+  no steer or OrderRefusal.NotRunning when the turn does not run there. The guest hands each
+  `steerId` to the harness once, and answers one that it already confirmed with TurnSteerDelivered
+  again.
   """)
 model TurnSteer {
   type: "TurnSteer";
@@ -832,7 +840,12 @@ model Order {
   order: HostOrder;
 }
 
-@doc("May this turn run? The first one in waiting is at the front. The others wait for the same session, as many as fit one prompt.")
+@doc("""
+  May this turn run? The first one in waiting is at the front. The others wait for the same session,
+  as many as fit one prompt. Without an answer within 30 seconds the host sends the question again,
+  with a growing, random delay. The same TurnReady gets the same answer, with fresh credentials and
+  links, and the host starts each `turnId` once.
+  """)
 model TurnReady {
   type: "TurnReady";
   sessionId: EntityId;
@@ -843,7 +856,13 @@ model TurnReady {
   @minItems(1) @maxItems(1000) waiting: WaitingTurn[];
 }
 
-@doc("Yes: the turn reads Running from now on, so no TurnClaim follows. offer.prompt holds the prompts of all joinedTurnIds.")
+@doc("""
+  Yes: the turn reads Running from now on, so no TurnClaim follows. `offer.prompt` holds the prompts
+  of all `joinedTurnIds`. The control plane counts every turn of an unacked TurnGo as held in both
+  `heldTurnIds` and `heldSessionIds`. A resend keeps its `seq` with fresh credentials and links as
+  TurnOffer defines, and TurnWithdrawn takes the place of an unacked TurnGo once its turn has ended.
+  The host starts each `turnId` once.
+  """)
 model TurnGo {
   type: "TurnGo";
   offer: TurnOffer;
@@ -1269,8 +1288,8 @@ model ControlFrame {
 }
 
 @doc("""
-  Everything the host sends on a connection: Hello, Heartbeat, OrderTaken, OrderRefused, or a
-  sequenced frame. The host opens every connection itself, as a WebSocket to
+  Everything the host sends on a connection: Hello, Heartbeat, OrderTaken, LineTurns, OrderRefused,
+  or a sequenced frame. The host opens every connection itself, as a WebSocket to
   /v1/hosts/{hostId}/channel on the control plane's endpoint (wss for https, ws for http), and the
   control plane holds at most one per host: a new connection that reaches Welcome closes the one
   before it. Each message is one JSON text message.
@@ -1280,6 +1299,7 @@ union HostEnvelope {
   Hello: Hello,
   Heartbeat: HostHeartbeat,
   OrderTaken: OrderTaken,
+  LineTurns: LineTurns,
   OrderRefused: OrderRefused,
   Frame: HostFrame,
 }

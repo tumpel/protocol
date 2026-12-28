@@ -16,6 +16,7 @@ interface HostOrders {
   @doc("Gives a host one order and waits for its answer, 3 seconds at most. It never tries again. order is a HostOrder, passed on unread.")
   order(hostId: EntityId, order: unknown):
     | Tumpel.Channel.OrderTaken
+    | Tumpel.Channel.LineTurns
     | Tumpel.Channel.OrderRefused
     | OrderUnanswered;
 }

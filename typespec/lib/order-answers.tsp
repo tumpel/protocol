@@ -10,11 +10,17 @@ model WaitingTurn {
   goal?: Goal;
 }
 
-@doc("The host carried out the order. For a LineRead, waiting holds the turns that still wait.")
+@doc("The host carried out the order.")
 model OrderTaken {
   type: "OrderTaken";
   orderId: EntityId;
-  @maxItems(100) waiting?: WaitingTurn[];
+}
+
+@doc("The turns that still wait in the host's line, in answer to a LineRead.")
+model LineTurns {
+  type: "LineTurns";
+  orderId: EntityId;
+  @maxItems(100) waiting: WaitingTurn[];
 }
 
 enum OrderRefusal {
