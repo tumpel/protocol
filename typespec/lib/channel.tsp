@@ -1088,11 +1088,12 @@ model BoxSuspended {
 }
 
 @doc("""
-  The host reports the retained disk it deleted under its own disk pressure, from channel 52 and
-  below channel 58; from 58 the host never deletes a retained disk on its own. The control plane
-  moves only a Suspended session whose retained disk matches the sending host and `boxId` to
-  Stopped, keeps its snapshots and starts its Stopped timeout. It acknowledges other reports
-  without changing state or snapshots.
+  The host reports the retained disk it deleted on its own: from channel 52 and below channel 58
+  under its own disk pressure, and from channel 64 to make room for a turn that waits in its line.
+  From 58 up to 63 the host never deletes a retained disk on its own. The control plane moves only
+  a Suspended session whose retained disk matches the sending host and `boxId` to Stopped, keeps
+  its snapshots and starts its Stopped timeout. It acknowledges other reports without changing
+  state or snapshots.
   """)
 model SuspendedDiskEvicted {
   type: "SuspendedDiskEvicted";
