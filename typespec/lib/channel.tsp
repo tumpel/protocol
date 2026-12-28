@@ -1,4 +1,5 @@
 import "./models.tsp";
+import "./order-answers.tsp";
 import "./claude-setup.tsp";
 import "./tool.tsp";
 
@@ -144,7 +145,9 @@ model Welcome {
     and on a Welcome without them the host stops none. It predates the frames the host resends after
     Welcome, so a turn whose TurnComplete or TurnFailed the host has not had acked still shows as
     running. A host that reads it adopts each box it runs that a hold names, stops each box no hold
-    names, and answers a hold whose box it does not run with an unsolicited BoxGone.
+    names, and answers a hold whose box it does not run with an unsolicited BoxGone. From channel 64
+    it sends no BoxGone for a hold whose `turn` still waits in its line: the TurnGo of that turn is
+    on its way, and the box boots with it.
     """)
   @maxItems(1000)
   holds?: BoxHold[] | null;
@@ -276,9 +279,10 @@ model StoredHostFrame {
 
   On each Heartbeat the control plane fails each Running turn on the host once: with BoxLost when
   `heldSessionIds` does not name its session, and otherwise with HostDropped when `heldTurnIds`
-  does not name the turn. BoxLost wins, so a Running turn both lists leave out fails BoxLost. From
-  channel 47 Hello fails no Running turn, and the first Heartbeat after Welcome runs these checks
-  first; below channel 47 Hello runs the HostDropped check first.
+  does not name the turn. The control plane counts every turn of an unacked TurnGo as held for both
+  lists. BoxLost wins, so a Running turn both lists leave out fails BoxLost. From channel 47 Hello
+  fails no Running turn, and the first Heartbeat after Welcome runs these checks first; below
+  channel 47 Hello runs the HostDropped check first.
   """)
 model HostHeartbeat {
   type: "Heartbeat";
@@ -538,8 +542,9 @@ union BootImage {
   that boots cold restores from; it is empty for a session with none. `personaFiles` is the persona's file set as it stands when the offer is sent, each entry with its media type. `gitAuthorName` and
   `gitAuthorEmail` are the git identity the box commits as: the bot of the stage's GitHub App when the tenant
   installed it, else the GitHub user of the secret set's GITHUB_TOKEN, with its noreply address. `image` is the guest image
-  the box boots. A resend of the offer keeps its `seq` and carries a new `credential`, `lastLineSeq`,
-  `snapshots`, `prebuildLayers`, `personaFiles`, `image` and git identity.
+  the box boots. A resend of the offer, or of a TurnGo carrying one, keeps its `seq` and carries a
+  new `credential`, `lastLineSeq`, `snapshots`, `prebuildLayers`, `personaFiles`, `image` and git
+  identity.
   """)
 model TurnOffer {
   type: "TurnOffer";
@@ -631,9 +636,10 @@ model TurnOffer {
 
 @doc("""
   Takes the place of an unacked TurnOffer when the control plane resends it after its turn left
-  Offered, so the resend keeps every `seq` and no key reaches a turn that already ended. It is also
-  the answer to a TurnClaim for a turn that left Offered before the claim arrived: the host then
-  hands the turn no prompt, keeps the box warm and reports nothing for the turn.
+  Offered, or of an unacked TurnGo after its turn has ended, so the resend keeps every `seq` and no
+  key reaches a turn that already ended. It is also the answer to a TurnClaim for a turn that left
+  Offered before the claim arrived: the host then hands the turn no prompt, keeps the box warm and
+  reports nothing for the turn.
   """)
 model TurnWithdrawn {
   type: "TurnWithdrawn";
@@ -766,12 +772,16 @@ model TurnCancel {
 }
 
 @doc("""
-  A prompt for the harness of running turn `turnId`, whose claim named takesSteers. It travels
-  outside frames, as ReleasePublished does. The control plane sends it in the request that stores
-  the steer. After each Welcome, and after the claim that sets a turn Running, it sends every steer
-  of the turn that is not Delivered again, oldest first. So a host can receive a steer twice, and
-  passes it on each time. The guest hands each `steerId` to the harness once, and answers one that it
-  already confirmed with TurnSteerDelivered again. A host that does not hold the turn drops it.
+  A prompt for the harness of running turn `turnId`. As a bare message on ControlEnvelope, it
+  applies to a turn whose claim named takesSteers, travels outside frames as ReleasePublished does,
+  and is sent in the request that stores the steer; after each Welcome and after the claim that sets
+  a turn Running, the control plane sends every undelivered steer of the turn again, oldest first,
+  so a host can receive a bare TurnSteer twice and passes it on each time, and a host that does not
+  hold the turn drops it. Inside an Order, the control plane sends it once without storing or
+  resending it, and the host refuses it with OrderRefusal.Unsupported when the turn's harness takes
+  no steer or OrderRefusal.NotRunning when the turn does not run there. The guest hands each
+  `steerId` to the harness once, and answers one that it already confirmed with TurnSteerDelivered
+  again.
   """)
 model TurnSteer {
   type: "TurnSteer";
@@ -791,6 +801,83 @@ model TurnSteerDelivered {
   type: "TurnSteerDelivered";
   turnId: EntityId;
   steerId: EntityId;
+}
+
+@doc("Puts a turn in the host's line. The host writes it to disk before it answers. The same turnId again changes nothing.")
+model TurnStart {
+  type: "TurnStart";
+  turnId: EntityId;
+  sessionId: EntityId;
+  prompt: Prompt;
+  goal?: Goal;
+  @minValue(128) @maxValue(65536) boxMemoryMib: int32;
+  @minValue(64) @maxValue(262144) boxDiskMib: int32;
+}
+
+@doc("Ends these turns: takes them out of the line, or ends the harness that runs. For each turn it ended, the host then sends TurnFailed Cancelled.")
+model TurnStop {
+  type: "TurnStop";
+  @minItems(1) @maxItems(1000) turnIds: EntityId[];
+}
+
+@doc("Asks for the prompts of these waiting turns.")
+model LineRead {
+  type: "LineRead";
+  @minItems(1) @maxItems(100) turnIds: EntityId[];
+}
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
+union HostOrder {
+  TurnStart: TurnStart,
+  TurnSteer: TurnSteer,
+  TurnStop: TurnStop,
+  LineRead: LineRead,
+}
+
+@doc("One order to the host. It travels outside frames, so nobody stores it or sends it again.")
+model Order {
+  type: "Order";
+  orderId: EntityId;
+  order: HostOrder;
+}
+
+@doc("""
+  May this turn run? The first one in waiting is at the front. The others wait for the same session,
+  as many as fit one prompt. While connected, the host asks again when no answer arrives: backoff
+  with jitter from 30 seconds, 10 tries at most. After the last one the turn stays in the host's
+  line, and the host asks again after the next Welcome. When the first turn in waiting already reads
+  Running, the answer is its same TurnGo, with the same `joinedTurnIds` and fresh credentials and
+  links, also when more turns wait behind it by then. For a turn that has ended, or that the control
+  plane does not know, the answer is TurnNotWanted.
+  """)
+model TurnReady {
+  type: "TurnReady";
+  sessionId: EntityId;
+
+  @doc("The box or the kept disk this host has for the session.")
+  boxId?: EntityId;
+
+  @minItems(1) @maxItems(1000) waiting: WaitingTurn[];
+}
+
+@doc("""
+  Yes: the turn reads Running from now on, so no TurnClaim follows. `offer.prompt` holds the prompts
+  of all `joinedTurnIds`. A resend keeps its `seq` with fresh credentials and links as TurnOffer
+  defines, and TurnWithdrawn takes the place of an unacked TurnGo once its turn has ended. The host
+  first takes all `joinedTurnIds` out of its line on disk, and then starts the turn. A TurnGo whose
+  `offer.turnId` no longer waits in the line starts nothing: the turn already started, or a TurnStop
+  overtook its TurnGo.
+  """)
+model TurnGo {
+  type: "TurnGo";
+  offer: TurnOffer;
+  @minItems(1) @maxItems(1000) joinedTurnIds: EntityId[];
+}
+
+@doc("No. The host takes these turns out of its line.")
+model TurnNotWanted {
+  type: "TurnNotWanted";
+  @minItems(1) @maxItems(1000) turnIds: EntityId[];
 }
 
 @doc("What the host stores for a snapshot request.")
@@ -1152,6 +1239,7 @@ model SupervisorUpdateFailed {
 union HostMessage {
   TurnImageFetching: TurnImageFetching,
   TurnClaim: TurnClaim,
+  TurnReady: TurnReady,
   TurnRepositoryReady: TurnRepositoryReady,
   TurnLines: TurnLines,
   TurnComplete: TurnComplete,
@@ -1174,6 +1262,8 @@ union HostMessage {
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union ControlMessage {
   TurnOffer: TurnOffer,
+  TurnGo: TurnGo,
+  TurnNotWanted: TurnNotWanted,
   TurnWithdrawn: TurnWithdrawn,
   TurnClaimed: TurnClaimed,
   TurnCancel: TurnCancel,
@@ -1203,19 +1293,23 @@ model ControlFrame {
 }
 
 @doc("""
-  Everything the host sends on a connection: Hello, Heartbeat, or a sequenced frame. The host opens
-  every connection itself, as a WebSocket to /v1/hosts/{hostId}/channel on the control plane's
-  endpoint (wss for https, ws for http), and the control plane holds at most one per host: a new
-  connection that reaches Welcome closes the one before it. Each message is one JSON text message.
+  Everything the host sends on a connection: Hello, Heartbeat, OrderTaken, LineTurns, OrderRefused,
+  or a sequenced frame. The host opens every connection itself, as a WebSocket to
+  /v1/hosts/{hostId}/channel on the control plane's endpoint (wss for https, ws for http), and the
+  control plane holds at most one per host: a new connection that reaches Welcome closes the one
+  before it. Each message is one JSON text message.
   """)
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union HostEnvelope {
   Hello: Hello,
   Heartbeat: HostHeartbeat,
+  OrderTaken: OrderTaken,
+  LineTurns: LineTurns,
+  OrderRefused: OrderRefused,
   Frame: HostFrame,
 }
 
-@doc("Everything the control plane sends on a connection: Challenge, Welcome, Heartbeat, ReleasePublished, TurnSteer, FrameRefused, FrameRateLimited, Ack, or a sequenced frame.")
+@doc("Everything the control plane sends on a connection: Challenge, Welcome, Heartbeat, ReleasePublished, TurnSteer, Order, FrameRefused, FrameRateLimited, Ack, or a sequenced frame.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union ControlEnvelope {
   Challenge: Challenge,
@@ -1223,6 +1317,7 @@ union ControlEnvelope {
   Heartbeat: Heartbeat,
   ReleasePublished: ReleasePublished,
   TurnSteer: TurnSteer,
+  Order: Order,
   FrameRefused: FrameRefused,
   FrameRateLimited: FrameRateLimited,
   Ack: Ack,
