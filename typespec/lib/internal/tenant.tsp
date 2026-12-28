@@ -64,6 +64,12 @@ interface TenantWork {
   outsideCallEnded(...OutsideCallEnd): void;
 }
 
+@doc("The method of the tenant's object that the clock's call backs reach. The caller picks the tenant by the object it calls.")
+interface TenantClock {
+  @doc("Does this one thing if its time has come and it still applies. Otherwise nothing.")
+  due(work: DueWork): void;
+}
+
 @doc("The tenant stored the host report. `standing` is a HostStanding without `releaseVersion`, carrying `holds`, `openOrders` and `memoryOversubscriptionPercent`; the supervisor API adds `releaseVersion`.")
 model ReportTaken {
   kind: "Taken";

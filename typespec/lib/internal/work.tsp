@@ -21,11 +21,66 @@ union Work {
   WakeSubscription: WakeSubscription,
   CallWebhook: CallWebhook,
   SendPush: SendPush,
+  SessionStepDue: SessionStepDue,
+  ResendDue: ResendDue,
+  LimitWakeDue: LimitWakeDue,
+  SubscriptionDue: SubscriptionDue,
+  HostDrainDue: HostDrainDue,
+  KeyReadDue: KeyReadDue,
 }
 
+@doc("Work whose moment has come. Each kind has its own model with a type literal.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
+union DueWork {
+  TriggerDue: TriggerDue,
+  SessionStepDue: SessionStepDue,
+  ResendDue: ResendDue,
+  LimitWakeDue: LimitWakeDue,
+  SubscriptionDue: SubscriptionDue,
+  HostDrainDue: HostDrainDue,
+  KeyReadDue: KeyReadDue,
+}
+
+@doc("A trigger's schedule fires.")
 model TriggerDue {
   type: "TriggerDue";
   triggerId: EntityId;
+}
+
+@doc("A session at rest takes its next step: suspend, stop or archive.")
+model SessionStepDue {
+  type: "SessionStepDue";
+  sessionId: EntityId;
+}
+
+@doc("The provider's limit has reset, so the session's refused turn is sent again.")
+model ResendDue {
+  type: "ResendDue";
+  sessionId: EntityId;
+}
+
+@doc("The session's own write limit has reset, so the session is woken.")
+model LimitWakeDue {
+  type: "LimitWakeDue";
+  sessionId: EntityId;
+}
+
+@doc("The subscription ends, because its expiry has come.")
+model SubscriptionDue {
+  type: "SubscriptionDue";
+  subscriptionId: EntityId;
+}
+
+@doc("The host has to be empty by now, so it is revoked.")
+model HostDrainDue {
+  type: "HostDrainDue";
+  hostId: EntityId;
+}
+
+@doc("The prebuild reads its cache key.")
+model KeyReadDue {
+  type: "KeyReadDue";
+  prebuildConfigurationId: EntityId;
 }
 
 @doc("Gives this subscription's session a turn with the events it hasn't read. Does nothing when it has read them all.")
