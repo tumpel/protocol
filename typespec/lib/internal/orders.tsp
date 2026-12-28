@@ -1,5 +1,5 @@
-import "../channel-orders.tsp";
 import "../limits.tsp";
+import "../order-answers.tsp";
 import "../shared.tsp";
 
 using Tumpel;
@@ -13,8 +13,8 @@ model OrderUnanswered {
 }
 
 interface HostOrders {
-  @doc("Gives a host one order and waits for its answer, 3 seconds at most. It never tries again.")
-  order(hostId: EntityId, order: Tumpel.Channel.HostOrder):
+  @doc("Gives a host one order and waits for its answer, 3 seconds at most. It never tries again. order is a HostOrder, passed on unread.")
+  order(hostId: EntityId, order: unknown):
     | Tumpel.Channel.OrderTaken
     | Tumpel.Channel.OrderRefused
     | OrderUnanswered;
