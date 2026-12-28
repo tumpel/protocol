@@ -99,6 +99,15 @@ scalar Sha256Digest extends string;
   ControlMessage. The control plane sends Order, TurnGo and TurnNotWanted only to a host that
   negotiated 64 or later behind the supervisor API. Below 64, or on the old endpoint, the control
   plane keeps offering turns with TurnOffer and TurnClaim.
+  Version 65 splits host sign-in and transport behind the supervisor API: each host request carries
+  its own Ed25519 signature, HostReport and HostStanding replace Hello, Welcome and Heartbeat on
+  POST /v1/hosts/{hostId}/heartbeat, each HostMessage travels as its own POST to
+  /v1/hosts/{hostId}/messages answering MessageStored, and GET /v1/hosts/{hostId}/orders opens an
+  orders-only WebSocket carrying Order down and OrderTaken, LineTurns and OrderRefused up.
+  HostOrder gains SnapshotRequest, BoxTeardown, BoxDiscard, BoxSuspend, SnapshotNotStored,
+  ClaudeSetupBoxOffer, ClaudeSetupBoxCode, ClaudeSetupBoxDiscard and ReleasePublished. Hosts on 63
+  or 64 keep using /v1/hosts/{hostId}/channel unchanged, and on 64 Order carries only TurnStart,
+  TurnSteer, TurnStop and LineRead.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
@@ -106,7 +115,7 @@ scalar Sha256Digest extends string;
 scalar ChannelProtocol extends int32;
 
 const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 64;
+const ChannelProtocolVersion = 65;
 
 const MaxIdleSecondsCeiling = 2147483647;
 

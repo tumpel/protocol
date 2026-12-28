@@ -63,3 +63,44 @@ interface TenantWork {
   outsideCall(work: OutsideWork): OutsideCall | NothingToDo;
   outsideCallEnded(...OutsideCallEnd): void;
 }
+
+@doc("The tenant stored the host report. `standing` is a HostStanding without `releaseVersion`, carrying `holds`, `openOrders` and `memoryOversubscriptionPercent`; the supervisor API adds `releaseVersion`.")
+model ReportTaken {
+  kind: "Taken";
+  standing: unknown;
+}
+
+@doc("The tenant stored the host message. `reply` is a ControlMessage when the host has something to do next.")
+model MessageTaken {
+  kind: "Taken";
+  reply?: unknown;
+}
+
+@doc("The host report or message does not fit its schema or what the tenant has stored, so the host drops it.")
+model Refused {
+  kind: "Refused";
+  detail: Detail;
+}
+
+@doc("How the tenant answers a host report. Each outcome has its own model with a kind literal.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union HostReportResult {
+  Taken: ReportTaken,
+  Refused: Refused,
+}
+
+@doc("How the tenant answers a host message. Each outcome has its own model with a kind literal.")
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
+union HostMessageResult {
+  Taken: MessageTaken,
+  Refused: Refused,
+}
+
+@doc("Methods of the tenant's object for signed host requests. The caller picks the tenant by the object it calls.")
+interface TenantHosts {
+  @doc("Stores a host report and returns the host's standing without `releaseVersion`. `report` is a HostReport, passed on unread.")
+  hostReported(hostId: EntityId, report: unknown): HostReportResult;
+
+  @doc("Stores a host message and returns any follow-up ControlMessage. `message` is a HostMessage, passed on unread.")
+  hostSent(hostId: EntityId, message: unknown): HostMessageResult;
+}

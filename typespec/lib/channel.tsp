@@ -826,12 +826,28 @@ model LineRead {
   @minItems(1) @maxItems(100) turnIds: EntityId[];
 }
 
+@doc("""
+  One order the control plane sends to a host. On channel 64, Order carries only TurnStart,
+  TurnSteer, TurnStop and LineRead. From channel 65, Order also carries box, setup and release
+  orders: SnapshotRequest, BoxTeardown, BoxDiscard, BoxSuspend, SnapshotNotStored,
+  ClaudeSetupBoxOffer, ClaudeSetupBoxCode, ClaudeSetupBoxDiscard and ReleasePublished.
+  HostStanding.openOrders carries only open box and setup orders that have no answer yet.
+  """)
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union HostOrder {
   TurnStart: TurnStart,
   TurnSteer: TurnSteer,
   TurnStop: TurnStop,
   LineRead: LineRead,
+  SnapshotRequest: SnapshotRequest,
+  BoxTeardown: BoxTeardown,
+  BoxDiscard: BoxDiscard,
+  BoxSuspend: BoxSuspend,
+  SnapshotNotStored: SnapshotNotStored,
+  ClaudeSetupBoxOffer: ClaudeSetupBoxOffer,
+  ClaudeSetupBoxCode: ClaudeSetupBoxCode,
+  ClaudeSetupBoxDiscard: ClaudeSetupBoxDiscard,
+  ReleasePublished: ReleasePublished,
 }
 
 @doc("One order to the host. It travels outside frames, so nobody stores it or sends it again.")
@@ -1276,6 +1292,83 @@ union ControlMessage {
   ClaudeSetupBoxCode: ClaudeSetupBoxCode,
   ClaudeSetupBoxDiscard: ClaudeSetupBoxDiscard,
   SnapshotNotStored: SnapshotNotStored,
+}
+
+@doc("The host's periodic report on channel 65 and later, carrying its versions, capacity, usage, held boxes and turns, health and telemetry.")
+model HostReport {
+  ...OmitProperties<HostHeartbeat, "type" | "ack" | "heldSessionIds" | "heldTurnIds" | "telemetry">;
+
+  @doc("""
+    Every session the host holds a box for, whether the box runs a turn, waits warm or still boots,
+    plus every session with an in-flight TurnReady, empty when it holds none. On each report the
+    control plane fails a Running turn with BoxLost only when two reports in a row leave its
+    session out. BoxLost wins over HostDropped when both lists leave the turn out.
+    """)
+  @maxItems(1000)
+  heldSessionIds: EntityId[];
+
+  @doc("""
+    The turnId of every turn the host holds: every turn it runs, every turn from the moment it asks
+    TurnReady until TurnGo starts it or TurnNotWanted drops it, and every ended turn whose
+    TurnComplete or TurnFailed the control plane has not stored yet. On each report the control
+    plane fails a Running turn with HostDropped only when two reports in a row leave it out and its
+    session stays in heldSessionIds.
+    """)
+  @maxItems(1000)
+  heldTurnIds: EntityId[];
+
+  @doc("""
+    The metric points the host gathered since its previous report, including each turn's image
+    fetch and first output durations. The control plane overwrites each point's `hostId` dimension
+    with the host that signed the request, drops a turn.cost point whose costBasis is NotReported,
+    keeps every turn.memory.used point out of the tenant's metrics store, and writes the rest to
+    that store; a batch the store refuses is logged as TelemetryRejected. The value of a
+    turn.memory.used point becomes the turn's boxMemory.usedMib, unless the turn is gone or never
+    ran on the host. The host never resends a report with old points, so the control plane never
+    counts a point twice, and a failed request loses its points.
+    """)
+  telemetry: MetricBatch;
+
+  @minLength(1) supervisorVersion: ShortText;
+  @minValue(1) protocolVersion: int32;
+  @minValue(1) channelProtocolOldest: int32;
+  @minValue(1) @maxValue(256) boxCapacity: int32;
+  guestProtocol?: GuestProtocolRange;
+}
+
+@doc("What the control plane expects of the host, from what it has stored.")
+model HostStanding {
+  @doc("""
+    Every box the control plane holds the host runs, from what it has stored. The host compares
+    this list only in the first answer after it starts or after a break in heartbeats: it adopts
+    each box it runs that a hold names, stops each box no hold names, and answers a hold whose box
+    it does not run with an unsolicited BoxGone. The host sends no BoxGone for a hold whose `turn`
+    still waits in its line: the TurnGo of that turn is on its way, and the box boots with it.
+    """)
+  @maxItems(1000)
+  holds: BoxHold[];
+
+  @doc("Every open box or setup order that has no answer yet. The host carries out each one once.")
+  @maxItems(1000)
+  openOrders: HostOrder[];
+
+  @doc("""
+    How far, in percent of memoryBudgetMib, the host may admit boxes past its memory budget. The
+    host admits a box while the held boxes and the new one fit
+    floor(memoryBudgetMib * (100 + memoryOversubscriptionPercent) / 100).
+    """)
+  @minValue(0)
+  @maxValue(100)
+  memoryOversubscriptionPercent: int32;
+
+  @doc("The release that is current now.")
+  @minLength(1)
+  releaseVersion: ShortText;
+}
+
+@doc("The control plane stored the host message. `reply` carries what the host does next when there is a follow-up message.")
+model MessageStored {
+  reply?: ControlMessage;
 }
 
 @doc("One message from the host to the control plane, sequenced per Sequenced.")
