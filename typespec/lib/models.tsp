@@ -52,9 +52,6 @@ scalar Prompt extends string;
 @maxLength(100000)
 scalar Goal extends string;
 
-@minValue(0)
-scalar Sequence extends int64;
-
 @doc("The name of a secret set member, which is also the environment variable a box gets its value in.")
 @pattern("^[A-Z_][A-Z0-9_]*$")
 @maxLength(100)

@@ -47,11 +47,11 @@ union WebhookDeliveryStatus {
 }
 
 @doc("""
-  An HTTPS endpoint that receives the tenant's events of the listed types, in eventId order, at
-  least once. Each request is a POST of one event as JSON. Its `Tumpel-Signature` header is the
-  base64url Ed25519 signature, under the tenant's webhook signing key, over the request body;
-  `Tumpel-Event-Id` repeats the eventId so a receiver drops a repeat. A failed request is retried
-  after 1 minute, doubling to 1 hour. The URL and types are fixed at create.
+  An HTTPS endpoint that receives the tenant's events of the listed types, each at least once and
+  in any order. The eventId says which event came first. Each request is a POST of one event as
+  JSON. Its `Tumpel-Signature` header is the base64url Ed25519 signature, under the tenant's webhook
+  signing key, over the request body; `Tumpel-Event-Id` repeats the eventId so a receiver drops a
+  repeat. A failed request is sent again. The URL and types are fixed at create.
   """)
 model WebhookEndpoint {
   @key @visibility(Lifecycle.Read) webhookEndpointId: EntityId;
