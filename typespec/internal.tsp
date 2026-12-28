@@ -1,0 +1,5 @@
+import "@kattebak/typespec-zod-emitter";
+import "./lib/internal/clock.tsp";
+import "./lib/internal/work.tsp";
+
+namespace TumpelInternal;

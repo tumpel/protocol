@@ -1,13 +1,14 @@
 generate: generate-ts
 
 generate-ts:
-    rm -rf build/schemas build/openapi build/supervisor-api build/json-schema
+    rm -rf build/schemas build/openapi build/supervisor-api build/internal build/json-schema
     typespec/node_modules/.bin/tsp compile typespec --option "@kattebak/typespec-zod-emitter.package-version=$(jq -r .version package.json)"
     typespec/node_modules/.bin/openapi-typescript build/openapi/openapi.json -o build/openapi/paths.ts
     jq --slurpfile root package.json '{name, version: $root[0].version} + .' typespec/packages/openapi/package.json > build/openapi/package.json
     typespec/node_modules/.bin/tsp compile typespec/supervisor-api.tsp --emit @typespec/openapi3 --option "@typespec/openapi3.emitter-output-dir={cwd}/build/supervisor-api"
     typespec/node_modules/.bin/openapi-typescript build/supervisor-api/openapi.json -o build/supervisor-api/paths.ts
     jq --slurpfile root package.json '{name, version: $root[0].version} + .' typespec/packages/supervisor-api/package.json > build/supervisor-api/package.json
+    typespec/node_modules/.bin/tsp compile typespec/internal.tsp --emit @kattebak/typespec-zod-emitter --option "@kattebak/typespec-zod-emitter.emitter-output-dir={cwd}/build/internal" --option "@kattebak/typespec-zod-emitter.package-name=@tumpel/internal" --option "@kattebak/typespec-zod-emitter.package-version=$(jq -r .version package.json)"
 
 wire-check: generate-ts
     #!/usr/bin/env bash
@@ -50,5 +51,6 @@ pack: generate-ts
     cp LICENSE NOTICE build/schemas/
     cp LICENSE NOTICE build/openapi/
     cp LICENSE NOTICE build/supervisor-api/
-    npm pack ./build/schemas ./build/openapi ./build/supervisor-api --pack-destination dist
+    cp LICENSE NOTICE build/internal/
+    npm pack ./build/schemas ./build/openapi ./build/supervisor-api ./build/internal --pack-destination dist
     cd dist && for tarball in *.tgz; do sha256sum "$tarball" > "$tarball.sha256"; done
