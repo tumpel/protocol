@@ -145,7 +145,9 @@ model Welcome {
     and on a Welcome without them the host stops none. It predates the frames the host resends after
     Welcome, so a turn whose TurnComplete or TurnFailed the host has not had acked still shows as
     running. A host that reads it adopts each box it runs that a hold names, stops each box no hold
-    names, and answers a hold whose box it does not run with an unsolicited BoxGone.
+    names, and answers a hold whose box it does not run with an unsolicited BoxGone. From channel 64
+    it sends no BoxGone for a hold whose `turn` still waits in its line: the TurnGo of that turn is
+    on its way, and the box boots with it.
     """)
   @maxItems(1000)
   holds?: BoxHold[] | null;
@@ -812,7 +814,7 @@ model TurnStart {
   @minValue(64) @maxValue(262144) boxDiskMib: int32;
 }
 
-@doc("Ends these turns: takes them out of the line, or ends the harness that runs.")
+@doc("Ends these turns: takes them out of the line, or ends the harness that runs. For each turn it ended, the host then sends TurnFailed Cancelled.")
 model TurnStop {
   type: "TurnStop";
   @minItems(1) @maxItems(1000) turnIds: EntityId[];
@@ -843,9 +845,10 @@ model Order {
   May this turn run? The first one in waiting is at the front. The others wait for the same session,
   as many as fit one prompt. While connected, the host asks again when no answer arrives: backoff
   with jitter from 30 seconds, 10 tries at most. After the last one the turn stays in the host's
-  line, and the host asks again after the next Welcome. The same TurnReady gets the same TurnGo with
-  fresh credentials and links only while the turn is Running; for a turn that has ended, the answer
-  is TurnNotWanted.
+  line, and the host asks again after the next Welcome. When the first turn in waiting already reads
+  Running, the answer is its same TurnGo, with the same `joinedTurnIds` and fresh credentials and
+  links, also when more turns wait behind it by then. For a turn that has ended, or that the control
+  plane does not know, the answer is TurnNotWanted.
   """)
 model TurnReady {
   type: "TurnReady";
@@ -861,7 +864,9 @@ model TurnReady {
   Yes: the turn reads Running from now on, so no TurnClaim follows. `offer.prompt` holds the prompts
   of all `joinedTurnIds`. A resend keeps its `seq` with fresh credentials and links as TurnOffer
   defines, and TurnWithdrawn takes the place of an unacked TurnGo once its turn has ended. The host
-  starts each `turnId` once.
+  first takes all `joinedTurnIds` out of its line on disk, and then starts the turn. A TurnGo whose
+  `offer.turnId` no longer waits in the line starts nothing: the turn already started, or a TurnStop
+  overtook its TurnGo.
   """)
 model TurnGo {
   type: "TurnGo";
