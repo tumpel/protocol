@@ -1,5 +1,5 @@
 import "../limits.tsp";
-import "../models.tsp";
+import "../shared.tsp";
 
 using Tumpel;
 
@@ -17,13 +17,7 @@ model WorkMessage {
 @doc("One kind of work a message on the queue carries. Each kind has its own model with a type literal.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union Work {
-  EventHappened: EventHappened,
   TriggerDue: TriggerDue,
-}
-
-model EventHappened {
-  type: "EventHappened";
-  eventId: Sequence;
 }
 
 model TriggerDue {

@@ -1,7 +1,6 @@
 import "../limits.tsp";
 import "../lists.tsp";
-import "../models.tsp";
-import "../triggers.tsp";
+import "../shared.tsp";
 import "./work.tsp";
 
 using Tumpel;
@@ -13,19 +12,6 @@ namespace TumpelInternal;
 @maxLength(200)
 scalar ScheduleName extends string;
 
-@doc("Calls back once, at this moment. A moment that has passed calls back at once.")
-model OnceSchedule {
-  kind: "Once";
-  at: utcDateTime;
-}
-
-@doc("When the clock calls back. CronSchedule is the public one: an expression and a time zone.")
-@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
-union ClockTiming {
-  Once: OnceSchedule,
-  Cron: CronSchedule,
-}
-
 model ScheduleKey {
   tenantId: EntityId;
   name: ScheduleName;
@@ -33,7 +19,7 @@ model ScheduleKey {
 
 model ScheduleInput {
   ...ScheduleKey;
-  timing: ClockTiming;
+  timing: ScheduleWhen;
 
   @doc("The message the clock puts on the queue when the time has come.")
   work: Work;
@@ -41,7 +27,7 @@ model ScheduleInput {
 
 model Schedule {
   ...ScheduleKey;
-  timing: ClockTiming;
+  timing: ScheduleWhen;
   nextAt: utcDateTime;
 }
 

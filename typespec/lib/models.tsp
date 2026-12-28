@@ -1,5 +1,6 @@
 import "@typespec/openapi";
 import "@typespec/http";
+import "./shared.tsp";
 import "./triggers.tsp";
 import "./limits.tsp";
 import "./tool.tsp";
@@ -10,10 +11,6 @@ import "./events.tsp";
 using TypeSpec.Http;
 
 namespace Tumpel;
-
-@minLength(1)
-@maxLength(64)
-scalar EntityId extends string;
 
 @minLength(1)
 @maxLength(100)
