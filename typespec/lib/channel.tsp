@@ -793,6 +793,101 @@ model TurnSteerDelivered {
   steerId: EntityId;
 }
 
+@doc("Puts a turn in the host's line. The host writes it to disk before it answers. The same turnId again changes nothing.")
+model TurnStart {
+  type: "TurnStart";
+  turnId: EntityId;
+  sessionId: EntityId;
+  prompt: Prompt;
+  goal?: Goal;
+  @minValue(128) @maxValue(65536) boxMemoryMib: int32;
+  @minValue(64) @maxValue(262144) boxDiskMib: int32;
+}
+
+@doc("Ends these turns: takes them out of the line, or ends the harness that runs.")
+model TurnStop {
+  type: "TurnStop";
+  @minItems(1) @maxItems(1000) turnIds: EntityId[];
+}
+
+@doc("Asks for the prompts of these waiting turns.")
+model LineRead {
+  type: "LineRead";
+  @minItems(1) @maxItems(100) turnIds: EntityId[];
+}
+
+@discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
+union HostOrder {
+  TurnStart: TurnStart,
+  TurnSteer: TurnSteer,
+  TurnStop: TurnStop,
+  LineRead: LineRead,
+}
+
+@doc("One order to the host. It travels outside frames, so nobody stores it or sends it again.")
+model Order {
+  type: "Order";
+  orderId: EntityId;
+  order: HostOrder;
+}
+
+@doc("One waiting turn in the host's line.")
+model WaitingTurn {
+  turnId: EntityId;
+  prompt: Prompt;
+  goal?: Goal;
+}
+
+@doc("The host carried out the order. For a LineRead, waiting holds the turns that still wait.")
+model OrderTaken {
+  type: "OrderTaken";
+  orderId: EntityId;
+  @maxItems(100) waiting?: WaitingTurn[];
+}
+
+enum OrderRefusal {
+  @doc("The turn does not run here, or not any more.")
+  NotRunning: "NotRunning",
+
+  @doc("The harness of this turn takes no steer.")
+  Unsupported: "Unsupported",
+
+  @doc("The host cannot write its line to disk.")
+  LineNotStored: "LineNotStored",
+}
+
+@doc("The host refused an order.")
+model OrderRefused {
+  type: "OrderRefused";
+  orderId: EntityId;
+  reason: OrderRefusal;
+  detail: Detail;
+}
+
+@doc("May this turn run? The first one in waiting is at the front. The others wait for the same session, as many as fit one prompt.")
+model TurnReady {
+  type: "TurnReady";
+  sessionId: EntityId;
+
+  @doc("The box or the kept disk this host has for the session.")
+  boxId?: EntityId;
+
+  @minItems(1) @maxItems(1000) waiting: WaitingTurn[];
+}
+
+@doc("Yes: the turn reads Running from now on, so no TurnClaim follows. offer.prompt holds the prompts of all joinedTurnIds.")
+model TurnGo {
+  type: "TurnGo";
+  offer: TurnOffer;
+  @minItems(1) @maxItems(1000) joinedTurnIds: EntityId[];
+}
+
+@doc("No. The host takes these turns out of its line.")
+model TurnNotWanted {
+  type: "TurnNotWanted";
+  @minItems(1) @maxItems(1000) turnIds: EntityId[];
+}
+
 @doc("What the host stores for a snapshot request.")
 enum SnapshotCapture {
   @doc("One tar of the unpushed commits, staged and unstaged diffs, untracked files that git does not ignore, and guest and harness state.")
@@ -1152,6 +1247,7 @@ model SupervisorUpdateFailed {
 union HostMessage {
   TurnImageFetching: TurnImageFetching,
   TurnClaim: TurnClaim,
+  TurnReady: TurnReady,
   TurnRepositoryReady: TurnRepositoryReady,
   TurnLines: TurnLines,
   TurnComplete: TurnComplete,
@@ -1174,6 +1270,8 @@ union HostMessage {
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union ControlMessage {
   TurnOffer: TurnOffer,
+  TurnGo: TurnGo,
+  TurnNotWanted: TurnNotWanted,
   TurnWithdrawn: TurnWithdrawn,
   TurnClaimed: TurnClaimed,
   TurnCancel: TurnCancel,
@@ -1203,19 +1301,22 @@ model ControlFrame {
 }
 
 @doc("""
-  Everything the host sends on a connection: Hello, Heartbeat, or a sequenced frame. The host opens
-  every connection itself, as a WebSocket to /v1/hosts/{hostId}/channel on the control plane's
-  endpoint (wss for https, ws for http), and the control plane holds at most one per host: a new
-  connection that reaches Welcome closes the one before it. Each message is one JSON text message.
+  Everything the host sends on a connection: Hello, Heartbeat, OrderTaken, OrderRefused, or a
+  sequenced frame. The host opens every connection itself, as a WebSocket to
+  /v1/hosts/{hostId}/channel on the control plane's endpoint (wss for https, ws for http), and the
+  control plane holds at most one per host: a new connection that reaches Welcome closes the one
+  before it. Each message is one JSON text message.
   """)
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union HostEnvelope {
   Hello: Hello,
   Heartbeat: HostHeartbeat,
+  OrderTaken: OrderTaken,
+  OrderRefused: OrderRefused,
   Frame: HostFrame,
 }
 
-@doc("Everything the control plane sends on a connection: Challenge, Welcome, Heartbeat, ReleasePublished, TurnSteer, FrameRefused, FrameRateLimited, Ack, or a sequenced frame.")
+@doc("Everything the control plane sends on a connection: Challenge, Welcome, Heartbeat, ReleasePublished, TurnSteer, Order, FrameRefused, FrameRateLimited, Ack, or a sequenced frame.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union ControlEnvelope {
   Challenge: Challenge,
@@ -1223,6 +1324,7 @@ union ControlEnvelope {
   Heartbeat: Heartbeat,
   ReleasePublished: ReleasePublished,
   TurnSteer: TurnSteer,
+  Order: Order,
   FrameRefused: FrameRefused,
   FrameRateLimited: FrameRateLimited,
   Ack: Ack,
