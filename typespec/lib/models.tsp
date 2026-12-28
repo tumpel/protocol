@@ -43,15 +43,6 @@ scalar TrackerItemUrl extends string;
 @maxLength(1000)
 scalar StorageKey extends string;
 
-@minLength(1)
-@maxLength(100000)
-scalar Prompt extends string;
-
-@doc("A condition the harness keeps working toward until it holds.")
-@minLength(1)
-@maxLength(100000)
-scalar Goal extends string;
-
 @minValue(0)
 scalar Sequence extends int64;
 

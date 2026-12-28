@@ -1,4 +1,5 @@
 import "./models.tsp";
+import "./channel-orders.tsp";
 import "./claude-setup.tsp";
 import "./tool.tsp";
 
@@ -766,21 +767,6 @@ model TurnCancel {
 }
 
 @doc("""
-  A prompt for the harness of running turn `turnId`, whose claim named takesSteers. It travels
-  outside frames, as ReleasePublished does. The control plane sends it in the request that stores
-  the steer. After each Welcome, and after the claim that sets a turn Running, it sends every steer
-  of the turn that is not Delivered again, oldest first. So a host can receive a steer twice, and
-  passes it on each time. The guest hands each `steerId` to the harness once, and answers one that it
-  already confirmed with TurnSteerDelivered again. A host that does not hold the turn drops it.
-  """)
-model TurnSteer {
-  type: "TurnSteer";
-  turnId: EntityId;
-  steerId: EntityId;
-  prompt: Prompt;
-}
-
-@doc("""
   The steer joined the conversation of the harness of turn `turnId`, so it now reads Delivered. The
   guest sends this only once it knows that. An echo of the steer alone does not prove it, because a
   hook of the persona can still refuse the steer after the echo. The host sends it ahead of the turn's
@@ -793,75 +779,11 @@ model TurnSteerDelivered {
   steerId: EntityId;
 }
 
-@doc("Puts a turn in the host's line. The host writes it to disk before it answers. The same turnId again changes nothing.")
-model TurnStart {
-  type: "TurnStart";
-  turnId: EntityId;
-  sessionId: EntityId;
-  prompt: Prompt;
-  goal?: Goal;
-  @minValue(128) @maxValue(65536) boxMemoryMib: int32;
-  @minValue(64) @maxValue(262144) boxDiskMib: int32;
-}
-
-@doc("Ends these turns: takes them out of the line, or ends the harness that runs.")
-model TurnStop {
-  type: "TurnStop";
-  @minItems(1) @maxItems(1000) turnIds: EntityId[];
-}
-
-@doc("Asks for the prompts of these waiting turns.")
-model LineRead {
-  type: "LineRead";
-  @minItems(1) @maxItems(100) turnIds: EntityId[];
-}
-
-@discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
-union HostOrder {
-  TurnStart: TurnStart,
-  TurnSteer: TurnSteer,
-  TurnStop: TurnStop,
-  LineRead: LineRead,
-}
-
 @doc("One order to the host. It travels outside frames, so nobody stores it or sends it again.")
 model Order {
   type: "Order";
   orderId: EntityId;
   order: HostOrder;
-}
-
-@doc("One waiting turn in the host's line.")
-model WaitingTurn {
-  turnId: EntityId;
-  prompt: Prompt;
-  goal?: Goal;
-}
-
-@doc("The host carried out the order. For a LineRead, waiting holds the turns that still wait.")
-model OrderTaken {
-  type: "OrderTaken";
-  orderId: EntityId;
-  @maxItems(100) waiting?: WaitingTurn[];
-}
-
-enum OrderRefusal {
-  @doc("The turn does not run here, or not any more.")
-  NotRunning: "NotRunning",
-
-  @doc("The harness of this turn takes no steer.")
-  Unsupported: "Unsupported",
-
-  @doc("The host cannot write its line to disk.")
-  LineNotStored: "LineNotStored",
-}
-
-@doc("The host refused an order.")
-model OrderRefused {
-  type: "OrderRefused";
-  orderId: EntityId;
-  reason: OrderRefusal;
-  detail: Detail;
 }
 
 @doc("May this turn run? The first one in waiting is at the front. The others wait for the same session, as many as fit one prompt.")
