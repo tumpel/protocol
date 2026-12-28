@@ -77,9 +77,9 @@ scalar Sha256Digest extends string;
   at the offer's original seq. Versions 39 to 55 lack mediaType on PersonaFileDownload.
   Version 57 replaces pack uploads with a single snapshot object and keeps legacy pack restore.
   Version 58 leaves boxRetention, idleSeconds and maxIdleSeconds out of TurnOffer and boxRetention
-  and idleSeconds out of BoxHold. From 58 to 63 the supervisor never idles a box out, never evicts a box
-  or a retained disk on its own and stops no box when it reports itself Deteriorated: the control
-  plane decides every lifecycle step and eviction.
+  and idleSeconds out of BoxHold. From 58 on the supervisor never idles a box out and stops no box
+  when it reports itself Deteriorated: the control plane decides both. From 58 to 63 it also never
+  evicts a box or a retained disk on its own.
   Version 59 adds prebuildInputDigest to TurnRepositoryReady and the failure reason BaseImageGone,
   which the control plane records itself. The control plane offers a prebuild layer, and a setup
   turn with prebuildCommitSha, only to a host that negotiated 59 or later and whose guest protocol
@@ -98,9 +98,11 @@ scalar Sha256Digest extends string;
   and OrderRefused on HostEnvelope, TurnReady on HostMessage, and TurnGo and TurnNotWanted on
   ControlMessage. The control plane sends Order, TurnGo and TurnNotWanted only to a host that
   negotiated 64 or later behind the supervisor API. Below 64, or on the old endpoint, the control
-  plane keeps offering turns with TurnOffer and TurnClaim. To make room for a waiting turn, a host
-  at 64 or later suspends an idle box and deletes a retained disk on its own, and reports each one
-  with BoxSuspended or SuspendedDiskEvicted.
+  plane keeps offering turns with TurnOffer and TurnClaim. From 64 on a host makes
+  room for a waiting turn on its own. When memory is short, it suspends the idle session that is
+  idle the longest and whose last snapshot is stored, and reports BoxSuspended. When disk is short,
+  it deletes the oldest retained disk of a suspended session and reports SuspendedDiskEvicted. It
+  repeats this until the turn fits or nothing is left to clear.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
