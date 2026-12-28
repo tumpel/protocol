@@ -1294,7 +1294,12 @@ union ControlMessage {
   SnapshotNotStored: SnapshotNotStored,
 }
 
-@doc("The host's periodic report on channel 65 and later, carrying its versions, capacity, usage, held boxes and turns, health and telemetry.")
+@doc("""
+  The host's periodic report on channel 65 and later, carrying its versions, capacity, usage, held
+  boxes and turns, health and telemetry. The control plane records each host's latest `sentAt` and
+  ignores a duplicate or stale report whose `sentAt` is at or before it: it writes no telemetry and
+  does not advance the two-report BoxLost or HostDropped checks.
+  """)
 model HostReport {
   ...OmitProperties<HostHeartbeat, "type" | "ack" | "heldSessionIds" | "heldTurnIds" | "telemetry">;
 
@@ -1348,7 +1353,15 @@ model HostStanding {
   @maxItems(1000)
   holds: BoxHold[];
 
-  @doc("Every open box or setup order that has no answer yet. The host carries out each one once.")
+  @doc("""
+    Every open box or setup order that has no answer yet. The control plane never stores
+    `Order.orderId`; `orderId` correlates only one WebSocket delivery and its immediate answer.
+    When an order arrives both over `/v1/hosts/{hostId}/orders` and here, the host matches it by
+    its domain key so it carries out each order once: `snapshotId` for SnapshotRequest and
+    SnapshotNotStored, `(sessionId, boxId)` and order type for BoxTeardown, BoxDiscard and
+    BoxSuspend, and `(claudeSetupId, boxId)` and order type for ClaudeSetupBoxOffer,
+    ClaudeSetupBoxCode and ClaudeSetupBoxDiscard.
+    """)
   @maxItems(1000)
   openOrders: HostOrder[];
 
