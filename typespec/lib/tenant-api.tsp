@@ -9,6 +9,8 @@ import "./triggers.tsp";
 import "./config.tsp";
 import "./tool.tsp";
 import "./release.tsp";
+import "./connector.tsp";
+import "./openrouter.tsp";
 
 namespace Tumpel;
 

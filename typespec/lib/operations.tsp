@@ -1,4 +1,5 @@
 import "@typespec/http";
+import "./auth.tsp";
 import "./models.tsp";
 import "./github.tsp";
 import "./release.tsp";
