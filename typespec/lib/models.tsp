@@ -77,7 +77,7 @@ scalar Sha256Digest extends string;
   at the offer's original seq. Versions 39 to 55 lack mediaType on PersonaFileDownload.
   Version 57 replaces pack uploads with a single snapshot object and keeps legacy pack restore.
   Version 58 leaves boxRetention, idleSeconds and maxIdleSeconds out of TurnOffer and boxRetention
-  and idleSeconds out of BoxHold. From 58 the supervisor never idles a box out, never evicts a box
+  and idleSeconds out of BoxHold. From 58 to 63 the supervisor never idles a box out, never evicts a box
   or a retained disk on its own and stops no box when it reports itself Deteriorated: the control
   plane decides every lifecycle step and eviction.
   Version 59 adds prebuildInputDigest to TurnRepositoryReady and the failure reason BaseImageGone,
@@ -98,7 +98,9 @@ scalar Sha256Digest extends string;
   and OrderRefused on HostEnvelope, TurnReady on HostMessage, and TurnGo and TurnNotWanted on
   ControlMessage. The control plane sends Order, TurnGo and TurnNotWanted only to a host that
   negotiated 64 or later behind the supervisor API. Below 64, or on the old endpoint, the control
-  plane keeps offering turns with TurnOffer and TurnClaim.
+  plane keeps offering turns with TurnOffer and TurnClaim. To make room for a waiting turn, a host
+  at 64 or later suspends an idle box and deletes a retained disk on its own, and reports each one
+  with BoxSuspended or SuspendedDiskEvicted.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
