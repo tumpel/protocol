@@ -292,10 +292,9 @@ model HostHeartbeat {
   @doc("""
     The turnId of every turn the host holds: each offer it took and has not ended, queued or
     running, and each turn named by a frame the control plane has not acked yet. The Heartbeat
-    states the rule for Running turns; the control plane also counts every turn of an unacked TurnGo
-    as held in both `heldTurnIds` and `heldSessionIds`. On each Heartbeat the control plane fails
-    with HostDropped every Offered turn whose offer it sent before the previous Heartbeat that this
-    list and the previous one both leave out.
+    states the rule for Running turns. On each Heartbeat the control plane fails with HostDropped
+    every Offered turn whose offer it sent before the previous Heartbeat that this list and the
+    previous one both leave out.
     """)
   @maxItems(1000)
   heldTurnIds: EntityId[];
@@ -842,9 +841,11 @@ model Order {
 
 @doc("""
   May this turn run? The first one in waiting is at the front. The others wait for the same session,
-  as many as fit one prompt. Without an answer within 30 seconds the host sends the question again,
-  with a growing, random delay. The same TurnReady gets the same answer, with fresh credentials and
-  links, and the host starts each `turnId` once.
+  as many as fit one prompt. While connected, the host asks again when no answer arrives: backoff
+  with jitter from 30 seconds, 10 tries at most. After the last one the turn stays in the host's
+  line, and the host asks again after the next Welcome. The same TurnReady gets the same TurnGo with
+  fresh credentials and links only while the turn is Running; for a turn that has ended, the answer
+  is TurnNotWanted.
   """)
 model TurnReady {
   type: "TurnReady";
@@ -858,10 +859,9 @@ model TurnReady {
 
 @doc("""
   Yes: the turn reads Running from now on, so no TurnClaim follows. `offer.prompt` holds the prompts
-  of all `joinedTurnIds`. The control plane counts every turn of an unacked TurnGo as held in both
-  `heldTurnIds` and `heldSessionIds`. A resend keeps its `seq` with fresh credentials and links as
-  TurnOffer defines, and TurnWithdrawn takes the place of an unacked TurnGo once its turn has ended.
-  The host starts each `turnId` once.
+  of all `joinedTurnIds`. A resend keeps its `seq` with fresh credentials and links as TurnOffer
+  defines, and TurnWithdrawn takes the place of an unacked TurnGo once its turn has ended. The host
+  starts each `turnId` once.
   """)
 model TurnGo {
   type: "TurnGo";

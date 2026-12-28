@@ -16,7 +16,7 @@ model OrderTaken {
   orderId: EntityId;
 }
 
-@doc("The turns that still wait in the host's line, in answer to a LineRead.")
+@doc("The answer to a LineRead: those of its turns that still wait.")
 model LineTurns {
   type: "LineTurns";
   orderId: EntityId;
