@@ -66,8 +66,8 @@ interface TenantWork {
 
 @doc("The method of the tenant's object that the clock's call backs reach. The caller picks the tenant by the object it calls.")
 interface TenantClock {
-  @doc("Does this one thing if its time has come and it still applies. Otherwise nothing.")
-  due(work: DueWork): void;
+  @doc("Does this one thing if its time has come and it still applies. Otherwise nothing. lastTry tells whether the queue gives up after this try, so a turn that can't be sent then keeps its failure.")
+  due(work: DueWork, lastTry: boolean): void;
 }
 
 @doc("The tenant stored the host report. `standing` is a HostStanding without `releaseVersion`, carrying `holds`, `openOrders` and `memoryOversubscriptionPercent`; the supervisor API adds `releaseVersion`.")
