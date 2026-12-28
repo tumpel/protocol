@@ -19,10 +19,7 @@ enum WebhookDelivery {
   @doc("The endpoint answered its last request with a 2xx status, or has had no event yet.")
   Delivering: "Delivering",
 
-  @doc("""
-    The endpoint failed every request for 3 days. Delivery stopped; delete the endpoint and create
-    it again once it answers.
-    """)
+  @doc("The endpoint did not take its last request. It reads Delivering again once a request succeeds.")
   Failing: "Failing",
 }
 
@@ -47,11 +44,15 @@ union WebhookDeliveryStatus {
 }
 
 @doc("""
-  An HTTPS endpoint that receives the tenant's events of the listed types, each at least once and
-  in any order. The eventId says which event came first. Each request is a POST of one event as
-  JSON. Its `Tumpel-Signature` header is the base64url Ed25519 signature, under the tenant's webhook
-  signing key, over the request body; `Tumpel-Event-Id` repeats the eventId so a receiver drops a
-  repeat. A failed request is sent again. The URL and types are fixed at create.
+  An HTTPS endpoint that receives the tenant's events of the listed types, in any order and
+  sometimes more than once. The eventId says which event came first. Each request is a POST of one
+  event as JSON. Its `Tumpel-Signature` header is the base64url Ed25519 signature, under the
+  tenant's webhook signing key, over the request body; `Tumpel-Event-Id` repeats the eventId so a
+  receiver drops a repeat. A failed request is sent again, with a growing delay, until the last try
+  has failed too. A receiver reads what it missed from the events list. It passes as `afterEventId`
+  the last cursor of that list it saved before the gap, not the newest eventId it received, because
+  an older event can still be missing. The list keeps events for 7 days. The URL and types are
+  fixed at create.
   """)
 model WebhookEndpoint {
   @key @visibility(Lifecycle.Read) webhookEndpointId: EntityId;
