@@ -18,9 +18,32 @@ model WorkMessage {
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union Work {
   TriggerDue: TriggerDue,
+  WakeSubscription: WakeSubscription,
+  CallWebhook: CallWebhook,
+  SendPush: SendPush,
 }
 
 model TriggerDue {
   type: "TriggerDue";
   triggerId: EntityId;
+}
+
+@doc("Gives this subscription's session a turn with the events it hasn't read. Does nothing when it has read them all.")
+model WakeSubscription {
+  type: "WakeSubscription";
+  subscriptionId: EntityId;
+}
+
+@doc("Sends this event to this endpoint.")
+model CallWebhook {
+  type: "CallWebhook";
+  webhookEndpointId: EntityId;
+  eventId: Sequence;
+}
+
+@doc("Sends this event to this device.")
+model SendPush {
+  type: "SendPush";
+  pushSubscriptionId: EntityId;
+  eventId: Sequence;
 }
