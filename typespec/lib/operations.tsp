@@ -201,7 +201,7 @@ enum ProblemCode {
   @doc("The request body, or a message, is larger than the bound the operation names in detail; the control plane read none of it. Status 413.")
   BodyTooLarge: "BodyTooLarge",
 
-  @doc("A client passed its budget of requests a minute, or its tenant passed the limit that all its clients share, and nothing of the request was written. The detail tells which. Retry after the retry-after header. Status 429.")
+  @doc("A client or an IP address passed its budget of requests a minute, or a tenant passed the limit that all its clients share, and nothing of the request was written. The detail tells which. Retry after the retry-after header. Status 429.")
   RateLimited: "RateLimited",
 
   @doc("The call would give a session or the tenant more wake-up triggers than it may hold, and nothing of it was stored. The detail names the limit, how many triggers it holds and how many it may hold. Status 409.")

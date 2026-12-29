@@ -2765,7 +2765,7 @@ model MetricCatalog {
 model TenantMetricCatalog {
   ...MetricCatalog;
 
-  @doc("Always empty. It stays for older clients, which can't read the catalog without it.")
+  @doc("Its counters are always empty, and its tier decides nothing. It stays for older clients, which can't read the catalog without it.")
   usage: TenantUsage;
 }
 
