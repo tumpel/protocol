@@ -13,7 +13,7 @@ namespace Tumpel;
 @maxLength(500)
 scalar SubscriptionPauseMessage extends string;
 
-@doc("An event type a subscription reacts to: a crew session event, a refused start or send, room becoming available, or a soft limit signal that names a crew session.")
+@doc("An event type a subscription reacts to: a crew session event, a refused start or send, room becoming available, or a warning about the wake-up triggers of a crew session.")
 enum SubscriptionEventType {
   TurnStarted: "TurnStarted",
   TurnCompleted: "TurnCompleted",
@@ -27,7 +27,10 @@ enum SubscriptionEventType {
   QuestionAsked: "QuestionAsked",
   StartRefused: "StartRefused",
   CapacityAvailable: "CapacityAvailable",
+
+  @doc("No longer happens. A stored list can still name it.")
   SoftLimitPassed: "SoftLimitPassed",
+
   WakeTriggersNearLimit: "WakeTriggersNearLimit",
 }
 
@@ -185,7 +188,6 @@ model EndedSubscription {
   verdict is Yes or Unsure, or when the judged session is at rest.
   StartRefused also reaches the calling session's subscription or one whose crew tags the refused
   session would carry. CapacityAvailable reaches a subscription with a pending room refusal of a send.
-  SoftLimitPassed counts as an event of the session in its `sessionId`; one without it reaches no subscription.
   WakeTriggersNearLimit counts as an event of the session in its `sessionId`.
   """)
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
@@ -203,7 +205,7 @@ model SubscriptionCreate {
 
 @doc("The tenant's settings for new subscriptions.")
 model SubscriptionSettings {
-  @doc("The event types a subscription gets when its create leaves out events. Until an Owner sets them, they are SubscriptionEnded, QuestionAsked, TurnFailed, SessionFailed, StartRefused, CapacityAvailable, SoftLimitPassed and WakeTriggersNearLimit.")
+  @doc("The event types a subscription gets when its create leaves out events. Until an Owner sets them, they are SubscriptionEnded, QuestionAsked, TurnFailed, SessionFailed, StartRefused, CapacityAvailable and WakeTriggersNearLimit.")
   @minItems(1)
   @maxItems(100) events: SubscriptionEventType[];
 }
