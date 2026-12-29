@@ -49,8 +49,6 @@ model HostProblemResponse {
   missing or does not verify with 401 BadSignature, and a revoked host with 403 HostRevoked. A host
   that is revoked while it finishes its work signs in until that work ends or its time is up. Too
   many requests get 429 RateLimited instead.
-  Only 403 HostRevoked stops a host: it ends its boxes and deletes its key. After any other refusal
-  of its sign-in a host never gives up. It signs again and tries again with a growing, random delay.
   """)
 model HostSignature is ApiKeyAuth<ApiKeyLocation.header, "Tumpel-Signature">;
 
@@ -76,11 +74,12 @@ namespace V1 {
     @doc("""
       Reports the host's state and returns what the control plane expects of the host. The host
       sends one at start and every 10 seconds after that. The server answers 422 InvalidRequest
-      when the report fails validation. On 403 HostRevoked the host stops. On any other refusal,
-      including 401 BadSignature and 401 ClockSkew, or on no answer within 30 seconds, the host
-      closes its orders connection, waits with a growing, random delay and starts again with a
-      report, without end. When the refused report is the first one of a connection, the host also
-      looks for a newer release before it waits, or on a 404 tries the host channel instead.
+      when the report fails validation. On 403 HostRevoked the host ends its boxes, deletes its key
+      and stops. On any other refusal, including 401 BadSignature and 401 ClockSkew, or on no answer
+      within 30 seconds, the host closes its orders connection, waits with a growing, random delay
+      and starts again with a report, without end. When the refused report is the first one of a
+      connection, the host also looks for a newer release before it waits, or on a 404 tries the
+      host channel instead.
       """)
     @route("/{hostId}/heartbeat")
     @useAuth(HostSignature)
@@ -97,12 +96,12 @@ namespace V1 {
       after that; sessions do not wait for each other. A repeated message stores nothing twice, and
       its answer is what the host does next at that moment, with fresh credentials and links.
       TurnReady states the answer to a repeated question. On 422 InvalidRequest the host drops the
-      message and logs it. On 403 HostRevoked the host stops. On any other answer, including
-      401 BadSignature and 401 ClockSkew, or on none within 30 seconds, the host signs the message
-      again and retries with a growing, random delay, 10 tries at most. After the last one it keeps
-      the message on disk, closes its orders connection and opens a new one. Once that connection is
-      open and a report is answered, it starts again with every message that waits. Only reports and
-      the orders connection are tried without end.
+      message and logs it. On 403 HostRevoked the host ends its boxes, deletes its key and stops. On
+      any other answer, including 401 BadSignature and 401 ClockSkew, or on none within 30 seconds,
+      the host signs the message again and retries with a growing, random delay, 10 tries at most.
+      After the last one it keeps the message on disk, closes its orders connection and opens a new
+      one. Once that connection is open and a report is answered, it starts again with every message
+      that waits. Only reports and the orders connection are tried without end.
       """)
     @route("/{hostId}/messages")
     @useAuth(HostSignature)
