@@ -21,7 +21,7 @@ model ReleaseSupervisor {
   sha256: Sha256Digest;
   @minValue(1) sizeBytes: int64;
 
-  @doc("The version of the supervisor release this binary comes from, the one it reports in Hello.")
+  @doc("The version of the supervisor release this binary comes from, the one it reports in HostReport.")
   @minLength(1)
   supervisorVersion: ShortText;
 
@@ -258,7 +258,7 @@ model RolloutHost {
 
 @doc("""
   The Online hosts whose newest channel protocol version is `channelProtocolVersion`. Raising
-  ChannelProtocol.Oldest above it refuses those hosts at their next Hello.
+  ChannelProtocol.Oldest above it refuses releases built for those hosts.
   """)
 model RolloutChannelProtocol {
   @minValue(1) channelProtocolVersion: int32;

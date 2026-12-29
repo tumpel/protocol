@@ -5,169 +5,21 @@ import "./tool.tsp";
 
 namespace Tumpel.Channel;
 
-@doc("""
-  The WebSocket close code each side closes a connection with. Revoked tells the host the tenant
-  revoked it: the host stops its boxes, deletes its key and does not reconnect. On every other
-  code but BadSignature and UnsupportedVersion the host reconnects.
-  """)
-@TypeSpec.OpenAPI.extension("type", "integer")
-@TypeSpec.OpenAPI.extension("x-enum-varnames", #[
-  "ProtocolError",
-  "BadSignature",
-  "Revoked",
-  "HeartbeatDeadline",
-  "Replaced",
-  "UnsupportedVersion",
-  "StoreFailed",
-])
-enum CloseCode {
-  ProtocolError: 4400,
-  BadSignature: 4401,
-  Revoked: 4403,
-  HeartbeatDeadline: 4408,
-  Replaced: 4409,
-  UnsupportedVersion: 4426,
-
-  @doc("The control plane could not store the effect of the host's oldest unacked frame. The host resends it after its next Hello. After 10 such closes in a row on one seq, it drops the frame as it drops a FrameRefused one and logs FrameUnstored.")
-  StoreFailed: 4503,
-}
-
-@doc("""
-  Each direction of a host's channel numbers its frames from 1 in `seq`, and the count survives
-  reconnects and restarts. `ack` is the highest `seq` the sender has received from the other side
-  with no gap before it, 0 before the first one; it advances only with the sender's next frame. A
-  receiver drops a frame whose `seq` is at or below the last one it accepted, and treats a gap as
-  a protocol error that closes the connection. After Welcome each side resends, in order, every
-  frame the other side has not acked, and the receiver drops the duplicates. The control plane
-  keeps its sent counter and its unacked frames in durable storage. The supervisor writes its
-  counters and unacked frames to disk before it sends a frame; when it starts without that state
-  it does not dial, and exits with failure ChannelStateLost, and the host is enrolled again.
-  Challenge, Hello, Welcome, Heartbeat and Ack belong to one connection and travel outside frames,
-  with no `seq`. Each side ignores fields it does not know.
-
-  The control plane keeps no count of host frames: Hello names the host's oldest unacked frame in
-  `resendFrom`, the control plane applies the host's frames one at a time in `seq` order, stores
-  each frame's effect, and only then answers Ack with its `seq`. The host acks control frames in
-  every Heartbeat as well as in its frames. The `ack` of a control frame is the connection's
-  cursor, the last host `seq` whose effect is stored, never the highest `seq` received.
-
-  A host's ack means received, not done. Hello's `received` acks control frames up to it. After a
-  Welcome that carries holds, the control plane replays each order that still has an unacked frame
-  at that frame's `seq`. It then sends again, under a new `seq` after its replayed frames, each
-  SnapshotRequest, TurnCancel and BoxTeardown it holds unanswered, only when none of that order's
-  frames is still unacked. So the host can receive one order twice. The host carries out each
-  `snapshotId`, cancelled `turnId` and torn-down `boxId` once, and runs each snapshot once. A
-  repeated SnapshotRequest whose `sessionId` slot runs a live box with its `boxId` and has no
-  snapshot pending, for a `snapshotId` whose SnapshotDone or SnapshotFailed the host holds unacked,
-  restores that snapshot as the box's pending one: the host neither runs nor answers it, because
-  the resent unacked frame is the answer, and that frame's Ack settles the box as a first answer
-  would. The host drops every other repeat of a SnapshotRequest it has queued, is running, holds
-  in its snapshot chain, or has answered in an unacked frame. A repeated TurnCancel or BoxTeardown
-  gets the same answer as the first.
-  """)
-model Sequenced {
-  seq: Sequence;
-  ack: Sequence;
-}
-
-@doc("""
-  The first message on every connection, from the control plane: a fresh nonce, the unpadded
-  base64url encoding of 32 random bytes, that the host must sign. A connection that sends anything
-  but Hello next is closed.
-  """)
-model Challenge {
-  type: "Challenge";
-  @minLength(43) nonce: Token;
-}
-
-@doc("""
-  The host's answer to Challenge. `signature` is the base64 Ed25519 signature, by the host key
-  made at enrolment, over these bytes in order: the ASCII string `tumpel-channel-hello-v1`, one
-  0x00 byte, the ASCII bytes of the Challenge `nonce`, one 0x00 byte, and the UTF-8 bytes of
-  `hostId`. The control plane rebuilds those bytes from the nonce it sent and verifies the
-  signature against the host's stored public key. It answers Welcome, and closes the connection
-  with BadSignature on a bad signature, Revoked for a revoked host, and UnsupportedVersion for a
-  protocol version outside ChannelProtocol.Oldest to ChannelProtocol.Version. `boxCapacity` is the host's box slots from
-  its runtime config and `usage` what it holds as it connects; the control plane keeps both for
-  the host's tenant before it reads the host Online. `channelProtocolOldest` is the oldest
-  channel protocol version the host speaks, and `protocolVersion` its newest; a host that leaves
-  it out speaks only `protocolVersion`. `guestProtocol` is the guest protocol range the host
-  accepts from a box. The control plane records both ranges and shows them on the host.
-  `heldTurnIds` names the turns the host holds as it connects, as Heartbeat does. Below channel 47
-  the control plane fails each Running turn on the host that it does not name with HostDropped. From
-  channel 47 it fails none at Hello: the first Heartbeat after Welcome runs that check, so a
-  supervisor that adopts its boxes after Welcome names the turns it took over.
-  """)
-model Hello {
-  type: "Hello";
-  hostId: EntityId;
-  @minValue(1) protocolVersion: int32;
-  @minValue(1) channelProtocolOldest?: int32;
-  @minLength(1) supervisorVersion: ShortText;
-  @minLength(1) signature: Token;
-  @minValue(1) @maxValue(256) boxCapacity: int32;
-  usage: HostUsage;
-  guestProtocol?: GuestProtocolRange;
-  @maxItems(1000) heldTurnIds: EntityId[];
-  ...HostDiskRoom;
-
-  @doc("""
-    The `seq` of the oldest frame the host holds unacked, or its next `seq` when it holds none. The
-    control plane takes every host frame below it as applied and expects this one next.
-    """)
-  @minValue(1)
-  resendFrom: Sequence;
-
-  @doc("""
-    The `seq` of the last control frame the host saved as received, 0 before the first one. The
-    control plane takes it as an ack of every control frame up to it, as Sequenced describes. From
-    channel 47 the host always sends it, and the control plane closes a Hello without it, or with
-    one above its sent counter or below the host's last ack, with ProtocolError.
-    """)
-  received?: Sequence;
-}
-
-@doc("""
-  The control plane accepts the host. Both sides then resend their unacked frames: the host from
-  its `resendFrom`, and the control plane answers each resent frame it already applied with Ack
-  again.
-  """)
-model Welcome {
-  type: "Welcome";
-  hostId: EntityId;
-  @minValue(1) protocolVersion: int32;
-
-  @doc("""
-    Every box the control plane holds the host runs, as it stands when the control plane sends
-    Welcome. The control plane sends it on channel 47 and later, as an empty list when it holds no
-    box on the host, and leaves it out below. Left out and null both mean the Welcome carries no
-    holds, which is not an empty list: only a Welcome that carries holds lets the host stop a box,
-    and on a Welcome without them the host stops none. It predates the frames the host resends after
-    Welcome, so a turn whose TurnComplete or TurnFailed the host has not had acked still shows as
-    running. A host that reads it adopts each box it runs that a hold names, stops each box no hold
-    names, and answers a hold whose box it does not run with an unsolicited BoxGone. From channel 64
-    it sends no BoxGone for a hold whose `turn` still waits in its line: the TurnGo of that turn is
-    on its way, and the box boots with it.
-    """)
-  @maxItems(1000)
-  holds?: BoxHold[] | null;
-}
-
-@doc("A box the control plane holds a host runs, as Welcome names it.")
+@doc("A box the control plane holds a host runs, as HostStanding names it.")
 model BoxHold {
   sessionId: EntityId;
   boxId: EntityId;
 
-  @doc("What the box does after each turn, from the offer that booted it, as BoxRetention defines. Sent only below channel 58.")
+  @doc("The box mode stored on the offer, kept for compatibility and never sent.")
   boxRetention?: BoxRetention;
 
-  @doc("The offer's idleSeconds; an adopted Auto box restarts its idle time from it. Sent only below channel 58.")
+  @doc("The offer's idleSeconds, kept for compatibility and never sent.")
   @minValue(1)
   idleSeconds?: int32;
 
   @doc("""
     Whether a stored snapshot holds the session's latest turn, whatever that turn's end state, or the
-    session has no turn. False means the box may hold work no snapshot holds, so BoxTeardown would fail BoxDirty.
+    session has no turn. False means the box may hold work no snapshot holds, so BoxTeardown fails BoxDirty.
     """)
   snapshotCurrent: boolean;
 
@@ -182,29 +34,15 @@ model BoxHoldTurn {
   @doc("When the turn's budget ends; a host that adopts the turn fails it TurnTimedOut then.")
   deadline: offsetDateTime;
 
-  @doc("""
-    Whether the control plane sent a TurnCancel for the turn that the host has not answered with
-    TurnFailed; after Welcome the control plane delivers it again by the redelivery rule in Sequenced.
-    """)
+  @doc("Whether the control plane asked to stop the turn and has not yet stored TurnFailed.")
   cancelPending: boolean;
 }
 
 @doc("""
-  The control plane answers every host Heartbeat with one, so it keeps no timer of its own. A side
-  that has received nothing for 30 seconds treats the connection as dead and closes it.
-  """)
-model Heartbeat {
-  type: "Heartbeat";
-  sentAt: offsetDateTime;
-}
-
-@doc("""
-  The control plane sends one to every Online host when the release bucket stores a new current
-  release, `releaseVersion` naming it. It travels outside frames, as Heartbeat does, so it is never
-  resent: a host that misses it reads the release at its next Welcome. The host reads
-  GET /v1/releases/current and updates its supervisor when the release names another binary. A
-  supervisor that predates this message closes the connection with ProtocolError on it, and the
-  Welcome of its reconnect reads the release.
+  The control plane sends this in an Order on the orders connection when the release bucket stores a
+  new current release, naming it in `releaseVersion`. HostStanding also carries the current release
+  on every report. The host reads GET /v1/releases/current on the supervisor API and updates its
+  supervisor when the release names another binary.
   """)
 model ReleasePublished {
   type: "ReleasePublished";
@@ -212,122 +50,14 @@ model ReleasePublished {
 }
 
 @doc("""
-  The control plane's answer to a host frame whose message matches no HostMessage. It travels
-  outside frames, as Heartbeat does. The control plane counts that `seq` as received, so the next
-  frame follows it without a gap, records nothing for it, and names the mismatch in `reason`. The
-  host drops the frame from its unacked frames and logs FrameRefused with the reason, so one frame
-  no control plane reads never holds up the channel. A supervisor that predates this message closes
-  the connection with ProtocolError on it, and its reconnect resends the frame, which the control
-  plane drops as a duplicate.
-  """)
-model FrameRefused {
-  type: "FrameRefused";
-  seq: Sequence;
-  @minLength(1) reason: Detail;
-}
-
-@doc("""
-  The control plane's answer to a host frame past the hard value of the host's frame limit. It travels
-  outside frames, as Heartbeat does. The control plane counts and records nothing for that `seq`,
-  and answers every later frame on the connection the same way until `retryAfter`; the host keeps those frames and resends them in
-  order from `retryAfter`, so no output is lost. A frame that arrives past a gap after
-  `retryAfter` closes the connection, and the next Hello resends from the oldest unacked frame.
-  `framesPerMinute` is the hard rate and `retryAfter` the moment the next frame fits; the host backs
-  off its sends until then and reports RateLimited in its Heartbeat. The control plane sends it
-  only on a connection that speaks a protocol version of 32 or above, and FrameRefused below that.
-  """)
-model FrameRateLimited {
-  type: "FrameRateLimited";
-  seq: Sequence;
-  @minLength(1) reason: Detail;
-  @minValue(1) framesPerMinute: int32;
-  retryAfter: offsetDateTime;
-}
-
-@doc("""
-  The control plane's answer to a host frame, sent once the frame's effect is stored.
-  It travels outside frames, as Heartbeat does. The host drops its unacked frames up to `seq`. The
-  control plane answers a resent frame it already applied with Ack again, and a frame that fails a
-  check on its content with FrameRefused, which lets the host drop it as well. When the control
-  plane cannot store a frame's effect it closes the connection, and the host resends the frame
-  after its next Hello.
-  """)
-model Ack {
-  type: "Ack";
-  seq: Sequence;
-}
-
-@doc("""
-  A HostFrame as channel.json keeps it until the control plane acks it. The message stays as the
-  supervisor wrote it, so a supervisor of another version loads it whatever message kinds it reads
-  and resends it unchanged; a message no control plane reads is answered with FrameRefused.
+  A legacy sequenced host frame from channel.json, kept while supervisors migrate any unacked frames
+  on disk into the signed message queue at start.
   """)
 model StoredHostFrame {
   type: "Frame";
-  ...Sequenced;
-  message: unknown;
-}
-
-@doc("""
-  The host sends one every 10 seconds after Welcome, whatever else it sends, with its usage. The
-  control plane keeps the last one per host for the host's tenant, which places a new session on
-  the Online host with the most free box slots, then the most memory available.
-  `heldSessionIds` names every session the host holds a box for, whether the box runs a turn, waits
-  warm or still boots, and is empty when it holds none. The host sends every frame queued before it
-  read the lists ahead of the Heartbeat, so the first Heartbeat after Welcome follows the resent
-  frames, and from channel 47 the host's adoption of the boxes Welcome's holds name.
-
-  On each Heartbeat the control plane fails each Running turn on the host once: with BoxLost when
-  `heldSessionIds` does not name its session, and otherwise with HostDropped when `heldTurnIds`
-  does not name the turn. The control plane counts every turn of an unacked TurnGo as held for both
-  lists. BoxLost wins, so a Running turn both lists leave out fails BoxLost. From channel 47 Hello
-  fails no Running turn, and the first Heartbeat after Welcome runs these checks first; below
-  channel 47 Hello runs the HostDropped check first.
-  """)
-model HostHeartbeat {
-  type: "Heartbeat";
-  sentAt: offsetDateTime;
-  usage: HostUsage;
-  ...HostDiskRoom;
-  @maxItems(1000) heldSessionIds: EntityId[];
-
-  @doc("""
-    The turnId of every turn the host holds: each offer it took and has not ended, queued or
-    running, and each turn named by a frame the control plane has not acked yet. The Heartbeat
-    states the rule for Running turns. On each Heartbeat the control plane fails with HostDropped
-    every Offered turn whose offer it sent before the previous Heartbeat that this list and the
-    previous one both leave out.
-    """)
-  @maxItems(1000)
-  heldTurnIds: EntityId[];
-
-  @doc("The claudeSetupId of every Claude setup whose box the host holds, empty when it holds none; the control plane fails each live setup on the host that the list does not name.")
-  @maxItems(1000)
-  heldClaudeSetupIds: EntityId[];
-
-  @doc("The health the supervisor reports of itself; a supervisor that leaves it out reports Healthy.")
-  health?: HostReportedHealth;
-
-  @doc("Why the host is not Healthy and what fixes it. Left out on a Healthy host and when the supervisor has no reason to give. An older control plane ignores it.")
-  healthDetail?: Detail;
-
-  @doc("""
-    The highest control plane `seq` the host has received with no gap before it, as a frame's
-    `ack`; the control plane drops its unacked frames up to it.
-    """)
+  seq: Sequence;
   ack: Sequence;
-
-  @doc("""
-    The metric points the host gathered since its previous Heartbeat, including each turn's image
-    fetch and first output durations. The control plane overwrites each point's `hostId` dimension
-    with the host that signed the connection, drops a turn.cost point whose costBasis is
-    NotReported, keeps every turn.memory.used point out of the tenant's metrics store, and writes the
-    rest to that store; a batch the store refuses is logged as TelemetryRejected. The value of a
-    turn.memory.used point becomes the turn's boxMemory.usedMib, unless the turn is gone or never ran
-    on the host. A Heartbeat is never resent, so no point is counted twice, and a Heartbeat lost with
-    its connection loses its points.
-    """)
-  telemetry: MetricBatch;
+  message: unknown;
 }
 
 @doc("One environment variable for one turn. It lives in box memory only and is never written to the host's disk.")
@@ -437,8 +167,7 @@ model PrebuildLayerDownload {
   checks the bytes against `digest` and keeps them in its cache, so a digest it already holds is
   not fetched again. `mediaType` is the file's media type, so the supervisor reads the blob's
   encoding instead of guessing it: the bytes are the file's UTF-8 text when the media type
-  selects UTF-8, raw binary otherwise, and `digest` is of those bytes. Sent only on channel 56
-  or later.
+  selects UTF-8, raw binary otherwise, and `digest` is of those bytes.
   """)
 model PersonaFileDownload {
   path: PersonaFilePath;
@@ -536,15 +265,15 @@ union BootImage {
 }
 
 @doc("""
-  The control plane offers a turn to the host. The host answers TurnClaim, or TurnFailed when it
-  cannot run it. `lastLineSeq` is the session's last transcript line, so the box numbers the turn's
-  first line `lastLineSeq` + 1. `snapshots` holds the session's latest stored snapshot, which a box
-  that boots cold restores from; it is empty for a session with none. `personaFiles` is the persona's file set as it stands when the offer is sent, each entry with its media type. `gitAuthorName` and
-  `gitAuthorEmail` are the git identity the box commits as: the bot of the stage's GitHub App when the tenant
-  installed it, else the GitHub user of the secret set's GITHUB_TOKEN, with its noreply address. `image` is the guest image
-  the box boots. A resend of the offer, or of a TurnGo carrying one, keeps its `seq` and carries a
-  new `credential`, `lastLineSeq`, `snapshots`, `prebuildLayers`, `personaFiles`, `image` and git
-  identity.
+  The control plane's turn payload inside TurnGo. `lastLineSeq` is the session's last transcript
+  line, so the box numbers the turn's first line `lastLineSeq` + 1. `snapshots` holds the session's
+  latest stored snapshot, which a box that boots cold restores from; it is empty for a session with
+  none. `personaFiles` is the persona's file set as it stands when TurnGo is built, each entry with
+  its media type. `gitAuthorName` and `gitAuthorEmail` are the git identity the box commits as: the
+  bot of the stage's GitHub App when the tenant installed it, else the GitHub user of the secret
+  set's GITHUB_TOKEN, with its noreply address. `image` is the guest image the box boots. A repeated
+  TurnReady receives a TurnGo with fresh `credential`, `lastLineSeq`, `snapshots`, `prebuildLayers`,
+  `personaFiles`, `image` and git identity.
   """)
 model TurnOffer {
   type: "TurnOffer";
@@ -555,7 +284,7 @@ model TurnOffer {
   harness: Harness;
   @minLength(1) harnessVersion: ShortText;
 
-  @doc("The model the turn runs. Left out when neither the session nor the persona's harness settings name one, so the harness runs its own default and the turn's metric points carry no model dimension. Always sent below channel 60 and to a host whose guest protocol range lacks 23.")
+  @doc("The model the turn runs. Left out when neither the session nor the persona's harness settings name one, so the harness runs its own default and the turn's metric points carry no model dimension. Always sent to a host whose guest protocol range lacks 23.")
   `model`?: ModelName;
 
   prompt: Prompt;
@@ -566,38 +295,35 @@ model TurnOffer {
     The newest Done prebuild of the repository's Active configuration, offered on the base image it
     was built on. A box that boots fresh mounts it read-only between its upper and the base, and its
     work snapshot or transcript restores on top. Empty for a prebuild, for a session started with
-    noPrebuild, on other architectures, for a host below channel 59 or guest protocol 22, or when the
+    noPrebuild, on other architectures, for a host below guest protocol 22, or when the
     boot rules give the plain base image. The host verifies the layer's digest.
     """)
   @maxItems(1) prebuildLayers: PrebuildLayerDownload[];
   @maxItems(100) personaFiles: PersonaFileDownload[];
-  @doc("Tools in PATH order, empty when the turn uses none. Resends keep the pinned versions and digests and can renew the download URLs. The field is sent only on channel 49 or later.")
+  @doc("Tools in PATH order, empty when the turn uses none. Repeated answers keep the pinned versions and digests and renew the download URLs.")
   @maxItems(4) tools: ToolDownload[];
   image: BootImage;
   gitAuthorName: DisplayName;
   gitAuthorEmail: EmailAddress;
 
-  @doc("The persona the session runs, for grouping and display in metrics. Sent only on channel 55 or later.")
+  @doc("The persona the session runs, for grouping and display in metrics.")
   personaId: EntityId;
 
-  @doc("The display name of the persona the session runs. Sent only on channel 55 or later.")
+  @doc("The display name of the persona the session runs.")
   personaName: DisplayName;
 
-  @doc("What the host does with the session's box after the turn ends, as BoxRetention defines. Sent only below channel 58.")
+  @doc("The box mode stored on the offer, kept for compatibility and never sent.")
   boxRetention?: BoxRetention;
 
-  @doc("How long the claimed turn may run before the host fails it TurnTimedOut; the control plane's turnTotalBudgetSeconds.")
+  @doc("How long the running turn may run before the host fails it TurnTimedOut; the control plane's turnTotalBudgetSeconds.")
   @minValue(1)
   turnSeconds: int32;
 
-  @doc("The idle time after which an Auto box is suspended, as BoxRetention defines. Sent only below channel 58.")
+  @doc("The idle time stored on the offer, kept for compatibility and never sent.")
   @minValue(1)
   idleSeconds?: int32;
 
-  @doc("""
-    An idle limit for the host: it suspends a Warm box idle this long, and an Auto box at the shorter
-    of this and idleSeconds. Sent only below channel 58, and the control plane never sets it.
-    """)
+  @doc("An idle limit for the host, kept for compatibility and never sent.")
   @minValue(1)
   @maxValue(MaxIdleSecondsCeiling)
   maxIdleSeconds?: int32;
@@ -627,65 +353,17 @@ model TurnOffer {
     being the turn's lines. The credential then holds a GITHUB_TOKEN that reads the repository's
     contents and exactly the members of the configuration's secret sets, no persona's, and the
     snapshot the control plane asks for after the turn is the prebuild's layer. The control plane
-    offers such a turn only to an Amd64 host that negotiated channel 59 or later and whose guest
-    protocol range includes 22, checked before it picks the host.
+    offers such a turn only to an Amd64 host whose guest protocol range includes 22, checked before
+    it picks the host.
     """)
   @pattern("^[0-9a-f]{40}$")
   prebuildCommitSha?: ShortText;
 }
 
 @doc("""
-  Takes the place of an unacked TurnOffer when the control plane resends it after its turn left
-  Offered, or of an unacked TurnGo after its turn has ended, so the resend keeps every `seq` and no
-  key reaches a turn that already ended. It is also the answer to a TurnClaim for a turn that left
-  Offered before the claim arrived: the host then hands the turn no prompt, keeps the box warm and
-  reports nothing for the turn.
-  """)
-model TurnWithdrawn {
-  type: "TurnWithdrawn";
-  turnId: EntityId;
-}
-
-@doc("""
-  The host accepts the offered turn. It sends this at once, before it fetches the image, restores the
-  snapshot or boots the box; those keep their own budgets and failures. The control plane answers TurnClaimed
-  and the turn reads Running, or answers TurnWithdrawn when the turn already left Offered. The host
-  hands the prompt to the harness only once TurnClaimed arrived and the box is ready. A host that
-  gives up waiting for the answer hands nothing and fails the turn NotClaimed, and the control plane
-  offers the turn again. So a turn is either claimed and its result reaches the control plane, or
-  refused before the harness starts.
-  """)
-model TurnClaim {
-  type: "TurnClaim";
-  turnId: EntityId;
-  boxId: EntityId;
-
-  @doc("""
-    True when the box boots on the disk the host retained from the session's previous box: the host
-    then restores no snapshot and attaches no prebuild layer, whatever the offer names. Left out for
-    a box that boots on a fresh disk and for a box that is already warm. A control plane below
-    channel 61 ignores it, so the host resends a stored claim unchanged on an older channel.
-    """)
-  retainedDisk?: true;
-
-  @doc("""
-    The box of this turn takes TurnSteer: it runs Claude Code on guest protocol 24 or later. The claim
-    that sets the turn Running decides this for the whole turn, and a repeated claim changes nothing.
-    Left out, the control plane sends the turn no TurnSteer. A control plane below channel 63 ignores it.
-    """)
-  takesSteers?: true;
-}
-
-@doc("The control plane's answer to a TurnClaim for a turn that was still Offered; the turn now reads Running, and the host hands its prompt to the harness once the box is ready.")
-model TurnClaimed {
-  type: "TurnClaimed";
-  turnId: EntityId;
-}
-
-@doc("""
   The host's cache lacks part of the offer's image and the host has started to download it: `imageDigest` names
   the full image, or the base image or harness layer of a layered boot, whichever it lacks first.
-  It follows the TurnClaim; the host fails the turn ImageFetchTimedOut when the fetch outlasts the
+  It follows TurnGo; the host fails the turn ImageFetchTimedOut when the fetch outlasts the
   offer's `image.fetchSeconds`.
   """)
 model TurnImageFetching {
@@ -699,7 +377,7 @@ model TurnRepositoryReady {
   type: "TurnRepositoryReady";
   turnId: EntityId;
 
-  @doc("The input digest of the checkout's key files, sent when the box booted a prebuild layer. The supervisor copies it from the guest's frame on a channel that negotiated 59 or later.")
+  @doc("The input digest of the checkout's key files, sent when the box booted a prebuild layer. The supervisor copies it from the guest's frame.")
   prebuildInputDigest?: Sha256Digest;
 }
 
@@ -707,9 +385,9 @@ model TurnRepositoryReady {
   Consecutive harness-native JSONL lines of one turn: the first has `lineSeq` `firstLineSeq` and
   each next one the next `lineSeq`, continuing the session's line count. The supervisor sends one
   at 200 lines, 256 KB of text, or 2 seconds after its first line, whichever comes first. The
-  control plane stores the lines before it acks the frame. A frame whose lines the turn already
-  holds is a duplicate it acks again, and a frame that starts past the turn's last stored line fails
-  the turn TranscriptGap.
+  control plane stores the lines before it answers 200. A message whose lines the turn already
+  holds is a duplicate the control plane accepts again, and a message that starts past the turn's
+  last stored line fails the turn TranscriptGap.
   """)
 model TurnLines {
   type: "TurnLines";
@@ -759,12 +437,8 @@ model TurnFailed {
 }
 
 @doc("""
-  Asks the host to end turn `turnId` at once, which the control plane already failed Cancelled, or
-  Evicted when it evicts the box of a Running session under memory pressure. The host ends the
-  harness and answers TurnFailed Cancelled with the turn's credential file, and the control plane
-  keeps the reason and detail it recorded. The box is then a box after any turn: the
-  SnapshotRequest that follows snapshots it, and BoxSuspend after an eviction or BoxTeardown after
-  a stop frees it. A host that runs no such turn does nothing.
+  Internal cancel message kept for consumers that translate it into TurnStop on the wire. On the
+  wire, the control plane sends TurnStop inside an Order.
   """)
 model TurnCancel {
   type: "TurnCancel";
@@ -772,16 +446,11 @@ model TurnCancel {
 }
 
 @doc("""
-  A prompt for the harness of running turn `turnId`. As a bare message on ControlEnvelope, it
-  applies to a turn whose claim named takesSteers, travels outside frames as ReleasePublished does,
-  and is sent in the request that stores the steer; after each Welcome and after the claim that sets
-  a turn Running, the control plane sends every undelivered steer of the turn again, oldest first,
-  so a host can receive a bare TurnSteer twice and passes it on each time, and a host that does not
-  hold the turn drops it. Inside an Order, the control plane sends it once without storing or
-  resending it, and the host refuses it with OrderRefusal.Unsupported when the turn's harness takes
-  no steer or OrderRefusal.NotRunning when the turn does not run there. The guest hands each
-  `steerId` to the harness once, and answers one that it already confirmed with TurnSteerDelivered
-  again.
+  A prompt for the harness of running turn `turnId`. The control plane sends it once inside an Order
+  on the orders connection without storing or resending it, and the host refuses it with
+  OrderRefusal.Unsupported when the turn's harness takes no steer or OrderRefusal.NotRunning when
+  the turn does not run there. The guest hands each `steerId` to the harness once, and answers one
+  that it already confirmed with TurnSteerDelivered again.
   """)
 model TurnSteer {
   type: "TurnSteer";
@@ -827,11 +496,8 @@ model LineRead {
 }
 
 @doc("""
-  One order the control plane sends to a host. On channel 64, Order carries only TurnStart,
-  TurnSteer, TurnStop and LineRead. From channel 65, Order also carries box, setup and release
-  orders: SnapshotRequest, BoxTeardown, BoxDiscard, BoxSuspend, SnapshotNotStored,
-  ClaudeSetupBoxOffer, ClaudeSetupBoxCode, ClaudeSetupBoxDiscard and ReleasePublished.
-  HostStanding.openOrders carries only open box and setup orders that have no answer yet.
+  One order the control plane sends to a host on the orders connection. HostStanding.openOrders
+  carries only open box and setup orders that have no answer yet.
   """)
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union HostOrder {
@@ -851,8 +517,8 @@ union HostOrder {
 }
 
 @doc("""
-  One order to the host. It travels outside frames, so nobody stores it or sends it again.
-  `orderId` only pairs it with its OrderTaken, LineTurns or OrderRefused on the same connection.
+  One order to the host on the orders WebSocket. `orderId` pairs it with its OrderTaken, LineTurns
+  or OrderRefused on the same connection.
   """)
 model Order {
   type: "Order";
@@ -862,13 +528,11 @@ model Order {
 
 @doc("""
   May this turn run? The first one in waiting is at the front. The others wait for the same session,
-  as many as fit one prompt. While connected, the host asks again when no answer arrives: backoff
-  with jitter from 30 seconds, 10 tries at most. After the last one the turn stays in the host's
-  line, and the host asks again after the next Welcome. From channel 65 the answer comes in the same
-  request, and the host retries as it does for every message of POST /v1/hosts/{hostId}/messages.
-  When the first turn in waiting already reads Running, the answer is its same TurnGo, with the same
-  `joinedTurnIds` and fresh credentials and links, also when more turns wait behind it by then. For a
-  turn that has ended, or that the control plane does not know, the answer is TurnNotWanted.
+  as many as fit one prompt. The host sends it to POST /v1/hosts/{hostId}/messages and retries as it
+  does for every host message. The answer comes in the same response. When the first turn in waiting
+  already reads Running, the answer is its same TurnGo, with the same `joinedTurnIds` and fresh
+  credentials and links, also when more turns wait behind it by then. For a turn that has ended, or
+  that the control plane does not know, the answer is TurnNotWanted.
   """)
 model TurnReady {
   type: "TurnReady";
@@ -881,12 +545,10 @@ model TurnReady {
 }
 
 @doc("""
-  Yes: the turn reads Running from now on, so no TurnClaim follows. `offer.prompt` holds the prompts
-  of all `joinedTurnIds`. A resend keeps its `seq` with fresh credentials and links as TurnOffer
-  defines, and TurnWithdrawn takes the place of an unacked TurnGo once its turn has ended. The host
-  first takes all `joinedTurnIds` out of its line on disk, and then starts the turn. A TurnGo whose
-  `offer.turnId` no longer waits in the line starts nothing: the turn already started, or a TurnStop
-  overtook its TurnGo.
+  Yes: the turn reads Running from now on. `offer.prompt` holds the prompts of all `joinedTurnIds`.
+  The host first takes all `joinedTurnIds` out of its line on disk, and then starts the turn. A
+  TurnGo whose `offer.turnId` no longer waits in the line starts nothing: the turn already started,
+  or a TurnStop overtook its TurnGo.
   """)
 model TurnGo {
   type: "TurnGo";
@@ -1040,11 +702,11 @@ model SnapshotFailed {
 
 @doc("""
   Asks the host to tear down the box of a session once a snapshot holds its last completed turn:
-  when a person stops or archives the session, at the Stop step of the session lifecycle, when the
-  control plane stops the earliest Suspended session of a host under disk pressure, and at the
-  Suspend step on a host below channel 52, which cannot keep a disk. The ask deletes the retained
-  disk of a suspended session too, so Stop and an archive never leave an overlay behind. The host
-  answers BoxGone, also when it runs no box of the session with that boxId, or BoxTeardownFailed.
+  when a person stops or archives the session, at the Stop step of the session lifecycle, or when the
+  control plane stops the earliest Suspended session of a host under disk pressure. The ask deletes
+  the retained disk of a suspended session too, so Stop and an archive never leave an overlay
+  behind. The host answers BoxGone, also when it runs no box of the session with that boxId, or
+  BoxTeardownFailed.
   """)
 model BoxTeardown {
   type: "BoxTeardown";
@@ -1066,8 +728,7 @@ model BoxDiscard {
   Asks the host to stop the box of a session and keep its overlay disk; the host answers
   BoxSuspended. The control plane sends it at the Suspend step of the session lifecycle, when it
   evicts an Idle session of a host under memory pressure or to make room for a turn, and after the
-  snapshot of an evicted Running session. From channel 52; below it the control plane sends
-  BoxTeardown instead.
+  snapshot of an evicted Running session.
   """)
 model BoxSuspend {
   type: "BoxSuspend";
@@ -1077,16 +738,14 @@ model BoxSuspend {
 
 @doc("""
   The host runs no box of the session any more and returned its TAP device to the pool. It answers
-  BoxTeardown or BoxDiscard, or comes unsolicited: after the host tore down an Auto box idle for
-  the offer's idleSeconds below channel 52, the legacy path of BoxRetention.Auto,
-  after the host lost the retained disk of a session it suspended, for example after a restart,
-  and from channel 47 for any box the host stopped or does not run, such as a Welcome hold whose
-  box it does not run or a box it could not adopt. An unsolicited BoxGone is valid. It acts only
-  on the session's current assignment in the control plane: when that assignment names the sending
-  host and `boxId`, the control plane releases the box and fails its Running turn with a reason,
-  whether the host stopped the box or found it missing. Otherwise, such as a report resent after
-  the session moved to a replacement box, the control plane acks it and changes nothing, so the
-  replacement box and its turn carry on.
+  BoxTeardown or BoxDiscard, or comes unsolicited: after the host lost the retained disk of a
+  session it suspended, for example after a restart, or for any box the host stopped or does not
+  run, such as a HostStanding hold whose box it does not run or a box it could not adopt. An
+  unsolicited BoxGone is valid. It acts only on the session's current assignment in the control
+  plane: when that assignment names the sending host and `boxId`, the control plane releases the
+  box and fails its Running turn with a reason, whether the host stopped the box or found it
+  missing. Otherwise, such as a report resent after the session moved to a replacement box, the
+  control plane accepts it and changes nothing, so the replacement box and its turn carry on.
   """)
 model BoxGone {
   type: "BoxGone";
@@ -1095,10 +754,9 @@ model BoxGone {
 }
 
 @doc("""
-  From channel 52, the host reports that it stopped the box and kept its overlay disk, which holds
-  `diskBytes` on the host. The control plane applies the report only when the sending host and
-  `boxId` match the session's current assignment. It acknowledges other reports without changing
-  the session.
+  The host reports that it stopped the box and kept its overlay disk, which holds `diskBytes` on the
+  host. The control plane applies the report only when the sending host and `boxId` match the
+  session's current assignment. It accepts other reports without changing the session.
   """)
 model BoxSuspended {
   type: "BoxSuspended";
@@ -1108,12 +766,10 @@ model BoxSuspended {
 }
 
 @doc("""
-  The host reports the retained disk it deleted on its own: from channel 52 and below channel 58
-  under its own disk pressure, and from channel 64 to make room for a turn that waits in its line.
-  From 58 up to 63 the host never deletes a retained disk on its own. The control plane moves only
-  a Suspended session whose retained disk matches the sending host and `boxId` to Stopped, keeps
-  its snapshots and starts its Stopped timeout. It acknowledges other reports without changing
-  state or snapshots.
+  The host reports the retained disk it deleted on its own to make room for a turn that waits in its
+  line. The control plane moves only a Suspended session whose retained disk matches the sending
+  host and `boxId` to Stopped, keeps its snapshots and starts its Stopped timeout. It accepts other
+  reports without changing state or snapshots.
   """)
 model SuspendedDiskEvicted {
   type: "SuspendedDiskEvicted";
@@ -1127,7 +783,7 @@ enum BoxTeardownFailureReason {
   @doc("The box holds a completed turn no snapshot holds yet.")
   BoxDirty: "BoxDirty",
 
-  @doc("The host could not stop the box, or could not delete its files after it stopped. The host keeps the box, its device and its record until a person stops it by hand or the supervisor starts again; `detail` names the box scope and the command. A supervisor sends it only on channel 54 or later, unasked when the stop fails and in answer to each BoxTeardown or BoxDiscard after that.")
+  @doc("The host could not stop the box, or could not delete its files after it stopped. The host keeps the box, its device and its record until a person stops it by hand or the supervisor starts again; `detail` names the box scope and the command. The supervisor sends it unasked when the stop fails and in answer to each BoxTeardown or BoxDiscard after that.")
   BoxNotStopped: "BoxNotStopped",
 }
 
@@ -1174,18 +830,12 @@ model ClaudeSetupBoxOffer {
   @maxValue(3600)
   codeSeconds: int32;
 
-  @doc("""
-    The memory in MiB the box boots with, from channel 45. A supervisor given an offer without it
-    boots the box with memoryMib of its runtime config.
-    """)
+  @doc("The memory in MiB the box boots with. A supervisor given an offer without it boots the box with memoryMib of its runtime config.")
   @minValue(128)
   @maxValue(65536)
   boxMemoryMib?: int32;
 
-  @doc("""
-    The disk in MiB the box boots with, from channel 45. A supervisor given an offer without it boots
-    the box with overlayMib of its runtime config.
-    """)
+  @doc("The disk in MiB the box boots with. A supervisor given an offer without it boots the box with overlayMib of its runtime config.")
   @minValue(64)
   @maxValue(262144)
   boxDiskMib?: int32;
@@ -1207,10 +857,7 @@ model ClaudeSetupBoxCode {
   mintBudgetSeconds: int32;
 }
 
-@doc("""
-  Asks the host to stop the setup's box and delete its drive, also in place of an unacked offer or
-  code of a setup that ended. The host answers nothing, and does nothing when it runs no such box.
-  """)
+@doc("Asks the host to stop the setup's box and delete its drive. The host answers nothing, and does nothing when it runs no such box.")
 model ClaudeSetupBoxDiscard {
   type: "ClaudeSetupBoxDiscard";
   claudeSetupId: EntityId;
@@ -1239,7 +886,7 @@ model ClaudeSetupBoxFailed {
 
 @doc("""
   The host's supervisor update from the binary `fromSha256` to `toSha256` entered `phase`. The new
-  binary sends Online once it reaches Welcome after the swap.
+  binary sends Online once its first signed report succeeds after the swap.
   """)
 model SupervisorUpdateStep {
   type: "SupervisorUpdateStep";
@@ -1259,7 +906,6 @@ model SupervisorUpdateFailed {
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union HostMessage {
   TurnImageFetching: TurnImageFetching,
-  TurnClaim: TurnClaim,
   TurnReady: TurnReady,
   TurnRepositoryReady: TurnRepositoryReady,
   TurnLines: TurnLines,
@@ -1285,8 +931,6 @@ union ControlMessage {
   TurnOffer: TurnOffer,
   TurnGo: TurnGo,
   TurnNotWanted: TurnNotWanted,
-  TurnWithdrawn: TurnWithdrawn,
-  TurnClaimed: TurnClaimed,
   TurnCancel: TurnCancel,
   SnapshotRequest: SnapshotRequest,
   RestoreDownloads: RestoreDownloads,
@@ -1300,14 +944,16 @@ union ControlMessage {
 }
 
 @doc("""
-  The host's periodic report on channel 65 and later, carrying its versions, capacity, usage, held
-  boxes and turns, health and telemetry. `sentAt` is when the host read the lists of what it holds.
-  Requests can overtake each other, so a report counts against a Running turn, for BoxLost and for
-  HostDropped, only when its `sentAt` is later than the `Tumpel-Signed-At` of the TurnReady that set
-  the turn Running. Both times come from the host's clock.
+  The host's periodic report, carrying its versions, capacity, usage, held boxes and turns, health
+  and telemetry. `sentAt` is when the host read the lists of what it holds. Requests can overtake
+  each other, so a report counts against a Running turn, for BoxLost and for HostDropped, only when
+  its `sentAt` is later than the `Tumpel-Signed-At` of the TurnReady that set the turn Running. Both
+  times come from the host's clock.
   """)
 model HostReport {
-  ...OmitProperties<HostHeartbeat, "type" | "ack" | "heldSessionIds" | "heldTurnIds" | "telemetry">;
+  sentAt: offsetDateTime;
+  usage: HostUsage;
+  ...HostDiskRoom;
 
   @doc("""
     Every session the host holds a box for, whether the box runs a turn, waits warm or still boots,
@@ -1327,6 +973,16 @@ model HostReport {
     """)
   @maxItems(1000)
   heldTurnIds: EntityId[];
+
+  @doc("The claudeSetupId of every Claude setup whose box the host holds, empty when it holds none; the control plane fails each live setup on the host that the list does not name.")
+  @maxItems(1000)
+  heldClaudeSetupIds: EntityId[];
+
+  @doc("The health the supervisor reports of itself; a supervisor that leaves it out reports Healthy.")
+  health?: HostReportedHealth;
+
+  @doc("Why the host is not Healthy and what fixes it. Left out on a Healthy host and when the supervisor has no reason to give.")
+  healthDetail?: Detail;
 
   @doc("""
     The metric points the host gathered since its previous report, including each turn's image
@@ -1398,48 +1054,23 @@ model MessageStoredWithReply {
   reply: ControlMessage;
 }
 
-@doc("One message from the host to the control plane, sequenced per Sequenced.")
-model HostFrame {
-  type: "Frame";
-  ...Sequenced;
-  message: HostMessage;
-}
-
-@doc("One message from the control plane to the host, sequenced per Sequenced.")
-model ControlFrame {
-  type: "Frame";
-  ...Sequenced;
-  message: ControlMessage;
-}
-
 @doc("""
-  Everything the host sends on a connection: Hello, Heartbeat, OrderTaken, LineTurns, OrderRefused,
-  or a sequenced frame. The host opens every connection itself, as a WebSocket to
-  /v1/hosts/{hostId}/channel on the control plane's endpoint (wss for https, ws for http), and the
-  control plane holds at most one per host: a new connection that reaches Welcome closes the one
-  before it. Each message is one JSON text message.
+  Everything the host sends on the orders WebSocket at /v1/hosts/{hostId}/orders on the supervisor
+  API: OrderTaken, LineTurns or OrderRefused. Each message is one JSON text message.
   """)
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union HostEnvelope {
-  Hello: Hello,
-  Heartbeat: HostHeartbeat,
   OrderTaken: OrderTaken,
   LineTurns: LineTurns,
   OrderRefused: OrderRefused,
-  Frame: HostFrame,
 }
 
-@doc("Everything the control plane sends on a connection: Challenge, Welcome, Heartbeat, ReleasePublished, TurnSteer, Order, FrameRefused, FrameRateLimited, Ack, or a sequenced frame.")
+@doc("""
+  Messages on the orders WebSocket from the control plane to the host. Only Order travels on
+  /v1/hosts/{hostId}/orders; TurnSteer stays on this union for consumers that still derive it here.
+  """)
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union ControlEnvelope {
-  Challenge: Challenge,
-  Welcome: Welcome,
-  Heartbeat: Heartbeat,
-  ReleasePublished: ReleasePublished,
   TurnSteer: TurnSteer,
   Order: Order,
-  FrameRefused: FrameRefused,
-  FrameRateLimited: FrameRateLimited,
-  Ack: Ack,
-  Frame: ControlFrame,
 }

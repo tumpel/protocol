@@ -1657,17 +1657,11 @@ namespace V1 {
 
   @route("/hosts")
   interface Hosts {
-    @doc("Enrols a host with a one-time enrolment token, which this spends.")
-    @route("/enrol")
-    @useAuth(NoAuth)
-    @post
-    enrol(@body body: HostEnrol): EnrolledHost | ProblemResponse;
-
     @doc("Lists the tenant's hosts with their state and their presence: Online, Degraded or Offline, newest first. `search` matches the host name and labels.")
     @get
     list(...HostListQuery): HostPage | ProblemResponse;
 
-    @doc("Lists the box slots, running and warm boxes, load and available memory of each of the tenant's hosts that has connected since it enrolled and is not revoked, newest first. `search` matches the host ID.")
+    @doc("Lists the box slots, running and warm boxes, load and available memory of each of the tenant's hosts that has reported since it enrolled and is not revoked, newest first. `search` matches the host ID.")
     @route("/usage")
     @get
     listUsage(...HostUsageListQuery): HostUsagePage | ProblemResponse;
@@ -1682,12 +1676,12 @@ namespace V1 {
     @patch(#{ implicitOptionality: false })
     patch(...HostPath, @body body: HostPatch): Host | ProblemResponse;
 
-    @doc("Revokes a host: its channel closes and it cannot connect again.")
+    @doc("Revokes a host: its signed requests are refused once its work drains and it cannot sign in again.")
     @route("/{hostId}/revoke")
     @post
     revoke(...HostPath): Host | ProblemResponse;
 
-    @doc("Removes a host: completes the revocation revoke does, closing the host channel, before it deletes the host with its labels and usage, so it leaves the host list. A host that reads Revoked, also after an interrupted revoke, is revoked again before it is deleted.")
+    @doc("Removes a host: completes the revocation revoke does before it deletes the host with its labels and usage, so it leaves the host list. A host that reads Revoked, also after an interrupted revoke, is revoked again before it is deleted.")
     @route("/{hostId}")
     @delete
     remove(...HostPath): NoContentResponse | ProblemResponse;
@@ -1707,7 +1701,6 @@ namespace V1 {
   interface Releases {
     @doc("Reads the current release: its version, commit, channel protocol version, supervisor binaries, CLI binaries and guest images.")
     @route("/current")
-    @useAuth(NoAuth)
     @get
     current(): ReleaseManifest | ProblemResponse;
 

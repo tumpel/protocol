@@ -58,68 +58,23 @@ scalar HarnessVersion extends string;
 scalar Sha256Digest extends string;
 
 @doc("""
-  A host channel protocol version, from Oldest, the oldest version whose data types
-  the releases still ship, to Version, the one in Hello and Welcome; the control plane closes a
-  connection that speaks another with UnsupportedVersion. Version 39 lacks SnapshotChunkCheck,
-  SnapshotChunkCheckHeld, SnapshotIndexAsk and SnapshotIndexUpload, versions 39 and 40 lack the
-  harness Gemini, versions 39 to 41 lack SnapshotNotStored, versions 39 to 42 lack the turn
-  failure reason HostOutOfMemory, versions 39 to 43 lack diskAvailableMib and diskFloorMib on
-  Hello and Heartbeat, versions 39 to 44 lack boxMemoryMib and boxDiskMib on
-  ClaudeSetupBoxOffer, and versions 39 to 46 lack Welcome's holds and run the HostDropped check at
-  Hello instead of the first Heartbeat after Welcome. Versions 39 to 47 lack PlanLimitReached and
-  resetsAt on TurnFailed. Versions 39 to 48 lack tools on TurnOffer and the failure reasons
-  ToolsUnsupported and GuestFrameTooLarge. Versions 39 to 49 lack the Deteriorated health.
-  Versions 39 to 50 lack the failure reason StorageFailed and reconnect on a StoreFailed close
-  without the 10-close bound. Antigravity turn and setup offers require a negotiated host channel
-  of at least 50 and a host whose guest protocol range includes 17. Check both before sending
-  or replaying either offer. When a reconnected host no longer meets both, the replay sends
-  TurnWithdrawn in place of the turn offer and ClaudeSetupBoxDiscard in place of the setup offer,
-  at the offer's original seq. Versions 39 to 55 lack mediaType on PersonaFileDownload.
-  Version 57 replaces pack uploads with a single snapshot object and keeps legacy pack restore.
-  Version 58 leaves boxRetention, idleSeconds and maxIdleSeconds out of TurnOffer and boxRetention
-  and idleSeconds out of BoxHold. From 58 on the supervisor never idles a box out and stops no box
-  when it reports itself Deteriorated: the control plane decides both. From 58 to 63 it also never
-  evicts a box or a retained disk on its own.
-  Version 59 adds prebuildInputDigest to TurnRepositoryReady and the failure reason BaseImageGone,
-  which the control plane records itself. The control plane offers a prebuild layer, and a setup
-  turn with prebuildCommitSha, only to a host that negotiated 59 or later and whose guest protocol
-  range includes 22; it checks both before it picks the host for a setup turn.
-  Version 60 lets TurnOffer leave out its model. The control plane leaves it out only for a host
-  that negotiated 60 or later and whose guest protocol range includes 23. It checks both before it
-  sends or replays the offer. When a reconnected host no longer meets both, the replay sends
-  TurnWithdrawn in place of the offer, at the offer's original seq.
-  Version 61 adds retainedDisk to TurnClaim.
-  Version 62 adds the failure reason RepositoryUnreachable, which the control plane records itself.
-  Version 63 adds TurnSteer, TurnSteerDelivered and takesSteers on TurnClaim. The control plane sends
-  TurnSteer only to a host that negotiated 63 or later, for a turn whose claim names takesSteers.
-  While such a turn's host is connected below 63, it gets no TurnSteer and the turn's undelivered
-  steers stay Pending until the turn ends.
-  Version 64 adds the host's line of waiting turns: Order on ControlEnvelope, OrderTaken, LineTurns
-  and OrderRefused on HostEnvelope, TurnReady on HostMessage, and TurnGo and TurnNotWanted on
-  ControlMessage. The control plane sends Order, TurnGo and TurnNotWanted only to a host that
-  negotiated 64 or later behind the supervisor API. Below 64, or on the old endpoint, the control
-  plane keeps offering turns with TurnOffer and TurnClaim. From 64 on a host makes
-  room for a waiting turn on its own. When memory is short, it suspends the idle session that is
-  idle the longest and whose last snapshot is stored, and reports BoxSuspended. When disk is short,
-  it deletes the oldest retained disk of a suspended session and reports SuspendedDiskEvicted. It
-  repeats this until the turn fits or nothing is left to clear.
-  Version 65 splits host sign-in and transport behind the supervisor API: each host request carries
-  its own Ed25519 signature, HostReport and HostStanding replace Hello, Welcome and Heartbeat on
-  POST /v1/hosts/{hostId}/heartbeat, each HostMessage travels as its own POST to
-  /v1/hosts/{hostId}/messages answering MessageStored, and GET /v1/hosts/{hostId}/orders opens an
-  orders-only WebSocket carrying Order down and OrderTaken, LineTurns and OrderRefused up.
-  HostOrder gains SnapshotRequest, BoxTeardown, BoxDiscard, BoxSuspend, SnapshotNotStored,
-  ClaudeSetupBoxOffer, ClaudeSetupBoxCode, ClaudeSetupBoxDiscard and ReleasePublished. Hosts on 63
-  or 64 keep using /v1/hosts/{hostId}/channel unchanged, and on 64 Order carries only TurnStart,
-  TurnSteer, TurnStop and LineRead.
+  A host protocol version, from Oldest, the oldest host protocol version the release supports, to
+  Version. Version 65 splits host sign-in and transport on the supervisor API: each host request
+  carries its own Ed25519 signature, HostReport and HostStanding travel on
+  POST /v1/hosts/{hostId}/heartbeat, each HostMessage travels on POST /v1/hosts/{hostId}/messages
+  answering MessageStored or MessageStoredWithReply, and GET /v1/hosts/{hostId}/orders opens an
+  orders WebSocket carrying Order down and OrderTaken, LineTurns and OrderRefused up.
+  Version 66 removes the old channel types (Challenge, Hello, Welcome, Ack, HostFrame,
+  ControlFrame, Heartbeat, HostHeartbeat, FrameRefused, FrameRateLimited, CloseCode, Sequenced,
+  TurnClaim, TurnClaimed and TurnWithdrawn) and moves host enrolment off the public API.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
 @TypeSpec.OpenAPI.extension("x-bound-names", #["Oldest", "Version"])
 scalar ChannelProtocol extends int32;
 
-const ChannelProtocolOldest = 39;
-const ChannelProtocolVersion = 65;
+const ChannelProtocolOldest = 65;
+const ChannelProtocolVersion = 66;
 
 const MaxIdleSecondsCeiling = 2147483647;
 
@@ -206,21 +161,19 @@ enum BoxDiskLimit {
 }
 
 @doc("""
-  The box mode a turn offer names to a host below channel 58. The session lifecycle decides every
-  box: each session moves from Idle to Suspended, Stopped and Archived as its timeouts run out, and
-  the control plane evicts boxes under host pressure, whatever the mode. A persona or a start that
-  names a mode keeps it stored, and the mode takes no effect. The control plane offers every box
-  Warm with no maxIdleSeconds to a host below channel 58, and sends no mode from 58. A snapshot
-  follows every turn.
+  The box mode a persona or session stores, which takes no effect. The session lifecycle decides
+  every box: each session moves from Idle to Suspended, Stopped and Archived as its timeouts run
+  out, and the control plane evicts boxes under host pressure, whatever the mode. A snapshot follows
+  every turn.
   """)
 enum BoxRetention {
-  @doc("Below channel 58, the host tears the box down as soon as the turn ends and reports BoxGone. The control plane never offers it.")
+  @doc("Kept for stored personas and sessions; takes no effect.")
   Off: "Off",
 
-  @doc("Below channel 58, the host keeps the box paused until the control plane sends BoxSuspend or BoxTeardown, or, when the offer sets maxIdleSeconds, until it has been idle that long. Every offer the control plane sends names Warm and sets no maxIdleSeconds.")
+  @doc("Kept for stored personas and sessions; takes no effect.")
   Warm: "Warm",
 
-  @doc("Below channel 58, the host takes the box down once it has been idle for the offer's idleSeconds, or the offer's maxIdleSeconds when that is shorter. From channel 52 it suspends the box and reports BoxSuspended; on channels 39 to 51 it tears the box down and reports BoxGone. The control plane never offers it.")
+  @doc("Kept for stored personas and sessions; takes no effect.")
   Auto: "Auto",
 }
 
@@ -307,19 +260,19 @@ enum HostHealth {
   Healthy: "Healthy",
 }
 
-@doc("Whether the control plane has heard from a host lately, derived when read from the time of the host's latest Hello or Heartbeat. Nothing is written when it changes.")
+@doc("Whether the control plane has heard from a host lately, derived when read from the time of the host's latest HostReport. Nothing is written when it changes.")
 enum HostPresence {
-  @doc("The host sent a Hello or Heartbeat within the last 90 seconds and is not revoked. Only an Online host is placeable.")
+  @doc("The host sent a HostReport within the last 90 seconds and is not revoked. Only an Online host is placeable.")
   Online: "Online",
 
-  @doc("The host sent a Hello once, but nothing in the last 90 seconds. It gets no offers, and its Offered and Running turns and its Starting, Running, Idle and Stopping sessions read Unknown until it reports again.")
+  @doc("The host sent a HostReport once, but nothing in the last 90 seconds. It gets no offers, and its Offered and Running turns and its Starting, Running, Idle and Stopping sessions read Unknown until it reports again.")
   Degraded: "Degraded",
 
-  @doc("The host never sent a Hello, or it is revoked. It gets no offers.")
+  @doc("The host never sent a HostReport, or it is revoked. It gets no offers.")
   Offline: "Offline",
 }
 
-@doc("The health a host reports of itself in its Heartbeat.")
+@doc("The health a host reports of itself in its HostReport.")
 enum HostReportedHealth {
   @doc("The supervisor sends at its normal pace and takes offers.")
   Healthy: "Healthy",
@@ -327,7 +280,7 @@ enum HostReportedHealth {
   @doc("The supervisor backs off after a rate refusal and refuses offers until a full window passes without one.")
   RateLimited: "RateLimited",
 
-  @doc("For 10 seconds at least one held: MemAvailable under 10% of MemTotal, swap-in above 1000 pages a second, memory PSI full avg10 above 5, or free disk under 10%. The host refuses offers until 60 seconds pass with none of them. Below channel 58 such a host also stops boxes; from 58 it stops no box, and the control plane evicts boxes from the host's Heartbeat usage. A host whose supervisor cannot open /dev/kvm sends it too, without any of that pressure: it refuses offers until its supervisor restarts with access, and on every channel its running boxes and their turns carry on. A supervisor sends it only on channel 50 or later.")
+  @doc("For 10 seconds at least one held: MemAvailable under 10% of MemTotal, swap-in above 1000 pages a second, memory PSI full avg10 above 5, or free disk under 10%. The host refuses offers until 60 seconds pass with none of them, stops no box on its own, and the control plane evicts boxes from the host's HostReport usage. A host whose supervisor cannot open /dev/kvm sends it too, without any of that pressure: it refuses offers until its supervisor restarts with access, and its running boxes and their turns carry on.")
   Deteriorated: "Deteriorated",
 }
 
@@ -336,8 +289,9 @@ enum HostReportedHealth {
   DryRunning runs it with `check` beside the running binary and keeps it once it passes, Staged
   is what supervisors before the box handover send while a candidate waits for the host to run no
   box, Restarting swaps the binaries, parks every running turn and execs the new one, which takes
-  over the running boxes, and Online is the new binary reaching Welcome. WaitingForIdle is what supervisors before the idle claim send between DryRunning and
-  Restarting, while the update waits for the host to run no box.
+  over the running boxes, and Online is the new binary getting its first signed report answered.
+  WaitingForIdle is what supervisors before the idle claim send between DryRunning and Restarting,
+  while the update waits for the host to run no box.
   """)
 enum SupervisorUpdatePhase {
   Fetching: "Fetching",
@@ -368,7 +322,7 @@ enum SupervisorUpdateFailureReason {
   @doc("Keeping the running binary as the previous one, or moving the candidate into place, failed.")
   SupervisorUpdateSwapFailed: "SupervisorUpdateSwapFailed",
 
-  @doc("The new binary failed to start or did not reach Welcome in time, and systemd runs the previous binary again.")
+  @doc("The new binary failed to start or did not get its first signed report answered in time, and systemd runs the previous binary again.")
   SupervisorUpdateRolledBack: "SupervisorUpdateRolledBack",
 }
 
@@ -440,14 +394,14 @@ model HostProtocolNotReported {
   state: "NotReported";
 }
 
-@doc("The channel protocol versions the host announced at its latest Hello.")
+@doc("The channel protocol versions the host announced in its latest HostReport.")
 model HostChannelProtocolReported {
   state: "Reported";
   @minValue(1) channelProtocolOldest: int32;
   @minValue(1) channelProtocolVersion: int32;
 }
 
-@doc("The guest protocol versions the host announced at its latest Hello.")
+@doc("The guest protocol versions the host announced in its latest HostReport.")
 model HostGuestProtocolReported {
   state: "Reported";
   @minValue(1) guestProtocolOldest: int32;
@@ -467,39 +421,37 @@ union HostGuestProtocol {
 }
 
 @doc("""
-  The free disk of a host and the least it keeps free under new boxes, which a host sends on Hello
-  and Heartbeat from channel 44. `diskAvailableMib` is f_bavail of the filesystem under the host's
-  dataDir, in MiB. The host keeps a headroom of max(total / 10, 8192) MiB free for active work,
-  and a restore stages against it. A host stops boxes once its free disk stays under 10% of the
-  disk. Each box the host holds takes a growth allowance of min(boxDiskMib, 8192) MiB.
-  `diskFloorMib` is max(16384, headroom + 8192). The host admits a new box only while its free
-  disk, less the allowances of the boxes it holds and the new one, stays at or above
-  `diskFloorMib`, on an empty host too, so a new box grows one allowance above the line where a
-  turn stops. Only the host knows its disk total, so it reports the floor.
+  The free disk of a host and the least it keeps free under new boxes, sent in every HostReport.
+  `diskAvailableMib` is f_bavail of the filesystem under the host's dataDir, in MiB. The host keeps
+  a headroom of max(total / 10, 8192) MiB free for active work, and a restore stages against it.
+  Each box the host holds takes a growth allowance of min(boxDiskMib, 8192) MiB. `diskFloorMib` is
+  max(16384, headroom + 8192). The host admits a new box only while its free disk, less the
+  allowances of the boxes it holds and the new one, stays at or above `diskFloorMib`, on an empty
+  host too, so a new box grows one allowance above the line where a turn stops. Only the host knows
+  its disk total, so it reports the floor.
   """)
 model HostDiskRoom {
   @minValue(0) diskAvailableMib: int64;
   @minValue(1) diskFloorMib: int64;
 }
 
-@doc("The host's latest Hello negotiated a channel before 44, so it reports no free disk.")
+@doc("The host has not reported free disk yet.")
 model HostDiskFreeNotReported {
   state: "NotReported";
 }
 
-@doc("The free disk and floor of the host's latest Hello or Heartbeat on channel 44 or later.")
+@doc("The free disk and floor from the host's latest HostReport.")
 model HostDiskFreeReported {
   state: "Reported";
   ...HostDiskRoom;
 }
 
 @doc("""
-  What the tenant keeps of the host's free disk. The control plane admits a box on a host that
-  negotiated channel 44 or later only while the reported `diskAvailableMib`, less the growth
-  allowances of the tenant's boxes on the host, every offer since the sample included, and of the
-  new box, stays at or above `diskFloorMib`. A host is under pressure while its latest report
-  shows memoryAvailableMib below 4096 MiB, on any channel version, or a reported
-  `diskAvailableMib` below `diskFloorMib`; placement passes it over until a report ends the
+  What the tenant keeps of the host's free disk. The control plane admits a box on a host only while
+  the reported `diskAvailableMib`, less the growth allowances of the tenant's boxes on the host,
+  every offer since the sample included, and of the new box, stays at or above `diskFloorMib`. A
+  host is under pressure while its latest report shows memoryAvailableMib below 4096 MiB or a
+  reported `diskAvailableMib` below `diskFloorMib`; placement passes it over until a report ends the
   pressure.
   """)
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
@@ -514,16 +466,15 @@ enum HostArchitecture {
 }
 
 @doc("""
-  What a host holds at one moment, sent on Hello and on every host Heartbeat. `loadAverage` is the one-minute load average of the host,
-  and `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB. `diskBudgetMib` is the disk the
-  host gives box disks: the free disk under its dataDir and what its boxes already wrote, less the
-  headroom it keeps free. `diskHeldMib` is the sum of the disk sizes of the boxes it holds, and
-  `suspendedDiskMib`, from channel 52 and left out below it, is the disk the retained
-  suspended overlays it holds take; the control plane counts both as held disk in its disk budget
-  and floor checks. A host admits a box only while its disk fits the budget beside the held ones
-  and, from channel 44, leaves its disk floor free. `memoryBudgetMib` is the memory the host gives
-  boxes: MemTotal less the headroom it keeps free. `memoryHeldMib` is the sum of the `boxMemoryMib`
-  of the boxes it holds.
+  What a host holds at one moment, sent in every HostReport. `loadAverage` is the one-minute load
+  average of the host, and `memoryAvailableMib` is MemAvailable of /proc/meminfo in MiB.
+  `diskBudgetMib` is the disk the host gives box disks: the free disk under its dataDir and what its
+  boxes already wrote, less the headroom it keeps free. `diskHeldMib` is the sum of the disk sizes
+  of the boxes it holds, and `suspendedDiskMib` is the disk the retained suspended overlays it holds
+  take; the control plane counts both as held disk in its disk budget and floor checks. A host
+  admits a box only while its disk fits the budget beside the held ones and leaves its disk floor
+  free. `memoryBudgetMib` is the memory the host gives boxes: MemTotal less the headroom it keeps
+  free. `memoryHeldMib` is the sum of the `boxMemoryMib` of the boxes it holds.
   """)
 model HostUsage {
   @minValue(0) loadAverage: float64;
@@ -536,13 +487,10 @@ model HostUsage {
 }
 
 @doc("""
-  A host's box slots and its last reported usage, kept by its tenant from the host's Hello and
-  Heartbeats. `boxCapacity` comes from Hello. `boxesRunning` counts the tenant's Offered and
-  Running turns on the host. Placement counts the boxes a host holds from the tenant's own
-  sessions.
-  `channelProtocol` is the protocol version the host's latest Hello negotiated; the control plane
-  closes the connection with UnsupportedVersion instead of sending a frame of a newer version,
-  and resends it once the host reconnects on a version that speaks it. A host that has not connected since it enrolled has none.
+  A host's box slots and its last reported usage, kept by its tenant from the host's HostReports.
+  `boxesRunning` counts the tenant's Offered and Running turns on the host. Placement counts the
+  boxes a host holds from the tenant's own sessions. `channelProtocol` is the protocol version of
+  the host's latest report. A host that has not reported since it enrolled has none.
   """)
 model ReportedHostUsage {
   @key @visibility(Lifecycle.Read) hostId: EntityId;
@@ -551,16 +499,16 @@ model ReportedHostUsage {
   @minValue(0) boxesRunning: int32;
   ...HostUsage;
   @visibility(Lifecycle.Read) diskFree: HostDiskFree;
-  @doc("The health the host reported in its latest Heartbeat; Healthy until its first Heartbeat.")
+  @doc("The health the host reported in its latest HostReport; Healthy until its first report.")
   @visibility(Lifecycle.Read)
   reportedHealth: HostReportedHealth;
 
-  @doc("Why the host is not Healthy and what fixes it, from its latest Heartbeat. Left out when the host gave no reason.")
+  @doc("Why the host is not Healthy and what fixes it, from its latest HostReport. Left out when the host gave no reason.")
   @visibility(Lifecycle.Read)
   reportedHealthDetail?: Detail;
 
   @visibility(Lifecycle.Read) channelProtocol: int32;
-  @doc("True from a Hello or forwarded Heartbeat until hostGone.") @visibility(Lifecycle.Read) present: boolean;
+  @doc("True while the host's latest HostReport is within the presence window.") @visibility(Lifecycle.Read) present: boolean;
   @visibility(Lifecycle.Read) createdAt: int64;
   @visibility(Lifecycle.Read) updatedAt: int64;
 }
@@ -648,16 +596,16 @@ enum TurnState {
   Completed: "Completed",
   Failed: "Failed",
 
-  @doc("The host is Degraded; the last stored state is unknown until it reports again. A read-only projection of an Offered or Running turn, never stored: on the host's next Hello or Heartbeat a turn the host still holds carries on, and one it no longer holds fails HostDropped.")
+  @doc("The host is Degraded; the last stored state is unknown until it reports again. A read-only projection of an Offered or Running turn, never stored: on the host's next HostReport a turn the host still holds carries on; an omitted Offered turn can be offered again, and an omitted Running turn follows the BoxLost and HostDropped rules.")
   Unknown: "Unknown",
 }
 
 @doc("Why a turn ended Failed. Each reason names the phase the turn stopped in.")
 enum TurnFailureReason {
-  @doc("The host reports the control plane did not answer its TurnClaim in time and the harness never started; the control plane offers the turn again, so no turn fails NotClaimed.")
+  @doc("Kept for historical turns; the signed host protocol never fails a turn NotClaimed.")
   NotClaimed: "NotClaimed",
 
-  @doc("The dead letter: no host claimed the turn within turnTotalBudgetSeconds of its offer, so it never ran. The detail names the host and whether it is online.")
+  @doc("The dead letter: no host took the turn within turnTotalBudgetSeconds of its offer, so it never ran. The detail names the host and whether it is online.")
   Undelivered: "Undelivered",
 
   NoFirstOutput: "NoFirstOutput",
@@ -673,7 +621,7 @@ enum TurnFailureReason {
 
   BoxBootFailed: "BoxBootFailed",
 
-  @doc("The host has no box slot, memory or disk budget left for the box; the detail names what ran out, what the host holds and what the box asked for. From channel 58 the host evicts nothing to make room and refuses an offer that exceeds its current budget.")
+  @doc("The host has no box slot, memory or disk budget left for the box; the detail names what ran out, what the host holds and what the box asked for.")
   PoolExhausted: "PoolExhausted",
 
   @doc("The tenant has hosts but none is healthy: every host missed its heartbeat plus the grace period and counts as Degraded until a heartbeat or reconnect shows otherwise, so the turn was refused. A host also sends it when it refuses an offer, or stops a running turn and its box, because it deteriorated. The control plane keeps a refused Offered turn and offers it again when the host is Healthy. A stopped turn's work is lost, along with any earlier turn of the session not yet in a snapshot; the session restores from its latest snapshot, so send the turn again.")
@@ -741,10 +689,10 @@ enum TurnFailureReason {
   @doc("The host was handing its boxes to a new supervisor binary when the offer arrived, so it took no turn; the control plane offers the turn to another host at once, or keeps it Offered and offers it again once the host is back, so no turn fails HostUpdating.")
   HostUpdating: "HostUpdating",
 
-  @doc("The host's first Heartbeat after it reconnected named no box for the turn's session, for example after its supervisor restarted, so the turn's work since its last snapshot is gone; the detail names the host.")
+  @doc("Two consecutive HostReports after TurnReady named no box for the turn's session, for example after its supervisor restarted, so the turn's work since its last snapshot is gone; the detail names the host.")
   BoxLost: "BoxLost",
 
-  @doc("The host's Hello or Heartbeat did not name the turn among the turns it holds: a Running turn the host no longer runs, or an offer the host never took by the second Heartbeat after it was sent; the detail names the host. The control plane records it, so no host sends it.")
+  @doc("Two consecutive HostReports after TurnReady did not name the turn among the turns the host holds while its session stayed held; the detail names the host. The control plane records it, so no host sends it.")
   HostDropped: "HostDropped",
 
   @doc("A person revoked the turn's host while the turn was Offered or Running; the detail names the host. The control plane records it, so no host sends it.")
@@ -1043,11 +991,11 @@ model HostBase {
   @visibility(Lifecycle.Read)
   health: HostHealth;
 
-  @doc("The health the host reported in its latest Heartbeat, Healthy for a host that reports none.")
+  @doc("The health the host reported in its latest HostReport, Healthy for a host that reports none.")
   @visibility(Lifecycle.Read)
   reportedHealth: HostReportedHealth;
 
-  @doc("Why the host is not Healthy and what fixes it, from its latest Heartbeat. Left out when the host gave no reason.")
+  @doc("Why the host is not Healthy and what fixes it, from its latest HostReport. Left out when the host gave no reason.")
   @visibility(Lifecycle.Read)
   reportedHealthDetail?: Detail;
 
@@ -1064,9 +1012,9 @@ model HostBase {
 
   @doc("""
     How far, in percent of memoryBudgetMib, the control plane admits boxes past the host's memory
-    budget, 25 by default. On a host whose latest Hello negotiated channel 43 or later, it admits a box while the held
-    boxes and the new one fit floor(memoryBudgetMib * (100 + percent) / 100); on an older host,
-    while they fit memoryBudgetMib. A person sets it; a change applies to later admissions only.
+    budget, 25 by default. It admits a box while the held boxes and the new one fit
+    floor(memoryBudgetMib * (100 + percent) / 100). A person sets it; a change applies to later
+    admissions only.
     """)
   @visibility(Lifecycle.Read, Lifecycle.Update)
   @minValue(0)
@@ -1075,10 +1023,9 @@ model HostBase {
 
   @doc("""
     How far, in percent of diskBudgetMib, the control plane admits box disks past the host's disk
-    budget, 100 by default. On a host whose latest Hello negotiated channel 44 or later, it admits
-    a box while the held disks and the new one fit floor(diskBudgetMib * (100 + percent) / 100)
-    and the host's reported free disk keeps its floor; on an older host, while they fit
-    diskBudgetMib. A person sets it; a change applies to later admissions only.
+    budget, 100 by default. It admits a box while the held disks and the new one fit
+    floor(diskBudgetMib * (100 + percent) / 100) and the host's reported free disk keeps its floor.
+    A person sets it; a change applies to later admissions only.
     """)
   @visibility(Lifecycle.Read, Lifecycle.Update)
   @minValue(0)
@@ -1113,11 +1060,11 @@ model HostBase {
   @visibility(Lifecycle.Read)
   supervisorUpdateFailure: SupervisorUpdateLatestFailure;
 
-  @doc("The channel protocol range the host announced at its latest Hello.")
+  @doc("The channel protocol range the host announced in its latest HostReport.")
   @visibility(Lifecycle.Read)
   channelProtocol: HostChannelProtocol;
 
-  @doc("The guest protocol range the host announced at its latest Hello.")
+  @doc("The guest protocol range the host announced in its latest HostReport.")
   @visibility(Lifecycle.Read)
   guestProtocol: HostGuestProtocol;
 
@@ -1127,7 +1074,7 @@ model HostBase {
 
 @doc("What an Online or Degraded host speaks and holds, as its tenant projects it.")
 model HostProjection {
-  @doc("The channel protocol version the host's latest Hello negotiated.")
+  @doc("The channel protocol version of the host's latest HostReport.")
   @visibility(Lifecycle.Read)
   negotiatedChannelProtocol: int32;
 
@@ -1136,31 +1083,31 @@ model HostProjection {
   usage: HostUsage;
 }
 
-@doc("A host that sent a Hello or Heartbeat within the last 90 seconds and is not revoked.")
+@doc("A host that sent a HostReport within the last 90 seconds and is not revoked.")
 model OnlineHost {
   ...HostBase;
   @visibility(Lifecycle.Read) presence: HostPresence.Online;
 
-  @doc("When the host last sent a Hello or Heartbeat.")
+  @doc("When the host last sent a HostReport.")
   @visibility(Lifecycle.Read)
   heardAt: offsetDateTime;
 
   ...HostProjection;
 }
 
-@doc("A host that sent a Hello once, but nothing in the last 90 seconds.")
+@doc("A host that sent a HostReport once, but nothing in the last 90 seconds.")
 model DegradedHost {
   ...HostBase;
   @visibility(Lifecycle.Read) presence: HostPresence.Degraded;
 
-  @doc("When the host last sent a Hello or Heartbeat.")
+  @doc("When the host last sent a HostReport.")
   @visibility(Lifecycle.Read)
   heardAt: offsetDateTime;
 
   ...HostProjection;
 }
 
-@doc("A host that never sent a Hello, or is revoked.")
+@doc("A host that never sent a HostReport, or is revoked.")
 model OfflineHost {
   ...HostBase;
   @visibility(Lifecycle.Read) presence: HostPresence.Offline;
@@ -1330,7 +1277,7 @@ model UnknownSession {
   ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Unknown;
 
-  @doc("When the session's host last sent a Hello or Heartbeat.")
+  @doc("When the session's host last sent a HostReport.")
   @visibility(Lifecycle.Read)
   heardAt: offsetDateTime;
 }
@@ -1419,7 +1366,7 @@ model UnknownSessionSummary {
   ...SessionPlacement;
   @visibility(Lifecycle.Read) state: SessionState.Unknown;
 
-  @doc("When the session's host last sent a Hello or Heartbeat.")
+  @doc("When the session's host last sent a HostReport.")
   @visibility(Lifecycle.Read)
   heardAt: offsetDateTime;
 }
@@ -1660,7 +1607,7 @@ model UnknownTurn {
   ...TurnBase;
   state: TurnState.Unknown;
 
-  @doc("When the turn's host last sent a Hello or Heartbeat.")
+  @doc("When the turn's host last sent a HostReport.")
   heardAt: offsetDateTime;
 
   @doc("Which host went silent and since when.")
@@ -1716,7 +1663,7 @@ model UnknownTurnSummary {
   ...TurnSummaryBase;
   state: TurnState.Unknown;
 
-  @doc("When the turn's host last sent a Hello or Heartbeat.")
+  @doc("When the turn's host last sent a HostReport.")
   heardAt: offsetDateTime;
 
   @doc("Which host went silent and since when.")
@@ -2673,12 +2620,12 @@ model ControlPlaneSettings {
   @maxValue(60)
   claudeSetupMintGraceSeconds: int32;
 
-  @doc("The heartbeat interval of the channel, 10 in production: the control plane answers a host message with a Heartbeat once it has sent nothing for half of it. It matches heartbeatIntervalSeconds of the hosts' runtime.json.")
+  @doc("The host report interval in seconds, 10 in production. It matches heartbeatIntervalSeconds of the hosts' runtime.json.")
   @minValue(1)
   @maxValue(300)
   heartbeatIntervalSeconds: int32;
 
-  @doc("How long a host connection may stay silent before the control plane closes it HeartbeatDeadline and reads the host Offline, 30 in production; a claimed turn whose host stays Offline this long fails HostOffline.")
+  @doc("How long a host may stay silent before the control plane stops treating it as present, 30 in production.")
   @minValue(1)
   @maxValue(900)
   heartbeatDeadlineSeconds: int32;

@@ -11,7 +11,7 @@ using TypeSpec.Http;
 @service(#{ title: "tumpel supervisor API" })
 namespace SupervisorApi;
 
-@doc("The 101 Switching Protocols response that upgrades the connection to a host WebSocket.")
+@doc("The 101 Switching Protocols response that upgrades the connection to a host orders WebSocket.")
 model ChannelUpgrade {
   @statusCode statusCode: 101;
 }
@@ -63,13 +63,11 @@ model SignedByHost {
 namespace V1 {
   @route("/hosts")
   interface Hosts {
-    enrol is Tumpel.V1.Hosts.enrol;
-
-    @doc("Opens the host channel WebSocket for an enrolled host. The host sends Upgrade: websocket and authenticates on the channel with Challenge and Hello.")
-    @route("/{hostId}/channel")
+    @doc("Enrols a host with a one-time enrolment token, which this spends.")
+    @route("/enrol")
     @useAuth(NoAuth)
-    @get
-    channel(...Tumpel.HostPath): ChannelUpgrade | Tumpel.ProblemResponse;
+    @post
+    enrol(@body body: Tumpel.HostEnrol): Tumpel.EnrolledHost | Tumpel.ProblemResponse;
 
     @doc("""
       Reports the host's state and returns what the control plane expects of the host. The host
@@ -78,8 +76,7 @@ namespace V1 {
       and stops. On any other refusal, including 401 BadSignature and 401 ClockSkew, or on no answer
       within 30 seconds, the host closes its orders connection, waits with a growing, random delay
       and starts again with a report, without end. When the refused report is the first one of a
-      connection, the host also looks for a newer release before it waits, or on a 404 tries the
-      host channel instead.
+      connection, the host also looks for a newer release before it waits.
       """)
     @route("/{hostId}/heartbeat")
     @useAuth(HostSignature)
@@ -113,11 +110,12 @@ namespace V1 {
     ): Tumpel.Channel.MessageStored | Tumpel.Channel.MessageStoredWithReply | HostProblemResponse;
 
     @doc("""
-      Opens the orders-only WebSocket for an enrolled host on channel 65 and later. The host sends
-      `Upgrade: websocket` with its sign-in. Only `Order` travels down, and only `OrderTaken`,
-      `LineTurns` and `OrderRefused` travel up. On any refusal, including 403 HostRevoked, the host
-      looks for a newer release, waits with a growing, random delay and starts again with a report,
-      without end. The answer to that report tells a revoked host to stop.
+      Opens the orders WebSocket for an enrolled host. The host sends `Upgrade: websocket` with its
+      sign-in. A newer connection for the same host replaces the older one with close code 4409.
+      Only `Order` travels down, and only `OrderTaken`, `LineTurns` and `OrderRefused` travel up. On
+      any refusal, including 403 HostRevoked, the host looks for a newer release, waits with a
+      growing, random delay and starts again with a report, without end. The answer to that report
+      tells a revoked host to stop.
       """)
     @route("/{hostId}/orders")
     @useAuth(HostSignature)
@@ -127,6 +125,10 @@ namespace V1 {
 
   @route("/releases")
   interface Releases {
-    current is Tumpel.V1.Releases.current;
+    @doc("Reads the current release: its version, commit, channel protocol version, supervisor binaries, CLI binaries and guest images.")
+    @route("/current")
+    @useAuth(NoAuth)
+    @get
+    current(): Tumpel.ReleaseManifest | Tumpel.ProblemResponse;
   }
 }

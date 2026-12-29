@@ -28,11 +28,8 @@ model SupervisorHostKey {
 }
 
 @doc("""
-  The host side of the channel's sequencing, channel.json in the supervisor directory, written
-  before every frame the host sends. `received` is the highest control-plane `seq` accepted with no
-  gap, `sent` the highest `seq` the host assigned, and `unacked` every host frame the control plane
-  has not acked yet, in `seq` order. A supervisor that finds this file missing exits with failure
-  ChannelStateLost.
+  Legacy channel state file, channel.json in the supervisor directory, kept while supervisors
+  migrate any unacked frames on disk into the signed message queue at start.
   """)
 model SupervisorChannelState {
   received: Sequence;
@@ -47,15 +44,16 @@ enum SupervisorFailure {
   HostRevoked: "HostRevoked",
   ProtocolError: "ProtocolError",
 
-  @doc("The supervisor could not read the host's usage from /proc for its Heartbeat.")
+  @doc("The supervisor could not read the host's usage from /proc for its HostReport.")
   UsageUnreadable: "UsageUnreadable",
 
   @doc("The supervisor could not write the guest drive it carries to the guest directory of imageCacheDir.")
   GuestDriveUnwritable: "GuestDriveUnwritable",
 
   @doc("""
-    A supervisor on its update trial failed to start, or did not reach Welcome within 120 s of its
-    start. systemd starts the unit again, and its ExecStartPre puts the previous binary back.
+    A supervisor on its update trial failed to start, or did not get its first signed report
+    answered within 120 s of its start. systemd starts the unit again, and its ExecStartPre puts
+    the previous binary back.
     """)
   UpdateNotOnline: "UpdateNotOnline",
 }
@@ -63,9 +61,9 @@ enum SupervisorFailure {
 @doc("""
   A swap from the binary `fromSha256` to `toSha256`. The updater writes it as update-pending.json
   in the supervisor directory before it moves the candidate over the running binary. The new binary
-  renames it to update-trial.json as it starts and deletes that once it reaches Welcome. The unit's
-  ExecStartPre puts the previous binary back when update-trial.json is still there, and renames it
-  to update-rolled-back.json, which the restored binary reports and deletes.
+  renames it to update-trial.json as it starts and deletes that once its first signed report is
+  answered. The unit's ExecStartPre puts the previous binary back when update-trial.json is still
+  there, and renames it to update-rolled-back.json, which the restored binary reports and deletes.
   """)
 model SupervisorUpdatePending {
   fromSha256: Sha256Digest;
@@ -80,9 +78,9 @@ model SupervisorUpdatePending {
   `run --handover` in its own process, so each Firecracker process stays its child and every
   descriptor named here stays open. The new binary reads the file as it starts, adopts each box
   whose process is still its child, resumes its turn or keeps it paused, fails the turn of a box
-  whose process ended, and deletes the file once it reaches Welcome. A binary started without
-  `--handover`, such as the previous one systemd puts back, fails the turns the file names and
-  deletes it.
+  whose process ended, and deletes the file once its first signed report is answered. A binary
+  started without `--handover`, such as the previous one systemd puts back, fails the turns the file
+  names and deletes it.
   """)
 model SupervisorHandover {
   handedAt: offsetDateTime;
@@ -444,9 +442,9 @@ model BoxBudgets {
   is a sparse file, so the host's disk holds only what the box wrote.
   A paused box stays as BoxRetention defines or until BoxTeardown or BoxDiscard names it, and a box that does not fit is
   refused PoolExhausted without touching another box.
-  `heartbeatIntervalSeconds` is how often the supervisor sends a Heartbeat after Welcome, 10 by
-  default; it matches heartbeatIntervalSeconds of the control plane, whose heartbeatDeadlineSeconds
-  stays above it.
+  `heartbeatIntervalSeconds` is how often the supervisor sends a HostReport, 10 by default; it
+  matches heartbeatIntervalSeconds of the control plane, whose heartbeatDeadlineSeconds stays above
+  it.
   `updateGraceSeconds` is how long a supervisor told of a new release waits while a box runs a turn,
   600 by default. It updates at once when no box runs a turn, and when the wait ends it hands its
   boxes to the new supervisor anyway.

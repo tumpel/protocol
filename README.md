@@ -1,6 +1,6 @@
 # tumpel protocol
 
-The TypeSpec for the tumpel API, the host channel between a supervisor and the control plane, and the release manifests. Every client, schema and type that speaks to tumpel is generated from it.
+The TypeSpec for the tumpel API, the supervisor API between a host and the control plane, the internal contracts, and the release manifests. Every client, schema and type that speaks to tumpel is generated from it.
 
 ## Artifacts
 
@@ -28,7 +28,7 @@ A failed run is rerun as it is and releases the same version: the stable tag is 
 
 ## The wire check
 
-`npm run wire:check` downloads `openapi.json` from the newest published release and runs [oasdiff](https://github.com/oasdiff/oasdiff) over the host channel and the Tenant API. It refuses a breaking change unless `ChannelProtocolVersion` or `TenantApiVersion` went up since that release. A new optional field, a new operation and a description edit pass. CI runs it on every pull request; it needs `gh` signed in.
+`npm run wire:check` downloads `openapi.json` from the newest published release and runs [oasdiff](https://github.com/oasdiff/oasdiff) over the host contracts and the Tenant API. It refuses a breaking change unless `ChannelProtocolVersion` or `TenantApiVersion` went up since that release. A new optional field, a new operation and a description edit pass. CI runs it on every pull request; it needs `gh` signed in.
 
 ## Development
 
