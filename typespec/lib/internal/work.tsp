@@ -5,7 +5,7 @@ using Tumpel;
 
 namespace TumpelInternal;
 
-@doc("One message on the queue. The same workId is the same work, so a second one changes nothing.")
+@doc("One message on the queue. The same workId is the same work, so a second one changes nothing, except for the sample points of RecordMetrics.")
 model WorkMessage {
   @minLength(1)
   workId: ShortText;
@@ -111,7 +111,7 @@ model JudgeTurn {
   turnId: EntityId;
 }
 
-@doc("Writes metric points of one host report to the tenant's metrics store. A report with more points than one message holds becomes several of these. Turn points that the queue delivers again count once. Sample points count again, which only weighs that moment more.")
+@doc("Writes metric points of one host report to the tenant's metrics store. A report with more points than one message holds becomes several of these. Turn points that the queue delivers again count once. Sample points count again, which changes the sample count and the weighted average of their bucket.")
 model RecordMetrics {
   type: "RecordMetrics";
 
