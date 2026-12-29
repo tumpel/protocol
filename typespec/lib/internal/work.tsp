@@ -111,7 +111,7 @@ model JudgeTurn {
   turnId: EntityId;
 }
 
-@doc("Writes metric points of one host report to the tenant's metrics store. A report with more points than one message holds becomes several of these. The one kind of work that is not the same twice: the store only adds, so points that the queue delivers again count again.")
+@doc("Writes metric points of one host report to the tenant's metrics store. A report with more points than one message holds becomes several of these. Turn points that the queue delivers again count once. Sample points count again, which only weighs that moment more.")
 model RecordMetrics {
   type: "RecordMetrics";
 
