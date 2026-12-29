@@ -27,6 +27,7 @@ union Work {
   SubscriptionDue: SubscriptionDue,
   HostDrainDue: HostDrainDue,
   KeyReadDue: KeyReadDue,
+  JudgeTurn: JudgeTurn,
 }
 
 @doc("Work whose moment has come. Each kind has its own model with a type literal.")
@@ -101,4 +102,10 @@ model SendPush {
   type: "SendPush";
   pushSubscriptionId: EntityId;
   eventId: Sequence;
+}
+
+@doc("Judges this turn on the conditions its session carries.")
+model JudgeTurn {
+  type: "JudgeTurn";
+  turnId: EntityId;
 }

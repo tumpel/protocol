@@ -116,3 +116,43 @@ interface TenantHosts {
   @doc("Stores a host message and returns any follow-up ControlMessage. `signedAt` is the request's `Tumpel-Signed-At`; the tenant keeps the one of the TurnReady that sets a turn Running, for the rule in HostReport. `message` is a HostMessage, passed on unread.")
   hostSent(hostId: EntityId, signedAt: offsetDateTime, message: unknown): HostMessageResult;
 }
+
+@doc("One prompt a turn was asked to do.")
+model Asked {
+  prompt: Prompt;
+  goal?: Goal;
+}
+
+@doc("What the judge needs of the turn, beside the end of its transcript.")
+model Judgement {
+  kind: "Judgement";
+  sessionId: EntityId;
+  principalId: EntityId;
+  harness: Harness;
+
+  @doc("Each one is a SmartCondition.")
+  @minItems(1)
+  conditions: unknown[];
+
+  @doc("The prompts of the session's first turn, and then those of the judged turn when that is another one.")
+  @minItems(1)
+  @maxItems(2)
+  asked: Asked[][];
+}
+
+model Verdicts {
+  turnId: EntityId;
+
+  @doc("One ConditionVerdict for each condition of the Judgement.")
+  @minItems(1)
+  verdicts: unknown[];
+}
+
+@doc("Methods of the tenant's object for the judge. The caller picks the tenant by the object it calls.")
+interface TenantJudge {
+  @doc("Hands out what the judge needs, once per turn. When the same turn is asked for again, its judge stopped halfway: the tenant then stores Unsure for each condition itself and answers NothingToDo.")
+  judgement(work: JudgeTurn): Judgement | NothingToDo;
+
+  @doc("Stores the verdicts of this turn. Does nothing when the turn waits for no verdicts any more.")
+  judged(...Verdicts): void;
+}
