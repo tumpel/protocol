@@ -1909,7 +1909,7 @@ namespace V1 {
     @post
     send(...SessionPath, @body body: TurnSend): Turn | ProblemResponse;
 
-    @doc("Lists a session's turn summaries without their prompts or goals, newest first. `search` matches the prompt. Read one turn to get its prompt and goal.")
+    @doc("Lists a session's turn summaries without their prompts or goals, newest first. `search` matches the turn ID. Read one turn to get its prompt and goal.")
     @route("/sessions/{sessionId}/turns")
     @get
     list(...SessionPath, ...TurnListQuery): TurnPage | ProblemResponse;
@@ -1948,7 +1948,7 @@ namespace V1 {
     @post
     steer(...TurnPath, @body body: SteerCreate): Steer | ProblemResponse;
 
-    @doc("Lists a turn's steers, newest first, with whether each one joined the harness's conversation. `search` matches the prompt.")
+    @doc("Lists a turn's steers, newest first, with whether each one joined the harness's conversation. `search` matches the steer ID.")
     @route("/turns/{turnId}/steers")
     @get
     listSteers(...TurnPath, ...SteerListQuery): SteerPage | ProblemResponse;
