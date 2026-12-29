@@ -1,3 +1,4 @@
+import "../conditions.tsp";
 import "../limits.tsp";
 import "../shared.tsp";
 import "./work.tsp";
@@ -115,4 +116,55 @@ interface TenantHosts {
 
   @doc("Stores a host message and returns any follow-up ControlMessage. `signedAt` is the request's `Tumpel-Signed-At`; the tenant keeps the one of the TurnReady that sets a turn Running, for the rule in HostReport. `message` is a HostMessage, passed on unread.")
   hostSent(hostId: EntityId, signedAt: offsetDateTime, message: unknown): HostMessageResult;
+}
+
+@doc("One prompt a turn was asked to do.")
+model Asked {
+  prompt: Prompt;
+  goal?: Goal;
+}
+
+@doc("What the judge needs of the turn, beside the end of its transcript.")
+model Judgement {
+  kind: "Judgement";
+  sessionId: EntityId;
+  principalId: EntityId;
+  harness: Harness;
+
+  @minItems(1)
+  @maxItems(10)
+  conditions: SmartCondition[];
+
+  @doc("The prompts of the session's first turn, and then those of the judged turn when that is another one.")
+  @minItems(1)
+  @maxItems(2)
+  asked: Asked[][];
+}
+
+model Verdicts {
+  turnId: EntityId;
+
+  @doc("One for each condition of the Judgement.")
+  @minItems(1)
+  @maxItems(10)
+  verdicts: ConditionVerdict[];
+}
+
+model JudgingFailed {
+  turnId: EntityId;
+
+  @doc("What stopped the last try, cut to fit.")
+  detail: Summary;
+}
+
+@doc("Methods of the tenant's object for the judge. The caller picks the tenant by the object it calls.")
+interface TenantJudge {
+  @doc("What the judge needs, while the turn waits for its verdicts. Stores nothing: a queue can deliver the same work twice, and each time gets the same answer.")
+  judgement(work: JudgeTurn): Judgement | NothingToDo;
+
+  @doc("Stores the verdicts of this turn. The first ones that arrive count. Later ones change nothing.")
+  judged(...Verdicts): void;
+
+  @doc("The queue's last try failed. Stores Unsure with this detail for each condition, so the turn stops waiting. Changes nothing when its verdicts are stored already.")
+  judgingFailed(...JudgingFailed): void;
 }

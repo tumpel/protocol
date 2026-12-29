@@ -783,16 +783,6 @@ enum RepositoryCloneFailureCause {
   Other: "Other",
 }
 
-enum Harness {
-  ClaudeCode: "ClaudeCode",
-  Codex: "Codex",
-  OpenCode: "OpenCode",
-  PiDev: "PiDev",
-  MistralAgent: "MistralAgent",
-  Gemini: "Gemini",
-  Antigravity: "Antigravity",
-}
-
 enum ModelProvider {
   Anthropic: "Anthropic",
   OpenAi: "OpenAi",

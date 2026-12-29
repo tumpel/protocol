@@ -16,6 +16,16 @@ scalar Goal extends string;
 @minValue(0)
 scalar Sequence extends int64;
 
+enum Harness {
+  ClaudeCode: "ClaudeCode",
+  Codex: "Codex",
+  OpenCode: "OpenCode",
+  PiDev: "PiDev",
+  MistralAgent: "MistralAgent",
+  Gemini: "Gemini",
+  Antigravity: "Antigravity",
+}
+
 @doc("A five-field cron expression: minute, hour, day of month, month, day of week. Ranges, lists, steps and names work as in the real cron.")
 @maxLength(200)
 scalar CronExpression extends string;
