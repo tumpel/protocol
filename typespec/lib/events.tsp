@@ -77,16 +77,16 @@ enum TenantEventType {
   @doc("A host freed room or came online for a subscription with a pending room refusal of a send.")
   CapacityAvailable: "CapacityAvailable",
 
-  @doc("A soft limit was passed; nothing was refused.")
+  @doc("No longer happens. A tenant's log can hold one for seven days, and a stored list can still name it.")
   SoftLimitPassed: "SoftLimitPassed",
 
   @doc("The wake-up triggers of a session or of the whole tenant passed a soft value; nothing was refused.")
   WakeTriggersNearLimit: "WakeTriggersNearLimit",
 
-  @doc("The tenant passed the soft value of one of its usage budgets in the current window; nothing was refused.")
+  @doc("No longer happens. A tenant's log can hold one for seven days, and a stored list can still name it.")
   UsageNearLimit: "UsageNearLimit",
 
-  @doc("The tenant reached one of its limits; requests it counts are refused until the window ends.")
+  @doc("No longer happens. A tenant's log can hold one for seven days, and a stored list can still name it.")
   UsageLimitReached: "UsageLimitReached",
 
   @doc("A change merged into a session's repository; the session's forge adapter emitted it.")
@@ -375,7 +375,7 @@ model CapacityAvailableEvent {
   code: CapacityRefusalCode;
 }
 
-@doc("A soft limit was passed. Nothing was refused. For the scope Tenant the next signal for the same limit comes only after a full clock minute at or below the soft value, and for the scope Client only after the client's soft bucket was full again.")
+@doc("A soft limit on requests was passed. It no longer happens.")
 model SoftLimitPassedEvent {
   event: "SoftLimitPassed";
   ...TenantEventEnvelope;
@@ -411,7 +411,7 @@ model WakeTriggersNearLimitEvent {
   holders: WakeTriggerHolder[];
 }
 
-@doc("The whole tenant passed the soft value of a usage budget. Nothing was refused. It names no client, because the tenant and Tumpel's own work share the budget.")
+@doc("The whole tenant passed the soft value of a usage budget. It no longer happens.")
 model UsageNearLimitEvent {
   event: "UsageNearLimit";
   ...TenantEventEnvelope;
@@ -422,14 +422,7 @@ model UsageNearLimitEvent {
   soft?: int64;
 }
 
-@doc("The signals a tenant gets before a hard limit refuses.")
-@discriminated(#{ envelope: "none", discriminatorPropertyName: "event" })
-union LimitSignal {
-  SoftLimitPassed: SoftLimitPassedEvent,
-  WakeTriggersNearLimit: WakeTriggersNearLimitEvent,
-  UsageNearLimit: UsageNearLimitEvent,
-}
-
+@doc("The whole tenant spent a usage budget. It no longer happens.")
 model UsageLimitReachedEvent {
   event: "UsageLimitReached";
   ...TenantEventEnvelope;

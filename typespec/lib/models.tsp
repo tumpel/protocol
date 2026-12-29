@@ -794,17 +794,13 @@ enum ModelProvider {
   TypeSafe: "TypeSafe",
 }
 
-@doc("""
-  The limits a tenant runs under. Free keeps the tenant inside the allowances the hosting plan
-  includes at no charge and refuses traffic past them; Configured runs under the limits its
-  deployment configures.
-  """)
+@doc("Decides nothing. It stays for older clients, which can't read a tenant without it.")
 enum TenantTier {
   Free: "Free",
   Configured: "Configured",
 }
 
-@doc("What a tenant limit counts.")
+@doc("What a usage budget counted.")
 enum TenantUsageMeasure {
   @doc("Every request the tenant serves: API calls, MCP tool calls and host channel frames.")
   Requests: "Requests",
@@ -819,17 +815,14 @@ enum TenantUsageMeasure {
   RowsRead: "RowsRead",
 }
 
-@doc("The fixed window a tenant limit counts over.")
+@doc("The fixed window a usage budget counted over.")
 enum TenantUsageWindow {
   Minute: "Minute",
   Hour: "Hour",
   Day: "Day",
 }
 
-@doc("""
-  One limit of a tenant and how much of it the current window has used. A request past `limit`
-  is refused 429 until the window ends at `resetsAt`.
-  """)
+@doc("One usage budget of a tenant and how much of it the window had used. Tumpel no longer keeps budgets.")
 model TenantUsageCounter {
   measure: TenantUsageMeasure;
   window: TenantUsageWindow;
@@ -838,39 +831,13 @@ model TenantUsageCounter {
   resetsAt: offsetDateTime;
 }
 
-@doc("The tenant's tier and its usage against each of its limits, as of the current windows.")
+@doc("Holds no counters, because Tumpel no longer keeps usage budgets.")
 model TenantUsage {
   tier: TenantTier;
   @maxItems(32) counters: TenantUsageCounter[];
 }
 
-@doc("One usage budget of a tenant: at most `limit` of `measure` in each `window`.")
-model TenantLimit {
-  measure: TenantUsageMeasure;
-  window: TenantUsageWindow;
-  @minValue(1) limit: int64;
-}
-
-@doc("""
-  Every limit one tenant runs under. The tenant Durable Object counts the writing requests and the
-  usage budgets, and the host channel counts the frames of each host. A request rate is a usage
-  budget of Requests per Minute.
-  """)
-model TenantLimitsProfile {
-  @doc("Requests a minute the tenant may send that change its state.")
-  @minValue(1)
-  writesPerMinute: int32;
-
-  @doc("Numbered channel frames a minute one host of the tenant may send, counted in memory by its host channel. Past it the control plane fails the host's running turns, snapshots and setups RateLimited, refuses its further frames with FrameRateLimited and offers it nothing until the next window.")
-  @minValue(1)
-  hostFramesPerMinute: int32;
-
-  @doc("The usage budgets of the tenant.")
-  @maxItems(32)
-  usage: TenantLimit[];
-}
-
-@doc("What a rate limit counts.")
+@doc("What a request limit counted.")
 enum RateLimitKind {
   Writes: "Writes",
   Reads: "Reads",
@@ -910,7 +877,7 @@ model HostClient {
   hostId: EntityId;
 }
 
-@doc("Who sent the requests a limit counts.")
+@doc("Who sent the requests a limit counted.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
 union LimitClient {
   Session: SessionClient,
@@ -920,7 +887,7 @@ union LimitClient {
   Host: HostClient,
 }
 
-@doc("Whose requests one limit counts together.")
+@doc("Whose requests one limit counted together.")
 enum LimitScope {
   @doc("Every request of the tenant, counted per clock minute.")
   Tenant: "Tenant",
@@ -970,37 +937,6 @@ model SoftLimitPass {
   most?: LimitUse;
 }
 
-@doc("How many a minute, or how many at once. The highest value keeps every settable rate below the fixed edge guard.")
-@minValue(1)
-@maxValue(5000)
-scalar RateCount extends int32;
-
-@doc("A bucket: it holds `burst` and fills again at `perMinute`.")
-model Rate {
-  @doc("How many a minute a client may keep sending.")
-  perMinute: RateCount;
-
-  @doc("How many a client that was quiet may send at once.")
-  burst: RateCount;
-}
-
-@doc("The two values of a rate limit. Neither number of `soft` passes the same number of `hard`.")
-model RateLimit {
-  @doc("Passing it refuses nothing and sends SoftLimitPassed.")
-  soft: Rate;
-
-  @doc("A request past it is refused 429 RateLimited.")
-  hard: Rate;
-}
-
-@doc("One usage budget of a tenant in each `window`. Passing `soft` sends UsageNearLimit. Once `hard` is used up, new requests are refused. `soft` never passes `hard`.")
-model UsageBudget {
-  measure: TenantUsageMeasure;
-  window: TenantUsageWindow;
-  @minValue(1) soft: int64;
-  @minValue(1) hard: int64;
-}
-
 @doc("Whose wake-up triggers one limit counts together.")
 enum TriggerLimitScope {
   @doc("The wake-up triggers of one session.")
@@ -1015,166 +951,10 @@ enum TriggerLimitScope {
 @maxValue(1000)
 scalar WakeTriggerCount extends int32;
 
-@doc("The two values of a limit on the wake-up triggers that exist. `soft` never passes `hard`.")
-model WakeTriggerLimit {
-  @doc("Going past it refuses nothing and sends WakeTriggersNearLimit.")
-  soft: WakeTriggerCount;
-
-  @doc("A call that adds triggers and goes past it is refused 409 TriggerLimitReached.")
-  hard: WakeTriggerCount;
-}
-
 @doc("A session and how many wake-up triggers it holds.")
 model WakeTriggerHolder {
   sessionId: EntityId;
   used: WakeTriggerCount;
-}
-
-@doc("""
-  Every limit one tenant runs under. A client is one session, one CLI device, one MCP sign-in, one
-  dashboard sign-in, one webhook source or one host, and each has its own buckets. A usage budget
-  counts the whole tenant. The limits on wake-up triggers count the triggers that exist, and a
-  deployment that cannot change them leaves them out.
-  """)
-model LimitsProfile {
-  @doc("Requests of one client that write. A bulk edit is one write.")
-  writes: RateLimit;
-
-  @doc("Requests of one client that only read, the calls of a session's box included.")
-  reads: RateLimit;
-
-  @doc("Signed deliveries of one webhook source.")
-  webhookDeliveries: RateLimit;
-
-  @doc("Numbered channel frames of one host. Past the hard value the control plane answers FrameRateLimited, and the host keeps its frames and sends them again.")
-  hostFrames: RateLimit;
-
-  @doc("The usage budgets of the whole tenant, each measure and window once.")
-  @maxItems(32)
-  usage: UsageBudget[];
-
-  @doc("The GitHub and Connector triggers that wait to wake one session. Schedule triggers do not count.")
-  wakeTriggersPerSession?: WakeTriggerLimit;
-
-  @doc("The GitHub and Connector triggers that wait to wake any session of the tenant. Schedule triggers do not count.")
-  wakeTriggersPerTenant?: WakeTriggerLimit;
-}
-
-@doc("The limits a change sets, at least one and no other key. A limit left out keeps its value. A supplied limit is complete, and a supplied usage list replaces the whole list.")
-@TypeSpec.OpenAPI.extension("minProperties", 1)
-@TypeSpec.OpenAPI.extension("additionalProperties", false)
-model LimitsPatch is OptionalProperties<LimitsProfile>;
-
-@doc("The limits an Owner set for the tenant. A reader accepts a limit it does not know.")
-model OwnLimits is OptionalProperties<LimitsProfile>;
-
-@doc("The limits a deployment gives its tenants. The control plane stores them, and an operator changes them while it runs.")
-model DeploymentLimits {
-  @doc("The tier a new tenant gets. An existing tenant keeps its tier.")
-  defaultTier: TenantTier;
-
-  @doc("What a Free tenant runs under, and the most its Owner may set, soft and hard alike.")
-  free: LimitsProfile;
-
-  @doc("What a Configured tenant runs under until its Owner sets a limit.")
-  configured: LimitsProfile;
-
-  @doc("The most a Configured tenant runs under and the most its Owner may set, soft and hard alike. It does not bound a Free tenant.")
-  ceiling: LimitsProfile;
-}
-
-@doc("The deployment limits a change sets, at least one and no other key. A limit left out keeps its value.")
-@TypeSpec.OpenAPI.extension("minProperties", 1)
-@TypeSpec.OpenAPI.extension("additionalProperties", false)
-model DeploymentLimitsPatch {
-  defaultTier?: TenantTier;
-  free?: LimitsPatch;
-  configured?: LimitsPatch;
-  ceiling?: LimitsPatch;
-}
-
-@doc("Where the profile a tenant runs under comes from.")
-enum TenantLimitsSource {
-  @doc("The Free preset, which keeps the tenant inside the allowances the hosting plan includes at no charge.")
-  Free: "Free",
-
-  @doc("The deployment's default profile.")
-  Configured: "Configured",
-
-  @doc("The preset of the tenant's tier with at least one limit an Owner set for this tenant.")
-  Custom: "Custom",
-}
-
-@doc("The limits a tenant runs under, where they come from and the latest signals. `profile` holds the hard values of `limits` in the old shape, for clients that do not know `limits`.")
-model TenantLimits {
-  source: TenantLimitsSource;
-  profile: TenantLimitsProfile;
-
-  @doc("The limits in force. Absent from a deployment that counts the whole tenant.")
-  limits?: LimitsProfile;
-
-  @doc("The limits an Owner set, as they were set. A limit left out follows the preset of the tier. `limits` holds a lower value where the ceiling or the Free preset is lower. Absent when no Owner set a limit.")
-  own?: OwnLimits;
-
-  @doc("The latest signals, newest first. Absent from a deployment that knows no signals.")
-  @maxItems(20)
-  signals?: LimitSignal[];
-}
-
-@doc("Drops every limit an Owner set for the tenant, so it runs under the preset of the tier it has. It never changes the tier.")
-model TenantLimitsReset {
-  reset: true;
-}
-
-@doc("What a limits change sets: a reset to the preset of the tenant's tier, a complete profile in the old shape, or the limits it names.")
-union TenantLimitsSet {
-  TenantLimitsReset,
-  TenantLimitsProfile,
-  LimitsPatch,
-}
-
-@doc("""
-  The per-tenant limits of a deployment: the TUMPEL_LIMITS variable of the Worker, one JSON
-  object. The free tier derives its limits from the Cloudflare free plan in the control plane's
-  limits module; a configured tenant gets `configured`. The per-minute request rates are the
-  limits of the Workers Rate Limiting bindings named beside them and must match them. A tenant
-  with a profile of its own runs under it instead; `ceiling` bounds what a profile holds.
-  """)
-model ControlPlaneLimits {
-  @doc("The tier a new tenant gets; an existing tenant keeps the tier it has.")
-  defaultTier: TenantTier;
-
-  @doc("How many free tenants share one Cloudflare free plan; each gets this share of every daily allowance.")
-  @minValue(1)
-  freeTenantsPerAccount: int32;
-
-  @doc("The limits of a configured tenant, checked inside its Durable Object.")
-  @maxItems(32)
-  configured: TenantLimit[];
-
-  @doc("Requests a minute one tenant may send that only read: binding TENANT_READ_RATE.")
-  @minValue(1)
-  readsPerMinute: int32;
-
-  @doc("Requests a minute one tenant may send that write: binding TENANT_WRITE_RATE.")
-  @minValue(1)
-  writesPerMinute: int32;
-
-  @doc("Requests a minute that write, from the whole tenant, before SoftLimitPassed is sent. Passing it refuses nothing. Without it there is no soft limit and no signal.")
-  @minValue(1)
-  softWritesPerMinute?: int32;
-
-  @doc("Numbered channel frames a minute one host may send, counted in memory by its host channel, for every tier. Past it the control plane fails the host's running turns, snapshots and setups RateLimited, refuses its further frames with FrameRateLimited and offers it nothing until the next window.")
-  @minValue(1)
-  hostFramesPerMinute: int32;
-
-  @doc("""
-    The most a profile set through the API may hold: each rate at most the ceiling's, and each usage
-    budget at most the ceiling's budget of the same measure and window. Its `writesPerMinute` and
-    any Requests per Minute budget must not pass `writesPerMinute` and `readsPerMinute`, the limits
-    of the Workers Rate Limiting bindings the Worker checks before it knows the tenant.
-    """)
-  ceiling: TenantLimitsProfile;
 }
 
 @doc("An account that owns principals, hosts and sessions.")
@@ -1182,7 +962,6 @@ model Tenant {
   @key @visibility(Lifecycle.Read) tenantId: EntityId;
   name: DisplayName;
 
-  @doc("The limits the tenant runs under; a new tenant gets its deployment's default tier.")
   @visibility(Lifecycle.Read) tier: TenantTier;
 
   @visibility(Lifecycle.Read) createdAt: int64;
@@ -2982,9 +2761,11 @@ model MetricCatalog {
   @maxItems(10000) metrics: MetricEntry[];
 }
 
-@doc("The metric catalog of a window, with the tenant's usage against its limits in the current windows.")
+@doc("The metric catalog of a window.")
 model TenantMetricCatalog {
   ...MetricCatalog;
+
+  @doc("Its counters are always empty, and its tier decides nothing. It stays for older clients, which can't read the catalog without it.")
   usage: TenantUsage;
 }
 

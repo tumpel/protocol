@@ -85,9 +85,6 @@ enum ProblemCode {
   @doc("Only an Owner of the tenant runs this operation.")
   OwnerRequired: "OwnerRequired",
 
-  @doc("Only an operator of the deployment runs this operation: a person who is signed in to the tenant the deployment config names and is an Owner of it. The detail names the config value when it is not set. Status 403.")
-  OperatorRequired: "OperatorRequired",
-
   @doc("The operation would leave the tenant without an Owner.")
   LastOwner: "LastOwner",
 
@@ -204,20 +201,14 @@ enum ProblemCode {
   @doc("The request body, or a message, is larger than the bound the operation names in detail; the control plane read none of it. Status 413.")
   BodyTooLarge: "BodyTooLarge",
 
-  @doc("A client passed the hard value of a rate limit, and nothing of the request was written. The detail names the client, the hard value and when the next request fits. Retry after the retry-after header. Status 429.")
+  @doc("A client or an IP address passed its budget of requests a minute, or a tenant passed the limit that all its clients share, and nothing of the request was written. The detail tells which. Retry after the retry-after header. Status 429.")
   RateLimited: "RateLimited",
-
-  @doc("The tenant spent a usage limit of its tier, such as the rows it may write in an hour; detail names the limit and when its window resets. Status 429.")
-  UsageLimitReached: "UsageLimitReached",
 
   @doc("The call would give a session or the tenant more wake-up triggers than it may hold, and nothing of it was stored. The detail names the limit, how many triggers it holds and how many it may hold. Status 409.")
   TriggerLimitReached: "TriggerLimitReached",
 
   @doc("The tenant has ToolLimit.ToolsPerTenant tools, or the tool has ToolLimit.VersionsPerTool versions. The detail names the limit. Status 409.")
   ToolLimitReached: "ToolLimitReached",
-
-  @doc("A Free tenant asked for the Configured preset or a limit above the Free preset. A deployment operator changes the Free preset through the API. Status 403.")
-  AboveFreeTier: "AboveFreeTier",
 
   @doc("Mistral did not start a sign-in: it failed, did not answer within 15 seconds, or answered without a valid attempt. Nothing was stored. Status 502.")
   MistralUnavailable: "MistralUnavailable",
@@ -342,9 +333,6 @@ model WhoamiWithEndpoint {
   ...Whoami;
   endpoint: HttpUrl;
   caller: RequestCaller;
-
-  @doc("Whether the caller may change the limits of the deployment. Absent from a deployment that knows no operator.")
-  operator?: boolean;
 }
 
 @doc("The OAuth error codes of RFC 6749, RFC 7591, RFC 8628 and RFC 8707 the control plane answers with.")
@@ -1978,7 +1966,7 @@ namespace V1 {
 
   @route("/metrics")
   interface Metrics {
-    @doc("Lists every metric with series seen in the window, with its dimensions and their values; filter narrows the series counted. The metric turn.memory.used counts the turns of the last 90 days alone, also in a longer window. The catalog also reads the tenant's tier and its usage against each of its limits in the current windows.")
+    @doc("Lists every metric with series seen in the window, with its dimensions and their values; filter narrows the series counted. The metric turn.memory.used counts the turns of the last 90 days alone, also in a longer window.")
     @get
     catalog(...MetricWindow): TenantMetricCatalog | ProblemResponse;
 
@@ -1996,41 +1984,6 @@ namespace V1 {
     @route("/{metric}/turns")
     @get
     turns(...MetricPath, ...MetricTurnQuery): MetricTurnPage | ProblemResponse;
-  }
-
-  @route("/limits")
-  interface Limits {
-    @doc("Reads the limits the tenant runs under, where they come from and the latest signals.")
-    @get
-    get(): TenantLimits | ProblemResponse;
-
-    @doc("""
-      Sets the limits it names and keeps the others, or resets the tenant to the preset of its tier.
-      Owner only. Refused InvalidRequest for a value past the deployment's ceiling, a soft value past
-      its hard one, a usage list that repeats a budget or leaves out one of the tenant's maximum, or a
-      change that names no limit or an unknown one, and AboveFreeTier for a Free tenant past the Free
-      preset. The maximum is the ceiling, or the Free preset for a Free tenant. It takes effect with
-      the tenant's next request, and on a connected host within about a minute.
-      """)
-    @put
-    set(@body body: TenantLimitsSet): TenantLimits | ProblemResponse;
-  }
-
-  @route("/deployment-limits")
-  interface DeploymentLimitsOperations {
-    @doc("Reads the default limits and the ceiling of this deployment. Every signed-in caller may read them.")
-    @get
-    get(): DeploymentLimits | ProblemResponse;
-
-    @doc("""
-      Sets the limits it names and keeps the others. A tenant follows them for each limit its Owner
-      did not set, and a lower maximum also lowers what an Owner set. Refused OperatorRequired (403)
-      for anyone but an operator, and InvalidRequest for a value of `configured` past the ceiling, a
-      soft value past its hard one, a usage list that repeats a budget, a usage list of `configured`
-      that leaves out one of the ceiling, or a change that names no limit or an unknown one.
-      """)
-    @patch(#{ implicitOptionality: false })
-    update(@body body: DeploymentLimitsPatch): DeploymentLimits | ProblemResponse;
   }
 
   @route("/session-lifecycle")

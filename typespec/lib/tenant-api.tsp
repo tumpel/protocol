@@ -82,6 +82,8 @@ namespace Tumpel;
   At version 119, setSmartSubscription sets the conditions one session keeps on another, a session
   view can carry them as smartSubscription, and a read of events, a webhook endpoint and a push
   subscription can carry TurnJudged.
+  At version 120, readUsage, readLimits, setLimits, admit and recordSoftLimitPass are gone, with the
+  refusal TenantLimitReached and the refused of a connectorDelivered result.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -89,7 +91,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 119;
+const TenantApiVersion = 120;
 
 namespace TenantApi {
 
@@ -1462,67 +1464,6 @@ model ListHostUsageInput {
   ...ListWindow<TimestampListOrder>;
 }
 
-model ReadUsageInput {
-  tenantId: EntityId;
-}
-
-model ReadLimitsInput {
-  tenantId: EntityId;
-}
-
-model SetLimitsInput {
-  tenantId: EntityId;
-  limits: TenantLimitsSet;
-  now: int64;
-}
-
-@doc("A call that a session's box sent for a turn. It counts for the turn's session, and a refused write wakes the turn.")
-model AdmitTurn {
-  kind: "Turn";
-  turnId: EntityId;
-}
-
-@doc("Who sent a request that asks for admission. A host is counted in its own channel.")
-@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
-union AdmitSender {
-  Turn: AdmitTurn,
-  Device: DeviceClient,
-  SignIn: SignInClient,
-  Webhook: WebhookClient,
-}
-
-@doc("Which spent usage budgets refuse a request.")
-enum AdmitBudgets {
-  @doc("Every budget. For a route that is no GET.")
-  All: "All",
-
-  @doc("Every budget but Writes and RowsWritten. For a GET.")
-  Reading: "Reading",
-
-  @doc("None. For a request that reads the usage, or reads or changes the limits.")
-  None: "None",
-}
-
-@doc("One request, charged after its sender is known and before any of its work starts.")
-model AdmitInput {
-  tenantId: EntityId;
-  sender: AdmitSender;
-
-  @doc("The method and path without its ids, or the webhook event.")
-  call: ShortText;
-
-  kind: RateLimitKind;
-  budgets: AdmitBudgets;
-  now: int64;
-}
-
-@doc("A host passed the soft value of its frames.")
-model RecordSoftLimitPassInput {
-  tenantId: EntityId;
-  pass: SoftLimitPass;
-  now: int64;
-}
-
 model ReadSessionLifecycleInput {
   tenantId: EntityId;
 }
@@ -2463,36 +2404,6 @@ model ListHostUsageRequest {
   input: ListHostUsageInput;
 }
 
-model ReadUsageRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "readUsage";
-  input: ReadUsageInput;
-}
-
-model ReadLimitsRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "readLimits";
-  input: ReadLimitsInput;
-}
-
-model SetLimitsRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "setLimits";
-  input: SetLimitsInput;
-}
-
-model AdmitRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "admit";
-  input: AdmitInput;
-}
-
-model RecordSoftLimitPassRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "recordSoftLimitPass";
-  input: RecordSoftLimitPassInput;
-}
-
 model ReadSessionLifecycleRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "readSessionLifecycle";
@@ -2691,11 +2602,6 @@ union TenantRequest {
   forgetHostUsage: ForgetHostUsageRequest,
   runningTurnsByHost: RunningTurnsByHostRequest,
   listHostUsage: ListHostUsageRequest,
-  readUsage: ReadUsageRequest,
-  readLimits: ReadLimitsRequest,
-  setLimits: SetLimitsRequest,
-  admit: AdmitRequest,
-  recordSoftLimitPass: RecordSoftLimitPassRequest,
   readSessionLifecycle: ReadSessionLifecycleRequest,
   setSessionLifecycle: SetSessionLifecycleRequest,
   deferredOffers: DeferredOffersRequest,
@@ -2728,20 +2634,12 @@ model TenantRequestInvalid {
   @maxItems(100) issues: Detail[];
 }
 
-@doc("The tenant reached one of its limits and the instance served nothing. The caller answers 429 naming the limit, retryable after the window resets.")
-model TenantLimitReached {
-  refusal: "TenantLimitReached";
-  tier: TenantTier;
-  ...TenantUsageCounter;
-}
-
 @doc("Why the tenant Durable Object served no result.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "refusal" })
 union TenantRefusal {
   TenantApiVersionUnsupported: TenantApiVersionUnsupported,
   TenantOperationUnknown: TenantOperationUnknown,
   TenantRequestInvalid: TenantRequestInvalid,
-  TenantLimitReached: TenantLimitReached,
 }
 
 @doc("A unique constraint refused the write.")
@@ -4314,9 +4212,6 @@ model TriggerFiredResult {
 model ConnectorDeliveredResult {
   @doc("Whether the connector's registration verified the signature.")
   accepted: boolean;
-
-  @doc("Present when the signature was right and the connector is past its hard rate. `accepted` is true then, and nothing of the delivery was handled. Only a caller at version 110 or above gets it. The delivery of an older caller is not counted and never refused for the rate.")
-  refused?: AdmissionRefused;
 }
 
 model GetTurnFailureResult {
@@ -4424,40 +4319,6 @@ model RunningTurns {
 model RunningTurnsByHostResult {
   @maxItems(10000) running: RunningTurns[];
 }
-
-model ReadUsageResult {
-  usage: TenantUsage;
-}
-
-model ReadLimitsResult {
-  limits: TenantLimits;
-}
-
-model SetLimitsResult {
-  limits: TenantLimits;
-}
-
-model Admitted {
-  kind: "Admitted";
-}
-
-@doc("The client is past a hard rate. The Worker answers 429 RateLimited.")
-model AdmissionRefused {
-  kind: "Refused";
-  client: LimitClient;
-  limit: RateLimitKind;
-  hard: Rate;
-  retryAt: offsetDateTime;
-}
-
-@doc("A spent usage budget is refused TenantLimitReached, as for every operation.")
-@discriminated(#{ envelope: "none", discriminatorPropertyName: "kind" })
-union AdmitResult {
-  Admitted: Admitted,
-  Refused: AdmissionRefused,
-}
-
-model RecordSoftLimitPassResult {}
 
 model ReadSessionLifecycleResult {
   lifecycle: SessionLifecycleRead;
