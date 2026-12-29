@@ -40,20 +40,25 @@ model HostProblemResponse {
 }
 
 @doc("""
-  Every signed request of a host carries both headers. `signature` is the base64 Ed25519 signature
-  by the host's key over these parts, with one 0x00 byte between them: `tumpel-host-request-v1`,
-  the upper-case HTTP method, the request path, `signedAt` as sent, and the lower-case hex SHA-256
-  of the request body bytes. `signedAt` must stay within 5 minutes of the server's clock. The
-  server refuses a bad signature with 401 BadSignature, a timestamp outside the 5-minute window
-  with 401 ClockSkew, and a revoked host with 403 HostRevoked.
+  The sign-in of a host. Every signed request carries this header: the base64 Ed25519 signature by
+  the host's key over these parts, with one 0x00 byte between them: `tumpel-host-request-v1`, the
+  upper-case HTTP method, the request path, the `Tumpel-Signed-At` header as sent, and the
+  lower-case hex SHA-256 of the request body bytes.
+  The server refuses, in this order, an unknown host with 404 NotFound, a `Tumpel-Signed-At` that
+  is missing or more than 5 minutes from the server's clock with 401 ClockSkew, a signature that is
+  missing or does not verify with 401 BadSignature, and a revoked host with 403 HostRevoked. A host
+  that is revoked while it finishes its work signs in until that work ends or its time is up. Too
+  many requests get 429 RateLimited instead.
+  Only 403 HostRevoked stops a host: it ends its boxes and deletes its key. After any other refusal
+  of its sign-in a host never gives up. It signs again and tries again with a growing, random delay.
   """)
+model HostSignature is ApiKeyAuth<ApiKeyLocation.header, "Tumpel-Signature">;
+
+@doc("The header every signed request of a host carries next to its `HostSignature`.")
 model SignedByHost {
+  @doc("When the host signed this request, by its own clock. It must stay within 5 minutes of the server's clock.")
   @header("Tumpel-Signed-At")
   signedAt: offsetDateTime;
-
-  @header("Tumpel-Signature")
-  @minLength(1)
-  signature: Tumpel.Token;
 }
 
 @route("/v1")
@@ -71,11 +76,14 @@ namespace V1 {
     @doc("""
       Reports the host's state and returns what the control plane expects of the host. The host
       sends one at start and every 10 seconds after that. The server answers 422 InvalidRequest
-      when the report fails validation, 401 BadSignature on a bad signature, 401 ClockSkew when
-      `Tumpel-Signed-At` is more than 5 minutes off, and 403 HostRevoked for a revoked host.
+      when the report fails validation. On 403 HostRevoked the host stops. On any other refusal,
+      including 401 BadSignature and 401 ClockSkew, or on no answer within 30 seconds, the host
+      closes its orders connection, waits with a growing, random delay and starts again with a
+      report, without end. When the refused report is the first one of a connection, the host also
+      looks for a newer release before it waits, or on a 404 tries the host channel instead.
       """)
     @route("/{hostId}/heartbeat")
-    @useAuth(NoAuth)
+    @useAuth(HostSignature)
     @post
     heartbeat(
       ...Tumpel.HostPath,
@@ -89,15 +97,15 @@ namespace V1 {
       after that; sessions do not wait for each other. A repeated message stores nothing twice, and
       its answer is what the host does next at that moment, with fresh credentials and links.
       TurnReady states the answer to a repeated question. On 422 InvalidRequest the host drops the
-      message and logs it. On 403 HostRevoked or 401 BadSignature the host stops. On any other
-      answer, including 401 ClockSkew, or on none within 30 seconds, the host signs the message
+      message and logs it. On 403 HostRevoked the host stops. On any other answer, including
+      401 BadSignature and 401 ClockSkew, or on none within 30 seconds, the host signs the message
       again and retries with a growing, random delay, 10 tries at most. After the last one it keeps
       the message on disk, closes its orders connection and opens a new one. Once that connection is
       open and a report is answered, it starts again with every message that waits. Only reports and
       the orders connection are tried without end.
       """)
     @route("/{hostId}/messages")
-    @useAuth(NoAuth)
+    @useAuth(HostSignature)
     @post
     message(
       ...Tumpel.HostPath,
@@ -107,13 +115,13 @@ namespace V1 {
 
     @doc("""
       Opens the orders-only WebSocket for an enrolled host on channel 65 and later. The host sends
-      `Upgrade: websocket` with `SignedByHost` headers. Only `Order` travels down, and only
-      `OrderTaken`, `LineTurns` and `OrderRefused` travel up. The server refuses a bad signature
-      with 401 BadSignature, a timestamp more than 5 minutes off with 401 ClockSkew, and a revoked
-      host with 403 HostRevoked.
+      `Upgrade: websocket` with its sign-in. Only `Order` travels down, and only `OrderTaken`,
+      `LineTurns` and `OrderRefused` travel up. On any refusal, including 403 HostRevoked, the host
+      looks for a newer release, waits with a growing, random delay and starts again with a report,
+      without end. The answer to that report tells a revoked host to stop.
       """)
     @route("/{hostId}/orders")
-    @useAuth(NoAuth)
+    @useAuth(HostSignature)
     @get
     orders(...Tumpel.HostPath, ...SignedByHost): ChannelUpgrade | HostProblemResponse;
   }
