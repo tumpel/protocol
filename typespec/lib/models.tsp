@@ -58,24 +58,22 @@ scalar HarnessVersion extends string;
 scalar Sha256Digest extends string;
 
 @doc("""
-  A host protocol version, from Oldest to Version. Version 65 splits host sign-in and transport on
-  the supervisor API: each host request carries its own Ed25519 signature, HostReport and
-  HostStanding travel on POST /v1/hosts/{hostId}/heartbeat, each HostMessage travels on
-  POST /v1/hosts/{hostId}/messages answering MessageStored or MessageStoredWithReply, and
-  GET /v1/hosts/{hostId}/orders opens an orders WebSocket carrying Order down and OrderTaken,
-  LineTurns and OrderRefused up.
+  A host protocol version, from Oldest, the oldest version whose data types the releases still
+  ship, to Version. Version 65 splits host sign-in and transport on the supervisor API: each host
+  request carries its own Ed25519 signature, HostReport and HostStanding travel on
+  POST /v1/hosts/{hostId}/heartbeat, each HostMessage travels on POST /v1/hosts/{hostId}/messages
+  answering MessageStored or MessageStoredWithReply, and GET /v1/hosts/{hostId}/orders opens an
+  orders WebSocket carrying Order down and OrderTaken, LineTurns and OrderRefused up.
   Version 66 removes the old channel types (Challenge, Hello, Welcome, Ack, HostFrame,
   ControlFrame, Heartbeat, HostHeartbeat, FrameRefused, FrameRateLimited, CloseCode, Sequenced,
   TurnClaim, TurnClaimed and TurnWithdrawn) and moves host enrolment off the public API.
-  ChannelProtocolOldest stays at 39 while the control plane's release check still caps its channel
-  window at 64, and rises to 65 once the control plane raises that upper bound.
   """)
 @minValue(ChannelProtocolOldest)
 @maxValue(ChannelProtocolVersion)
 @TypeSpec.OpenAPI.extension("x-bound-names", #["Oldest", "Version"])
 scalar ChannelProtocol extends int32;
 
-const ChannelProtocolOldest = 39;
+const ChannelProtocolOldest = 65;
 const ChannelProtocolVersion = 66;
 
 const MaxIdleSecondsCeiling = 2147483647;
