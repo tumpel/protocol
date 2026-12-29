@@ -64,7 +64,7 @@ interface TenantWork {
   outsideCall(work: OutsideWork): OutsideCall | NothingToDo;
   outsideCallEnded(...OutsideCallEnd): void;
 
-  @doc("Writes the points to the tenant's metrics store. Fails when the store does not take them, so the queue tries again.")
+  @doc("Writes the points to the tenant's metrics store. A batch with a reserved metric name is logged as TelemetryRejected and dropped. A write that fails throws, so the queue tries again.")
   recordMetrics(work: RecordMetrics): void;
 }
 
