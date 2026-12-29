@@ -1335,8 +1335,9 @@ model HostReport {
     keeps every turn.memory.used point out of the tenant's metrics store, and writes the rest to
     that store; a batch the store refuses is logged as TelemetryRejected. The value of a
     turn.memory.used point becomes the turn's boxMemory.usedMib, unless the turn is gone or never
-    ran on the host. The host never resends a report with old points, so the control plane never
-    counts a point twice, and a failed request loses its points.
+    ran on the host. When the control plane answers with a HostStanding, every point it keeps is
+    stored or on a durable queue. The host never resends a report with old points, so a failed
+    request can lose its points.
     """)
   telemetry: MetricBatch;
 

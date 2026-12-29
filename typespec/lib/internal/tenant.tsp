@@ -63,6 +63,9 @@ interface TenantWork {
   wakeSubscription(work: WakeSubscription): void;
   outsideCall(work: OutsideWork): OutsideCall | NothingToDo;
   outsideCallEnded(...OutsideCallEnd): void;
+
+  @doc("Writes the points to the tenant's metrics store. A batch the store refuses, such as one with a reserved metric name, a point without a declared instrument or a point of the wrong kind, is logged as TelemetryRejected and dropped. Only a fault throws, so the queue tries again.")
+  recordMetrics(work: RecordMetrics): void;
 }
 
 @doc("The method of the tenant's object that the clock's call backs reach. The caller picks the tenant by the object it calls.")

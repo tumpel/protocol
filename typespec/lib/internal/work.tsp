@@ -5,7 +5,7 @@ using Tumpel;
 
 namespace TumpelInternal;
 
-@doc("One message on the queue. The same workId is the same work, so a second one changes nothing.")
+@doc("One message on the queue. The same workId is the same work, so a second one changes nothing, except for the sample points of RecordMetrics.")
 model WorkMessage {
   @minLength(1)
   workId: ShortText;
@@ -28,6 +28,7 @@ union Work {
   HostDrainDue: HostDrainDue,
   KeyReadDue: KeyReadDue,
   JudgeTurn: JudgeTurn,
+  RecordMetrics: RecordMetrics,
 }
 
 @doc("Work whose moment has come. Each kind has its own model with a type literal.")
@@ -108,4 +109,15 @@ model SendPush {
 model JudgeTurn {
   type: "JudgeTurn";
   turnId: EntityId;
+}
+
+@doc("Writes metric points of one host report to the tenant's metrics store. A report with more points than one message holds becomes several of these. Turn points that the queue delivers again count once. Sample points count again, which changes the sample count and the weighted average of their bucket.")
+model RecordMetrics {
+  type: "RecordMetrics";
+
+  @doc("The host that signed the report. It becomes the `hostId` dimension of every point.")
+  hostId: EntityId;
+
+  @doc("A MetricBatch, passed on unread.")
+  metrics: unknown;
 }
