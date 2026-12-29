@@ -58,9 +58,9 @@ scalar HarnessVersion extends string;
 scalar Sha256Digest extends string;
 
 @doc("""
-  A host protocol version, from Oldest, the oldest version whose data types the releases still
-  ship, to Version. Version 65 splits host sign-in and transport on the supervisor API: each host
-  request carries its own Ed25519 signature, HostReport and HostStanding travel on
+  A host protocol version, from Oldest, the oldest host protocol version the release supports, to
+  Version. Version 65 splits host sign-in and transport on the supervisor API: each host request
+  carries its own Ed25519 signature, HostReport and HostStanding travel on
   POST /v1/hosts/{hostId}/heartbeat, each HostMessage travels on POST /v1/hosts/{hostId}/messages
   answering MessageStored or MessageStoredWithReply, and GET /v1/hosts/{hostId}/orders opens an
   orders WebSocket carrying Order down and OrderTaken, LineTurns and OrderRefused up.
