@@ -84,6 +84,8 @@ namespace Tumpel;
   subscription can carry TurnJudged.
   At version 120, readUsage, readLimits, setLimits, admit and recordSoftLimitPass are gone, with the
   refusal TenantLimitReached and the refused of a connectorDelivered result.
+  At version 121, hostGone, deferredOffers, prepareOffer, prepareClaudeSetup, TurnClaim,
+  TurnClaimed, TurnWithdrawn and TurnHandoff are gone.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -91,7 +93,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 120;
+const TenantApiVersion = 121;
 
 namespace TenantApi {
 
@@ -689,25 +691,6 @@ model ClaudeSetupDeadline {
 model ClaudeSetupDeadlineReachedInput {
   tenantId: EntityId;
   deadline: ClaudeSetupDeadline;
-}
-
-model StoredClaudeSetupOffer {
-  type: "ClaudeSetupBoxOffer";
-  claudeSetupId: EntityId;
-  boxId: EntityId;
-}
-
-model StoredClaudeSetupCode {
-  type: "ClaudeSetupBoxCode";
-  claudeSetupId: EntityId;
-  boxId: EntityId;
-}
-
-model PrepareClaudeSetupInput {
-  tenantId: EntityId;
-  stored: StoredClaudeSetupOffer | StoredClaudeSetupCode;
-  hostId: EntityId;
-  now: int64;
 }
 
 model ListPrebuildsInput {
@@ -1417,7 +1400,7 @@ model HostHelloInput {
   @maxItems(1000) heldTurnIds: EntityId[];
 }
 
-@doc("One host Heartbeat: the tenant stores the report and reconciles the turns, sessions and Claude setups of the host against the held lists in one write.")
+@doc("One host report: the tenant stores the report and reconciles the turns, sessions and Claude setups of the host against the held lists in one write.")
 model HostHeartbeatInput {
   tenantId: EntityId;
   hostId: EntityId;
@@ -1445,13 +1428,6 @@ model HostAdmissionRaisedInput {
   now: int64;
 }
 
-@doc("The host channel heard nothing from the host for heartbeatDeadlineSeconds after its last Hello or Heartbeat. The tenant Durable Object marks the host absent and keeps heardAt as its last report.")
-model HostGoneInput {
-  tenantId: EntityId;
-  hostId: EntityId;
-  heardAt: offsetDateTime;
-}
-
 model ForgetHostUsageInput {
   hostId: EntityId;
   hostName: DisplayName;
@@ -1474,11 +1450,6 @@ model SetSessionLifecycleInput {
   now: int64;
 }
 
-model DeferredOffersInput {
-  tenantId: EntityId;
-  hostId: EntityId;
-}
-
 model TurnMetricDimensionsInput {
   @maxItems(1000) turnIds: EntityId[];
 }
@@ -1489,7 +1460,7 @@ model TurnMemory {
   @minValue(1) usedMib: int32;
 }
 
-@doc("The memory of the turns one Heartbeat of the host reported. The tenant drops the number of a turn that is gone or never ran on the host.")
+@doc("The memory of the turns one HostReport of the host reported. The tenant drops the number of a turn that is gone or never ran on the host.")
 model RecordTurnMemoryInput {
   hostId: EntityId;
   @maxItems(500) turns: TurnMemory[];
@@ -1545,18 +1516,10 @@ model ListTurnMemoryInput {
   after?: TurnMemoryPosition;
 }
 
-model PrepareOfferInput {
-  tenantId: EntityId;
-  turnId: EntityId;
-  hostId: EntityId;
-  now: int64;
-}
-
 @doc("A host message as the control plane forwards it to the tenant that owns the session it names.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "type" })
 union ForwardedHostMessage {
   TurnImageFetching: Channel.TurnImageFetching,
-  TurnClaim: Channel.TurnClaim,
   TurnRepositoryReady: Channel.TurnRepositoryReady,
   TurnLines: Channel.TurnLines,
   TurnComplete: Channel.TurnComplete,
@@ -1916,12 +1879,6 @@ model ClaudeSetupDeadlineReachedRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "claudeSetupDeadlineReached";
   input: ClaudeSetupDeadlineReachedInput;
-}
-
-model PrepareClaudeSetupRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "prepareClaudeSetup";
-  input: PrepareClaudeSetupInput;
 }
 
 model ListPrebuildsRequest {
@@ -2380,12 +2337,6 @@ model HostAdmissionRaisedRequest {
   input: HostAdmissionRaisedInput;
 }
 
-model HostGoneRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "hostGone";
-  input: HostGoneInput;
-}
-
 model ForgetHostUsageRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "forgetHostUsage";
@@ -2416,12 +2367,6 @@ model SetSessionLifecycleRequest {
   input: SetSessionLifecycleInput;
 }
 
-model DeferredOffersRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "deferredOffers";
-  input: DeferredOffersInput;
-}
-
 model TurnMetricDimensionsRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "turnMetricDimensions";
@@ -2444,12 +2389,6 @@ model ListTurnMemoryRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "listTurnMemory";
   input: ListTurnMemoryInput;
-}
-
-model PrepareOfferRequest {
-  tenantApiVersion: TenantApiProtocol;
-  operation: "prepareOffer";
-  input: PrepareOfferInput;
 }
 
 model HostMessageRequest {
@@ -2519,7 +2458,6 @@ union TenantRequest {
   submitClaudeSetupCode: SubmitClaudeSetupCodeRequest,
   writeClaudeSetupToken: WriteClaudeSetupTokenRequest,
   claudeSetupDeadlineReached: ClaudeSetupDeadlineReachedRequest,
-  prepareClaudeSetup: PrepareClaudeSetupRequest,
   listPrebuilds: ListPrebuildsRequest,
   getPrebuild: GetPrebuildRequest,
   createPrebuildConfiguration: CreatePrebuildConfigurationRequest,
@@ -2598,18 +2536,15 @@ union TenantRequest {
   hostHello: HostHelloRequest,
   hostHeartbeat: HostHeartbeatRequest,
   hostAdmissionRaised: HostAdmissionRaisedRequest,
-  hostGone: HostGoneRequest,
   forgetHostUsage: ForgetHostUsageRequest,
   runningTurnsByHost: RunningTurnsByHostRequest,
   listHostUsage: ListHostUsageRequest,
   readSessionLifecycle: ReadSessionLifecycleRequest,
   setSessionLifecycle: SetSessionLifecycleRequest,
-  deferredOffers: DeferredOffersRequest,
   turnMetricDimensions: TurnMetricDimensionsRequest,
   recordTurnMemory: RecordTurnMemoryRequest,
   groupTurnMemory: GroupTurnMemoryRequest,
   listTurnMemory: ListTurnMemoryRequest,
-  prepareOffer: PrepareOfferRequest,
   hostMessage: HostMessageRequest,
   deadlineReached: DeadlineReachedRequest,
 }
@@ -3417,20 +3352,6 @@ model WriteClaudeSetupTokenResult {
 }
 
 model ClaudeSetupDeadlineReachedResult {}
-
-model ClaudeSetupReady {
-  kind: "Ready";
-  message: Channel.ClaudeSetupBoxOffer | Channel.ClaudeSetupBoxCode;
-}
-
-model ClaudeSetupWithdrawn {
-  kind: "Withdrawn";
-  message: Channel.ClaudeSetupBoxDiscard;
-}
-
-model PrepareClaudeSetupResult {
-  prepared: ClaudeSetupReady | ClaudeSetupWithdrawn;
-}
 
 model ListPrebuildsResult {
   @maxItems(10000) prebuilds: Prebuild[];
@@ -4285,29 +4206,23 @@ model TranscriptCursorResult {
   cursor: TranscriptChunk | TranscriptLines | null;
 }
 
-@doc("What the tenant answers a host Hello.")
+@doc("What the tenant answers when a host announces itself in a HostReport.")
 model HostHelloResult {
   ...HostWakeDisk;
 }
 
-@doc("What the tenant answers a host Heartbeat.")
+@doc("What the tenant answers a HostReport.")
 model HostHeartbeatResult {
   ...HostWakeDisk;
 }
 
 alias HostWakeDisk = {
-  @doc("""
-    The least free disk, in MiB, at which a turn or start that waits for room would fit on the
-    host. The host forwards the first Heartbeat that reports at least that much free disk. Absent
-    when there is no threshold.
-    """)
+  @doc("The least free disk, in MiB, at which a turn or start that waits for room fits on the host. Absent when there is no threshold.")
   @minValue(0)
   wakeDiskAvailableMib?: int64;
 };
 
 model HostAdmissionRaisedResult {}
-
-model HostGoneResult {}
 
 model ForgetHostUsageResult {}
 
@@ -4349,16 +4264,6 @@ model ListHostUsageResult {
 @doc("A turn offer as the control plane stores it, before it adds the parts minted at each send.")
 model StoredTurnOffer {
   ...OmitProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "prebuildLayers" | "personaFiles" | "tools" | "image" | "gitAuthorName" | "gitAuthorEmail" | "personaId" | "personaName">;
-}
-
-model TurnHandoff {
-  type: "TurnHandoff";
-  hostId: EntityId;
-  offer: StoredTurnOffer;
-}
-
-model DeferredOffersResult {
-  @maxItems(10000) handoffs: TurnHandoff[];
 }
 
 @doc("The dimensions one turn reported, by name.")
@@ -4421,26 +4326,13 @@ model ListTurnMemoryResult {
   @maxItems(200) turns: TurnMemoryPoint[];
 }
 
-model OfferReady {
-  kind: "Ready";
-  ...PickProperties<Channel.TurnOffer, "credential" | "lastLineSeq" | "snapshots" | "prebuildLayers" | "personaFiles" | "tools" | "image" | "gitAuthorName" | "gitAuthorEmail" | "personaId" | "personaName">;
-}
-
-model OfferWithdrawn {
-  kind: "Withdrawn";
-}
-
-model PrepareOfferResult {
-  prepared: OfferReady | OfferWithdrawn;
-}
-
 model HostFrameRefused {
   type: "Refused";
   reason: Detail;
 }
 
 model HostMessageResult {
-  reply: HostFrameRefused | Channel.RestoreDownloads | Channel.BoxDiscard | Channel.ClaudeSetupBoxDiscard | Channel.TurnClaimed | Channel.TurnWithdrawn | StoredTurnOffer | TurnHandoff | null;
+  reply: HostFrameRefused | Channel.RestoreDownloads | Channel.BoxDiscard | Channel.ClaudeSetupBoxDiscard | StoredTurnOffer | null;
 }
 
 model DeadlineReachedResult {}

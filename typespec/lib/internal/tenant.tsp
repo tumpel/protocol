@@ -52,14 +52,8 @@ model OutsideCallEnd {
   lastTry: boolean;
 }
 
-enum HostDoor {
-  @doc("The host connects through the supervisor API.")
-  SupervisorApi: "SupervisorApi",
-}
-
 @doc("Methods of the tenant's object. The caller picks the tenant by the object it calls.")
 interface TenantWork {
-  hostDoor(hostId: EntityId, door?: HostDoor): void;
   wakeSubscription(work: WakeSubscription): void;
   outsideCall(work: OutsideWork): OutsideCall | NothingToDo;
   outsideCallEnded(...OutsideCallEnd): void;
