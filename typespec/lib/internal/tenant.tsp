@@ -1,3 +1,4 @@
+import "../conditions.tsp";
 import "../limits.tsp";
 import "../shared.tsp";
 import "./work.tsp";
@@ -130,9 +131,9 @@ model Judgement {
   principalId: EntityId;
   harness: Harness;
 
-  @doc("Each one is a SmartCondition.")
   @minItems(1)
-  conditions: unknown[];
+  @maxItems(10)
+  conditions: SmartCondition[];
 
   @doc("The prompts of the session's first turn, and then those of the judged turn when that is another one.")
   @minItems(1)
@@ -143,16 +144,27 @@ model Judgement {
 model Verdicts {
   turnId: EntityId;
 
-  @doc("One ConditionVerdict for each condition of the Judgement.")
+  @doc("One for each condition of the Judgement.")
   @minItems(1)
-  verdicts: unknown[];
+  @maxItems(10)
+  verdicts: ConditionVerdict[];
+}
+
+model JudgingFailed {
+  turnId: EntityId;
+
+  @doc("What stopped the last try, cut to fit.")
+  detail: Summary;
 }
 
 @doc("Methods of the tenant's object for the judge. The caller picks the tenant by the object it calls.")
 interface TenantJudge {
-  @doc("Hands out what the judge needs, once per turn. When the same turn is asked for again, its judge stopped halfway: the tenant then stores Unsure for each condition itself and answers NothingToDo.")
+  @doc("What the judge needs, while the turn waits for its verdicts. Stores nothing: a queue can deliver the same work twice, and each time gets the same answer.")
   judgement(work: JudgeTurn): Judgement | NothingToDo;
 
-  @doc("Stores the verdicts of this turn. Does nothing when the turn waits for no verdicts any more.")
+  @doc("Stores the verdicts of this turn. The first ones that arrive count. Later ones change nothing.")
   judged(...Verdicts): void;
+
+  @doc("The queue's last try failed. Stores Unsure with this detail for each condition, so the turn stops waiting. Changes nothing when its verdicts are stored already.")
+  judgingFailed(...JudgingFailed): void;
 }
