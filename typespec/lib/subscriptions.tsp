@@ -298,7 +298,7 @@ namespace V1 {
     @post
     create(@body body: SubscriptionCreate): Subscription | ProblemResponse;
 
-    @doc("Lists the tenant's subscription summaries with their goals and without their prompts, optionally only those of one session, one crew or in one state, newest first. `search` matches the prompt. Read one subscription to get its prompt.")
+    @doc("Lists the tenant's subscription summaries with their goals and without their prompts, optionally only those of one session, one crew or in one state, newest first. `search` matches the subscription ID. Read one subscription to get its prompt.")
     @get
     list(...SubscriptionListQuery): SubscriptionPage | ProblemResponse;
 
