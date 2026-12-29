@@ -337,7 +337,7 @@ enum HostReportedHealth {
   is what supervisors before the box handover send while a candidate waits for the host to run no
   box, Restarting swaps the binaries, parks every running turn and execs the new one, which takes
   over the running boxes, and Online is the new binary reaching Welcome. WaitingForIdle is what supervisors before the idle claim send between DryRunning and
-  Restarting; the control plane accepts it and records nothing.
+  Restarting, while the update waits for the host to run no box.
   """)
 enum SupervisorUpdatePhase {
   Fetching: "Fetching",

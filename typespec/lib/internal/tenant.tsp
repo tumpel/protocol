@@ -63,6 +63,9 @@ interface TenantWork {
   wakeSubscription(work: WakeSubscription): void;
   outsideCall(work: OutsideWork): OutsideCall | NothingToDo;
   outsideCallEnded(...OutsideCallEnd): void;
+
+  @doc("Writes the points to the tenant's metrics store. Fails when the store does not take them, so the queue tries again.")
+  recordMetrics(work: RecordMetrics): void;
 }
 
 @doc("The method of the tenant's object that the clock's call backs reach. The caller picks the tenant by the object it calls.")
