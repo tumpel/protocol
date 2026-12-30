@@ -86,6 +86,8 @@ namespace Tumpel;
   refusal TenantLimitReached and the refused of a connectorDelivered result.
   At version 121, hostGone, deferredOffers, prepareOffer, prepareClaudeSetup, TurnClaim,
   TurnClaimed, TurnWithdrawn and TurnHandoff are gone.
+  At version 122, listSessions can leave out the archived sessions or keep only those, and the
+  sender of a subscription's turn can carry the events it delivers.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -93,7 +95,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 121;
+const TenantApiVersion = 122;
 
 namespace TenantApi {
 
@@ -979,6 +981,10 @@ model GetSessionInput {
 
 model SessionFilter {
   state?: SessionState;
+
+  @doc("False leaves out the Archived sessions, true keeps only those. Left out, the list holds both.")
+  archived?: boolean;
+
   hostId?: EntityId;
   lastTurnBefore?: int64;
   @doc("Keep only the sessions that carry every tag named.")

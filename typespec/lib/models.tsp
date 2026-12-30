@@ -1454,10 +1454,26 @@ union SessionStartedBy {
   Prebuild: PrebuildSessionOrigin,
 }
 
+@doc("One event that a subscription's turn delivers.")
+model DeliveredEvent {
+  eventId: Sequence;
+  event: TenantEventType;
+
+  @doc("The session the event is about. Absent on an event that carries none.")
+  sessionId?: EntityId;
+
+  @doc("The turn the event is about. Absent on an event that carries none.")
+  turnId?: EntityId;
+}
+
 @doc("A subscription sent the turn to deliver the events that reached it.")
 model SubscriptionOrigin {
   kind: "Subscription";
   subscriptionId: EntityId;
+
+  @doc("The events the turn delivers, oldest first. Absent until the prompt is composed, and on an older turn.")
+  @maxItems(100)
+  events?: DeliveredEvent[];
 }
 
 @doc("Who sent a turn: a person, a turn that called the API with its turn token, a trigger or a subscription.")
