@@ -695,6 +695,10 @@ model SessionListQuery {
 
   @query state?: SessionState;
 
+  @doc("False leaves out the Archived sessions, true keeps only those. Left out, the list holds both.")
+  @query
+  archived?: boolean;
+
   @query
   @format("uuid")
   hostId?: EntityId;
@@ -1768,7 +1772,7 @@ namespace V1 {
     startFromIssue(@body body: SessionStartFromIssue): StartedSessionFromIssue | ProblemResponse;
 
     @doc("""
-      Lists the tenant's session summaries with a summary of each latest turn without its prompt or goal, newest first by updatedAt, then by session ID, or in the `order` asked for. `search` matches the session name, repository and tags. Filters can select sessions in one state, on one host, with no turn since a time, carrying every tag named, started by one trigger, of one persona or running one harness. Read one session to get the full latest turn.
+      Lists the tenant's session summaries with a summary of each latest turn without its prompt or goal, newest first by updatedAt, then by session ID, or in the `order` asked for. `search` matches the session name, repository and tags. Filters can select sessions in one state, archived or not, on one host, with no turn since a time, carrying every tag named, started by one trigger, of one persona or running one harness. Read one session to get the full latest turn.
 
       Pass the previous page's `nextCursor` as `after`. A null cursor marks the last page. If the list cannot read the cursor, it returns 400 and names `after` in the error.
       """)
