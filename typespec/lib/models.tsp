@@ -1459,10 +1459,10 @@ model DeliveredEvent {
   eventId: Sequence;
   event: TenantEventType;
 
-  @doc("The session the event is about. Absent on an event that carries none.")
+  @doc("The event's own sessionId. Absent on an event without one, such as StartRefused: the session in its caller made the request and is never copied here.")
   sessionId?: EntityId;
 
-  @doc("The turn the event is about. Absent on an event that carries none.")
+  @doc("The event's own turnId. Absent on an event without one, such as StartRefused: the turn in its caller made the request and is never copied here.")
   turnId?: EntityId;
 }
 
