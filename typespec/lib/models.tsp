@@ -22,6 +22,11 @@ scalar DisplayName extends string;
 @maxLength(64)
 scalar SessionName extends string;
 
+@doc("One line that says what a session works on.")
+@minLength(1)
+@maxLength(120)
+scalar SessionTitle extends string;
+
 @minLength(3)
 @maxLength(320)
 scalar EmailAddress extends string;
@@ -698,7 +703,7 @@ enum TurnFailureReason {
   @doc("A person revoked the turn's host while the turn was Offered or Running; the detail names the host. The control plane records it, so no host sends it.")
   HostRevoked: "HostRevoked",
 
-  @doc("A person stopped the session with cancelTurn while the turn was in flight or waiting, or cancelled the turn while it waited; the detail names who.")
+  @doc("A person or a turn stopped the session with cancelTurn while the turn was in flight or waiting, or cancelled the turn while it waited; the detail names who, and cancelledBy on the turn carries the caller. A turn whose prompt another turn runs ends Cancelled too, with that turn in foldedInto.")
   Cancelled: "Cancelled",
 
   @doc("A connector the session lists was disconnected before the turn began running; the detail names it. Reconnect it, or start a session on a persona without it.")
@@ -1140,6 +1145,10 @@ model SessionBase {
   @visibility(Lifecycle.Read)
   name?: SessionName;
 
+  @doc("What the session works on. A start without one takes the title of the issue it starts from, or else the first line of its prompt that has text, cut at 120 characters. Sessions_setTitle replaces it. Absent on an older session.")
+  @visibility(Lifecycle.Read, Lifecycle.Create)
+  title?: SessionTitle;
+
   @visibility(Lifecycle.Read) tenantId: EntityId;
   @visibility(Lifecycle.Read) principalId: EntityId;
   personaId: EntityId;
@@ -1548,6 +1557,23 @@ model TurnBoxMemory {
   usedMib?: int32;
 }
 
+@doc("What a turn did, from its start to its end.")
+model TurnWork {
+  startedAt: offsetDateTime;
+  endedAt: offsetDateTime;
+
+  @doc("How many tools the turn called. Absent on a harness without a compact transcript.")
+  @minValue(0)
+  toolCalls?: int32;
+
+  @doc("How many of those calls the harness reported as failed. Absent on a harness without a compact transcript.")
+  @minValue(0)
+  failedToolCalls?: int32;
+
+  @doc("The `lineSeq` of the first line of what the agent wrote after its last tool call, or of all it wrote when it called no tool. Absent when it wrote nothing there, and on a harness without a compact transcript.")
+  answerLineSeq?: Sequence;
+}
+
 @doc("The fields every turn carries, whatever its state.")
 model TurnBase {
   @key @visibility(Lifecycle.Read) turnId: EntityId;
@@ -1583,6 +1609,10 @@ model TurnBase {
   @visibility(Lifecycle.Read)
   boxMemory?: TurnBoxMemory;
 
+  @doc("What the turn did, recorded when it ended. Absent before that, on a turn that never started and on an older turn.")
+  @visibility(Lifecycle.Read)
+  work?: TurnWork;
+
   @visibility(Lifecycle.Read) createdAt: int64;
   @visibility(Lifecycle.Read) updatedAt: int64;
 }
@@ -1606,11 +1636,20 @@ model CompletedTurn {
   warning?: Detail;
 }
 
+alias CancelledTurnFields = {
+  @doc("Who cancelled the turn, on reason Cancelled. Absent when neither a person nor a turn did, and on an older turn.")
+  cancelledBy?: RequestCaller;
+
+  @doc("The turn that runs this prompt together with its own, on reason Cancelled. Read that turn for the outcome. Absent when no turn took the prompt along.")
+  foldedInto?: EntityId;
+};
+
 @doc("A turn that ended Failed, with why.")
 model FailedTurn {
   ...TurnBase;
   state: TurnState.Failed;
   reason: TurnFailureReason;
+  ...CancelledTurnFields;
 
   @doc("What failed and what fixes it, with the tail of the harness's standard error when there is one.")
   detail: Detail;
@@ -1667,6 +1706,7 @@ model FailedTurnSummary {
   ...TurnSummaryBase;
   state: TurnState.Failed;
   reason: TurnFailureReason;
+  ...CancelledTurnFields;
 
   @doc("What failed and what fixes it, with the tail of the harness's standard error when there is one.")
   detail: Detail;

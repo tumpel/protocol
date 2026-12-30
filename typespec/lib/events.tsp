@@ -638,6 +638,8 @@ namespace V1 {
       Reads the tenant's events after afterEventId and answers at once.
       With Accept: text/event-stream it answers a stream instead: one message per event, whose id
       is its eventId, resumed after the Last-Event-ID a reconnect sends.
+      A WebSocket follow also takes the text message `ping` at any time and answers the text message
+      `pong`. Neither is JSON or an EventFrame. An older control plane closes the socket on a `ping`.
       """)
     @get
     list(...EventQuery): EventPage | EventProblemResponse;

@@ -88,6 +88,11 @@ namespace Tumpel;
   TurnClaimed, TurnWithdrawn and TurnHandoff are gone.
   At version 122, listSessions can leave out the archived sessions or keep only those, and the
   sender of a subscription's turn can carry the events it delivers.
+  At version 123, a session and a session start can carry a title, a trigger its sessionTitle and a
+  matched delivery the filled one, setSessionTitle replaces a session's title, listSessions can keep
+  or leave out the failed sessions, a turn can carry its work, cancelledBy and foldedInto,
+  stopSession and cancelTurn can carry their caller, and reportSubscription stores the report that a
+  subscription can carry, with its progress in a listSubscriptions result.
   """)
 @minValue(TenantApiOldest)
 @maxValue(TenantApiVersion)
@@ -95,7 +100,7 @@ namespace Tumpel;
 scalar TenantApiProtocol extends int32;
 
 const TenantApiOldest = 1;
-const TenantApiVersion = 122;
+const TenantApiVersion = 123;
 
 namespace TenantApi {
 
@@ -921,6 +926,9 @@ model StopSessionInput {
   sessionId: EntityId;
   cancelledBy: ShortText | null;
   now: int64;
+
+  @doc("The person or turn that stops the session, which each turn it cancels carries as cancelledBy.")
+  caller?: RequestCaller;
 }
 
 model ArchiveSessionInput {
@@ -938,6 +946,13 @@ model ArchiveBulkSessionsInput {
 model GetBulkSessionsInput {
   tenantId: EntityId;
   ...BulkSessionIds;
+}
+
+model SetSessionTitleInput {
+  tenantId: EntityId;
+  sessionId: EntityId;
+  ...SessionTitleSet;
+  now: int64;
 }
 
 model SetSessionTagsInput {
@@ -984,6 +999,9 @@ model SessionFilter {
 
   @doc("False leaves out the Archived sessions, true keeps only those. Left out, the list holds both.")
   archived?: boolean;
+
+  @doc("True keeps the Failed sessions and those whose latest turn failed for another reason than Cancelled, archived ones included. False leaves those out. Left out, the list holds both.")
+  failed?: boolean;
 
   hostId?: EntityId;
   lastTurnBefore?: int64;
@@ -1049,6 +1067,9 @@ model CancelTurnInput {
   turnId: EntityId;
   cancelledBy: ShortText;
   now: int64;
+
+  @doc("The person or turn that cancels the turn, which the turn carries as cancelledBy.")
+  caller?: RequestCaller;
 }
 
 @doc("A start refusal the Worker decided before calling the tenant to start the session.")
@@ -1235,6 +1256,13 @@ model CompleteSubscriptionInput {
   now: int64;
 }
 
+model ReportSubscriptionInput {
+  tenantId: EntityId;
+  subscriptionId: EntityId;
+  report: WorkReport;
+  now: int64;
+}
+
 model ReadSubscriptionSettingsInput {
   tenantId: EntityId;
 }
@@ -1304,6 +1332,9 @@ model TriggerFiredMatched {
 
   @doc("The trigger's prompt with every placeholder filled from the payload.")
   prompt: Prompt;
+
+  @doc("The trigger's sessionTitle with every placeholder filled from the payload, cut at 120 characters. Left out when the trigger has none or the payload lacks a value it names.")
+  sessionTitle?: SessionTitle;
 }
 
 @doc("The source adapter matched the delivery and refused the start itself, such as for a prompt field the event lacks.")
@@ -2037,6 +2068,12 @@ model GetBulkSessionsRequest {
   input: GetBulkSessionsInput;
 }
 
+model SetSessionTitleRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "setSessionTitle";
+  input: SetSessionTitleInput;
+}
+
 model SetSessionTagsRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "setSessionTags";
@@ -2221,6 +2258,12 @@ model CompleteSubscriptionRequest {
   tenantApiVersion: TenantApiProtocol;
   operation: "completeSubscription";
   input: CompleteSubscriptionInput;
+}
+
+model ReportSubscriptionRequest {
+  tenantApiVersion: TenantApiProtocol;
+  operation: "reportSubscription";
+  input: ReportSubscriptionInput;
 }
 
 model ReadSubscriptionSettingsRequest {
@@ -2489,6 +2532,7 @@ union TenantRequest {
   archiveSession: ArchiveSessionRequest,
   archiveBulkSessions: ArchiveBulkSessionsRequest,
   getBulkSessions: GetBulkSessionsRequest,
+  setSessionTitle: SetSessionTitleRequest,
   setSessionTags: SetSessionTagsRequest,
   setBulkSessionTags: SetBulkSessionTagsRequest,
   patchSessionTags: PatchSessionTagsRequest,
@@ -2522,6 +2566,7 @@ union TenantRequest {
   resumeSubscription: ResumeSubscriptionRequest,
   deleteSubscription: DeleteSubscriptionRequest,
   completeSubscription: CompleteSubscriptionRequest,
+  reportSubscription: ReportSubscriptionRequest,
   readSubscriptionSettings: ReadSubscriptionSettingsRequest,
   setSubscriptionSettings: SetSubscriptionSettingsRequest,
   setSmartSubscription: SetSmartSubscriptionRequest,
@@ -3704,6 +3749,15 @@ model GetBulkSessionsResult {
   @maxItems(50) sessions: Session[];
 }
 
+model SessionTitled {
+  kind: "Titled";
+  session: Session;
+}
+
+model SetSessionTitleResult {
+  titled: SessionTitled | SessionNotFound;
+}
+
 model SessionTagged {
   kind: "Tagged";
   session: Session;
@@ -3993,6 +4047,10 @@ model DeleteSubscriptionResult {
 
 model CompleteSubscriptionResult {
   completed: SubscriptionChangedOk | SubscriptionNotFound | SubscriptionEndedState;
+}
+
+model ReportSubscriptionResult {
+  reported: SubscriptionChangedOk | SubscriptionNotFound | SubscriptionEndedState;
 }
 
 model ReadSubscriptionSettingsResult {

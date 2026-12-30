@@ -93,7 +93,7 @@ enum ProblemCode {
   @doc("The afterEventId of an events read is older than the oldest event the log keeps.")
   EventCursorExpired: "EventCursorExpired",
 
-  @doc("The subscription is Ended and takes no pause, resume or completion; the detail names its reason. Create a new one to go on.")
+  @doc("The subscription is Ended and takes no pause, resume, report or completion; the detail names its reason. Create a new one to go on.")
   SubscriptionEnded: "SubscriptionEnded",
 
   @doc("The subscription stayed Paused past the 7 days the event log keeps, so events after its cursor are gone. Delete it and create a new one.")
@@ -614,6 +614,11 @@ model SessionPatch {
   boxMemoryMib: int32;
 }
 
+@doc("Replaces the title of a session.")
+model SessionTitleSet {
+  title: SessionTitle;
+}
+
 @doc("Replaces every tag of a session.")
 model SessionTags {
   @maxItems(16)
@@ -698,6 +703,10 @@ model SessionListQuery {
   @doc("False leaves out the Archived sessions, true keeps only those. Left out, the list holds both.")
   @query
   archived?: boolean;
+
+  @doc("True keeps the Failed sessions and those whose latest turn failed for another reason than Cancelled, archived ones included. False leaves those out. Left out, the list holds both. It combines with every other filter, `archived` included.")
+  @query
+  failed?: boolean;
 
   @query
   @format("uuid")
@@ -1219,15 +1228,19 @@ model TranscriptQuery {
   @maxValue(1000)
   limit?: int32;
 
-  @doc("The most bytes the page holds, cut on a line boundary; 32768 when left out. A raw page counts the stored JSONL lines it reads, a compact page the text it returns. A page always holds at least one line.")
+  @doc("The most bytes the page holds, cut on a line boundary; 32768 when left out. A raw page counts the stored JSONL lines it reads, a compact page the text and the outcomes it returns. A page always holds at least one line.")
   @query
   @minValue(1)
   @maxValue(1048576)
   maxBytes?: int32;
 
-  @doc("Keep the text the assistant wrote, shorten each tool call to one line naming the tool and its first argument, keep one line per token, cost or error report the harness writes, show a line that is not JSON as a report of its text, cut to one line, and drop tool results and every other line. Only a session whose harness has compactTranscript in the harness catalog accepts it. An older control plane refuses the read at a line that is not JSON with TranscriptLineUnreadable. Dropped lines still advance the cursor, and a compact page reads on past them, up to 8 reads of transcriptChunkLines lines each, until it holds `limit` lines, reaches `maxBytes` or reaches the last line; a page that reaches 8 reads answers with the lines it holds, none when every line it read was dropped, and moves the cursor on.")
+  @doc("Keep the text the assistant wrote, shorten each tool call to one line naming the tool and its first argument, keep one line per token, cost or error report the harness writes, show a line that is not JSON as a report of its text, cut to one line, and drop every other line. A tool result is dropped too: `outcomes` of its turn says how the call ended, with the start of a failed result. Only a session whose harness has compactTranscript in the harness catalog accepts it. An older control plane refuses the read at a line that is not JSON with TranscriptLineUnreadable. Dropped lines still advance the cursor, and a compact page reads on past them, up to 8 reads of transcriptChunkLines lines each, until it holds `limit` lines, reaches `maxBytes` or reaches the last line; a page that reaches 8 reads answers with the lines it holds, none when every line it read was dropped, and moves the cursor on.")
   @query
   compact?: boolean;
+
+  @doc("With compact: read only the line after `after`, whatever `limit` and `maxBytes` say, with the arguments of its calls and its tool results up to 32,768 characters each. A harness can write a call and its result on two lines: read the line of the call for `input`, and the `lineSeq` of its outcome for `text`. Refused InvalidRequest without compact. An older control plane ignores it.")
+  @query
+  full?: boolean;
 }
 
 @doc("""
@@ -1265,6 +1278,27 @@ model CompactTranscriptPage {
 model CompactTranscriptTurn {
   turnId: EntityId;
   @maxItems(1000) lines: CompactTranscriptLine[];
+
+  @doc("The outcomes of the turn's tool calls on this page, in order. A turn can have outcomes and no lines. A call and its outcome can be on different pages. An older control plane leaves it out.")
+  @maxItems(1000)
+  outcomes?: CompactToolOutcome[];
+}
+
+@doc("How a tool call ended, as the harness reported it. A call without a reported outcome has none.")
+model CompactToolOutcome {
+  @doc("The `callId` of the call. A harness can use an ID again when it runs again, so the outcome belongs to the last call of the same turn with this ID on the same line or before it.")
+  callId: ShortText;
+
+  @doc("The line that holds the result.")
+  lineSeq: Sequence;
+
+  failed: boolean;
+
+  @doc("The first 200 characters of a failed result, or the first 32,768 of any result with full. Absent on a call that did not fail without full, and on an empty result.")
+  text?: LongText;
+
+  @doc("True when the harness wrote more than `text` holds, also when `text` is absent.")
+  isCut: boolean;
 }
 
 model CompactTextPart {
@@ -1276,6 +1310,18 @@ model CompactToolCallPart {
   kind: "ToolCall";
   tool: ShortText;
   argument: LongText;
+
+  @doc("The harness's ID of the call, which its outcome repeats. Absent when the harness gives none or one longer than 256 characters, and from an older control plane.")
+  callId?: ShortText;
+
+  @doc("The key of `argument` in the call, such as command or file_path. Absent when `argument` has no key.")
+  argumentName?: ShortText;
+
+  @doc("The agent's own words for the call, cut at 256 characters, where the harness records them.")
+  description?: ShortText;
+
+  @doc("All arguments as JSON. Only with full. JSON longer than 32,768 characters is cut there, so it no longer parses.")
+  input?: LongText;
 }
 
 @doc("What the harness reported one step or one run of the turn used. A turn holds several when the harness reports per step or runs more than once, and their amounts add up to the cost the harness reported. A report without an amount is not in that sum.")
@@ -1772,7 +1818,7 @@ namespace V1 {
     startFromIssue(@body body: SessionStartFromIssue): StartedSessionFromIssue | ProblemResponse;
 
     @doc("""
-      Lists the tenant's session summaries with a summary of each latest turn without its prompt or goal, newest first by updatedAt, then by session ID, or in the `order` asked for. `search` matches the session name, repository and tags. Filters can select sessions in one state, archived or not, on one host, with no turn since a time, carrying every tag named, started by one trigger, of one persona or running one harness. Read one session to get the full latest turn.
+      Lists the tenant's session summaries with a summary of each latest turn without its prompt or goal, newest first by updatedAt, then by session ID, or in the `order` asked for. `search` matches the session name, title, repository and tags. Filters can select sessions in one state, archived or not, failed or not, on one host, with no turn since a time, carrying every tag named, started by one trigger, of one persona or running one harness. Read one session to get the full latest turn.
 
       Pass the previous page's `nextCursor` as `after`. A null cursor marks the last page. If the list cannot read the cursor, it returns 400 and names `after` in the error.
       """)
@@ -1840,6 +1886,11 @@ namespace V1 {
     @route("/{sessionId}")
     @delete
     delete(...SessionPath): NoContentResponse | ProblemResponse;
+
+    @doc("Replaces the title of a session in any state, for a person and for a turn.")
+    @route("/{sessionId}/title")
+    @put
+    setTitle(...SessionPath, @body body: SessionTitleSet): Session | ProblemResponse;
 
     @doc("Replaces every tag of a session; refused InvalidRequest above 16 tags.")
     @route("/{sessionId}/tags")

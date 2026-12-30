@@ -98,7 +98,56 @@ enum SubscriptionEndReason {
   GoalMet: "GoalMet",
 }
 
-@doc("The fields every subscription carries, whatever its state. Every field but the counts is fixed at create.")
+enum WorkTaskState {
+  Open: "Open",
+  Blocked: "Blocked",
+  Done: "Done",
+}
+
+model WorkTask {
+  title: Summary;
+  state: WorkTaskState;
+
+  @doc("The pull request or issue of the task.")
+  url?: TrackerItemUrl;
+
+  @doc("What blocks it, or what came out.")
+  @maxLength(300)
+  note?: string;
+}
+
+@doc("What a foreman says about its work.")
+model WorkReport {
+  @doc("The title of the work item.")
+  title: Summary;
+
+  @maxItems(50) tasks: WorkTask[];
+}
+
+@doc("The last report of a subscription's session, with when it came.")
+model SubscriptionReport {
+  ...WorkReport;
+  reportedAt: offsetDateTime;
+}
+
+@doc("The title and the task counts of a subscription's last report.")
+model SubscriptionProgress {
+  ...PickProperties<SubscriptionReport, "title" | "reportedAt">;
+
+  @doc("How many tasks the report holds, in any state.")
+  @minValue(0)
+  total: int32;
+
+  @doc("How many of them are Done.")
+  @minValue(0)
+  done: int32;
+
+  @doc("How many of them are Blocked.")
+  @minValue(0)
+  blocked: int32;
+}
+
+@doc("The fields every subscription carries, whatever its state. Every field but the counts and the report is fixed at create.")
 model SubscriptionBase {
   @key @visibility(Lifecycle.Read) subscriptionId: EntityId;
   @visibility(Lifecycle.Read) tenantId: EntityId;
@@ -150,6 +199,10 @@ model SubscriptionBase {
   @minValue(0)
   @visibility(Lifecycle.Read)
   deliveryFailuresInARow: int32;
+
+  @doc("What the session last said about its work with Subscriptions_report. Absent until it reports.")
+  @visibility(Lifecycle.Read)
+  report?: SubscriptionReport;
 
   @visibility(Lifecycle.Read) createdAt: int64;
   @visibility(Lifecycle.Read) updatedAt: int64;
@@ -250,10 +303,14 @@ model SubscriptionListQuery is ListQuery<TimestampListOrder> {
   @query crewId?: EntityId;
 }
 
-@doc("The fields every subscription summary carries, without its prompt.")
+@doc("The fields every subscription summary carries, without its prompt and the tasks of its report.")
 model SubscriptionSummaryBase {
-  ...OmitProperties<SubscriptionBase, "prompt" | "goal">;
+  ...OmitProperties<SubscriptionBase, "prompt" | "goal" | "report">;
   ...OptionalProperties<PickProperties<SubscriptionBase, "goal">>;
+
+  @doc("How far the work is, by the session's last report. Absent until it reports.")
+  @visibility(Lifecycle.Read)
+  progress?: SubscriptionProgress;
 }
 
 model ActiveSubscriptionSummary {
@@ -275,7 +332,7 @@ model EndedSubscriptionSummary {
   endedAt: offsetDateTime;
 }
 
-@doc("A subscription summary as a list returns it, with its goal and without its prompt. Read one subscription to get the prompt. An older control plane leaves the goal out; read the subscription to get it then.")
+@doc("A subscription summary as a list returns it, with its goal and without its prompt and the tasks of its report. Read one subscription to get those. An older control plane leaves the goal out; read the subscription to get it then.")
 @discriminated(#{ envelope: "none", discriminatorPropertyName: "state" })
 union SubscriptionSummary {
   Active: ActiveSubscriptionSummary,
@@ -304,7 +361,7 @@ namespace V1 {
     @get
     list(...SubscriptionListQuery): SubscriptionPage | ProblemResponse;
 
-    @doc("Reads one subscription with its failure counts and why it is Paused or Ended.")
+    @doc("Reads one subscription with its failure counts, its last report and why it is Paused or Ended.")
     @route("/{subscriptionId}")
     @get
     get(...SubscriptionPath): Subscription | ProblemResponse;
@@ -344,6 +401,14 @@ namespace V1 {
     @route("/{subscriptionId}/complete")
     @post
     complete(...SubscriptionPath): Subscription | ProblemResponse;
+
+    @doc("""
+      Replaces the whole report of an Active or Paused subscription. Only a turn of its own session
+      calls it; any other caller is refused Forbidden. Refused SubscriptionEnded when it is Ended.
+      """)
+    @route("/{subscriptionId}/report")
+    @put
+    report(...SubscriptionPath, @body body: WorkReport): Subscription | ProblemResponse;
   }
 
   @route("/subscription-settings")
