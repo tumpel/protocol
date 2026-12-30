@@ -190,6 +190,14 @@ model Trigger {
     """)
   prompt: Prompt;
 
+  @doc("""
+    The title of every session the trigger starts, with {{field}} placeholders as in the prompt.
+    The filled title is cut at 120 characters. Without one, and when the event lacks a value it
+    names, the session takes the first line of its prompt that has text; a title never refuses a
+    start. A Schedule source takes no placeholders. Refused with sessionId, which starts no session.
+    """)
+  sessionTitle?: SessionTitle;
+
   @doc("The principal who created or last changed the trigger: an Owner, or the turn's principal for a trigger a session created on itself. Every session the trigger starts, or turn it sends, runs as this principal.")
   @visibility(Lifecycle.Read)
   principalId: EntityId;
@@ -349,11 +357,11 @@ namespace V1 {
       connector attached, and InvalidRequest when the source carries a repository. An untargeted one
       is refused InvalidRequest when the repository is missing or is not a repository URL, and when
       the persona does not list the connector. A Schedule source is refused InvalidRequest for an
-      expression cron-parser rejects, an unknown time zone, a prompt with placeholders, a missing
+      expression cron-parser rejects, an unknown time zone, a prompt or sessionTitle with placeholders, a missing
       repository on a trigger that starts sessions, including a handover, or a repository with
       sessionId. A handover is Schedule-only and starts its session on that required repository.
       handover with sessionId or on any other source is refused InvalidRequest, and a handover from
-      an unknown or deleted session NotFound.
+      an unknown or deleted session NotFound. sessionTitle with sessionId is refused InvalidRequest.
       """)
     @post
     create(@body body: TriggerCreate): Trigger | ProblemResponse;
